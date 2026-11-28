@@ -5882,6 +5882,14 @@
   var POB_RECUPERA_MIN = 0.05;
   function gastarPoblacion(n) { var libre = Math.max(0, poblacionMax() - obrerosOcupados() - (estado.pobGastada || 0)); estado.pobGastada = (estado.pobGastada || 0) + Math.min(n, libre); }
   function recuperarPoblacion(seg) { if (estado.pobGastada > 0) { estado.pobGastada = Math.max(0, estado.pobGastada - poblacionMax() * POB_RECUPERA_MIN / 60 * seg); if (estado.pobGastada < 0.5) estado.pobGastada = 0; } }
+  /* v10.14 (dueño): sin población libre no se entrena */
+  function pobLibreReclutas() { return Math.max(0, Math.floor(poblacionMax() - obrerosOcupados() - (estado.pobGastada || 0))); }
+  function abrirPobRapida() { var cb = edificiosDe('cabana')[0]; if (cb) abrirPanelPoblacion(cb.i); else { pestTiendaArriba = 'tienda'; pestTienda = 'recursos'; abrirPanelTienda(); } }
+  function avisoSinPoblacion() {
+    sonar('error');
+    confirmarJuego('👥 ' + L('Sin población libre', 'No free population'), L('No te queda población para entrenar tropas. Se recupera sola (+' + formatoNumero(pobRecuperaMin()) + ' por minuto) o puedes llenarla ahora con Llegada de colonos o Censo del reino.', 'You have no population left to train troops. It recovers by itself (+' + formatoNumero(pobRecuperaMin()) + ' per minute) or you can fill it now with Settlers arrive or Kingdom census.'), '👥 ' + L('Llenar población', 'Fill population'), abrirPobRapida);
+    var cs = $('cj-si'); if (cs) { cs.classList.remove('rojo'); cs.classList.add('verde'); }
+  }
   function pobRecuperaMin() { return Math.round(poblacionMax() * POB_RECUPERA_MIN); }
   function faltanObreros() { if (estado.dueno || poblacionLibre() >= OBREROS_OBRA) return false; consejoTemporal(T('pob_obreros', { n: OBREROS_OBRA })); sonar('error'); return true; }
   function tropasOcupadas() { return tropasNormales() + totalHeridos() + colaEntreno.length; }
@@ -6162,6 +6170,7 @@
     // v6.40: cada orden llega hasta TOPE_ORDEN tropas y la cola hasta TOPE_COLA (con recursos infinitos el Máx congelaba el juego)
     var libre = Math.max(0, Math.min(capacidad() - tropasOcupadas(), TOPE_ORDEN, TOPE_COLA - colaEntreno.length)), c = costoTropa(tipo), n = libre;
     if (!estado.oroInfinito) RECURSOS.forEach(function (r) { if (c[r]) n = Math.min(n, Math.floor(cantidad(r) / c[r])); });
+    n = Math.min(n, pobLibreReclutas()); /* v10.14: cada tropa necesita un habitante libre */
     return Math.max(0, n);
   }
   function entrenar(tipo, cuantas) {
@@ -6169,6 +6178,7 @@
     if (tropasOcupadas() >= capacidad()) { consejoTemporal(T('sin_espacio')); sonar('error'); return; }
     if (infoCola().ordenes.length >= MAX_ORDENES) { consejoTemporal(L('Tienes las ' + MAX_ORDENES + ' colas ocupadas (' + MAX_ORDENES + '/' + MAX_ORDENES + '). Espera a que termine una o acelérala.', 'All ' + MAX_ORDENES + ' queues are busy. Wait for one to finish or speed it up.')); sonar('error'); return; }
     if (colaEntreno.length >= TOPE_COLA) { consejoTemporal(L('La cola está llena (' + formatoNumero(TOPE_COLA) + '). Espera a que salgan tropas.', 'The queue is full. Wait for troops to finish.')); sonar('error'); return; }
+    if (pobLibreReclutas() < 1) { avisoSinPoblacion(); return; } /* v10.14 */
     var n = Math.min(cuantas === 'max' ? maxEntrenar(tipo) : Math.max(1, cuantas || 1), TOPE_ORDEN, TOPE_COLA - colaEntreno.length);
     // se cobra todo junto (antes se cobraba tropa por tropa y con muchas el juego se trababa)
     n = Math.min(n, maxEntrenar(tipo));
@@ -8569,7 +8579,8 @@
     var max = Math.max(1, maxEntrenar(t)); cantDetalle = Math.max(1, Math.min(cantDetalle, max));
     return h + '<div class="tropa-total cq-costo" id="det-total"></div>' +
       '<div class="tropa-cantidad"><button class="redondo" data-accion="det-menos">−</button><input type="range" id="det-n" min="1" max="' + max + '" value="' + cantDetalle + '"' + (maxEntrenar(t) < 1 ? ' disabled' : '') + '><button class="redondo" data-accion="det-mas">+</button><span class="tropa-num" id="det-num">' + cantDetalle + '</span><button class="comprar mini naranja" data-accion="det-max">' + T('maximo') + '</button></div>' +
-      (maxEntrenar(t) < 1 ? '<p class="nota aviso-rojo">' + (tropasOcupadas() >= capacidad() ? T('sin_espacio') : T('sin_recursos_tropa')) + '</p>' : '') +
+      (maxEntrenar(t) < 1 ? '<p class="nota aviso-rojo">' + (tropasOcupadas() >= capacidad() ? T('sin_espacio') : pobLibreReclutas() < 1 ? '👥 ' + L('Sin población libre para entrenar.', 'No free population to train.') : T('sin_recursos_tropa')) + '</p>' : '') +
+      '<p class="nota pob-ficha">👥 ' + L('Población libre: ', 'Free population: ') + '<b>' + formatoNumero(pobLibreReclutas()) + '</b>' + (pobLibreReclutas() < 1 ? ' <button class="comprar mini verde" data-accion="abrir-pob">' + L('Llenar población', 'Fill population') + '</button>' : '') + '</p>' + /* v10.14 */
       '<button class="comprar boton-oleada-grande cq-oro" id="det-btn" data-accion="det-entrenar" data-tipo="' + t + '">⚔️ ' + T('entrenar') + '</button>' +
       '<button class="comprar mini ft-3d cq-vidrio" data-accion="cuartel-3d" data-tipo="' + t + '">🪖 ' + L('Rangos, armadura e investigación', 'Ranks, armor and research') + '</button></div>';
   }
@@ -8578,7 +8589,7 @@
     $('det-num').textContent = cantDetalle;
     if ($('det-n')) $('det-n').value = cantDetalle;
     if ($('det-total')) $('det-total').innerHTML = htmlCosto(costoTropas(t, cantDetalle)) + '<span class="costo-r">⏱ ' + fmtTiempo(segTropas(t, cantDetalle) / velReal()) + '</span>';
-    if ($('det-btn')) { $('det-btn').innerHTML = '⚔️ ' + T('entrenar') + ' ×' + cantDetalle; $('det-btn').disabled = maxEntrenar(t) < 1; }
+    if ($('det-btn')) { $('det-btn').innerHTML = '⚔️ ' + T('entrenar') + ' ×' + cantDetalle; $('det-btn').disabled = maxEntrenar(t) < 1 && pobLibreReclutas() >= 1; } /* v10.14: sin población el botón explica por qué */
   }
   function htmlEntrenarLista() {
     var unidades = TROPAS_LISTA.filter(function (t) { return t !== 'carreta'; }).concat(SUMINISTRO_ORDEN);
@@ -13235,6 +13246,7 @@
     else if (a === 'det-relevar') { var tr = b.getAttribute('data-tipo'), nr = cantDetalle; confirmarJuego('🏳️ ' + L('¿Relevar ' + nr + ' ' + N(tr) + '?', 'Dismiss ' + nr + ' ' + N(tr) + '?'), L('Se van del ejército y no devuelven recursos.', 'They leave the army and return no resources.'), L('Sí, relevar', 'Yes, dismiss'), function () { propiasDe(tr).slice(0, nr).forEach(quitarUnidad); asignarPuestos(); guardar(true); actualizarHUD(); sonar('click'); consejoTemporal(L('Relevaste ' + nr + ' ' + N(tr) + '.', 'You dismissed ' + nr + ' ' + N(tr) + '.')); cantDetalle = 1; abrirPanelEdificio(slotElegido); }); }
     else if (a === 'cuartel-3d') { sonar('click'); var tt = b.getAttribute('data-tipo'); vistaTropa.tipo = tt; vistaTropa.modo = 'detalle'; vistaTropa.pest = edificioTropa(tt) === 'establo' ? 'establo' : edificioTropa(tt) === 'galeria' ? 'tiro' : 'cuartel'; vistaTropa.rango = null; abrirPanelTropas(); }
     else if (a === 'acelerar-entreno') { sonar('click'); abrirAcelerar('entreno'); }
+    else if (a === 'abrir-pob') { sonar('click'); abrirPobRapida(); }
     else if (a === 'doble-orden') { sonar('click'); usarLevaEn(+b.getAttribute('data-o')); }
     else if (a === 'acelerar-orden') { sonar('click'); abrirAcelerar('entreno:' + b.getAttribute('data-o')); }
     else if (a === 'tienda-pest') { sonar('click'); pestTienda = b.getAttribute('data-p'); $('panel').scrollTop = 0; abrirPanelTienda(); }
@@ -15187,8 +15199,7 @@
   /* v10.14 (dueño): tocar la población de arriba abre la ventana de población (con sus objetos para llenarla) */
   document.addEventListener('click', function (ev) {
     if (!ev.target || !ev.target.closest || !ev.target.closest('.pr-pob') || enMenu) return;
-    sonar('click'); var cb = edificiosDe('cabana')[0];
-    if (cb) abrirPanelPoblacion(cb.i); else { pestTiendaArriba = 'tienda'; pestTienda = 'recursos'; abrirPanelTienda(); }
+    sonar('click'); abrirPobRapida();
   });
   window.__juego = { mundoPrueba: function () { if (!enMundo) abrirMundo(); return M3 && M3.columnas ? Object.keys(M3.columnas).map(function (k) { var g = M3.columnas[k]; return k + ' ' + (g.userData.txt || '') + ' @' + g.position.x.toFixed(1) + ',' + g.position.z.toFixed(1); }) : null; }, irCeldaPrueba: function (x, y) { var c = celdaDe(x, y); irACeldaMundo(c.x, c.y); }, fichaTropa: function (t) { var c = edificiosDe('cuartel')[0]; if (!c) return 'sin cuartel'; pestCuartel = 'entrenar'; tropaDetalle = t || null; abrirPanelEdificio(c.i); return faltaTropa(t || 'espadachin'); }, rankingT: function (t) { abrirPanelRanking(t); }, faltaObraP: function (q, n) { return faltaObra(q, n); }, alPrueba: function (c, tab, sec, sub) { alCache = c; estado.alianza = c.al.tag; alTab = tab || 'info'; alSeccion = sec || ''; alSubMuro = sub || 'muro'; abrirPanel(T('p_alianza'), '', { tipo: 'alianza' }); pintarHubAlianza(); }, alInfPrueba: function (d) { alInf.datos = d; alInf.t = Date.now(); }, ayudaPrueba: function (p) { abrirAyudaAlianza(p, true); }, tarjetasPrueba: function (peds) { peds.forEach(function (q) { pedidosChat[q.id] = q; }); var m = { nombre: 'Ana' }; return '<div id="chat-lista" style="position:fixed;left:10px;top:60px;width:340px;z-index:9999;background:#2a1c10;padding:8px">' + htmlTarjetaPedido(peds[0].id, m) + htmlTarjetaRefuerzo(peds[1].id, m) + htmlTarjetaMarcha(/^⚔️\[MAR:(\d+),(\d+),([a-z]+)\]\s?([\s\S]*)$/.exec('⚔️[MAR:120,88,atacar] Todos a las 21h'), m) + '</div>'; }, pruebaAcademia: function (id, lv) { var s = slots.filter(function (x) { return !x.edificio && !x.obra; })[0]; if (!academiaLista() && s) { s.obra = { tipo: 'academia', nivel: 1, t: 0, total: 1 }; terminarObra(s, true); } var ac = academiaLista(); if (ac) ac.edificio.nivel = 12; estado.invest[id] = lv; ramaArbol = 'militar'; nodoArbol = id; abrirArbolTalentos(); return !!academiaLista(); }, empezarInv: function (id) { empezarInvestigacion(id); return estado.investigando; }, colaCuartel: function () { var c = edificiosDe('cuartel')[0]; if (!c) return false; abrirPanelEdificio(c.i); pestCuartel = 'cola'; tropaDetalle = null; abrirPanelEdificio(c.i); return true; }, cofreBienvenida: mostrarCofreBienvenida, reclamarBienvenida: reclamarCofreBienvenida, estado: function () { return estado; }, azar: function (m) { abrirAzar(m || 'normal'); }, pruebaPedido: function (p) { pedidosChat[p.id] = p; return htmlTarjetaPedido(p.id, { nombre: p.nombre }); }, pruebaTransp: function () { abrirTransportar('x', 'Aliado'); }, salon: function () { abrirSalonCaballeros(); }, abrirInvocar: function () { abrirPanelInvocar(); }, abrirCargos: function () { abrirCargos(); }, elegirCargo: function (c) { elegirCargo(c); }, abrirTropasTiro: function () { vistaTropa.pest = 'tiro'; vistaTropa.tipo = 'arquero'; vistaTropa.modo = 'lista'; abrirPanelTropas(); }, abrirDestacar: abrirDestacar, abrirPortalElegir: abrirPortalElegir, mochila: function (t) { abrirPanelMochila(t); }, misObjetos: function () { pestTiendaArriba = 'mios'; abrirPanelTienda(); }, darPiezaDragon: darPiezaDragon, multHeroe: multiplicadoresHeroe, verHeroeEquipo: function (id) { pestanaHeroe = 'equipo'; abrirPanelHeroe(id); }, tamanoMarcha: tamanoMarcha, abrirCofreDragon: abrirCofreDragon, fundarVilla: fundarVilla, cambiarVilla: cambiarVilla, abrirMisVillas: abrirMisVillas, abrirEnvioVillas: abrirEnvioVillas, llanuraLibre: function () { var l = miLugar(); for (var r = 2; r < 12; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -r; dy <= r; dy++) { var x = l.x + dx, y = l.y + dy; if (celdaLibre(x, y) && casillaMundo(x, y).tipo === 'llanura') return [x, y]; } return null; }, abrirReunion: function (i, p) { abrirReunion(i, p); }, htmlMuralla: function () { return htmlMuralla(); }, empezarOleada: empezarOleada, construir: construir, mejorar: mejorar, entrenar: entrenar, capacidad: capacidad, invocarHeroe: invocarHeroe,
     hora: function (f) { horaForzada = (f === undefined || f === null) ? null : f; }, noche: function () { return nocheActual; },
