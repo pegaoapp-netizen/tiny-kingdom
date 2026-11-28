@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.17';
+var VERSION_JUEGO = '10.18';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.17","2026-11-28","Cuartel: entrenar tropas pide ahora todos los recursos (oro, comida, madera y piedra); cuanto más avanzada la tropa, más pide. La tabla de la ficha marca con ❌ lo que te falta.","Barracks: training now costs all resources (gold, food, wood and stone); the more advanced the troop, the more it costs. The sheet marks what you are missing with ❌."],
+var NOVEDADES_VER = [["10.18","2026-11-28","Cabañas: cada nivel da mucha más población (Nv 1: 120 · Nv 5: 1.800 · Nv 10: 6.600 · Nv 12: 9.360 · ★15: 18.360 por cabaña).","Cottages: each level gives much more population (Lv 1: 120 · Lv 5: 1,800 · Lv 10: 6,600 · Lv 12: 9,360 · ★15: 18,360 per cottage)."],
+  ["10.17","2026-11-28","Cuartel: entrenar tropas pide ahora todos los recursos (oro, comida, madera y piedra); cuanto más avanzada la tropa, más pide. La tabla de la ficha marca con ❌ lo que te falta.","Barracks: training now costs all resources (gold, food, wood and stone); the more advanced the troop, the more it costs. The sheet marks what you are missing with ❌."],
   ["10.16","2026-11-28","Cuartel: cada tropa pide su población (más cuanto más avanzada: milicianos 1, caballería 3, balistas 5, catapultas y torres 8) y la ficha muestra siempre la tabla Tipo · Pide · Tienes con nivel, población, edificios y recursos.","Barracks: each troop needs its own population (more for advanced ones: militia 1, cavalry 3, ballistas 5, catapults and towers 8) and the sheet always shows the Type · Required · You own table."],
   ["10.15","2026-11-28","Cuartel: sin población libre ya no se puede entrenar. Cada tropa necesita un habitante libre; la ficha de la tropa muestra la población libre y el botón Llenar población.","Barracks: you can no longer train without free population. Each troop needs one free person; the troop sheet shows free population and a Fill population button."],
   ["10.14","2026-11-28","Leva real: el botón ×2 ya funciona aunque la cola esté llena (cada tropa de la orden sale doble). Población: toca 👥 arriba o abre la Cabaña › Población para comprar con gemas y usar Llegada de colonos y Censo del reino.","Royal levy: the ×2 button now works even with a full queue (each troop in the order comes out double). Population: tap 👥 at the top or open Cottage › Population to buy with gems and use Settlers arrive and Kingdom census."],
@@ -748,6 +749,9 @@ while (TRABAJOS_EDIFICIO.oleadas.length <= 30) TRABAJOS_EDIFICIO.oleadas.push(TR
   extender(MURALLA.costo, ['x', 1.3]); extender(MURALLA.madera, ['=', 0]); extender(MURALLA.piedra, ['x', 1.3]);
   extender(MURALLA.tiempo, ['+', 2]); extender(MURALLA.vida, ['+', 600]);
 })();
+// v10.18 (dueño, como en su vídeo y un poco más): habitantes de cada nivel de Cabaña. Niveles 1-12: 120 × (1+2+…+n)
+// (120, 360, 720, 1.200 … 9.360); de ★1 a ★15: +600 por estrella (hasta 18.360).
+EDIFICIOS.cabana.poblacion = (function () { var a = []; for (var n = 1; n <= NIVEL_MAX; n++) a.push(n <= NIVEL_VIEJO ? 60 * n * (n + 1) : 60 * NIVEL_VIEJO * (NIVEL_VIEJO + 1) + 600 * (n - NIVEL_VIEJO)); return a; })();
 // Mejorar el castillo (nivel destino 2..12): cuesta más y tarda más cada vez.
 // Ningún edificio ni la muralla pueden pasar el nivel del castillo.
 // v6.32: el castillo sube hasta el nivel 30; v6.39: los demás edificios y la muralla también (sin pasar al castillo)
