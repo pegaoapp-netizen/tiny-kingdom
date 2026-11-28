@@ -6170,7 +6170,10 @@
   // v7.04: un lote grande tarda mucho menos que la suma de cada tropa (n^0.65) y nunca más de 12 horas
   var LOTE_MAX_HORAS = 24; /* v9.97: una orden puede durar hasta 24 h */
   /* v9.97 (dueño: «10.000 catapultas en 12 minutos»): cada tropa tarda su tiempo entero (antes una tanda grande tardaba casi lo mismo que una pequeña) */
-  function tiempoUnidadLote(tipo, n) { n = Math.max(1, n || 1); var b = TROPAS[tipo].tiempo * n; b = Math.min(b, LOTE_MAX_HORAS * 3600 * rapidezEntreno()); return b / n; }
+  /* v10.21 (dueño): el tope de una orden grande sube con lo avanzada que es la tropa (★ 24 h · ★★ 36 h · ★★★ 48 h · ★★★★ 72 h) */
+  var LOTE_HORAS_ESTRELLAS = { 1: 1, 2: 1.5, 3: 2, 4: 3 };
+  function horasTopeLote(tipo) { return LOTE_MAX_HORAS * (LOTE_HORAS_ESTRELLAS[TROPA_RANGO_ESTRELLAS[tipo] || 1] || 1); }
+  function tiempoUnidadLote(tipo, n) { n = Math.max(1, n || 1); var b = TROPAS[tipo].tiempo * n; b = Math.min(b, horasTopeLote(tipo) * 3600 * rapidezEntreno()); return b / n; }
   function maxEntrenar(tipo) {
     // v6.40: cada orden llega hasta TOPE_ORDEN tropas y la cola hasta TOPE_COLA (con recursos infinitos el Máx congelaba el juego)
     var libre = TOPE_COLA - colaEntreno.length < 1 ? 0 : Math.max(0, Math.min(capacidad() - tropasOcupadas(), TOPE_ORDEN)), c = costoTropa(tipo), n = libre;
