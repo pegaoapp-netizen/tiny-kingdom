@@ -8571,7 +8571,7 @@
   function htmlFichaTropa(t) {
     var d = TROPAS[t], na = nivelArmadura(t), contra = contraDe(t), falta = faltaTropa(t), r = TROPA_REQ[t] || {};
     var est = TROPA_RANGO_ESTRELLAS[t] || 1, tier = Math.min(5, est + na), poder = Math.round(d.vida * 2 + d.dano * 25);
-    var h = '<div class="ficha-tropa cq-ficha"><button class="cq-atras" data-accion="det-volver">◀ ' + L('Volver a las tropas', 'Back to troops') + '</button><div class="cq-retrato"><div class="cq-brillo"></div>' + fotoHTML(t, '<span class="cq-emoji">' + d.icono + '</span>') +
+    var h = '<div class="ficha-tropa cq-ficha"><div class="cq-atras-barra"><button class="cq-atras-cuadro" data-accion="det-volver" aria-label="' + L('Volver a las tropas', 'Back to troops') + '">‹</button><b>' + N(t) + '</b></div><div class="cq-retrato"><div class="cq-brillo"></div>' + fotoHTML(t, '<span class="cq-emoji">' + d.icono + '</span>') +
       '<button class="cq-volver" data-accion="det-volver" aria-label="Volver">◀</button><div class="cq-ret-arriba"><span class="cq-tier-g">' + ROMANO5[tier] + '</span><span class="cq-rol">' + rolTropa(t) + '</span></div>' +
       '<div class="cq-ret-abajo"><div><small>' + L('PODER DE TROPA', 'UNIT POWER') + '</small><b>' + formatoNumero(poder) + '</b></div><div class="cq-ret-tropas"><small>' + L('TROPAS', 'TROOPS') + '</small><b>' + formatoNumero(cuentaTipo(t)) + '</b></div></div></div>' +
       '<div class="cq-det"><div class="cq-rango">✨ ' + T('rango') + ' ' + ROMANO[na] + ' <span>/ IV</span></div><h3>' + N(t) + '</h3><p>' + D(t) + '</p></div>' +
@@ -8596,7 +8596,6 @@
       (maxEntrenar(t) < 1 ? '<p class="nota aviso-rojo">' + (tropasOcupadas() >= capacidad() ? T('sin_espacio') : pobLibreReclutas() < pobTropa(t) ? '👥 ' + L('Sin población libre para entrenar.', 'No free population to train.') : T('sin_recursos_tropa')) + '</p>' : '') +
       '<button class="comprar boton-oleada-grande cq-oro" id="det-btn" data-accion="det-entrenar" data-tipo="' + t + '">⚔️ ' + T('entrenar') + '</button>' +
       '<div class="pob-ficha">' + tablaRequisitos(costoTropa(t), filasTropa(t, r)).replace(/<div class="banner-rojo">[\s\S]*?<\/div>/, '') + '</div>' + /* v10.15 (dueño): siempre se ve lo que pide la tropa: nivel, población, edificios y recursos */
-      '<button class="comprar cq-atras cq-atras-abajo" data-accion="det-volver">◀ ' + L('Volver a las tropas', 'Back to troops') + '</button>' + /* v10.20 (dueño): después de entrenar sigues en el cuartel */
       '<button class="comprar mini ft-3d cq-vidrio" data-accion="cuartel-3d" data-tipo="' + t + '">🪖 ' + L('Rangos, armadura e investigación', 'Ranks, armor and research') + '</button></div>';
   }
   function refrescarFicha() {
