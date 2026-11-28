@@ -5883,11 +5883,12 @@
   function gastarPoblacion(n) { var libre = Math.max(0, poblacionMax() - obrerosOcupados() - (estado.pobGastada || 0)); estado.pobGastada = (estado.pobGastada || 0) + Math.min(n, libre); }
   function recuperarPoblacion(seg) { if (estado.pobGastada > 0) { estado.pobGastada = Math.max(0, estado.pobGastada - poblacionMax() * POB_RECUPERA_MIN / 60 * seg); if (estado.pobGastada < 0.5) estado.pobGastada = 0; } }
   /* v10.14 (dueño): sin población libre no se entrena */
+  function pobTropa(t) { return POB_TROPA[t] || ({ 1: 1, 2: 2, 3: 4, 4: 6 })[TROPA_RANGO_ESTRELLAS[t] || 1] || 1; } /* v10.15 */
   function pobLibreReclutas() { return Math.max(0, Math.floor(poblacionMax() - obrerosOcupados() - (estado.pobGastada || 0))); }
   function abrirPobRapida() { var cb = edificiosDe('cabana')[0]; if (cb) abrirPanelPoblacion(cb.i); else { pestTiendaArriba = 'tienda'; pestTienda = 'recursos'; abrirPanelTienda(); } }
-  function avisoSinPoblacion() {
+  function avisoSinPoblacion(tipo) {
     sonar('error');
-    confirmarJuego('👥 ' + L('Sin población libre', 'No free population'), L('No te queda población para entrenar tropas. Se recupera sola (+' + formatoNumero(pobRecuperaMin()) + ' por minuto) o puedes llenarla ahora con Llegada de colonos o Censo del reino.', 'You have no population left to train troops. It recovers by itself (+' + formatoNumero(pobRecuperaMin()) + ' per minute) or you can fill it now with Settlers arrive or Kingdom census.'), '👥 ' + L('Llenar población', 'Fill population'), abrirPobRapida);
+    confirmarJuego('👥 ' + L('Sin población libre', 'No free population'), (tipo ? L('Cada ' + N(tipo) + ' necesita ' + pobTropa(tipo) + ' habitantes y tienes ' + formatoNumero(pobLibreReclutas()) + ' libres. ', 'Each ' + N(tipo) + ' needs ' + pobTropa(tipo) + ' people and you have ' + formatoNumero(pobLibreReclutas()) + ' free. ') : L('No te queda población para entrenar tropas. ', 'You have no population left to train troops. ')) + L('La población se recupera sola (+' + formatoNumero(pobRecuperaMin()) + ' por minuto) o puedes llenarla ahora con Llegada de colonos o Censo del reino.', 'Population recovers by itself (+' + formatoNumero(pobRecuperaMin()) + ' per minute) or you can fill it now with Settlers arrive or Kingdom census.'), '👥 ' + L('Llenar población', 'Fill population'), abrirPobRapida);
     var cs = $('cj-si'); if (cs) { cs.classList.remove('rojo'); cs.classList.add('verde'); }
   }
   function pobRecuperaMin() { return Math.round(poblacionMax() * POB_RECUPERA_MIN); }
@@ -6170,7 +6171,7 @@
     // v6.40: cada orden llega hasta TOPE_ORDEN tropas y la cola hasta TOPE_COLA (con recursos infinitos el Máx congelaba el juego)
     var libre = Math.max(0, Math.min(capacidad() - tropasOcupadas(), TOPE_ORDEN, TOPE_COLA - colaEntreno.length)), c = costoTropa(tipo), n = libre;
     if (!estado.oroInfinito) RECURSOS.forEach(function (r) { if (c[r]) n = Math.min(n, Math.floor(cantidad(r) / c[r])); });
-    n = Math.min(n, pobLibreReclutas()); /* v10.14: cada tropa necesita un habitante libre */
+    n = Math.min(n, Math.floor(pobLibreReclutas() / pobTropa(tipo))); /* v10.14: cada tropa necesita habitantes libres · v10.15: más cuanto más avanzada */
     return Math.max(0, n);
   }
   function entrenar(tipo, cuantas) {
@@ -6178,7 +6179,7 @@
     if (tropasOcupadas() >= capacidad()) { consejoTemporal(T('sin_espacio')); sonar('error'); return; }
     if (infoCola().ordenes.length >= MAX_ORDENES) { consejoTemporal(L('Tienes las ' + MAX_ORDENES + ' colas ocupadas (' + MAX_ORDENES + '/' + MAX_ORDENES + '). Espera a que termine una o acelérala.', 'All ' + MAX_ORDENES + ' queues are busy. Wait for one to finish or speed it up.')); sonar('error'); return; }
     if (colaEntreno.length >= TOPE_COLA) { consejoTemporal(L('La cola está llena (' + formatoNumero(TOPE_COLA) + '). Espera a que salgan tropas.', 'The queue is full. Wait for troops to finish.')); sonar('error'); return; }
-    if (pobLibreReclutas() < 1) { avisoSinPoblacion(); return; } /* v10.14 */
+    if (pobLibreReclutas() < pobTropa(tipo)) { avisoSinPoblacion(tipo); return; } /* v10.14 · v10.15 */
     var n = Math.min(cuantas === 'max' ? maxEntrenar(tipo) : Math.max(1, cuantas || 1), TOPE_ORDEN, TOPE_COLA - colaEntreno.length);
     // se cobra todo junto (antes se cobraba tropa por tropa y con muchas el juego se trababa)
     n = Math.min(n, maxEntrenar(tipo));
@@ -6188,7 +6189,7 @@
     var ord = sigOrden++;
     for (var k = 0; k < n; k++) colaEntreno.push({ tipo: tipo, t: 0, total: tu, o: ord });
     colaVer++;
-    gastarPoblacion(n); // v7.96: los reclutas salen de la población libre y luego se recupera poco a poco
+    gastarPoblacion(n * pobTropa(tipo)); // v10.15: según la tropa · v7.96: los reclutas salen de la población libre y luego se recupera poco a poco
     var hechas = n;
     sumarLogro('tropas', hechas); sumarTemporada('entrenar', hechas, (TT && TT.NIVEL_TROPA[tipo]) || 1);
     consejoTemporal(T('entrenando_n', { n: hechas }) + ' · ' + L('Cola ', 'Queue ') + infoCola().ordenes.length + '/' + MAX_ORDENES);
@@ -8551,6 +8552,14 @@
   // v8.08: lo investigado (Escudos fuertes, Espadas…) se ve en la ficha: número base → número con bonos y el % que sube
   function statConBono(base, real) { base = Math.round(base); real = Math.round(real); return real > base ? '<s class="st-base">' + formatoNumero(base) + '</s> → ' + formatoNumero(real) + ' <em class="st-mas">+' + Math.round((real / base - 1) * 100) + '%</em>' : formatoNumero(real); }
   function danoTropaReal(t) { return TROPAS[t].dano * (1 + bono('espadas') + bonoTropa(t, 'ataque')); }
+  function filasTropa(t, r) { /* v10.15: filas de requisitos de una tropa (nivel, población por tropa, edificios, investigación) */
+    var pl = pobLibreReclutas(), pt = pobTropa(t), okP = pl >= pt;
+    var f = [filaReq('jugador', r.jugador || 1), { nombre: '👥 ' + L('Población', 'Population'), pide: formatoNumero(pt) + ' ' + L('por tropa', 'per troop'), tiene: formatoNumero(pl) + (okP ? '' : ' <button class="req-ir" data-accion="abrir-pob">' + L('Llenar', 'Fill') + '</button>'), ok: okP }];
+    if (r.ed) f.push(filaReq(r.ed, r.n || 1));
+    if (r.otro) f.push(filaReq(r.otro[0], r.otro[1]));
+    if (r.inv) f.push(filaInvReq(r.inv[0], r.inv[1]));
+    return f;
+  }
   function htmlFichaTropa(t) {
     var d = TROPAS[t], na = nivelArmadura(t), contra = contraDe(t), falta = faltaTropa(t), r = TROPA_REQ[t] || {};
     var est = TROPA_RANGO_ESTRELLAS[t] || 1, tier = Math.min(5, est + na), poder = Math.round(d.vida * 2 + d.dano * 25);
@@ -8570,26 +8579,23 @@
         '<button class="comprar rojo boton-oleada-grande" data-accion="det-relevar" data-tipo="' + t + '">' + L('Relevar', 'Dismiss') + '</button></div>';
     }
     if (falta) {
-      var filas = [filaReq('jugador', r.jugador || 1), { nombre: '👥 ' + L('Espacio en el ejército', 'Army space'), pide: 1, tiene: Math.min(1e9, Math.max(0, capacidad() - tropasOcupadas())), ok: capacidad() - tropasOcupadas() >= 1 }];
-      if (r.ed) filas.push(filaReq(r.ed, r.n || 1));
-      if (r.otro) filas.push(filaReq(r.otro[0], r.otro[1]));
-      if (r.inv) filas.push(filaInvReq(r.inv[0], r.inv[1])); // v8.00
+      var filas = filasTropa(t, r); filas.splice(2, 0, { nombre: '🪖 ' + L('Espacio en el ejército', 'Army space'), pide: 1, tiene: Math.min(1e9, Math.max(0, capacidad() - tropasOcupadas())), ok: capacidad() - tropasOcupadas() >= 1 }); /* v10.15: + población */
       return h + '<p class="ft-no">' + L('No cumples los requisitos', 'You do not meet the requirements') + '</p>' + tablaRequisitos(costoTropa(t), filas).replace(/<div class="banner-rojo">[\s\S]*?<\/div>/, '') + '<button class="comprar boton-oleada-grande cq-oro" disabled>' + L('No cumples los requisitos', 'Requirements not met') + '</button></div>';
     }
     var max = Math.max(1, maxEntrenar(t)); cantDetalle = Math.max(1, Math.min(cantDetalle, max));
     return h + '<div class="tropa-total cq-costo" id="det-total"></div>' +
       '<div class="tropa-cantidad"><button class="redondo" data-accion="det-menos">−</button><input type="range" id="det-n" min="1" max="' + max + '" value="' + cantDetalle + '"' + (maxEntrenar(t) < 1 ? ' disabled' : '') + '><button class="redondo" data-accion="det-mas">+</button><span class="tropa-num" id="det-num">' + cantDetalle + '</span><button class="comprar mini naranja" data-accion="det-max">' + T('maximo') + '</button></div>' +
-      (maxEntrenar(t) < 1 ? '<p class="nota aviso-rojo">' + (tropasOcupadas() >= capacidad() ? T('sin_espacio') : pobLibreReclutas() < 1 ? '👥 ' + L('Sin población libre para entrenar.', 'No free population to train.') : T('sin_recursos_tropa')) + '</p>' : '') +
-      '<p class="nota pob-ficha">👥 ' + L('Población libre: ', 'Free population: ') + '<b>' + formatoNumero(pobLibreReclutas()) + '</b>' + (pobLibreReclutas() < 1 ? ' <button class="comprar mini verde" data-accion="abrir-pob">' + L('Llenar población', 'Fill population') + '</button>' : '') + '</p>' + /* v10.14 */
+      (maxEntrenar(t) < 1 ? '<p class="nota aviso-rojo">' + (tropasOcupadas() >= capacidad() ? T('sin_espacio') : pobLibreReclutas() < pobTropa(t) ? '👥 ' + L('Sin población libre para entrenar.', 'No free population to train.') : T('sin_recursos_tropa')) + '</p>' : '') +
       '<button class="comprar boton-oleada-grande cq-oro" id="det-btn" data-accion="det-entrenar" data-tipo="' + t + '">⚔️ ' + T('entrenar') + '</button>' +
+      '<div class="pob-ficha">' + tablaRequisitos(costoTropa(t), filasTropa(t, r)).replace(/<div class="banner-rojo">[\s\S]*?<\/div>/, '') + '</div>' + /* v10.15 (dueño): siempre se ve lo que pide la tropa: nivel, población, edificios y recursos */
       '<button class="comprar mini ft-3d cq-vidrio" data-accion="cuartel-3d" data-tipo="' + t + '">🪖 ' + L('Rangos, armadura e investigación', 'Ranks, armor and research') + '</button></div>';
   }
   function refrescarFicha() {
     var t = tropaDetalle; if (!t || !$('det-num')) return;
     $('det-num').textContent = cantDetalle;
     if ($('det-n')) $('det-n').value = cantDetalle;
-    if ($('det-total')) $('det-total').innerHTML = htmlCosto(costoTropas(t, cantDetalle)) + '<span class="costo-r">⏱ ' + fmtTiempo(segTropas(t, cantDetalle) / velReal()) + '</span>';
-    if ($('det-btn')) { $('det-btn').innerHTML = '⚔️ ' + T('entrenar') + ' ×' + cantDetalle; $('det-btn').disabled = maxEntrenar(t) < 1 && pobLibreReclutas() >= 1; } /* v10.14: sin población el botón explica por qué */
+    if ($('det-total')) $('det-total').innerHTML = htmlCosto(costoTropas(t, cantDetalle)) + '<span class="costo-r">⏱ ' + fmtTiempo(segTropas(t, cantDetalle) / velReal()) + '</span><span class="costo-r">👥 ' + formatoNumero(cantDetalle * pobTropa(t)) + '</span>'; /* v10.15: población que gasta */
+    if ($('det-btn')) { $('det-btn').innerHTML = '⚔️ ' + T('entrenar') + ' ×' + cantDetalle; $('det-btn').disabled = maxEntrenar(t) < 1 && pobLibreReclutas() >= pobTropa(t); } /* v10.14: sin población el botón explica por qué */
   }
   function htmlEntrenarLista() {
     var unidades = TROPAS_LISTA.filter(function (t) { return t !== 'carreta'; }).concat(SUMINISTRO_ORDEN);
