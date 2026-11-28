@@ -20,7 +20,25 @@
     }).join('') + '</div><p class="tkf-des">' + (en() ? sel.d_en : sel.d_es) + '</p>';
   }
   function htmlMarcha(actual) { return '<div class="tkf"><b class="tkf-tit">' + (en() ? '⚔️ Attack formation' : '⚔️ Formación de ataque') + '</b>' + botones('formAtq', actual) + '</div>'; }
-  function htmlMuralla(actual) { return '<div class="carta tkf"><h3>' + (en() ? '🛡️ Defense formation' : '🛡️ Formación de defensa') + '</h3><p class="nota">' + (en() ? 'Your troops defend the city with it when you are attacked.' : 'Tus tropas defienden la ciudad con ella cuando te atacan.') + '</p>' + botones('formDef', actual) + '</div>'; }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /* v10.28: hasta 2 comandantes de defensa además del héroe defensor */
+  function htmlComandantes(com) {
+    if (!com) return '';
+    if (!com.lider) return '<p class="nota">🎖️ ' + (en() ? 'Choose a defending hero first (Heroes) to add 2 defense commanders.' : 'Elige primero un héroe defensor (en Héroes) para poder añadir 2 comandantes de defensa.') + '</p>';
+    var h = '<div class="tkf-com"><b class="tkf-tit">🎖️ ' + (en() ? 'Defense commanders' : 'Comandantes de defensa') + ' · ' + (en() ? 'with ' : 'con ') + esc(com.lider) + '</b>';
+    for (var i = 0; i < 2; i++) {
+      var elegido = (com.elegidos || [])[i] || '';
+      h += '<select class="tkf-sel" data-tkdef="' + i + '"><option value="">' + (en() ? '— none —' : '— ninguno —') + '</option>' + (com.lista || []).filter(function (x) { return x.id === elegido || (com.elegidos || []).indexOf(x.id) < 0; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === elegido ? ' selected' : '') + '>' + esc(x.hab + ' ' + x.nombre) + '</option>'; }).join('') + '</select>';
+    }
+    return h + '<p class="tkf-des">' + (en() ? 'Each one adds part of its bonuses (50 % and 25 %) and uses its skill in the battle.' : 'Cada uno suma parte de sus bonos (50 % y 25 %) y usa su habilidad en la batalla.') + '</p></div>';
+  }
+  function htmlMuralla(actual, com) { return '<div class="carta tkf" id="tkf-muralla"><h3>' + (en() ? '🛡️ Defense formation' : '🛡️ Formación de defensa') + '</h3><p class="nota">' + (en() ? 'Your troops defend the city with it when you are attacked.' : 'Tus tropas defienden la ciudad con ella cuando te atacan.') + '</p>' + botones('formDef', actual) + htmlComandantes(com) + '</div>'; }
+  document.addEventListener('change', function (ev) {
+    var sel = ev.target && ev.target.closest && ev.target.closest('select[data-tkdef]'), br = B(); if (!sel || !br) return;
+    var e = br.estado(), i = +sel.getAttribute('data-tkdef') || 0; e.heroesDef = (e.heroesDef || []).slice(0, 2); e.heroesDef[i] = sel.value || null;
+    e.heroesDef = e.heroesDef.filter(function (x, j, a) { return x && a.indexOf(x) === j; }); try { br.sonar('click'); br.guardar(); } catch (x) {}
+    var otro = document.querySelector('select[data-tkdef="' + (1 - i) + '"]'); if (otro) [].forEach.call(otro.options, function (o) { o.hidden = !!o.value && o.value === sel.value; });
+  }, true);
   document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest && ev.target.closest('[data-tkf]'); if (!b) return;
     var fila = b.closest('[data-tkf-campo]'), br = B(); if (!fila || !br) return;
@@ -38,6 +56,7 @@
     '#marcha .mc1-cbtn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; border: 1px dashed #a8782a; background: #1e140a; color: #f6e6c0; text-align: left; }' +
     '#marcha .mc1-cbtn .mc-foto { width: 32px; height: 32px; flex: 0 0 32px; } #marcha .mc1-cbtn span { min-width: 0; display: flex; flex-direction: column; overflow: hidden; } #marcha .mc1-cbtn b, #marcha .mc1-cbtn small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; } #marcha .mc1-cbtn small { font-size: 10.5px; opacity: .85; }' +
     '#marcha .mc1-cvacio { width: 100%; text-align: center; font: 700 12px system-ui, sans-serif; color: #e8c27a; padding: 9px 0; }';
+  css += '.tkf-com { margin-top: 10px; } .tkf-sel { width: 100%; margin: 3px 0; padding: 8px; border-radius: 8px; border: 1px solid #a8782a; background: #1e140a; color: #f6e6c0; font: 700 13px system-ui, sans-serif; }';
   var st = document.createElement('style'); st.id = 'tk-formaciones'; st.textContent = css; (document.head || document.documentElement).appendChild(st);
   window.TkForm = { LISTA: LISTA, valida: valida, htmlMarcha: htmlMarcha, htmlMuralla: htmlMuralla };
 })();

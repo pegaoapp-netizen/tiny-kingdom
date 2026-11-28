@@ -1,9 +1,9 @@
 {
  "ataque": {
-  "realizarAtaque": "ed7c2d6688afe890",
-  "llegarMarcha": "45d88d1e0d35634f",
+  "realizarAtaque": "daa444191ac78d4c",
+  "llegarMarcha": "6a09f79b3cf866dd",
   "decidirAtaque": "a6bc97fda7eae02a",
-  "resolverBatalla": "902c0a3db65c4330",
+  "resolverBatalla": "98fae7b471253b8e",
   "aplicarPerdidasRondas": "975823d5b7eef91d",
   "fraccionHeridos": "2591fc7ecaba9b40",
   "puedeAtacar": "8c34672ffdb0be43",
@@ -15,7 +15,7 @@
   "curarHeridos": "f47212689c4104a1"
  },
  "marchas": {
-  "abrirMarcha": "f8efd6e63ad36227",
+  "abrirMarcha": "7a01233bae52364e",
   "tamanoMarcha": "5863229d48c7519d",
   "maxMarchas": "d286f48a2d43df26",
   "enMarcha": "3aabebf14388695c",
@@ -58,6 +58,6 @@
   "abrirPanelChat": "85474d17205892e5"
  },
  "reglas": {
-  "nube/firestore.rules": "b3207ecc27f13880"
+  "nube/firestore.rules": "b98e9a534bec38fa"
  }
 }

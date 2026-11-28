@@ -41,6 +41,19 @@ async def main():
         if guardado.get('form') != 'cuna': fallos.append('no se guardó la formación: %s' % guardado)
         if not guardado.get('extra') or len(guardado['extra']) != 2: fallos.append('no se guardaron los comandantes: %s' % guardado)
         await pg.screenshot(path='/tmp/prueba/marcha.png')
+        # v10.28: comandantes de DEFENSA en la Muralla
+        await pg.evaluate("() => { var m = document.getElementById('marcha'); if (m) m.remove(); var e = __juego.estado(); e.heroeDefensor = 'sol'; e.heroesDef = []; var d = document.createElement('div'); d.id = 'prueba-muralla'; d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#1a0f07;color:#f1e2c0;padding:12px;overflow:auto'; d.innerHTML = __juego.htmlMurallaPrueba(); document.body.appendChild(d); }")
+        antes = await pg.evaluate("() => __juego.datosHeroeDefPrueba()")
+        for i in range(2):
+            ops = await pg.evaluate("(i) => [...document.querySelectorAll('select[data-tkdef=\"' + i + '\"] option')].filter(o => !o.hidden).map(o => o.value).filter(Boolean)", i)
+            if 'sol' in ops: fallos.append('el héroe defensor sale como comandante')
+            if not ops: fallos.append('sin héroes para comandante de defensa'); break
+            await pg.select_option('select[data-tkdef="%d"]' % i, ops[0]); await pg.wait_for_timeout(200)
+        despues = await pg.evaluate("() => ({ hd: __juego.datosHeroeDefPrueba(), elegidos: __juego.estado().heroesDef })")
+        if len(despues['elegidos'] or []) != 2: fallos.append('no se guardaron los 2 comandantes de defensa: %s' % despues)
+        if not (despues['hd']['v'] > antes['v']): fallos.append('los comandantes no suman vida en defensa: %s → %s' % (antes, despues['hd']))
+        await pg.screenshot(path='/tmp/prueba/muralla.png')
+        print(json.dumps({ 'defensa_antes': antes, 'defensa_despues': despues }, ensure_ascii=False))
         print(json.dumps({ 'limite_antes': cap0.strip(), 'limite_despues': cap1.strip(), 'comandantes': nombres, 'guardado': guardado, 'errores': errores, 'fallos': fallos }, ensure_ascii=False, indent=1))
         await nav.close()
     srv.shutdown(); sys.exit(1 if fallos or errores else 0)
