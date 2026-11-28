@@ -1974,8 +1974,16 @@
     if (!pagar({ piedra: c.piedra, madera: c.madera })) return;
     estado.fdRep = { hasta: Date.now() + c.seg * 1000 }; sonar('moneda'); consejoTemporal('🔧 ' + L('Reparando las torres: ', 'Repairing the towers: ') + fmtTiempo(c.seg)); guardar(true); reabrirPanel();
   }
+  /* v10.24 (auditoría): AZAR CON SEMILLA. La misma batalla (mismo id de ataque y mismas tropas) da siempre el mismo resultado,
+     en el teléfono del atacante y en el del defensor. Antes cada uno tiraba su propio azar y podían salir resultados distintos. */
+  function azarDe(sem) { var h = 2166136261; sem = String(sem || ''); for (var i = 0; i < sem.length; i++) { h ^= sem.charCodeAt(i); h = Math.imul(h, 16777619); } h >>>= 0;
+    return function () { h = (h + 0x6D2B79F5) >>> 0; var t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  /* v10.24 (auditoría): PUNTOS DE LIQUIDACIÓN = tropas enemigas que de verdad cayeron × puntos de esa tropa (no la «defensa» del rival).
+     Antes se daba (defensa publicada del rival) ÷ 20, y la defensa la escribe el teléfono del rival: 10,6 billones → 133.000 millones de puntos. */
+  function puntosLiqTropa(k) { var c = COMBATE_KOC[k]; return c && c.ataque > 0 ? Math.max(1, Math.round(Math.sqrt(c.ataque * c.vida) / 20)) : 0; }
+  function liqDeBajas(lado) { var p = 0; Object.keys(lado || {}).forEach(function (k) { if (k === 'defensas' || !lado[k]) return; p += Math.max(0, Math.round(+lado[k].perdidos || 0)) * puntosLiqTropa(k); }); return Math.min(p, 1e12); }
   function simularRondas(atk, def, op) {
-    op = op || {};
+    op = op || {}; var azar = op.azar || Math.random;
     var mA = op.multA || { atk: 0, vida: 0, foeAtk: 0, foeVida: 0 }, mD = op.multD || { atk: 0, vida: 0, foeAtk: 0, foeVida: 0 };
     var ignMuro = Math.max(0, 1 - (mA.muro || 0) / 100), muro = 1 + 0.05 * (op.muralla || 0) * ignMuro; // v7.84: la Espada Aliento de Dragón ignora parte de la muralla
     function mult(x) { return Math.max(0.2, 1 + x / 100); }
@@ -1983,7 +1991,7 @@
       return Object.keys(comp).filter(function (k) { return comp[k] > 0 && COMBATE_KOC[k]; }).map(function (k) {
         var c = COMBATE_KOC[k], asd = ASEDIO_KOC[k] ? (m.asedio || 0) : 0;
         return { tipo: k, n: comp[k], ini: comp[k], pos: pos, rango: c.rango + (extraVida > 1 && c.distancia ? 20 * (op.muralla || 0) * ignMuro : 0), /* v7.51: la muralla da +20 de alcance por nivel a las tropas a distancia del defensor; v8.13: este comentario tapaba vel y dist */ vel: c.velocidad, dist: !!c.distancia,
-          atk: c.ataque * FACTOR_DANO_KOC * (op.factor || 1) * mult(m.atk + asd - foe.foeAtk) * (escala || 1) * (0.9 + Math.random() * 0.2), vida: c.vida * mult(m.vida - foe.foeVida) * extraVida };
+          atk: c.ataque * FACTOR_DANO_KOC * (op.factor || 1) * mult(m.atk + asd - foe.foeAtk) * (escala || 1) * (0.9 + azar() * 0.2), vida: c.vida * mult(m.vida - foe.foeVida) * extraVida };
       });
     }
     var A = grupos(atk, 0, mA, mD, 1, op.escalaA), D = grupos(def, 1500, mD, mA, muro, op.escalaD);
@@ -2064,7 +2072,7 @@
       } else def = ejercitoDePoder(d, op.defMezcla);
       multD = op.multDef || null;
     }
-    var sim = simularRondas(atk, def, { multA: multA, multD: multD, muralla: op.muralla || 0, escalaA: escA, escalaD: escD, fijas: op.fijas || null }); // v8.32: con las defensas fijas
+    var sim = simularRondas(atk, def, { multA: multA, multD: multD, muralla: op.muralla || 0, escalaA: escA, escalaD: escD, fijas: op.fijas || null, azar: op.semilla ? azarDe(op.semilla) : null }); /* v10.24: azar con la semilla del ataque */ // v8.32: con las defensas fijas
     if (op.fijas && sim.def.defensas) { var tPie = Math.round((op.fijas.t || 0) * (op.fijas.p == null ? 100 : op.fijas.p) / 100); sim.def.defensas.torres = tPie; sim.def.defensas.caen = Math.min(tPie, Math.round(tPie * sim.def.defensas.perdidos / 100)); } // v8.35
     if (op.defensa) { // de los defensores, solo cuentan como pérdidas mías las tropas de verdad (el resto es el castillo y las torres)
       sim.defReal = {}; Object.keys(realDef).forEach(function (k) { var x = sim.def[k]; if (!x || !x.ini) return; var fr = realDef[k] / x.ini; sim.defReal[k] = { ini: Math.round(realDef[k]), perdidos: Math.min(Math.round(realDef[k]), Math.round(x.perdidos * fr)), quedan: Math.max(0, Math.round(realDef[k] - x.perdidos * fr)) }; });
@@ -10571,6 +10579,7 @@
   }
   // decide la batalla (la misma cuenta para el defensor y para el atacante)
   function decidirAtaque(r, defensa, op) {
+    if (op && !op.semilla && r && r.id) op.semilla = r.id; /* v10.24 */
     var res = resolverBatalla(r.fuerza, defensa, op), b = {};
     var ladoD = (res.sim && (res.sim.defReal && Object.keys(res.sim.defReal).length ? res.sim.defReal : res.sim.def)) || {};
     var limpio = !!res.gano && Object.keys(ladoD).every(function (k) { return k === 'defensas' || !(ladoD[k].quedan > 0); }); /* v8.65: lo dejaste en cero */
@@ -10603,26 +10612,40 @@
       try { var sdf = ultimaBatalla && !ultimaBatalla.defensa ? ultimaBatalla.sim.def : null; if (sdf) { estado.bajasDe = estado.bajasDe || {}; var reg = estado.bajasDe[m.defensor] && al && (al.actualizado || 0) < estado.bajasDe[m.defensor].t ? estado.bajasDe[m.defensor] : { perd: {}, valor: 0 }; reg.t = Date.now();
         if (sdf.defensas) reg.fdP = (reg.fdP == null ? 1 : reg.fdP) * Math.max(0, sdf.defensas.quedan / 100); // v8.35
         for (var kd in sdf) { if (kd === 'defensas') continue; var pp = sdf[kd].perdidos || 0; if (pp > 0) { reg.perd[kd] = (reg.perd[kd] || 0) + pp; reg.valor += pp * valorUnidadTipo(kd); } } estado.bajasDe[m.defensor] = reg; } } catch (e) {}
-      return Cuentas.resolverAtaque(m.id, datos).then(function () { for (var k in datos) m[k] = datos[k]; return m; })
-        .catch(function (e) { try { console.warn('No se pudo resolver el ataque ' + m.id + ':', e && (e.code || e.message), JSON.stringify(datos)); } catch (x) {} return Cuentas.leerAtaque(m.id); }); /* v9.15: deja rastro si la nube lo rechaza */
+      var simMia = ultimaBatalla && !ultimaBatalla.defensa ? ultimaBatalla : null;
+      return Cuentas.resolverAtaque(m.id, datos).then(function () { for (var k in datos) m[k] = datos[k]; if (simMia) simMia.deAtaque = m.id; return m; })
+        .catch(function (e) { try { console.warn('No se pudo resolver el ataque ' + m.id + ':', e && (e.code || e.message), JSON.stringify(datos)); } catch (x) {}
+          /* v10.24 (auditoría): la nube ya tenía el resultado (lo resolvió el defensor). Mi simulación NO vale: se tira, y las bajas,
+             el informe y los puntos salen del resultado guardado. Antes se mezclaban: «Derrota» de la nube con las tropas de mi simulación. */
+          if (ultimaBatalla === simMia) ultimaBatalla = null; return Cuentas.leerAtaque(m.id); }); /* v9.15: deja rastro si la nube lo rechaza */
     });
     paso.then(function (r) {
       if (!r || !r.resuelto) { resolviendo[m.id] = false; return; }
       marchas = marchas.filter(function (x) { return x.id !== m.id; });
       if (r.cancelado) { Cuentas.cobrarAtaque(r.id).catch(function () {}); consejoTemporal(T('mar_cancelada', { n: r.defensorNombre })); sonar('magia'); guardar(true); actualizarAlertas(); return; }
-      var caidas = bajasEjercito(r.bajas || 0);
+      /* v10.24 (auditoría): una sola verdad. Si mi simulación es la que quedó guardada, se usan sus bajas tipo por tipo;
+         si no (la resolvió el defensor), se quitan de las tropas que fueron a la marcha las bajas que dice la nube. */
+      var ubM = ultimaBatalla && !ultimaBatalla.defensa && ultimaBatalla.deAtaque === r.id && !ultimaBatalla.aplicada ? ultimaBatalla : null, ladoNube = null, caidas;
+      if (ubM) { ubM.fecha = Date.now(); caidas = bajasEjercito(r.bajas || 0); }
+      else { ladoNube = {}; var tmN = (((estado.marchaTropas || {})[r.id] || estado.ultimaMarcha || {}).tropas) || {}, frN = Math.max(0, Math.min(1, +r.bajas || 0));
+        Object.keys(tmN).forEach(function (k) { var q = Math.max(0, Math.floor(+tmN[k] || 0)); if (q > 0 && COMBATE_KOC[k]) { var pq = Math.round(q * frN); ladoNube[k] = { ini: q, perdidos: pq, quedan: q - pq }; } });
+        var prN = aplicarPerdidasRondas(ladoNube, false); caidas = prN.muertos + prN.heridos; ladoNube.__pr = prN; }
       var destM = (estado.destinos || {})[r.id] || lugarDe(r.defensor), viajeV = Math.max(30000, ((estado.marchaTropas || {})[r.id] || {}).dur || ((r.llega || Date.now()) - (r.fecha || Date.now())));
       estado.regresos = estado.regresos || [];
       var salioV = Math.min(Date.now(), r.llega || Date.now()); // v8.28: el regreso cuenta desde que llegaron (aunque el juego estuviera cerrado), no desde que lo abriste
       if (destM) estado.regresos.push({ id: r.id, de: destM, a: miLugar(), sale: salioV, llega: salioV + viajeV, botin: r.gano ? r.botin : null, nombre: r.defensorNombre });
       else if (r.gano) ['oro', 'comida', 'madera', 'piedra'].forEach(function (k) { if (r.botin[k]) sumarRecurso(k, r.botin[k]); });
       if (r.gano) sumarTorneo(PUNTOS_TORNEO.ataque);
-      var liqM = liqDeDefensa(r.defensa || 0, r.gano ? 1 : 0.25); sumarLiquidacion(liqM); sumarTemporada('liquidacion', liqM); // v7.08
+      /* v10.24 (auditoría): puntos por las tropas enemigas que cayeron de verdad (ver liqDeBajas), gane o pierda */
+      var liqM = ubM ? liqDeBajas(ubM.sim.defReal && Object.keys(ubM.sim.defReal).length ? ubM.sim.defReal : ubM.sim.def) : Math.round(Math.max(0, +r.muertosD || 0) * puntosLiqTropa('espadachin'));
+      sumarLiquidacion(liqM); sumarTemporada('liquidacion', liqM); // v7.08
       if (estado.destinos) delete estado.destinos[r.id]; if (estado.marchaTropas) delete estado.marchaTropas[r.id];
       var um = estado.ultimaMarcha || {}, envi = 0; for (var kU in (um.tropas || {})) envi += um.tropas[kU] || 0; if (!envi) envi = tropasNormales();
       var herid = Math.round(caidas * 0.3);
       // v7.18: con el combate por rondas se sabe todo: muertos y heridos de verdad, y las tropas de los dos lados
-      var ub = ultimaBatalla && !ultimaBatalla.defensa && Date.now() - ultimaBatalla.fecha < 8000 ? ultimaBatalla : null, defD = null, tropasAt = null, tropasDe = null;
+      var ub = ubM, defD = null, tropasAt = null, tropasDe = null; /* v10.24: solo la simulación que quedó en la nube (antes: cualquiera de los últimos 8 s) */
+      if (!ub && ladoNube) { var prL = ladoNube.__pr; delete ladoNube.__pr; herid = prL.heridos; tropasAt = ladoNube; envi = 0; for (var kN in ladoNube) envi += ladoNube[kN].ini;
+        if (r.luchD != null) defD = { ini: +r.luchD || 0, perd: Math.min(+r.luchD || 0, +r.muertosD || 0) }; }
       if (ub) { if (ub.perdidas) herid = ub.perdidas.heridos; tropasAt = ub.sim.atk; tropasDe = ub.sim.def; envi = 0; defD = { ini: 0, perd: 0 }; for (var kA in ub.sim.atk) envi += ub.sim.atk[kA].ini; for (var kD in ub.sim.def) { if (kD === 'defensas') continue; defD.ini += ub.sim.def[kD].ini; defD.perd += ub.sim.def[kD].perdidos; } ub.enCorreo = true; }
       nuevoCorreo('guerras', L('Ataque a ' + r.defensorNombre + ': ', 'Attack on ' + r.defensorNombre + ': ') + (r.gano ? L('victoria', 'victory') : L('derrota', 'defeat')), Cuentas.nombrePublico(), htmlInformeBatalla({ gano: r.gano, fecha: r.llega, lugar: destM, botin: r.gano ? r.botin : null,
         rondas: ub ? ub.sim.rondas : 0, liq: liqM, vuelta: r.gano && destM ? viajeV : 0,
@@ -10637,8 +10660,11 @@
     }).catch(function () { resolviendo[m.id] = false; });
   }
   // el defensor: al llegar el ataque, lo resuelve con la defensa que tiene en ese momento
+  /* v10.24 (auditoría): UN SOLO JUEZ. Al llegar la marcha la resuelve el atacante (es quien la está mirando); el defensor solo la
+     resuelve si pasado este margen nadie lo hizo (el atacante cerró el juego). Antes los dos la resolvían a la vez y ganaba el más rápido. */
+  var MARGEN_DEFENSOR = 60000;
   function llegarAtaque(r) {
-    if (resolviendo[r.id]) return;
+    if (resolviendo[r.id] || r.resuelto) return;
     if (villaActiva()) return; // v8.16: si estás en otra villa, la pelea se hace con las tropas publicadas de tu villa principal (no con las de la villa que ves)
     resolviendo[r.id] = true;
     var datos = decidirAtaque(r, Math.max(1, defensaReino()), { defensa: true, muralla: estado.muralla || 0, defHeroe: heroeDefensor(), atkTropas: r.tropasA || null, multAtk: r.mhA || null });
@@ -10666,7 +10692,7 @@
   }
   function actualizarAlertas() {
     var ahora = Date.now();
-    entrantes.forEach(function (r) { if (r.llega <= ahora && !r.prueba) llegarAtaque(r); });
+    entrantes.forEach(function (r) { if (r.llega + MARGEN_DEFENSOR <= ahora && !r.prueba) llegarAtaque(r); }); /* v10.24: margen para que la resuelva el atacante */
     marchas.forEach(function (m) { if (m.resuelto || m.llega <= ahora) llegarMarcha(m); });
     var vivos = entrantes.filter(function (r) { return r.llega > ahora; }).sort(function (a, b) { return a.llega - b.llega; });
     var al = $('alerta-ataque');
@@ -10723,7 +10749,7 @@
       revisando = false;
       lista = lista.filter(function (r) { if (r.cancelado) { Cuentas.marcarVisto(r.id).catch(function () {}); return false; } return r.resuelto !== false; });
       if (!lista.length) return;
-      var perdio = false, html = '', enOtra = villaActiva() > 0, dm = enOtra ? misVillas().lista[0].datos : null; // v7.83: si miras otra villa, el ataque se aplica igual a la Principal
+      var perdio = false, html = '', yaAplicadas = false, enOtra = villaActiva() > 0, dm = enOtra ? misVillas().lista[0].datos : null; // v7.83: si miras otra villa, el ataque se aplica igual a la Principal
       lista.sort(function (a, b) { return a.fecha - b.fecha; }).forEach(function (r) {
         estado.enemigos = estado.enemigos || {}; if (r.atacante) estado.enemigos[r.atacante] = Date.now();
         html += '<div class="carta" style="margin-bottom:8px"><h3>' + T('rep_te_ataco', { n: escaparHTML(r.atacanteNombre) }) + '</h3>';
@@ -10739,23 +10765,27 @@
           html += '<p class="aviso-rojo">' + T('rep_perdiste', { b: textoBotin(real).replace(/\+/g, '-') }) + '</p>';
         } else html += '<p><b>' + T('rep_resististe') + '</b></p>';
         // v7.14: mis defensores también pelean por rondas: pierdo tropas (70 % heridos, 90 % con Enfermería nivel 10+)
-        try { if (!(estado.defensasVistas || {})[r.id]) { estado.defensasVistas = estado.defensasVistas || {}; estado.defensasVistas[r.id] = Date.now(); var kv = Object.keys(estado.defensasVistas); if (kv.length > 80) kv.sort(function (a, b) { return estado.defensasVistas[a] - estado.defensasVistas[b]; }).slice(0, kv.length - 80).forEach(function (k) { delete estado.defensasVistas[k]; });
+        var pdR = null; try { if (!(estado.defensasVistas || {})[r.id]) { estado.defensasVistas = estado.defensasVistas || {}; estado.defensasVistas[r.id] = Date.now(); var kv = Object.keys(estado.defensasVistas); if (kv.length > 80) kv.sort(function (a, b) { return estado.defensasVistas[a] - estado.defensasVistas[b]; }).slice(0, kv.length - 80).forEach(function (k) { delete estado.defensasVistas[k]; });
           if (enOtra) throw 0;
           if (estado.tropasDefienden === false) { /* v8.60: en OFF no pelean y el atacante mata la mitad */ var ladoO = {}; tiposCombate().forEach(function (k) { var q = Math.max(0, cuentaTipo(k) - enMarcha(k)); if (q > 0) ladoO[k] = { ini: q, perdidos: Math.round(q * PERD_OFF), quedan: q - Math.round(q * PERD_OFF) }; }); var pO2 = aplicarPerdidasRondas(ladoO, true); html += '<p class="nota">🔓 ' + (pO2.muertos + pO2.heridos > 0 ? L('Tu defensa estaba en OFF: tus tropas no pelearon y perdiste ', 'Your defense was OFF: your troops did not fight and you lost ') + formatoNumero(pO2.muertos + pO2.heridos) + L(' tropas.', ' troops.') : L('Tu defensa estaba en OFF: tus tropas no pelearon y no murió ninguna. Solo te robaron recursos.', 'Your defense was OFF: your troops did not fight and none died. They only stole resources.')) + '</p>'; if (pO2.muertos + pO2.heridos > 0) html += '<p class="nota">💀 ' + formatoNumero(pO2.muertos) + ' · 🏥 ' + formatoNumero(pO2.heridos) + '</p>'; throw 0; }
-          resolverBatalla(Math.max(1, r.fuerza || 1), Math.max(1, r.defensa || defensaReino()), { defensa: true, muralla: estado.muralla || 0, defHeroe: heroeDefensor(), atkTropas: r.tropasA || null, multAtk: r.mhA || null });
-          ultimaBatalla.aplicada = true; ultimaBatalla.perdidas = aplicarPerdidasRondas(ultimaBatalla.sim.defReal || {}, true);
+          resolverBatalla(Math.max(1, r.fuerza || 1), Math.max(1, r.defensa || defensaReino()), { defensa: true, muralla: estado.muralla || 0, defHeroe: heroeDefensor(), atkTropas: r.tropasA || null, multAtk: r.mhA || null, semilla: r.id });
+          /* v10.24 (auditoría): mis bajas son las que quedaron guardadas en la nube (muertosD de luchD), repartidas entre las tropas que
+             defendieron. Antes se tiraba OTRA batalla nueva (otro azar, otros datos) y además, al final, se mataba al azar un 15-50 % más. */
+          var ladoMio = ultimaBatalla.sim.defReal || {};
+          if (r.luchD > 0 && r.muertosD != null) { var frD = Math.max(0, Math.min(1, (+r.muertosD || 0) / r.luchD)); ladoMio = {}; tiposCombate().forEach(function (k) { var q = Math.max(0, cuentaTipo(k) - enMarcha(k)); if (q > 0) { var pq = Math.round(q * frD); ladoMio[k] = { ini: q, perdidos: pq, quedan: q - pq }; } }); }
+          ultimaBatalla.aplicada = true; ultimaBatalla.perdidas = aplicarPerdidasRondas(ladoMio, true); yaAplicadas = true; pdR = ultimaBatalla.perdidas;
           var sdD = ultimaBatalla.sim.def && ultimaBatalla.sim.def.defensas; if (sdD && sdD.perdidos > 0) { estado.fdPct = Math.max(0, pctDefensas() * (1 - sdD.perdidos / 100)); html += '<p class="nota aviso-rojo">🏹 ' + L('Te tumbaron ', 'They destroyed ') + (sdD.caen || 0) + L(' torres. Repáralas en la Muralla.', ' towers. Repair them at the Wall.') + '</p>'; } // v8.35
           if (ultimaBatalla.perdidas.muertos + ultimaBatalla.perdidas.heridos > 0) html += '<p class="nota">💀 ' + formatoNumero(ultimaBatalla.perdidas.muertos) + ' · 🏥 ' + formatoNumero(ultimaBatalla.perdidas.heridos) + '</p>'; } } catch (e) {}
         html += '<p class="nota">' + new Date(r.fecha).toLocaleString() + '</p></div>';
         nuevoCorreo('guerras', L(r.atacanteNombre + ' te atacó: ', r.atacanteNombre + ' attacked you: ') + (r.gano ? L('perdiste', 'you lost') : L('resististe', 'you held')), r.atacanteNombre, htmlCoordAtacante(r) + htmlInformeBatalla({ gano: !r.gano, fecha: r.llega,
           atacante: (function () { var t = {}, n = 0; Object.keys(r.tropasA || {}).forEach(function (k) { var q = +r.tropasA[k] || 0; n += q; t[k] = { ini: q, perdidos: Math.round(q * (r.bajas || 0)) }; }); return { nombre: r.atacanteNombre, heroe: r.heroeA && HEROE[r.heroeA] ? r.heroeA : null, poder: r.fuerza || 0, lucharon: n || null, sobreviven: null, muertos: null, heridos: null, revivir: null, tropas: n ? t : undefined }; })(), // v8.31: ves con qué tropas te atacaron
-          defensor: { nombre: (hayCuenta() ? Cuentas.nombrePublico() : T('tu_reino')) + ' (' + L('Tú', 'You') + ')', heroe: heroeDefensor(), poder: r.defensa || 0, lucharon: tropasNormales(), sobreviven: null, muertos: null, heridos: null, revivir: null }, mejoras: { de: misMejoras() } }));
+          defensor: { nombre: (hayCuenta() ? Cuentas.nombrePublico() : T('tu_reino')) + ' (' + L('Tú', 'You') + ')', heroe: heroeDefensor(), poder: r.defensa || 0, lucharon: r.luchD != null ? +r.luchD : tropasNormales(), sobreviven: r.luchD != null ? Math.max(0, r.luchD - (+r.muertosD || 0)) : null, muertos: pdR ? pdR.muertos : null, heridos: pdR ? pdR.heridos : null, revivir: pdR ? pdR.heridos : null }, mejoras: { de: misMejoras() } })); /* v10.24: con las bajas de verdad */
         var _infViejo2 = (htmlInforme([[L('Resultado', 'Result'), r.gano ? '💔 ' + L('Te saquearon', 'You were raided') : '🛡️ ' + L('Resististe', 'You held')], [L('Su fuerza', 'Their strength'), formatoNumero(r.fuerza || 0)], [L('Tu defensa', 'Your defense'), formatoNumero(r.defensa || 0)]]));
         Cuentas.marcarVisto(r.id).catch(function () {});
       });
       // tropas en ON: defienden y algunas mueren (más si se pierde); en OFF no mueren
       if (enOtra) { var mf = bajasEnFoto(dm, perdio ? 0.5 : 0.15); if (mf) html += '<p class="aviso-rojo">⚔️ ' + T('at_bajas', { n: mf }) + '</p>'; }
-      else if (estado.tropasDefienden !== false) { var muertas = bajasEjercito(perdio ? 0.5 : 0.15); if (muertas) html += '<p class="aviso-rojo">⚔️ ' + T('at_bajas', { n: muertas }) + '</p>'; }
+      else if (estado.tropasDefienden !== false && !yaAplicadas) { var muertas = bajasEjercito(perdio ? 0.5 : 0.15); if (muertas) html += '<p class="aviso-rojo">⚔️ ' + T('at_bajas', { n: muertas }) + '</p>'; } /* v10.24: sin doble descuento */
       // v7.14: ya no se pone un escudo automático de 30 min al perder (por eso solo se podía atacar una vez); como en juegos clásicos, el escudo se compra o se usa
       actualizarHUD(); guardar(true); publicarAldea(true); actualizarEscudo();
       consejoTemporal('📬 ' + L('Tienes un informe nuevo de guerra en el Correo', 'You have a new war report in your Mail'));

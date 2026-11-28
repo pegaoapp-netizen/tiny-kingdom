@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.23';
+var VERSION_JUEGO = '10.24';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.23","2026-11-28","Hospital: ahora lleva un cartel con una cruz verde en lo alto, para reconocerlo desde cualquier lado de la ciudad.","Hospital: now has a sign with a green cross on top, so you can spot it from any side of the city."],
+var NOVEDADES_VER = [["10.24","2026-11-28","Combate: un solo resultado por batalla (antes el informe podía decir Derrota aunque ganaras), puntos de Liquidación por tropas matadas de verdad, sin bajas dobles al defender y el informe se lee entero en el teléfono.","Combat: one single result per battle (the report could say Defeat even when you won), Kill points for troops really killed, no double losses when defending, and the report fits on phones."],
+["10.23","2026-11-28","Hospital: ahora lleva un cartel con una cruz verde en lo alto, para reconocerlo desde cualquier lado de la ciudad.","Hospital: now has a sign with a green cross on top, so you can spot it from any side of the city."],
 ["10.22","2026-11-28","Cuartel: en la ficha de la tropa, el botón ‹ para volver está arriba a la izquierda junto al nombre y se queda fijo aunque bajes.","Barracks: on the troop sheet the ‹ back button sits at the top left next to the name and stays visible while scrolling."],
   ["10.21","2026-11-28","Cuartel: las colas grandes ya no tardan todas lo mismo; cuanto más avanzada la tropa, más horas (tropas ★ hasta 24 h, ★★ 36 h, ★★★ 48 h, ★★★★ 72 h) y más cuesta acelerarlas.","Barracks: big queues no longer all take the same time; more advanced troops take more hours (★ up to 24 h, ★★ 36 h, ★★★ 48 h, ★★★★ 72 h) and cost more to speed up."],
   ["10.20","2026-11-28","Cuartel: cada tipo de tropa pide más población, como en los juegos clásicos de castillos: Explorador 1; Miliciano, Arquero y Jinete 2; Espadachín, Ballestero, Guardián, Caballería y Balista 4; Arquero largo, Caballería pesada, Ariete, Catapulta y Torre de asedio 8; Tirador de élite 16. Botones ◀ Volver en la ficha de tropa y en Acelerar: vuelves a la lista o a la cola sin salir del cuartel.","Barracks: each troop type needs more population: Scout 1; Militia, Archer and Rider 2; Swordsman, Crossbowman, Guardian, Cavalry and Ballista 4; Longbowman, Heavy cavalry, Ram, Catapult and Siege tower 8; Elite marksman 16. ◀ Back buttons on the troop sheet and in Speed up keep you in the barracks."],
