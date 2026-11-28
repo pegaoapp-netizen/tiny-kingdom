@@ -8,6 +8,8 @@ const M = require('./motor.js');
 
 const TOPE_TROPAS = 1e12, TOPE_ESCALA = [0.5, 4];
 const RECURSOS = ['oro', 'comida', 'madera', 'piedra'];
+const FORMACIONES = ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio'], HABS = ['grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba'];
+function deLista(v, lista) { return lista.indexOf(String(v || '')) >= 0 ? String(v) : null; }
 /* v10.25: la misma semana que el juego (empieza el lunes) */
 function semana(ms) { return Math.floor((ms / 86400000 + 3) / 7); }
 /* valor de un ejército con los números base (para vigilar saltos imposibles) */
@@ -27,7 +29,8 @@ function bonosHeroe(h) {
 }
 
 /* Decide la batalla. Mismas reglas que decidirAtaque/resolverBatalla del juego cuando el atacante pelea contra lo publicado. */
-function decidir(ataque, aldea) {
+function decidir(ataque, aldea, formDef) {
+  formDef = formDef || {};
   const esp = (aldea && aldea.espia) || {}, id = String(ataque.id || '');
   const atk = limpiarTropas(ataque.tropasA);
   const dDef = ent((aldea && aldea.defensa) || ataque.defensa || 1, 1, 9007199254740000);
@@ -41,7 +44,8 @@ function decidir(ataque, aldea) {
   if (!Object.keys(atk).length) sim = { gano: false, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
   else if (sinDefensa) sim = { gano: true, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
   else {
-    sim = M.simularRondas(atk, def, { multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: 1, fijas: fijas, azar: M.azarDe(id) });
+    sim = M.simularRondas(atk, def, { multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: 1, fijas: fijas, azar: M.azarDe(id), registro: true,
+      formA: deLista(ataque.formA, FORMACIONES), habA: deLista(ataque.habA, HABS), formD: esp.san ? null : deLista(formDef.form, FORMACIONES), habD: esp.san ? null : deLista(formDef.hab, HABS) }); /* v10.26 */
     if (!sim.gano) Object.keys(sim.atk).forEach(function (k) { sim.atk[k].perdidos = sim.atk[k].ini; sim.atk[k].quedan = 0; }), sim.perdA = Object.keys(sim.atk).length ? 1 : 0; // perder = cae toda la marcha
   }
   if (!sim.atk || !Object.keys(sim.atk).length) { sim.atk = {}; Object.keys(atk).forEach(function (k) { const p = sim.gano ? 0 : atk[k]; sim.atk[k] = { ini: atk[k], perdidos: p, quedan: atk[k] - p }; }); if (!sim.gano && Object.keys(atk).length) sim.perdA = 1; }
@@ -53,6 +57,8 @@ function decidir(ataque, aldea) {
   Object.keys(ladoD).forEach(function (k) { if (k === 'defensas') return; perdD[k] = ent(ladoD[k].perdidos, 0, TOPE_TROPAS); iniD[k] = ent(ladoD[k].ini, 0, TOPE_TROPAS); luchD += ent(ladoD[k].ini, 0, TOPE_TROPAS); muertosD += perdD[k]; });
   const res = { gano: !!sim.gano, botin: botin, bajas: Math.round(num(sim.perdA, 0, 1) * 100) / 100, defensa: dDef, resuelto: true, juez: 'servidor',
     rondas: ent(sim.rondas, 0, 20), liq: ent(M.liqDeBajas(ladoD), 0, 1e12), perdA: perdA, perdD: perdD, iniA: iniA, iniD: iniD, luchA: luchA, muertosA: Math.min(muertosA, luchA), luchD: luchD, muertosD: Math.min(muertosD, luchD) };
+  /* v10.26: registro por ronda y datos del informe nuevo (compactos: como mucho 21 rondas) */
+  if (sim.registro) { res.registro = sim.registro.slice(0, 21); res.matasA = sim.matasA || {}; res.matasD = sim.matasD || {}; res.brecha = ent(sim.brecha, 0, 20); res.crits = { A: ent((sim.crits || {}).A, 0, 1e6), D: ent((sim.crits || {}).D, 0, 1e6) }; res.formA = sim.formA || 'equilibrada'; res.formD = sim.formD || 'equilibrada'; res.habA = sim.habA || null; res.habD = sim.habD || null; }
   // las torres que caen y lo que le queda al defensor en su ficha pública (para el siguiente que lo ataque)
   const cambiosAldea = {};
   if (fijas && ladoD.defensas) { const fdP = Math.max(0, Math.min(1, (ladoD.defensas.quedan || 0) / 100)); res.torresRotas = Math.round((ladoD.defensas.perdidos || 0)); if (fdP < 1) cambiosAldea['espia.fd'] = { a: Math.round(fijas.a * fdP), v: Math.round(fijas.v * fdP), t: fijas.t, m: fijas.m, p: Math.round(fijas.p * fdP) }; }
@@ -74,8 +80,8 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     const refD = db.collection('aldeas').doc(String(a.defensor));
     const refL = db.collection('liquidacion').doc(String(a.atacante)), refV = db.collection('vigilancia').doc(String(a.atacante)), refAA = db.collection('aldeas').doc(String(a.atacante));
     const dd = await t.get(refD), aldea = dd.exists ? dd.data() : null;
-    const dl = await t.get(refL), dv = await t.get(refV), daa = await t.get(refAA);
-    const r = decidir(a, aldea);
+    const dl = await t.get(refL), dv = await t.get(refV), daa = await t.get(refAA), dfm = await t.get(db.collection('formaciones').doc(String(a.defensor)));
+    const r = decidir(a, aldea, dfm.exists ? dfm.data() : null);
     r.res.resueltoEn = ahora;
     t.update(ref, r.res);
     if (aldea && Object.keys(r.cambiosAldea).length) t.update(refD, r.cambiosAldea);

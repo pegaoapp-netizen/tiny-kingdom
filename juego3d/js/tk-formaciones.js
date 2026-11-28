@@ -1,0 +1,38 @@
+// v10.26 (combate con profundidad): FORMACIONES de ataque (en la Marcha) y de defensa (en la Muralla).
+// Cada una gana a otra y pierde con otra: Cuña > Hostigamiento > Muro de escudos > Cuña. La de Asedio es para murallas.
+// El servidor lee la formación del atacante (en el ataque) y la del defensor (formaciones/{uid}) para decidir la batalla.
+(function () {
+  var LISTA = [
+    { id: 'equilibrada', ico: '⚖️', es: 'Equilibrada', en: 'Balanced', d_es: 'Sin ventajas ni puntos débiles.', d_en: 'No strengths or weaknesses.' },
+    { id: 'cuna', ico: '🔺', es: 'Cuña', en: 'Wedge', d_es: '+20 % de daño de la primera línea en las rondas 1–3. Gana a Hostigamiento, pierde con Muro de escudos.', d_en: '+20% front-line damage in rounds 1–3. Beats Skirmish, loses to Shield wall.' },
+    { id: 'escudos', ico: '🛡️', es: 'Muro de escudos', en: 'Shield wall', d_es: '+25 % de vida de la infantería, un poco más lenta. Gana a Cuña, pierde con Hostigamiento.', d_en: '+25% infantry health, a bit slower. Beats Wedge, loses to Skirmish.' },
+    { id: 'hostigamiento', ico: '🏹', es: 'Hostigamiento', en: 'Skirmish', d_es: 'Los tiradores disparan antes y más fuerte; la infantería aguanta menos. Gana a Muro de escudos, pierde con Cuña.', d_en: 'Ranged units shoot earlier and harder; infantry is weaker. Beats Shield wall, loses to Wedge.' },
+    { id: 'asedio', ico: '🪵', es: 'Asedio', en: 'Siege', d_es: '+50 % de daño del asedio contra la muralla y sus torres; las tropas de asedio aguantan menos.', d_en: '+50% siege damage against walls and towers; siege units are weaker.' }
+  ];
+  function B() { return window.__tkFav || null; }
+  function en() { var b = B(); try { return b && b.estado().idioma === 'en'; } catch (e) { return false; } }
+  function valida(id) { for (var i = 0; i < LISTA.length; i++) if (LISTA[i].id === id) return id; return null; }
+  function botones(campo, actual) {
+    actual = valida(actual) || 'equilibrada';
+    var sel = LISTA.filter(function (f) { return f.id === actual; })[0];
+    return '<div class="tkf-fila" data-tkf-campo="' + campo + '">' + LISTA.map(function (f) {
+      return '<button type="button" class="tkf-b' + (f.id === actual ? ' activo' : '') + '" data-tkf="' + f.id + '" title="' + (en() ? f.d_en : f.d_es) + '"><span>' + f.ico + '</span>' + (en() ? f.en : f.es) + '</button>';
+    }).join('') + '</div><p class="tkf-des">' + (en() ? sel.d_en : sel.d_es) + '</p>';
+  }
+  function htmlMarcha(actual) { return '<div class="tkf"><b class="tkf-tit">' + (en() ? '⚔️ Attack formation' : '⚔️ Formación de ataque') + '</b>' + botones('formacion', actual) + '</div>'; }
+  function htmlMuralla(actual) { return '<div class="carta tkf"><h3>' + (en() ? '🛡️ Defense formation' : '🛡️ Formación de defensa') + '</h3><p class="nota">' + (en() ? 'Your troops defend the city with it when you are attacked.' : 'Tus tropas defienden la ciudad con ella cuando te atacan.') + '</p>' + botones('formDef', actual) + '</div>'; }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('[data-tkf]'); if (!b) return;
+    var fila = b.closest('[data-tkf-campo]'), br = B(); if (!fila || !br) return;
+    ev.preventDefault(); ev.stopPropagation();
+    var campo = fila.getAttribute('data-tkf-campo'), id = valida(b.getAttribute('data-tkf')) || 'equilibrada';
+    br.estado()[campo] = id; try { br.sonar('click'); br.guardar(); } catch (e) {}
+    var padre = fila.parentNode, des = padre.querySelector('.tkf-des'); var tmp = document.createElement('div'); tmp.innerHTML = botones(campo, id);
+    fila.replaceWith(tmp.firstChild); if (des) des.replaceWith(tmp.lastChild);
+  }, true);
+  var css = '.tkf { margin: 8px 0; } .tkf-tit { display: block; font-size: 13px; color: #ffd98a; margin-bottom: 4px; }' +
+    '.tkf-fila { display: flex; flex-wrap: wrap; gap: 4px; } .tkf-b { flex: 1 1 30%; min-width: 0; padding: 6px 4px; border-radius: 8px; border: 1px solid #a8782a; background: #1e140a; color: #f6e6c0; font: 700 12px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
+    '.tkf-b span { margin-right: 3px; } .tkf-b.activo { background: linear-gradient(#a8762c, #6a4214); color: #fff; border-color: #ffd98a; } .tkf-des { margin: 4px 0 0; font-size: 12px; color: #e8d6b0; }';
+  var st = document.createElement('style'); st.id = 'tk-formaciones'; st.textContent = css; (document.head || document.documentElement).appendChild(st);
+  window.TkForm = { LISTA: LISTA, valida: valida, htmlMarcha: htmlMarcha, htmlMuralla: htmlMuralla };
+})();

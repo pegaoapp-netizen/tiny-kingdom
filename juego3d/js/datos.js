@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.25';
+var VERSION_JUEGO = '10.26';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.25","2026-11-28","Combate: el servidor decide cada batalla y suma los puntos de Liquidación (nadie puede trucarlos); tropas equilibradas por población (ninguna gana a todas); los arietes son especialistas contra murallas y torres; la ventaja del héroe llega hasta ×10.","Combat: the server now decides every battle (nobody can cheat the result) and both players see exactly the same report."],
+var NOVEDADES_VER = [["10.26","2026-11-29","Combate con estrategia: formaciones de ataque y defensa (Cuña, Muro de escudos, Hostigamiento, Asedio), la puerta de la muralla aguanta hasta que la rompes con arietes, las habilidades de los héroes y los críticos cuentan en cada ronda, y el informe trae gráfica y registro ronda a ronda.","Strategic combat: attack and defense formations (Wedge, Shield wall, Skirmish, Siege), the gate holds until rams break it, hero skills and crits count every round, and the report has a chart and a round-by-round log."],
+["10.25","2026-11-28","Combate: el servidor decide cada batalla y suma los puntos de Liquidación (nadie puede trucarlos); tropas equilibradas por población (ninguna gana a todas); los arietes son especialistas contra murallas y torres; la ventaja del héroe llega hasta ×10.","Combat: the server now decides every battle (nobody can cheat the result) and both players see exactly the same report."],
 ["10.24","2026-11-28","Combate: un solo resultado por batalla (antes el informe podía decir Derrota aunque ganaras), puntos de Liquidación por tropas matadas de verdad, sin bajas dobles al defender y el informe se lee entero en el teléfono.","Combat: one single result per battle (the report could say Defeat even when you won), Kill points for troops really killed, no double losses when defending, and the report fits on phones."],
 ["10.23","2026-11-28","Hospital: ahora lleva un cartel con una cruz verde en lo alto, para reconocerlo desde cualquier lado de la ciudad.","Hospital: now has a sign with a green cross on top, so you can spot it from any side of the city."],
 ["10.22","2026-11-28","Cuartel: en la ficha de la tropa, el botón ‹ para volver está arriba a la izquierda junto al nombre y se queda fijo aunque bajes.","Barracks: on the troop sheet the ‹ back button sits at the top left next to the name and stays visible while scrolling."],

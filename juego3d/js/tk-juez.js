@@ -21,5 +21,12 @@
       }).catch(viejo);
     } catch (e) { return viejo(); }
   }
-  window.TkJuez = { pedir: pedir, rankingLiquidacion: rankingLiquidacion };
+  /* v10.26: deja puesta la formación de defensa y la habilidad del héroe defensor (solo si cambió) */
+  var ultimaForm = '';
+  function publicarFormacion(form, hab) {
+    var u = window.firebase && firebase.auth && firebase.auth().currentUser; if (!u) return;
+    var clave = form + '|' + (hab || ''); if (clave === ultimaForm) return;
+    firebase.firestore().collection('formaciones').doc(u.uid).set({ form: form, hab: hab || null, t: Date.now() }).then(function () { ultimaForm = clave; }).catch(function () {});
+  }
+  window.TkJuez = { pedir: pedir, rankingLiquidacion: rankingLiquidacion, publicarFormacion: publicarFormacion };
 })();

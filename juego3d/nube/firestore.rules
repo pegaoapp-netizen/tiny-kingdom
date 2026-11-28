@@ -167,6 +167,15 @@ service cloud.firestore {
       allow write: if false;
     }
     match /vigilancia/{uid} { allow read, write: if false; }
+    // v10.26: la formación de defensa y la habilidad del héroe defensor que cada jugador deja puestas (las lee el servidor)
+    match /formaciones/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['form', 'hab', 't'])
+        && request.resource.data.form in ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio']
+        && (!('hab' in request.resource.data) || request.resource.data.hab == null || request.resource.data.hab in ['grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba'])
+        && request.resource.data.t is int;
+    }
     match /sospechas/{id} { allow read, write: if false; } // el dueño las ve en la consola de Firebase
     match /ataques/{id} {
       allow read: if request.auth != null
@@ -174,7 +183,9 @@ service cloud.firestore {
           || esCanciller(resource.data.get('alD', '')) || esCanciller(resource.data.get('alA', ''))
           || esMiembroAl(resource.data.get('alD', '')) || esMiembroAl(resource.data.get('alA', ''))); // v7.99: Muro › Informes
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['atacante', 'atacanteNombre', 'defensor', 'defensorNombre', 'gano', 'botin', 'fuerza', 'defensa', 'fecha', 'visto', 'llega', 'resuelto', 'cobrado', 'heroeA', 'mhA', 'bajas', 'alA', 'alD', 'dia', 'tropasA', 'esc'])
+        && request.resource.data.keys().hasOnly(['atacante', 'atacanteNombre', 'defensor', 'defensorNombre', 'gano', 'botin', 'fuerza', 'defensa', 'fecha', 'visto', 'llega', 'resuelto', 'cobrado', 'heroeA', 'mhA', 'bajas', 'alA', 'alD', 'dia', 'tropasA', 'esc', 'formA', 'habA'])
+        && (!('formA' in request.resource.data) || request.resource.data.formA in ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio']) // v10.26
+        && (!('habA' in request.resource.data) || request.resource.data.habA in ['grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba'])
         && (!('esc' in request.resource.data) || (request.resource.data.esc is number && request.resource.data.esc >= 0.5 && request.resource.data.esc <= 4)) // v10.25: escala de fuerza del atacante
         && (!('tropasA' in request.resource.data) || (request.resource.data.tropasA is map && request.resource.data.tropasA.size() <= 20)) // v8.31: con qué tropas atacó
         && (!('heroeA' in request.resource.data) || (request.resource.data.heroeA is string && request.resource.data.heroeA.size() <= 20)) // v8.61: con qué héroe atacó

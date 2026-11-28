@@ -96,6 +96,28 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     assert.ok(conA.def.defensas.perdidos > 50 && sinA.def.defensas.perdidos < 10, conA.def.defensas.perdidos + ' / ' + sinA.def.defensas.perdidos);
     assert.strictEqual(M.simularRondas({ ariete: 10000 }, { espadachin: 20000 }, { azar: M.azarDe('r2') }).gano, false);
   });
+  await prueba('formaciones: la que gana a la del rival hace más daño (Cuña contra Hostigamiento, Muro contra Cuña, Hostigamiento contra Muro)', function () {
+    var a = { miliciano: 26000, espadachin: 13000, arquero: 26000, caballeria: 13000 }, d = { miliciano: 20000, espadachin: 10000, arquero: 20000, caballeria: 10000 };
+    function neto(fa, fd) { var t = 0; for (var i = 0; i < 8; i++) { var s = M.simularRondas(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(d)), { formA: fa, formD: fd, azar: M.azarDe('f' + i) }); t += s.perdD - s.perdA; } return t / 8; }
+    [['cuna', 'hostigamiento'], ['escudos', 'cuna'], ['hostigamiento', 'escudos']].forEach(function (p) { assert.ok(neto(p[0], p[1]) > neto('equilibrada', p[1]) + 0.1, p[0] + ' contra ' + p[1]); assert.ok(neto(p[1], p[0]) < neto('equilibrada', p[0]), p[1] + ' sufre contra ' + p[0]); });
+  });
+  await prueba('la puerta aguanta sin arietes y cae con ellos (brecha en el registro)', function () {
+    var f = { a: 5e5, v: 4e6, t: 4, m: 5, p: 100 }, a = { miliciano: 26000, espadachin: 13000, arquero: 26000, caballeria: 13000 }, d = { miliciano: 20000, espadachin: 10000, arquero: 20000, caballeria: 10000 };
+    var sin = M.simularRondas(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(d)), { fijas: f, registro: true, azar: M.azarDe('w') }), con = M.simularRondas(Object.assign({ ariete: 12000 }, a), JSON.parse(JSON.stringify(d)), { fijas: f, registro: true, azar: M.azarDe('w') });
+    assert.strictEqual(sin.gano, false); assert.strictEqual(con.gano, true); assert.ok(con.brecha > 0 && !sin.brecha, 'brecha ' + con.brecha);
+  });
+  await prueba('habilidades y críticos salen en el registro y suben el daño', function () {
+    var a = { espadachin: 30000, arquero: 20000 }, d = { espadachin: 30000, arquero: 20000 };
+    var sin = M.simularRondas(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(d)), { registro: true, azar: M.azarDe('h') }), con = M.simularRondas(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(d)), { registro: true, habA: 'grito', multA: { atk: 0, vida: 0, foeAtk: 0, foeVida: 0, combate: 900 }, azar: M.azarDe('h') });
+    assert.ok(con.registro.some(function (x) { return x.ev.some(function (e) { return e.t === 'hab' && e.h === 'grito'; }); })); assert.ok(con.crits.A > 0); assert.ok(con.perdD > sin.perdD);
+  });
+  await prueba('el servidor usa la formación del defensor (formaciones/{uid}) y guarda el registro', async function () {
+    var db = BaseFalsa({ ataques: { fm: ataque({ tropasA: { espadachin: 30000 }, formA: 'cuna', habA: 'grito' }) }, aldeas: { D: { espia: { tropas: { espadachin: 25000 } } } }, formaciones: { D: { form: 'escudos', hab: 'escudo', t: 1 } } });
+    await Juez.resolverEnTransaccion(db, 'fm', AHORA, 'A'); var a = db.datos.ataques.fm;
+    assert.strictEqual(a.formA, 'cuna'); assert.strictEqual(a.formD, 'escudos'); assert.strictEqual(a.habD, 'escudo'); assert.ok(a.registro.length >= 1 && a.registro.length <= 21);
+    var b = Juez.decidir(ataque({ id: 'fz', tropasA: { espadachin: 10 }, formA: 'trampa', habA: 'superpoder' }), { espia: { tropas: { miliciano: 5 } } }, { form: 'xx' }).res;
+    assert.strictEqual(b.formA, 'equilibrada'); assert.strictEqual(b.habA, null); assert.strictEqual(b.formD, 'equilibrada');
+  });
   await prueba('reglas de la nube: ningún teléfono puede escribir gano/botín/bajas/liq', function () {
     var reglas = require('fs').readFileSync(path.join(__dirname, '../nube/firestore.rules'), 'utf8'), at = reglas.slice(reglas.indexOf('match /ataques/{id}'), reglas.indexOf('allow delete', reglas.indexOf('match /ataques/{id}')));
     assert.ok(/false \/\/ v10\.25/.test(at)); assert.ok(at.indexOf("'muertosD'") < 0 && at.indexOf("'luchA'") < 0, 'ya no hay rama de resolver desde el teléfono'); assert.ok(/match \/liquidacion\/\{uid\} \{[^}]*allow write: if false/.test(reglas), 'los puntos verificados no los escribe nadie más que el servidor');
