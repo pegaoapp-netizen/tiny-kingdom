@@ -1,0 +1,77 @@
+/* Brother Kingdom · EL JUEZ DE LAS BATALLAS (servidor). Fase 1 del combate nuevo.
+ * El servidor decide cada ataque UNA sola vez, con el motor del juego (motor.js, generado desde js/juego.js),
+ * la foto del atacante guardada al marchar (tropasA, mhA, esc) y lo que el defensor tiene publicado en aldeas/{uid}.
+ * Los teléfonos ya no escriben ni el resultado, ni el botín, ni las bajas, ni los puntos: solo lo leen.
+ */
+'use strict';
+const M = require('./motor.js');
+
+const TOPE_TROPAS = 1e12, TOPE_ESCALA = [0.5, 4];
+const RECURSOS = ['oro', 'comida', 'madera', 'piedra'];
+function ent(v, mn, mx) { v = Math.floor(+v); if (!isFinite(v)) v = mn; return Math.max(mn, Math.min(mx, v)); }
+function num(v, mn, mx) { v = +v; if (!isFinite(v)) v = 0; return Math.max(mn, Math.min(mx, v)); }
+function limpiarTropas(t) { const o = {}; Object.keys(t || {}).slice(0, 40).forEach(function (k) { const q = ent(t[k], 0, TOPE_TROPAS); if (q > 0 && M.COMBATE_KOC[k] && M.COMBATE_KOC[k].ataque > 0) o[k] = q; }); return o; }
+/* los bonos del héroe vienen del teléfono del atacante: se aceptan dentro de los mismos topes que tiene hoy el juego */
+function bonosHeroe(h) {
+  if (!h) return null;
+  const m = M.multDeDatos({ a: num(h.a, 0, 50000), v: num(h.v, 0, 50000), fa: num(h.fa, 0, 95), fv: num(h.fv, 0, 95), c: num(h.c, 0, 100000), s: num(h.s, 0, 6) });
+  m.asedio = num(h.as, 0, 5000); m.muro = num(h.mu, 0, 100);
+  return m;
+}
+
+/* Decide la batalla. Mismas reglas que decidirAtaque/resolverBatalla del juego cuando el atacante pelea contra lo publicado. */
+function decidir(ataque, aldea) {
+  const esp = (aldea && aldea.espia) || {}, id = String(ataque.id || '');
+  const atk = limpiarTropas(ataque.tropasA);
+  const dDef = ent((aldea && aldea.defensa) || ataque.defensa || 1, 1, 9007199254740000);
+  const multA = bonosHeroe(ataque.mhA), multD = esp.hd ? bonosHeroe(esp.hd) : null;
+  let fijas = esp.fd && +esp.fd.v > 0 ? { a: num(esp.fd.a, 0, 1e18), v: num(esp.fd.v, 0, 1e18), t: ent(esp.fd.t, 0, 1000), m: ent(esp.fd.m, 0, 100), p: esp.fd.p == null ? 100 : num(esp.fd.p, 0, 100) } : null;
+  let def, sinDefensa = false;
+  if (esp.san) { def = M.ejercitoDePoder(1); fijas = null; }                       // santuario: la villa no defiende
+  else if (esp.tropas) { def = limpiarTropas(esp.tropas); if (!Object.keys(def).length && !fijas) sinDefensa = true; }
+  else def = M.ejercitoDePoder(dDef);             // sin datos de tropas: ejército de su poder
+  let sim;
+  if (!Object.keys(atk).length) sim = { gano: false, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
+  else if (sinDefensa) sim = { gano: true, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
+  else {
+    sim = M.simularRondas(atk, def, { multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: 1, fijas: fijas, azar: M.azarDe(id) });
+    if (!sim.gano) Object.keys(sim.atk).forEach(function (k) { sim.atk[k].perdidos = sim.atk[k].ini; sim.atk[k].quedan = 0; }), sim.perdA = Object.keys(sim.atk).length ? 1 : 0; // perder = cae toda la marcha
+  }
+  if (!sim.atk || !Object.keys(sim.atk).length) { sim.atk = {}; Object.keys(atk).forEach(function (k) { const p = sim.gano ? 0 : atk[k]; sim.atk[k] = { ini: atk[k], perdidos: p, quedan: atk[k] - p }; }); if (!sim.gano && Object.keys(atk).length) sim.perdA = 1; }
+  const ladoD = sim.def || {};
+  const limpio = !!sim.gano && Object.keys(ladoD).every(function (k) { return k === 'defensas' || !(ladoD[k].quedan > 0); });
+  const botin = {}; RECURSOS.forEach(function (k) { botin[k] = limpio ? ent((ataque.botin || {})[k], 0, 1e15) : 0; });
+  const perdA = {}, perdD = {}, iniA = {}, iniD = {}; let luchA = 0, muertosA = 0, luchD = 0, muertosD = 0;
+  Object.keys(sim.atk).forEach(function (k) { perdA[k] = ent(sim.atk[k].perdidos, 0, TOPE_TROPAS); iniA[k] = ent(sim.atk[k].ini, 0, TOPE_TROPAS); luchA += ent(sim.atk[k].ini, 0, TOPE_TROPAS); muertosA += perdA[k]; });
+  Object.keys(ladoD).forEach(function (k) { if (k === 'defensas') return; perdD[k] = ent(ladoD[k].perdidos, 0, TOPE_TROPAS); iniD[k] = ent(ladoD[k].ini, 0, TOPE_TROPAS); luchD += ent(ladoD[k].ini, 0, TOPE_TROPAS); muertosD += perdD[k]; });
+  const res = { gano: !!sim.gano, botin: botin, bajas: Math.round(num(sim.perdA, 0, 1) * 100) / 100, defensa: dDef, resuelto: true, juez: 'servidor',
+    rondas: ent(sim.rondas, 0, 20), liq: ent(M.liqDeBajas(ladoD), 0, 1e12), perdA: perdA, perdD: perdD, iniA: iniA, iniD: iniD, luchA: luchA, muertosA: Math.min(muertosA, luchA), luchD: luchD, muertosD: Math.min(muertosD, luchD) };
+  // las torres que caen y lo que le queda al defensor en su ficha pública (para el siguiente que lo ataque)
+  const cambiosAldea = {};
+  if (fijas && ladoD.defensas) { const fdP = Math.max(0, Math.min(1, (ladoD.defensas.quedan || 0) / 100)); res.torresRotas = Math.round((ladoD.defensas.perdidos || 0)); if (fdP < 1) cambiosAldea['espia.fd'] = { a: Math.round(fijas.a * fdP), v: Math.round(fijas.v * fdP), t: fijas.t, m: fijas.m, p: Math.round(fijas.p * fdP) }; }
+  if (esp.tropas && !esp.san && muertosD > 0) { const quedan = {}; Object.keys(esp.tropas).forEach(function (k) { quedan[k] = Math.max(0, ent(esp.tropas[k], 0, TOPE_TROPAS) - (perdD[k] || 0)); }); cambiosAldea['espia.tropas'] = quedan; }
+  return { res: res, cambiosAldea: cambiosAldea };
+}
+
+/* Lo hace UNA vez: en una transacción, si nadie lo resolvió ya. Devuelve el ataque resuelto (o el que ya estaba). */
+async function resolverEnTransaccion(db, id, ahora, uid) {
+  const ref = db.collection('ataques').doc(id);
+  return db.runTransaction(async function (t) {
+    const d = await t.get(ref);
+    if (!d.exists) return { estado: 'no-existe' };
+    const a = Object.assign({ id: id }, d.data());
+    if (uid && a.atacante !== uid && a.defensor !== uid) return { estado: 'no-es-tuyo' };
+    if (a.resuelto) return { estado: 'ya-resuelto', ataque: a };
+    if (a.cancelado) return { estado: 'cancelado', ataque: a };
+    if ((+a.llega || 0) > ahora) return { estado: 'aun-no-llega', llega: a.llega };
+    const refD = db.collection('aldeas').doc(String(a.defensor));
+    const dd = await t.get(refD), aldea = dd.exists ? dd.data() : null;
+    const r = decidir(a, aldea);
+    r.res.resueltoEn = ahora;
+    t.update(ref, r.res);
+    if (aldea && Object.keys(r.cambiosAldea).length) t.update(refD, r.cambiosAldea);
+    return { estado: 'resuelto', ataque: Object.assign(a, r.res) };
+  });
+}
+
+module.exports = { decidir: decidir, resolverEnTransaccion: resolverEnTransaccion };

@@ -69,3 +69,27 @@ exports.webhookStripe = onRequest({ secrets: [STRIPE_SECRET, STRIPE_WEBHOOK_SECR
   res.json({ recibido: true });
 });
 
+
+/* ===== v10.25 (combate, fase 1): EL SERVIDOR ES EL JUEZ DE LAS BATALLAS =====
+ * resolverAtaque (callable): el atacante o el defensor avisan «ya llegó»; el servidor lo resuelve una sola vez.
+ * resolverAtaquesPendientes (cada minuto): resuelve los ataques que llegaron y nadie avisó (los dos con el juego cerrado).
+ * Las reglas de la nube ya no dejan que un teléfono escriba el resultado. */
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const Juez = require('./combate/resolver.js');
+
+exports.resolverAtaque = onCall({ region: 'us-central1' }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
+  const id = String((req.data || {}).id || '');
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) throw new HttpsError('invalid-argument', 'Ataque no válido');
+  const r = await Juez.resolverEnTransaccion(db, id, Date.now(), req.auth.uid);
+  if (r.estado === 'no-existe') throw new HttpsError('not-found', 'Ese ataque no existe');
+  if (r.estado === 'no-es-tuyo') throw new HttpsError('permission-denied', 'Ese ataque no es tuyo');
+  return { estado: r.estado, llega: r.llega || null };
+});
+
+exports.resolverAtaquesPendientes = onSchedule({ schedule: 'every 1 minutes', region: 'us-central1' }, async () => {
+  const ahora = Date.now();
+  // sin índice compuesto: los ataques sin resolver son pocos (los que están en camino), se filtra la llegada aquí
+  const q = await db.collection('ataques').where('resuelto', '==', false).limit(500).get();
+  for (const d of q.docs) { if ((+d.data().llega || 0) > ahora) continue; try { await Juez.resolverEnTransaccion(db, d.id, ahora, null); } catch (e) { console.error('No se pudo resolver', d.id, e && e.message); } }
+});

@@ -1,0 +1,144 @@
+// ARCHIVO GENERADO por combate/generar.js desde js/juego.js y js/datos.js. NO LO EDITES A MANO: cambia el juego y vuelve a generarlo.
+
+'use strict';
+
+var COMBATE_KOC = {
+  explorador:        { vida: 50,   ataque: 5,    rango: 50,   velocidad: 1000 },
+  jinete:            { vida: 300,  ataque: 150,  rango: 200,  velocidad: 850 },
+  miliciano:         { vida: 100,  ataque: 25,   rango: 100,  velocidad: 250 },
+  arquero:           { vida: 200,  ataque: 180,  rango: 1200, velocidad: 250, distancia: true },
+  caballeria:        { vida: 500,  ataque: 250,  rango: 200,  velocidad: 750 },
+  espadachin:        { vida: 350,  ataque: 100,  rango: 150,  velocidad: 275 },
+  guardian:          { vida: 700,  ataque: 80,   rango: 150,  velocidad: 225 },
+  balista:           { vida: 400,  ataque: 350,  rango: 1300, velocidad: 150, distancia: true },
+  ballestero:        { vida: 280,  ataque: 260,  rango: 1100, velocidad: 230, distancia: true },
+  arquero_largo:     { vida: 240,  ataque: 300,  rango: 1450, velocidad: 240, distancia: true },
+  tirador_elite:     { vida: 450,  ataque: 520,  rango: 1500, velocidad: 260, distancia: true },
+  caballeria_pesada: { vida: 1200, ataque: 600,  rango: 200,  velocidad: 600 },
+  ariete:            { vida: 2000, ataque: 150,  rango: 100,  velocidad: 120 },
+  catapulta:         { vida: 1500, ataque: 1200, rango: 1500, velocidad: 100, distancia: true },
+  torre_asedio:      { vida: 3000, ataque: 300,  rango: 1400, velocidad: 90, distancia: true },
+  carreta:           { vida: 250,  ataque: 0,    rango: 50,   velocidad: 300 }
+};
+
+var TROPAS = {
+  espadachin: { costo: 25, comida: 30, tiempo: 120, vida: 150, dano: 18, alcance: 1.3, vel: 3.2, ritmo: 0.9, icono: '🗡️' },
+  arquero:    { costo: 35, comida: 30, tiempo: 160, vida: 85,  dano: 12, alcance: 7.5, vel: 3.0, ritmo: 1.1, distancia: true, icono: '🏹' },
+  caballeria: { costo: 60, comida: 50, tiempo: 240, vida: 200, dano: 20, alcance: 1.6, vel: 5.2, ritmo: 1.0, icono: '🐎' },
+  guardian:   { costo: 55, comida: 60, tiempo: 300, vida: 390, dano: 11, alcance: 1.4, vel: 2.4, ritmo: 1.2, icono: '🛡️' },
+  heroe:      { costo: 0,  tiempo: 0, vida: 950, dano: 42, alcance: 1.7, vel: 3.4, ritmo: 0.8, cura: 10, icono: '👑' },
+  // v6.1: tropas nuevas (se abren subiendo el Cuartel, el Establo y la Herrería)
+  explorador: { costo: 15, comida: 15, tiempo: 80, vida: 70, dano: 8, alcance: 1.2, vel: 5.0, ritmo: 0.8, icono: '🧭' },
+  miliciano:  { costo: 12, comida: 20, tiempo: 60, vida: 110, dano: 10, alcance: 1.2, vel: 3.0, ritmo: 1.0, icono: '🪓' },
+  jinete:     { costo: 45, comida: 40, tiempo: 180, vida: 150, dano: 16, alcance: 1.5, vel: 6.0, ritmo: 0.9, icono: '🏇' },
+  caballeria_pesada: { costo: 110, comida: 80, tiempo: 440, vida: 380, dano: 30, alcance: 1.7, vel: 4.2, ritmo: 1.1, icono: '🐴' },
+  // v7.87: más tropas del Campo de Tiro
+  ballestero: { costo: 50, comida: 40, tiempo: 220, vida: 110, dano: 17, alcance: 7, vel: 2.8, ritmo: 1.3, distancia: true, icono: '🏹' },
+  arquero_largo: { costo: 75, comida: 50, tiempo: 300, vida: 100, dano: 20, alcance: 9.5, vel: 2.9, ritmo: 1.2, distancia: true, icono: '🏹' },
+  tirador_elite: { costo: 140, comida: 80, tiempo: 520, vida: 160, dano: 34, alcance: 10, vel: 3.1, ritmo: 1.1, distancia: true, icono: '🎯' },
+  balista:    { costo: 120, comida: 40, tiempo: 480, vida: 180, dano: 55, alcance: 10, vel: 1.6, ritmo: 2.6, distancia: true, icono: '🎯' },
+  ariete:     { costo: 150, comida: 30, tiempo: 600, vida: 600, dano: 40, alcance: 1.6, vel: 1.4, ritmo: 2.2, icono: '🪵' },
+  catapulta:  { costo: 220, comida: 50, tiempo: 800, vida: 260, dano: 90, alcance: 12, vel: 1.2, ritmo: 3.4, distancia: true, icono: '☄️' },
+  torre_asedio: { costo: 400, comida: 100, tiempo: 1440, vida: 1400, dano: 25, alcance: 1.8, vel: 1.0, ritmo: 1.6, icono: '🗼' }
+};
+
+var ultimaBatalla = null, FACTOR_DANO_KOC = 0.07; // calibrado: 100.000 arqueros vs 100.000 espadachines sin héroe → ~38 % / ~62 % de pérdidas
+
+var ASEDIO_KOC = { ariete: 1, catapulta: 1, balista: 1, torre_asedio: 1 };
+
+var PERD_OFF = 0; // v10.10 (dueño): con la Defensa en OFF no pelea nadie y no muere ninguna tropa; solo te roban recursos (antes moría la mitad)
+
+var CLASE_KOC = { miliciano: 'inf', espadachin: 'inf', guardian: 'inf', explorador: 'cab', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'asedio', ariete: 'asedio', catapulta: 'asedio', torre_asedio: 'asedio' };
+
+var GANA_A = { inf: 'cab', cab: 'dist', dist: 'inf' }, BONO_CONTRA = { inf: 3, cab: 1.5, dist: 1.5 }; /* la infantería necesita más: cada jinete vale mucho más que un soldado */
+
+function multContra(de, a) { var c1 = CLASE_KOC[de], c2 = CLASE_KOC[a]; if (!c1 || !c2) return 1; if (GANA_A[c1] === c2) return BONO_CONTRA[c1]; if (c2 === 'asedio' && c1 !== 'asedio') return 1.25; return 1; }
+
+var CAPA_KOC = { explorador: 1, miliciano: 1, espadachin: 2, guardian: 2, jinete: 3, caballeria: 3, caballeria_pesada: 3, arquero: 4, ballestero: 4, arquero_largo: 4, tirador_elite: 4, ariete: 5, balista: 5, catapulta: 5, torre_asedio: 5, carreta: 6, defensas: 7 };
+
+function azarDe(sem) { var h = 2166136261; sem = String(sem || ''); for (var i = 0; i < sem.length; i++) { h ^= sem.charCodeAt(i); h = Math.imul(h, 16777619); } h >>>= 0;
+    return function () { h = (h + 0x6D2B79F5) >>> 0; var t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+function puntosLiqTropa(k) { var c = COMBATE_KOC[k]; return c && c.ataque > 0 ? Math.max(1, Math.round(Math.sqrt(c.ataque * c.vida) / 20)) : 0; }
+
+function liqDeBajas(lado) { var p = 0; Object.keys(lado || {}).forEach(function (k) { if (k === 'defensas' || !lado[k]) return; p += Math.max(0, Math.round(+lado[k].perdidos || 0)) * puntosLiqTropa(k); }); return Math.min(p, 1e12); }
+
+function simularRondas(atk, def, op) {
+    op = op || {}; var azar = op.azar || Math.random;
+    var mA = op.multA || { atk: 0, vida: 0, foeAtk: 0, foeVida: 0 }, mD = op.multD || { atk: 0, vida: 0, foeAtk: 0, foeVida: 0 };
+    var ignMuro = Math.max(0, 1 - (mA.muro || 0) / 100), muro = 1 + 0.05 * (op.muralla || 0) * ignMuro; // v7.84: la Espada Aliento de Dragón ignora parte de la muralla
+    function mult(x) { return Math.max(0.2, 1 + x / 100); }
+    function grupos(comp, pos, m, foe, extraVida, escala) {
+      return Object.keys(comp).filter(function (k) { return comp[k] > 0 && COMBATE_KOC[k]; }).map(function (k) {
+        var c = COMBATE_KOC[k], asd = ASEDIO_KOC[k] ? (m.asedio || 0) : 0;
+        return { tipo: k, n: comp[k], ini: comp[k], pos: pos, rango: c.rango + (extraVida > 1 && c.distancia ? 20 * (op.muralla || 0) * ignMuro : 0), /* v7.51: la muralla da +20 de alcance por nivel a las tropas a distancia del defensor; v8.13: este comentario tapaba vel y dist */ vel: c.velocidad, dist: !!c.distancia,
+          atk: c.ataque * FACTOR_DANO_KOC * (op.factor || 1) * mult(m.atk + asd - foe.foeAtk) * (escala || 1) * (0.9 + azar() * 0.2), vida: c.vida * mult(m.vida - foe.foeVida) * extraVida };
+      });
+    }
+    var A = grupos(atk, 0, mA, mD, 1, op.escalaA), D = grupos(def, 1500, mD, mA, muro, op.escalaD);
+    /* v8.59: ASIMETRÍA. Bajas = daño × (Poder atacante / Poder defensor)^1,3: cada lado multiplica su daño por (su poder / el del otro)^0,3.
+       Así un atacante con el doble o triple de poder barre al defensor casi sin bajas, y al revés. */
+    function poderLado(g) { return g.reduce(function (t, x) { return t + x.n * Math.sqrt(Math.max(0, x.atk) * Math.max(1, x.vida)); }, 0); }
+    var pA = poderLado(A), pD = poderLado(D) + (op.fijas && op.fijas.v > 0 ? Math.sqrt(Math.max(0, op.fijas.a) * op.fijas.v) : 0);
+    if (pA > 0 && pD > 0) { var rz = pA / pD, fA = Math.max(0.35, Math.min(3, Math.pow(rz, 0.3))), fD = Math.max(0.35, Math.min(3, Math.pow(1 / rz, 0.3))); A.forEach(function (x) { x.atk *= fA; }); D.forEach(function (x) { x.atk *= fD; }); }
+    /* v8.63 (dueño): EL HÉROE MANDA. La diferencia de héroe (nivel + piezas + estrellas) entre los dos lados multiplica el daño:
+       un héroe nivel 300 bien vestido contra una villa sin caballero hace muchísimo más daño y recibe muchísimo menos.
+       Ventaja = (1 + bono del héroe A) / (1 + bono del héroe D), con bono = (ataque % + vida %) / 100. Se aplica entera (hasta ×60). */
+    var bonoHA = Math.max(0, (mA.atk || 0) + (mA.vida || 0)) / 100, bonoHD = Math.max(0, (mD.atk || 0) + (mD.vida || 0)) / 100, venH = (1 + bonoHA) / (1 + bonoHD);
+    if (venH > 1.05) { var vA = Math.min(60, venH); A.forEach(function (x) { x.atk *= vA; }); D.forEach(function (x) { x.atk /= vA; }); }
+    else if (venH < 0.95) { var vD = Math.min(60, 1 / venH); D.forEach(function (x) { x.atk *= vD; }); A.forEach(function (x) { x.atk /= vD; }); }
+    if (op.fijas && op.fijas.v > 0) D.push({ tipo: 'defensas', n: 100, ini: 100, pos: 1500, rango: 2000, vel: 0, dist: true, atk: Math.max(0, op.fijas.a) / 100 * (op.escalaD || 1), vida: op.fijas.v / 100 * muro }); // v8.32
+    function vivos(g) { return g.filter(function (x) { return x.n > 0.5; }); }
+    function cerca(g, lista) { var m = null, dm = 1e9; lista.forEach(function (e) { var dd = Math.abs(e.pos - g.pos); if (dd < dm) { dm = dd; m = e; } }); return m; }
+    function mover(propios, enemigos, dir) {
+      propios.forEach(function (g) { var o = cerca(g, enemigos); if (!o) return; var dd = Math.abs(g.pos - o.pos); if (dd > g.rango) g.pos += Math.min(g.vel, dd - g.rango * 0.5) * dir; });
+    }
+    function disparar(propios, enemigos, golpes) {
+      propios.forEach(function (g) {
+        var a = enemigos.filter(function (e) { return Math.abs(g.pos - e.pos) <= g.rango; });
+        if (!a.length || g.atk <= 0) return;
+        var obj = null;
+        if (g.dist) { var dist = a.filter(function (e) { return e.dist; }); if (dist.length) obj = dist.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0]; }
+        if (!obj) obj = a.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0];
+        golpes.push({ obj: obj, muertos: g.n * g.atk / obj.vida, dano: g.n * g.atk, enemigos: enemigos, tipoAt: g.tipo }); // v8.31: el daño va por capas (ver aplicar)
+      });
+    }
+    var r = 0;
+    for (r = 1; r <= 20; r++) {
+      var va = vivos(A), vd = vivos(D); if (!va.length || !vd.length) { r--; break; }
+      mover(va, vd, 1); mover(vd, va, -1);
+      // v7.22: el bando con el héroe más fuerte dispara primero en cada ronda (iniciativa); si no, golpean a la vez
+      var iniA = (mA.combate || 0) > (mD.combate || 0), iniD = (mD.combate || 0) > (mA.combate || 0);
+      var gA = [], gD = [];
+      function aplicar(g) { g.forEach(function (x) { // v8.31: como en juegos clásicos, mueren primero exploradores y milicianos, luego infantería, caballería, tiradores y al final el asedio
+        var dmg = x.dano, l = x.enemigos.filter(function (e) { return e.n > 0.5; }).sort(function (p, q) { return (CAPA_KOC[p.tipo] || 3) - (CAPA_KOC[q.tipo] || 3); });
+        for (var i = 0; i < l.length && dmg > 0; i++) { var o = l[i], xm = (o.tipo === 'defensas' && ASEDIO_KOC[x.tipoAt] ? 2.5 : 1) * multContra(x.tipoAt, o.tipo), mata = Math.min(o.n, dmg * xm / o.vida); o.n -= mata; dmg -= mata * o.vida / xm; } // v8.35: arietes, catapultas, balistas y torres de asedio rompen torres 2,5 veces más rápido
+      }); }
+      if (iniA) { disparar(va, vd, gA); aplicar(gA); disparar(vivos(D), va, gD); aplicar(gD); }
+      else if (iniD) { disparar(vd, va, gD); aplicar(gD); disparar(vivos(A), vd, gA); aplicar(gA); }
+      else { disparar(va, vd, gA); disparar(vd, va, gD); aplicar(gA.concat(gD)); }
+    }
+    r = Math.min(20, r);
+    var quedanA = vivos(A), quedanD = vivos(D);
+    function resumen(g) { var o = {}; g.forEach(function (x) { o[x.tipo] = { ini: Math.round(x.ini), quedan: Math.round(x.n), perdidos: Math.max(0, Math.round(x.ini) - Math.round(x.n)) }; }); return o; }
+    var iniA = A.reduce(function (s, x) { return s + x.ini; }, 0), finA = A.reduce(function (s, x) { return s + x.n; }, 0);
+    var iniD = D.reduce(function (s, x) { return s + x.ini; }, 0), finD = D.reduce(function (s, x) { return s + x.n; }, 0);
+    // gana el atacante si no queda nadie del defensor; si se acaban las 20 rondas, gana quien conserve más poder relativo
+    var gano = quedanA.length > 0 && (!quedanD.length || (r >= 20 && finA / Math.max(1, iniA) > 1.3 * finD / Math.max(1, iniD)));
+    return { gano: gano, rondas: r, atk: resumen(A), def: resumen(D), perdA: iniA ? 1 - finA / iniA : 0, perdD: iniD ? 1 - finD / iniD : 0 };
+  }
+
+function ejercitoDePoder(poder, mezcla) {
+    mezcla = mezcla || { miliciano: 0.25, espadachin: 0.25, arquero: 0.25, caballeria: 0.15, guardian: 0.1 };
+    var tot = 0, c = {}; Object.keys(mezcla).forEach(function (k) { tot += mezcla[k]; });
+    Object.keys(mezcla).forEach(function (k) { var v = Math.max(1, valorUnidadTipo(k)); c[k] = Math.max(0, poder * 0.78 * (mezcla[k] / tot) / v); }); // 0,78: calibrado para que a igual poder sea una batalla pareja
+    return c;
+  }
+
+function multDeDatos(hd) { return hd ? { atk: +hd.a || 0, vida: +hd.v || 0, foeAtk: +hd.fa || 0, foeVida: +hd.fv || 0, combate: +hd.c || 0, set: +hd.s || 0 } : null; }
+
+// en el servidor no hay bonos de armadura del jugador: el valor de una tropa es el base (vida × 0,5 + daño × 5)
+
+function valorUnidadTipo(k) { var t = TROPAS[k]; return t ? t.vida * 0.5 + t.dano * 5 : 1; }
+
+module.exports = { COMBATE_KOC: COMBATE_KOC, TROPAS: TROPAS, simularRondas: simularRondas, azarDe: azarDe, liqDeBajas: liqDeBajas, puntosLiqTropa: puntosLiqTropa, ejercitoDePoder: ejercitoDePoder, multDeDatos: multDeDatos, valorUnidadTipo: valorUnidadTipo, PERD_OFF: PERD_OFF };

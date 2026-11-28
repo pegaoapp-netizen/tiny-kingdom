@@ -167,10 +167,11 @@ service cloud.firestore {
           || esCanciller(resource.data.get('alD', '')) || esCanciller(resource.data.get('alA', ''))
           || esMiembroAl(resource.data.get('alD', '')) || esMiembroAl(resource.data.get('alA', ''))); // v7.99: Muro › Informes
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['atacante', 'atacanteNombre', 'defensor', 'defensorNombre', 'gano', 'botin', 'fuerza', 'defensa', 'fecha', 'visto', 'llega', 'resuelto', 'cobrado', 'heroeA', 'mhA', 'bajas', 'alA', 'alD', 'dia', 'tropasA'])
+        && request.resource.data.keys().hasOnly(['atacante', 'atacanteNombre', 'defensor', 'defensorNombre', 'gano', 'botin', 'fuerza', 'defensa', 'fecha', 'visto', 'llega', 'resuelto', 'cobrado', 'heroeA', 'mhA', 'bajas', 'alA', 'alD', 'dia', 'tropasA', 'esc'])
+        && (!('esc' in request.resource.data) || (request.resource.data.esc is number && request.resource.data.esc >= 0.5 && request.resource.data.esc <= 4)) // v10.25: escala de fuerza del atacante
         && (!('tropasA' in request.resource.data) || (request.resource.data.tropasA is map && request.resource.data.tropasA.size() <= 20)) // v8.31: con qué tropas atacó
         && (!('heroeA' in request.resource.data) || (request.resource.data.heroeA is string && request.resource.data.heroeA.size() <= 20)) // v8.61: con qué héroe atacó
-        && (!('mhA' in request.resource.data) || (request.resource.data.mhA is map && request.resource.data.mhA.size() <= 6)) // v8.61: bonos de su héroe
+        && (!('mhA' in request.resource.data) || (request.resource.data.mhA is map && request.resource.data.mhA.size() <= 8)) /* v10.25: + asedio y muro */ // v8.61: bonos de su héroe
         && request.resource.data.atacante == request.auth.uid
         && (!('dia' in request.resource.data) || (request.resource.data.dia is string && request.resource.data.dia.size() == 10))
         && (!('alA' in request.resource.data) || (request.resource.data.alA is string
@@ -192,21 +193,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/aldeas/$(request.resource.data.defensor))
         && get(/databases/$(database)/documents/aldeas/$(request.resource.data.defensor)).data.get('escudo', 0) < request.time.toMillis();
       allow update: if request.auth != null && (
-        (resource.data.get('resuelto', true) == false
-          && request.time.toMillis() >= resource.data.llega
-          && (resource.data.defensor == request.auth.uid || resource.data.atacante == request.auth.uid)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gano', 'botin', 'resuelto', 'defensa', 'bajas', 'luchA', 'muertosA', 'luchD', 'muertosD']) // v9.97: cuántos lucharon y murieron
-          && (!('luchA' in request.resource.data) || (request.resource.data.luchA is int && request.resource.data.luchA >= 0 && request.resource.data.luchA <= 1000000000000))
-          && (!('muertosA' in request.resource.data) || (request.resource.data.muertosA is int && request.resource.data.muertosA >= 0 && request.resource.data.muertosA <= 1000000000000))
-          && (!('luchD' in request.resource.data) || (request.resource.data.luchD is int && request.resource.data.luchD >= 0 && request.resource.data.luchD <= 1000000000000))
-          && (!('muertosD' in request.resource.data) || (request.resource.data.muertosD is int && request.resource.data.muertosD >= 0 && request.resource.data.muertosD <= 1000000000000))
-          && request.resource.data.resuelto == true
-          && request.resource.data.gano is bool
-          && request.resource.data.bajas is number && request.resource.data.bajas >= 0 && request.resource.data.bajas <= 1
-          && request.resource.data.defensa is int
-          && botinOk(request.resource.data.botin)
-          && request.resource.data.botin.oro <= resource.data.botin.oro && request.resource.data.botin.comida <= resource.data.botin.comida
-          && request.resource.data.botin.madera <= resource.data.botin.madera && request.resource.data.botin.piedra <= resource.data.botin.piedra)
+        false // v10.25 (combate fase 1): el resultado, el botín, las bajas y los puntos los escribe SOLO el servidor (Cloud Function resolverAtaque)
         // v7.19: el atacante acelera su marcha: solo puede adelantar la llegada, nunca a antes de ahora + 15 s
         || (resource.data.atacante == request.auth.uid
           && resource.data.get('resuelto', true) == false
