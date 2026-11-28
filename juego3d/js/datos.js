@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.16';
+var VERSION_JUEGO = '10.17';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.16","2026-11-28","Cuartel: cada tropa pide su población (más cuanto más avanzada: milicianos 1, caballería 3, balistas 5, catapultas y torres 8) y la ficha muestra siempre la tabla Tipo · Pide · Tienes con nivel, población, edificios y recursos.","Barracks: each troop needs its own population (more for advanced ones: militia 1, cavalry 3, ballistas 5, catapults and towers 8) and the sheet always shows the Type · Required · You own table."],
+var NOVEDADES_VER = [["10.17","2026-11-28","Cuartel: entrenar tropas pide ahora todos los recursos (oro, comida, madera y piedra); cuanto más avanzada la tropa, más pide. La tabla de la ficha marca con ❌ lo que te falta.","Barracks: training now costs all resources (gold, food, wood and stone); the more advanced the troop, the more it costs. The sheet marks what you are missing with ❌."],
+  ["10.16","2026-11-28","Cuartel: cada tropa pide su población (más cuanto más avanzada: milicianos 1, caballería 3, balistas 5, catapultas y torres 8) y la ficha muestra siempre la tabla Tipo · Pide · Tienes con nivel, población, edificios y recursos.","Barracks: each troop needs its own population (more for advanced ones: militia 1, cavalry 3, ballistas 5, catapults and towers 8) and the sheet always shows the Type · Required · You own table."],
   ["10.15","2026-11-28","Cuartel: sin población libre ya no se puede entrenar. Cada tropa necesita un habitante libre; la ficha de la tropa muestra la población libre y el botón Llenar población.","Barracks: you can no longer train without free population. Each troop needs one free person; the troop sheet shows free population and a Fill population button."],
   ["10.14","2026-11-28","Leva real: el botón ×2 ya funciona aunque la cola esté llena (cada tropa de la orden sale doble). Población: toca 👥 arriba o abre la Cabaña › Población para comprar con gemas y usar Llegada de colonos y Censo del reino.","Royal levy: the ×2 button now works even with a full queue (each troop in the order comes out double). Population: tap 👥 at the top or open Cottage › Population to buy with gems and use Settlers arrive and Kingdom census."],
   ["10.13","2026-11-28","Objetos nuevos: Leva real (botón ×2 en Cuartel › Entrenando) duplica las tropas de una orden sin coste ni tiempo extra; Llegada de colonos da +1.000 habitantes y Censo del reino llena la población al 100 % al momento. En la Tienda, en el Azar y en la Campaña.","New items: Royal levy (×2 button in Barracks › Training) doubles an order's troops at no extra cost or time; Settlers arrive gives +1,000 people and Kingdom census fills population to 100% at once. In the Shop, Lucky draw and Campaign."],
@@ -1122,6 +1123,8 @@ var SUMINISTRO_REQ = { carretilla: { mercado: 2 }, carreta: { mercado: 5, inv: [
 // v8.00: funciones que se abren con el nivel del jugador o del castillo
 var DESBLOQUEO = { azarPremium: { jugador: 10 }, temporada: { castillo: 5 }, equipoHeroe: { jugador: 8 } };
 // Orden de la lista del cuartel (de la tropa ligera a las máquinas de asedio)
+// v10.17 (dueño, como en su vídeo): entrenar pide también madera y piedra; cuanto más avanzada la tropa, más pide (el oro y la comida siguen en TROPAS)
+var COSTO_TROPA_EXTRA = { explorador: [10, 5], miliciano: [10, 5], espadachin: [20, 10], arquero: [30, 12], jinete: [35, 15], ballestero: [40, 20], guardian: [45, 30], caballeria: [50, 25], arquero_largo: [60, 30], caballeria_pesada: [100, 50], tirador_elite: [120, 60], balista: [140, 80], ariete: [180, 120], catapulta: [260, 160], torre_asedio: [450, 300] };
 // v10.15 (dueño, como en su captura): habitantes que pide CADA tropa al entrenarla; cuanto más avanzada, más población
 var POB_TROPA = { explorador: 1, miliciano: 1, espadachin: 1, arquero: 1, jinete: 2, ballestero: 2, guardian: 2, caballeria: 3, arquero_largo: 3, caballeria_pesada: 4, tirador_elite: 5, balista: 5, ariete: 5, catapulta: 8, torre_asedio: 8 };
 var TROPAS_ORDEN = ['explorador', 'jinete', 'miliciano', 'arquero', 'ballestero', 'arquero_largo', 'tirador_elite', 'carreta', 'caballeria', 'espadachin', 'guardian', 'balista', 'caballeria_pesada', 'ariete', 'catapulta', 'torre_asedio'];
