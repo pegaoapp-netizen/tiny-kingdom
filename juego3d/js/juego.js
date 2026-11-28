@@ -5274,7 +5274,7 @@
     if (real && !listo) filas += '<div class="ac-fila"><span class="ac-ico">⏩</span><div class="ac-txt"><b>' + N('acelerador') + '</b><span>' + T('acel_todo') + ' · ×' + real + '</span></div><div class="ac-bts"><button class="comprar mini naranja" data-ac="acelerador">' + L('Usar', 'Use') + '</button></div></div>';
     var gFin = listo ? 0 : gemasParaTerminar(falta);
     var gratis = !listo && !esEnt(que) && que !== 'invest' && falta <= vipMinGratis() * 60; // v7.79: VIP termina gratis los últimos minutos de una obra
-    d.innerHTML = '<div class="ac-caja"><div class="ac-cab"><h3>⏩ ' + L('Acelerar', 'Speed up') + '</h3><button class="cerrar" id="ac-cerrar">✕</button></div>' +
+    d.innerHTML = '<div class="ac-caja"><div class="ac-cab"><button class="ac-volver" id="ac-volver">◀ ' + L('Volver', 'Back') + '</button><h3>⏩ ' + L('Acelerar', 'Speed up') + '</h3><button class="cerrar" id="ac-cerrar">✕</button></div>' + /* v10.20 (dueño): volver sin salir del cuartel */
       '<p class="ac-nom">' + escaparHTML(nom) + '</p>' +
       (listo ? '<div class="ac-terminado">✅ ' + L('¡Terminado!', 'Finished!') + '</div>' : '<div class="ac-reloj" id="ac-reloj">⏱ ' + fmtTiempo(falta) + '</div>') +
       (resultado ? '<p class="ac-res">' + resultado + '</p>' : '') +
@@ -5282,11 +5282,14 @@
       (listo ? '<button class="comprar boton-oleada-grande" id="ac-ok">' + L('Aceptar', 'OK') + '</button>' :
         (gratis ? '<button class="comprar verde boton-oleada-grande ac-gratis" id="ac-gratis">🆓 ' + L('Gratis', 'Free') + ' <small>(VIP ' + vipNivel() + ' · ' + vipMinGratis() + ' min)</small></button>' : '') +
         (!esEnt(que) ? '<button class="comprar verde boton-oleada-grande ac-fin" id="ac-fin"' + (gem >= gFin ? '' : ' disabled') + '>⚡ ' + L('Finalizar ahora', 'Finish now') + ' <span class="ico gema"></span><b id="ac-fin-g">' + gFin + '</b></button>' : '') +
-        '<p class="ac-sub">' + L('Aceleradores (de menor a mayor)', 'Speed-ups (shortest first)') + '</p><div class="ac-lista">' + filas + '</div>') + '</div>';
+        '<p class="ac-sub">' + L('Aceleradores (de menor a mayor)', 'Speed-ups (shortest first)') + '</p><div class="ac-lista">' + filas + '</div>' +
+        '<button class="comprar boton-oleada-grande ac-volver-abajo" id="ac-volver2">◀ ' + (esEnt(que) ? L('Volver a la cola', 'Back to the queue') : L('Volver', 'Back')) + '</button>') + '</div>';
     document.body.appendChild(d);
     function cerrar() { if (relojAcel) { clearInterval(relojAcel); relojAcel = null; } d.remove(); if (menuAbierto()) pintarMenuEdif(); if (panelActual) reabrirPanel(); }
-    $('ac-cerrar').addEventListener('click', function () { sonar('click'); cerrar(); });
-    if ($('ac-ok')) $('ac-ok').addEventListener('click', function () { sonar('click'); cerrar(); });
+    /* v10.20 (dueño: «el juego me saca»): el toque ya no pasa a la ventana de detrás, así el cuartel sigue abierto */
+    $('ac-cerrar').addEventListener('click', function (ev) { ev.stopPropagation(); sonar('click'); cerrar(); });
+    ['ac-volver', 'ac-volver2'].forEach(function (id) { var bv = $(id); if (bv) bv.addEventListener('click', function (ev) { ev.stopPropagation(); sonar('click'); cerrar(); }); });
+    if ($('ac-ok')) $('ac-ok').addEventListener('click', function (ev) { ev.stopPropagation(); sonar('click'); cerrar(); });
     if (!listo) relojAcel = setInterval(function () {
       if (!document.body.contains(d)) { clearInterval(relojAcel); relojAcel = null; return; }
       var f = faltaDe(que); if (f <= 0.5 || (!gratis && !esEnt(que) && que !== 'invest' && f <= vipMinGratis() * 60)) { abrirAcelerar(que, resultado); return; }
@@ -5300,6 +5303,7 @@
       abrirAcelerar(que, '⏩ ' + txt + ': ' + fmtTiempo(antes) + ' → ' + (f > 0.5 ? fmtTiempo(f) : L('¡terminado!', 'finished!')));
     }
     d.addEventListener('click', function (ev) {
+      ev.stopPropagation(); /* v10.20 */
       if (ev.target === d) { cerrar(); return; }
       var fin = ev.target.closest('#ac-fin'), b = ev.target.closest('[data-ac]'), cy = ev.target.closest('[data-ac-cyu]');
       var antes = faltaDe(que);
@@ -8564,7 +8568,7 @@
   function htmlFichaTropa(t) {
     var d = TROPAS[t], na = nivelArmadura(t), contra = contraDe(t), falta = faltaTropa(t), r = TROPA_REQ[t] || {};
     var est = TROPA_RANGO_ESTRELLAS[t] || 1, tier = Math.min(5, est + na), poder = Math.round(d.vida * 2 + d.dano * 25);
-    var h = '<div class="ficha-tropa cq-ficha"><div class="cq-retrato"><div class="cq-brillo"></div>' + fotoHTML(t, '<span class="cq-emoji">' + d.icono + '</span>') +
+    var h = '<div class="ficha-tropa cq-ficha"><button class="cq-atras" data-accion="det-volver">◀ ' + L('Volver a las tropas', 'Back to troops') + '</button><div class="cq-retrato"><div class="cq-brillo"></div>' + fotoHTML(t, '<span class="cq-emoji">' + d.icono + '</span>') +
       '<button class="cq-volver" data-accion="det-volver" aria-label="Volver">◀</button><div class="cq-ret-arriba"><span class="cq-tier-g">' + ROMANO5[tier] + '</span><span class="cq-rol">' + rolTropa(t) + '</span></div>' +
       '<div class="cq-ret-abajo"><div><small>' + L('PODER DE TROPA', 'UNIT POWER') + '</small><b>' + formatoNumero(poder) + '</b></div><div class="cq-ret-tropas"><small>' + L('TROPAS', 'TROOPS') + '</small><b>' + formatoNumero(cuentaTipo(t)) + '</b></div></div></div>' +
       '<div class="cq-det"><div class="cq-rango">✨ ' + T('rango') + ' ' + ROMANO[na] + ' <span>/ IV</span></div><h3>' + N(t) + '</h3><p>' + D(t) + '</p></div>' +
@@ -8589,6 +8593,7 @@
       (maxEntrenar(t) < 1 ? '<p class="nota aviso-rojo">' + (tropasOcupadas() >= capacidad() ? T('sin_espacio') : pobLibreReclutas() < pobTropa(t) ? '👥 ' + L('Sin población libre para entrenar.', 'No free population to train.') : T('sin_recursos_tropa')) + '</p>' : '') +
       '<button class="comprar boton-oleada-grande cq-oro" id="det-btn" data-accion="det-entrenar" data-tipo="' + t + '">⚔️ ' + T('entrenar') + '</button>' +
       '<div class="pob-ficha">' + tablaRequisitos(costoTropa(t), filasTropa(t, r)).replace(/<div class="banner-rojo">[\s\S]*?<\/div>/, '') + '</div>' + /* v10.15 (dueño): siempre se ve lo que pide la tropa: nivel, población, edificios y recursos */
+      '<button class="comprar cq-atras cq-atras-abajo" data-accion="det-volver">◀ ' + L('Volver a las tropas', 'Back to troops') + '</button>' + /* v10.20 (dueño): después de entrenar sigues en el cuartel */
       '<button class="comprar mini ft-3d cq-vidrio" data-accion="cuartel-3d" data-tipo="' + t + '">🪖 ' + L('Rangos, armadura e investigación', 'Ranks, armor and research') + '</button></div>';
   }
   function refrescarFicha() {

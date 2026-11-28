@@ -2353,6 +2353,14 @@ body.en-batalla #villa-volver { display: none !important; }
 /* v10.13: Acelerar y ×2 (Leva real) uno encima del otro para que se lea el nombre de la tropa */
 .cola-ordenes .co-btns { flex: none; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
 .cola-ordenes .co-btns .chip.co-x2 { text-align: center; }
+/* v10.20 (dueño): botones Volver en la ficha de tropa y en Acelerar (no te sacan del cuartel) */
+#acelerar-elegir #ac-cerrar { display: inline-flex !important; }
+#acelerar-elegir .ac-cab { gap: 8px; }
+#acelerar-elegir .ac-cab h3 { flex: 1; text-align: center; }
+#acelerar-elegir .ac-volver { flex: none; padding: 6px 12px; border-radius: 10px; border: 1px solid #b07a24; background: linear-gradient(#5a3a16, #3a240c); color: #ffd76a; font-weight: 800; font-size: 14px; cursor: pointer; }
+#acelerar-elegir .ac-volver-abajo { margin-top: 10px; width: 100%; }
+#panel .cq-ficha .cq-atras { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid #b07a24; background: linear-gradient(#5a3a16, #3a240c); color: #ffd76a; font-weight: 800; font-size: 15px; cursor: pointer; }
+#panel .cq-ficha .cq-atras-abajo { margin: 10px 0 8px; }
 /* v10.19 (dueño): la cantidad a entrenar se lee bien sobre el fondo oscuro de la ficha */
 #panel .cq-ficha .tropa-num { color: #ffd76a !important; text-shadow: 0 1px 3px rgba(0,0,0,.9); min-width: 56px; }
 /* v10.14: objetos de población dentro de la ventana Población (Cabaña) */
