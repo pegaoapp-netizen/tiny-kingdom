@@ -714,6 +714,17 @@ var M = (function () {
       var tela = new THREE.PlaneGeometry(0.75, 0.5, 4, 2), pt = tela.attributes.position; for (var iv = 0; iv < pt.count; iv++) pt.setZ(iv, Math.sin(pt.getX(iv) * 5) * 0.05); tela.computeVertexNormals();
       var tm = new THREE.Mesh(tela, new THREE.MeshLambertMaterial({ color: 0x1f5fd0, side: THREE.DoubleSide })); tm.position.set(0.4, 1.3, 0); tm.castShadow = true; fl.add(tm);
       fl.add(caja(0.18, 0.18, 0.02, 0xe2b84a, 0.4, 1.3, 0.02)); fl.userData.noFusionar = true; gT.add(fl); }
+    // v9.x (dueño): cartel con cruz en lo alto del Hospital, visible desde cualquier lado al girar la cámara.
+    // Cruz verde sobre blanco (la cruz roja es un símbolo protegido por ley, igual que en el modelo antiguo).
+    if (tipo === 'enfermeria') { mT.updateMatrixWorld(true); var bC = new THREE.Box3().setFromObject(mT), hC = bC.max.y - bC.min.y, kC = Math.max(0.55, hC / 4.2);
+      var cxC = (bC.min.x + bC.max.x) / 2, czC = (bC.min.z + bC.max.z) / 2, yC = bC.max.y - hC * 0.25;
+      try { var rc = new THREE.Raycaster(new THREE.Vector3(cxC, bC.max.y + 1, czC), new THREE.Vector3(0, -1, 0)), hit = rc.intersectObject(mT, true)[0]; if (hit) yC = hit.point.y; } catch (eC) {} /* se apoya en el tejado, justo en el centro */
+      var cz = new THREE.Group(); cz.position.set(cxC, yC - 0.1, czC); cz.scale.setScalar(kC);
+      cz.add(cil(0.06, 0.06, 0.7, 6, 0x4a2e1a, 0, 0.35, 0));
+      cz.add(caja(1.0, 1.0, 1.0, 0xf6f1e4, 0, 1.15, 0)); cz.add(caja(1.08, 0.08, 1.08, 0xc9a24a, 0, 0.62, 0)); cz.add(caja(1.08, 0.08, 1.08, 0xc9a24a, 0, 1.68, 0));
+      for (var iC = 0; iC < 4; iC++) { var cara = new THREE.Group(); cara.rotation.y = iC * Math.PI / 2;
+        cara.add(caja(0.7, 0.22, 0.04, 0x1f9a4a, 0, 1.15, 0.51)); cara.add(caja(0.22, 0.7, 0.04, 0x1f9a4a, 0, 1.15, 0.51)); cz.add(cara); }
+      cz.traverse(function (o) { if (o.isMesh) o.castShadow = true; }); cz.userData.noFusionar = true; gT.add(cz); }
     // v6.56: humo en los edificios que tienen fogón (sale de lo alto del techo)
     if (CON_HUMO[tipo]) { mT.updateMatrixWorld(true); var bh = new THREE.Box3().setFromObject(mT); gT.userData.chimenea = new THREE.Vector3(bh.min.x + (bh.max.x - bh.min.x) * 0.68, bh.max.y * 0.9, bh.min.z + (bh.max.z - bh.min.z) * 0.32); }
     return gT;
