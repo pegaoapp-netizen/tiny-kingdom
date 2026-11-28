@@ -43,7 +43,7 @@
       tropas.forEach(function (u) { if (u.tipo === 'heroe' || u.refuerzo) return; if (u.invocada) inv[u.tipo] = (inv[u.tipo] || 0) + 1; else t[u.tipo] = (t[u.tipo] || 0) + 1; });
       estado.invocadas = inv;
       var cola = [];
-      colaEntreno.forEach(function (c, i) { var q = cola[cola.length - 1]; if (q && i > 0 && q[0] === c.tipo && q[3] === c.o) q[1]++; else cola.push(c.x2 ? [c.tipo, 1, Math.round(c.t * 10) / 10, c.o, c.total, c.m > 1 ? 2 : 1] : [c.tipo, 1, Math.round(c.t * 10) / 10, c.o]); }); // v7.96: [tipo, n, t, orden] · v10.13: + [tiempo, ×2] si la orden se duplicó
+      colaEntreno.forEach(function (c, i) { var q = cola[cola.length - 1], m = c.m || 1; if (q && i > 0 && q[0] === c.tipo && q[3] === c.o && (q[6] || 1) === m && !!q[5] === !!c.x2) q[1]++; else cola.push(c.x2 || m > 1 ? [c.tipo, 1, Math.round(c.t * 10) / 10, c.o, c.total, c.x2 ? 1 : 0, m] : [c.tipo, 1, Math.round(c.t * 10) / 10, c.o]); }); /* v10.19: + [tiempo, ×2, tropas por casilla] */ // v7.96: [tipo, n, t, orden] · v10.13: + [tiempo, ×2] si la orden se duplicó
       estado.colaEntreno = cola;
       estado.tropas = t;
       estado.heroe = tropas.some(function (u) { return u.tipo === 'heroe'; });
@@ -5893,7 +5893,7 @@
   }
   function pobRecuperaMin() { return Math.round(poblacionMax() * POB_RECUPERA_MIN); }
   function faltanObreros() { if (estado.dueno || poblacionLibre() >= OBREROS_OBRA) return false; consejoTemporal(T('pob_obreros', { n: OBREROS_OBRA })); sonar('error'); return true; }
-  function tropasOcupadas() { return tropasNormales() + totalHeridos() + colaEntreno.length; }
+  function tropasOcupadas() { return tropasNormales() + totalHeridos() + (colaEntreno.length ? infoCola().tropas : 0); } /* v10.19: cada casilla de la cola puede llevar varias tropas */
   function tropasNormales() { return visiblesNormales() + totalReserva(); }
 
   // ------------------------------------------------------------------
@@ -5940,10 +5940,10 @@
     if (k) salirTropas(colaEntreno.splice(i0, k), lugar);
   }
   function salirTropas(listas, lugar) {
-    if (listas.some(function (q) { return q.m > 1; })) { var dob = []; listas.forEach(function (q) { dob.push(q); if (q.m > 1) dob.push(q); }); listas = dob; } /* v10.14: Leva real */
     var libres = Math.max(0, TOPE_VISIBLE - visiblesNormales()), r = reserva();
     var pxE = 0; listas.forEach(function (q) { var dq = TROPAS[q.tipo]; if (dq) pxE += (dq.vida * 2 + dq.dano * 25) * 0.1; }); if (pxE && false) sumarXP(pxE, true); /* v9.97 (dueño): entrenar ya NO da EXP de jugador (subía del 84 al 100 en segundos) */ // v7.87: entrenar da EXP (10% del poder)
-    for (var k = 0; k < listas.length; k++) { var t = listas[k].tipo; if (k < libres) crearTropa(t, typeof lugar === 'function' ? lugar() : lugar); else r[t] = (r[t] || 0) + 1; }
+    var vis = 0; /* v10.19: cada casilla saca sus m tropas; las que no se ven van a la reserva de una vez */
+    for (var k = 0; k < listas.length; k++) { var t = listas[k].tipo, mt = listas[k].m || 1, ve = Math.max(0, Math.min(mt, libres - vis)); for (var j = 0; j < ve; j++) crearTropa(t, typeof lugar === 'function' ? lugar() : lugar); vis += ve; if (mt > ve) r[t] = (r[t] || 0) + mt - ve; }
   }
   function sumarTropa(tipo, desde) {
     if (TROPAS[tipo] && visiblesNormales() >= TOPE_VISIBLE) { reserva()[tipo] = (reserva()[tipo] || 0) + 1; return null; }
@@ -6162,14 +6162,14 @@
     return c.pos.clone().add(new V3(Math.sin(c.grupo.rotation.y), 0, Math.cos(c.grupo.rotation.y)).multiplyScalar(1.8));
   }
   // cuántas se pueden entrenar ahora (por espacio y por recursos)
-  var TOPE_ORDEN = 10000, TOPE_COLA = 50000;
+  var TOPE_ORDEN = 1e9, TOPE_COLA = 50000, CASILLAS_ORDEN = 500; /* v10.19 (dueño): una orden llega hasta lo que permita tu población; cada orden usa como mucho 500 casillas y cada casilla lleva varias tropas */
   // v7.04: un lote grande tarda mucho menos que la suma de cada tropa (n^0.65) y nunca más de 12 horas
   var LOTE_MAX_HORAS = 24; /* v9.97: una orden puede durar hasta 24 h */
   /* v9.97 (dueño: «10.000 catapultas en 12 minutos»): cada tropa tarda su tiempo entero (antes una tanda grande tardaba casi lo mismo que una pequeña) */
   function tiempoUnidadLote(tipo, n) { n = Math.max(1, n || 1); var b = TROPAS[tipo].tiempo * n; b = Math.min(b, LOTE_MAX_HORAS * 3600 * rapidezEntreno()); return b / n; }
   function maxEntrenar(tipo) {
     // v6.40: cada orden llega hasta TOPE_ORDEN tropas y la cola hasta TOPE_COLA (con recursos infinitos el Máx congelaba el juego)
-    var libre = Math.max(0, Math.min(capacidad() - tropasOcupadas(), TOPE_ORDEN, TOPE_COLA - colaEntreno.length)), c = costoTropa(tipo), n = libre;
+    var libre = TOPE_COLA - colaEntreno.length < 1 ? 0 : Math.max(0, Math.min(capacidad() - tropasOcupadas(), TOPE_ORDEN)), c = costoTropa(tipo), n = libre;
     if (!estado.oroInfinito) RECURSOS.forEach(function (r) { if (c[r]) n = Math.min(n, Math.floor(cantidad(r) / c[r])); });
     n = Math.min(n, Math.floor(pobLibreReclutas() / pobTropa(tipo))); /* v10.14: cada tropa necesita habitantes libres · v10.15: más cuanto más avanzada */
     return Math.max(0, n);
@@ -6180,14 +6180,15 @@
     if (infoCola().ordenes.length >= MAX_ORDENES) { consejoTemporal(L('Tienes las ' + MAX_ORDENES + ' colas ocupadas (' + MAX_ORDENES + '/' + MAX_ORDENES + '). Espera a que termine una o acelérala.', 'All ' + MAX_ORDENES + ' queues are busy. Wait for one to finish or speed it up.')); sonar('error'); return; }
     if (colaEntreno.length >= TOPE_COLA) { consejoTemporal(L('La cola está llena (' + formatoNumero(TOPE_COLA) + '). Espera a que salgan tropas.', 'The queue is full. Wait for troops to finish.')); sonar('error'); return; }
     if (pobLibreReclutas() < pobTropa(tipo)) { avisoSinPoblacion(tipo); return; } /* v10.14 · v10.15 */
-    var n = Math.min(cuantas === 'max' ? maxEntrenar(tipo) : Math.max(1, cuantas || 1), TOPE_ORDEN, TOPE_COLA - colaEntreno.length);
+    var n = Math.min(cuantas === 'max' ? maxEntrenar(tipo) : Math.max(1, cuantas || 1), TOPE_ORDEN);
     // se cobra todo junto (antes se cobraba tropa por tropa y con muchas el juego se trababa)
     n = Math.min(n, maxEntrenar(tipo));
     if (n < 1) { var fa = faltante(costoTropa(tipo)); if (fa) avisarFalta(fa); else sonar('error'); return; }
     if (!pagar(costoTropas(tipo, n))) return;
     var tu = tiempoUnidadLote(tipo, n);
     var ord = sigOrden++;
-    for (var k = 0; k < n; k++) colaEntreno.push({ tipo: tipo, t: 0, total: tu, o: ord });
+    var E = Math.max(1, Math.min(n, CASILLAS_ORDEN, TOPE_COLA - colaEntreno.length)), mb = Math.floor(n / E), mx = n - mb * E; /* v10.19 */
+    for (var k = 0; k < E; k++) { var mk = mb + (k < mx ? 1 : 0), ce1 = { tipo: tipo, t: 0, total: tu * mk, o: ord }; if (mk > 1) ce1.m = mk; colaEntreno.push(ce1); }
     colaVer++;
     gastarPoblacion(n * pobTropa(tipo)); // v10.15: según la tropa · v7.96: los reclutas salen de la población libre y luego se recupera poco a poco
     var hechas = n;
@@ -6486,7 +6487,7 @@
       c.t += dt * rapidezEntreno();
       if (c.t >= c.total) {
         colaEntreno.shift();
-        var u = sumarTropa(c.tipo, puertaCuartel()); if (c.m > 1) sumarTropa(c.tipo, puertaCuartel()); /* v10.14: Leva real */
+        var u = sumarTropa(c.tipo, puertaCuartel()); for (var mm = 1; mm < (c.m || 1); mm++) sumarTropa(c.tipo, puertaCuartel()); /* v10.14: Leva real · v10.19: varias por casilla */
         if (u) chispas(u.pos.clone().setY(1), 0x9fd0ff, 8, 2);
         colaVer++;
         actualizarHUD();
@@ -8592,10 +8593,10 @@
   }
   function refrescarFicha() {
     var t = tropaDetalle; if (!t || !$('det-num')) return;
-    $('det-num').textContent = cantDetalle;
+    $('det-num').textContent = formatoNumero(cantDetalle); /* v10.19 */
     if ($('det-n')) $('det-n').value = cantDetalle;
     if ($('det-total')) $('det-total').innerHTML = htmlCosto(costoTropas(t, cantDetalle)) + '<span class="costo-r">⏱ ' + fmtTiempo(segTropas(t, cantDetalle) / velReal()) + '</span><span class="costo-r">👥 ' + formatoNumero(cantDetalle * pobTropa(t)) + '</span>'; /* v10.15: población que gasta */
-    if ($('det-btn')) { $('det-btn').innerHTML = '⚔️ ' + T('entrenar') + ' ×' + cantDetalle; $('det-btn').disabled = maxEntrenar(t) < 1 && pobLibreReclutas() >= pobTropa(t); } /* v10.14: sin población el botón explica por qué */
+    if ($('det-btn')) { $('det-btn').innerHTML = '⚔️ ' + T('entrenar') + ' ×' + formatoNumero(cantDetalle); $('det-btn').disabled = maxEntrenar(t) < 1 && pobLibreReclutas() >= pobTropa(t); } /* v10.14: sin población el botón explica por qué */
   }
   function htmlEntrenarLista() {
     var unidades = TROPAS_LISTA.filter(function (t) { return t !== 'carreta'; }).concat(SUMINISTRO_ORDEN);
@@ -9937,7 +9938,7 @@
         if (!ult || ult.o !== c.o) { ult = { o: c.o, tipo: c.tipo, n: 0, rest: 0, frente: i === 0, tot: 0 }; ordenes.push(ult); }
         ult.n += c.m || 1; ult.rest += r; ult.tot += c.total;
       }
-      resumenCola = { n: colaEntreno.length, p: colaEntreno[0], v: colaVer, resto: resto, cuenta: cuenta, ordenes: ordenes };
+      resumenCola = { n: colaEntreno.length, p: colaEntreno[0], v: colaVer, resto: resto, cuenta: cuenta, ordenes: ordenes, tropas: ordenes.reduce(function (a, q) { return a + q.n; }, 0) };
     }
     return resumenCola;
   }
@@ -9955,10 +9956,10 @@
     if (!n) return 'nada';
     if (colaEntreno[i0].x2) return 'ya';
     /* v10.14: cada tropa de la orden sale doble (m: 2); ya no se añaden tropas a la cola, así funciona aunque la cola esté llena */
-    for (var k = 0; k < n; k++) { var c = colaEntreno[i0 + k]; c.x2 = 1; c.m = 2; }
+    var tot = 0; for (var k = 0; k < n; k++) { var c = colaEntreno[i0 + k]; c.x2 = 1; tot += c.m || 1; c.m = (c.m || 1) * 2; }
     colaVer++;
-    sumarLogro('tropas', n);
-    return n;
+    sumarLogro('tropas', tot);
+    return tot;
   }
   function esDoble(o) { for (var i = 0; i < colaEntreno.length; i++) if (colaEntreno[i].o === o) return !!colaEntreno[i].x2; return false; }
   function usarLevaEn(o) {
@@ -10010,7 +10011,7 @@
       });
       if (colaEntreno.length) {
         var cu = cuartelesListos()[0];
-        if (cu) ponerReloj('entreno', cu.pos.clone().setY(6.4), '⚔️ ' + fmtTiempo(faltaEntreno()) + ' ×' + colaEntreno.length);
+        if (cu) ponerReloj('entreno', cu.pos.clone().setY(6.4), '⚔️ ' + fmtTiempo(faltaEntreno()) + ' ×' + formatoNumero(infoCola().tropas));
       }
       slots.forEach(function (s) {
         if (!s.edificio || !esCampo(s.edificio.tipo)) return;
@@ -12276,7 +12277,7 @@
       return; // v4.9: el entrenamiento solo se acelera con aceleradores
       if (!colaEntreno.length) return;
       if (!pagar(0, gemasEntreno())) return;
-      while (colaEntreno.length) { var ce = colaEntreno.shift(); sumarTropa(ce.tipo, puertaCuartel()); if (ce.m > 1) sumarTropa(ce.tipo, puertaCuartel()); }
+      while (colaEntreno.length) { var ce = colaEntreno.shift(); for (var mc = 0; mc < (ce.m || 1); mc++) sumarTropa(ce.tipo, puertaCuartel()); }
       sonar('magia'); consejoTemporal(T('terminado_gemas')); actualizarHUD(); guardar(true); reabrirPanel();
       return;
     }
@@ -14396,9 +14397,9 @@
       colaEntreno = [];
       (g.colaEntreno || []).forEach(function (q) {
         if (!q || !TROPAS[q[0]] || q[0] === 'heroe') return;
-        var tuq = q[5] && q[4] > 0 ? q[4] : tiempoUnidadLote(q[0], q[1] || 1); // v7.04: las colas guardadas también se acortan · v10.13: la orden duplicada guarda su tiempo
+        var tuq = (q[5] || q[6] > 1) && q[4] > 0 ? q[4] : tiempoUnidadLote(q[0], q[1] || 1); // v7.04: las colas guardadas también se acortan · v10.13: la orden duplicada guarda su tiempo
         var oq = typeof q[3] === 'number' ? q[3] : sigOrden++; if (oq >= sigOrden) sigOrden = oq + 1; // v7.96: cada orden guarda su número
-        for (var k = 0; k < Math.min(q[1] || 0, TOPE_COLA - colaEntreno.length); k++) { var ce0 = { tipo: q[0], t: k === 0 ? Math.min(q[2] || 0, tuq * 0.99) : 0, total: tuq, o: oq }; if (q[5]) ce0.x2 = 1; if (q[5] === 2) ce0.m = 2; colaEntreno.push(ce0); }
+        for (var k = 0; k < Math.min(q[1] || 0, TOPE_COLA - colaEntreno.length); k++) { var ce0 = { tipo: q[0], t: k === 0 ? Math.min(q[2] || 0, tuq * 0.99) : 0, total: tuq, o: oq }; if (q[5]) ce0.x2 = 1; var mq = q[6] || (q[5] === 2 ? 2 : 1); if (mq > 1) ce0.m = mq; colaEntreno.push(ce0); }
       });
       colaVer++;
       avanzarCola(cuartelesListos().length ? cerrado * rapidezEntreno() : 0, function () { return reunion.clone(); });
@@ -14470,7 +14471,7 @@
     var p = $('pill-entreno'); if (!p) return;
     if (!colaEntreno.length) { p.classList.add('oculto-pill'); return; }
     p.classList.remove('oculto-pill');
-    $('entreno-t').textContent = '×' + colaEntreno.length + ' · ' + fmtTiempo(faltaEntreno());
+    $('entreno-t').textContent = '×' + formatoNumero(infoCola().tropas) + ' · ' + fmtTiempo(faltaEntreno());
   }
   $('pill-entreno').addEventListener('click', function () { if (enMenu) return; sonar('click'); abrirPanelTropas(); });
   // ---------- v6.86: PANEL DE PROCESOS abajo a la derecha (pestañas Territorios / Marchar / Tropas / Procesos, se pliega con la flecha) ----------
@@ -14686,7 +14687,7 @@
       }
     } else if (dockPest === 'tropas') {
       lleno = activo.tropas;
-      txt = lleno ? '⚔️ ' + L('Entrenando', 'Training') + ' ×' + colaEntreno.length + ' · <b>⏱ ' + fmtTiempo(faltaEntreno()) + '</b>' : L('No hay tropas entrenando.', 'No troops in training.');
+      txt = lleno ? '⚔️ ' + L('Entrenando', 'Training') + ' ×' + formatoNumero(infoCola().tropas) + ' · <b>⏱ ' + fmtTiempo(faltaEntreno()) + '</b>' : L('No hay tropas entrenando.', 'No troops in training.');
       btn = lleno ? '⏩ ' + L('Acelerar', 'Speed up') : L('Entrenar', 'Train'); acc = lleno ? 'acel:entreno' : 'tropas';
     } else {
       var inv = estado.investigando; lleno = !!inv;

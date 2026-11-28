@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.18';
+var VERSION_JUEGO = '10.19';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.18","2026-11-28","Cabañas: cada nivel da mucha más población (Nv 1: 120 · Nv 5: 1.800 · Nv 10: 6.600 · Nv 12: 9.360 · ★15: 18.360 por cabaña).","Cottages: each level gives much more population (Lv 1: 120 · Lv 5: 1,800 · Lv 10: 6,600 · Lv 12: 9,360 · ★15: 18,360 per cottage)."],
+var NOVEDADES_VER = [["10.19","2026-11-28","Cuartel: cada cola ya no se queda en 10.000 tropas; con Máx entrenas todo lo que permita tu población y tus recursos en una sola cola. La cantidad elegida se ve en dorado y con puntos (312.420).","Barracks: each queue is no longer capped at 10,000 troops; Max trains everything your population and resources allow in one queue. The chosen amount shows in gold with separators."],
+  ["10.18","2026-11-28","Cabañas: cada nivel da mucha más población (Nv 1: 120 · Nv 5: 1.800 · Nv 10: 6.600 · Nv 12: 9.360 · ★15: 18.360 por cabaña).","Cottages: each level gives much more population (Lv 1: 120 · Lv 5: 1,800 · Lv 10: 6,600 · Lv 12: 9,360 · ★15: 18,360 per cottage)."],
   ["10.17","2026-11-28","Cuartel: entrenar tropas pide ahora todos los recursos (oro, comida, madera y piedra); cuanto más avanzada la tropa, más pide. La tabla de la ficha marca con ❌ lo que te falta.","Barracks: training now costs all resources (gold, food, wood and stone); the more advanced the troop, the more it costs. The sheet marks what you are missing with ❌."],
   ["10.16","2026-11-28","Cuartel: cada tropa pide su población (más cuanto más avanzada: milicianos 1, caballería 3, balistas 5, catapultas y torres 8) y la ficha muestra siempre la tabla Tipo · Pide · Tienes con nivel, población, edificios y recursos.","Barracks: each troop needs its own population (more for advanced ones: militia 1, cavalry 3, ballistas 5, catapults and towers 8) and the sheet always shows the Type · Required · You own table."],
   ["10.15","2026-11-28","Cuartel: sin población libre ya no se puede entrenar. Cada tropa necesita un habitante libre; la ficha de la tropa muestra la población libre y el botón Llenar población.","Barracks: you can no longer train without free population. Each troop needs one free person; the troop sheet shows free population and a Fill population button."],

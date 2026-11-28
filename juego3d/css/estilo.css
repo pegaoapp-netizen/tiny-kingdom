@@ -2353,6 +2353,8 @@ body.en-batalla #villa-volver { display: none !important; }
 /* v10.13: Acelerar y ×2 (Leva real) uno encima del otro para que se lea el nombre de la tropa */
 .cola-ordenes .co-btns { flex: none; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
 .cola-ordenes .co-btns .chip.co-x2 { text-align: center; }
+/* v10.19 (dueño): la cantidad a entrenar se lee bien sobre el fondo oscuro de la ficha */
+#panel .cq-ficha .tropa-num { color: #ffd76a !important; text-shadow: 0 1px 3px rgba(0,0,0,.9); min-width: 56px; }
 /* v10.14: objetos de población dentro de la ventana Población (Cabaña) */
 .pob-objs { margin: 8px 0; }
 .pob-objs .pob-objs-t { margin: 0 0 6px; font-weight: 800; color: #f2c96a; text-shadow: 0 1px 2px #000; }
