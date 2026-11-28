@@ -19,7 +19,7 @@
       return '<button type="button" class="tkf-b' + (f.id === actual ? ' activo' : '') + '" data-tkf="' + f.id + '" title="' + (en() ? f.d_en : f.d_es) + '"><span>' + f.ico + '</span>' + (en() ? f.en : f.es) + '</button>';
     }).join('') + '</div><p class="tkf-des">' + (en() ? sel.d_en : sel.d_es) + '</p>';
   }
-  function htmlMarcha(actual) { return '<div class="tkf"><b class="tkf-tit">' + (en() ? '⚔️ Attack formation' : '⚔️ Formación de ataque') + '</b>' + botones('formacion', actual) + '</div>'; }
+  function htmlMarcha(actual) { return '<div class="tkf"><b class="tkf-tit">' + (en() ? '⚔️ Attack formation' : '⚔️ Formación de ataque') + '</b>' + botones('formAtq', actual) + '</div>'; }
   function htmlMuralla(actual) { return '<div class="carta tkf"><h3>' + (en() ? '🛡️ Defense formation' : '🛡️ Formación de defensa') + '</h3><p class="nota">' + (en() ? 'Your troops defend the city with it when you are attacked.' : 'Tus tropas defienden la ciudad con ella cuando te atacan.') + '</p>' + botones('formDef', actual) + '</div>'; }
   document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest && ev.target.closest('[data-tkf]'); if (!b) return;
@@ -33,6 +33,11 @@
   var css = '.tkf { margin: 8px 0; } .tkf-tit { display: block; font-size: 13px; color: #ffd98a; margin-bottom: 4px; }' +
     '.tkf-fila { display: flex; flex-wrap: wrap; gap: 4px; } .tkf-b { flex: 1 1 30%; min-width: 0; padding: 6px 4px; border-radius: 8px; border: 1px solid #a8782a; background: #1e140a; color: #f6e6c0; font: 700 12px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
     '.tkf-b span { margin-right: 3px; } .tkf-b.activo { background: linear-gradient(#a8762c, #6a4214); color: #fff; border-color: #ffd98a; } .tkf-des { margin: 4px 0 0; font-size: 12px; color: #e8d6b0; }';
+  /* v10.27: los 2 huecos de comandantes en la Marcha */
+  css += '#marcha .mc1-com { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; } #marcha .mc1-com > span { flex: none; font-size: 12px; color: #ffd98a; font-weight: 800; }' +
+    '#marcha .mc1-cbtn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; border: 1px dashed #a8782a; background: #1e140a; color: #f6e6c0; text-align: left; }' +
+    '#marcha .mc1-cbtn .mc-foto { width: 32px; height: 32px; flex: 0 0 32px; } #marcha .mc1-cbtn span { min-width: 0; display: flex; flex-direction: column; overflow: hidden; } #marcha .mc1-cbtn b, #marcha .mc1-cbtn small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; } #marcha .mc1-cbtn small { font-size: 10.5px; opacity: .85; }' +
+    '#marcha .mc1-cvacio { width: 100%; text-align: center; font: 700 12px system-ui, sans-serif; color: #e8c27a; padding: 9px 0; }';
   var st = document.createElement('style'); st.id = 'tk-formaciones'; st.textContent = css; (document.head || document.documentElement).appendChild(st);
   window.TkForm = { LISTA: LISTA, valida: valida, htmlMarcha: htmlMarcha, htmlMuralla: htmlMuralla };
 })();

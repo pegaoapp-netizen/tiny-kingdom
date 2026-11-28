@@ -183,7 +183,9 @@ service cloud.firestore {
           || esCanciller(resource.data.get('alD', '')) || esCanciller(resource.data.get('alA', ''))
           || esMiembroAl(resource.data.get('alD', '')) || esMiembroAl(resource.data.get('alA', ''))); // v7.99: Muro › Informes
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['atacante', 'atacanteNombre', 'defensor', 'defensorNombre', 'gano', 'botin', 'fuerza', 'defensa', 'fecha', 'visto', 'llega', 'resuelto', 'cobrado', 'heroeA', 'mhA', 'bajas', 'alA', 'alD', 'dia', 'tropasA', 'esc', 'formA', 'habA'])
+        && request.resource.data.keys().hasOnly(['atacante', 'atacanteNombre', 'defensor', 'defensorNombre', 'gano', 'botin', 'fuerza', 'defensa', 'fecha', 'visto', 'llega', 'resuelto', 'cobrado', 'heroeA', 'mhA', 'bajas', 'alA', 'alD', 'dia', 'tropasA', 'esc', 'formA', 'habA', 'habsA', 'heroesA'])
+        && (!('habsA' in request.resource.data) || (request.resource.data.habsA is list && request.resource.data.habsA.size() <= 3)) // v10.27: habilidades de hasta 3 héroes
+        && (!('heroesA' in request.resource.data) || (request.resource.data.heroesA is list && request.resource.data.heroesA.size() <= 2))
         && (!('formA' in request.resource.data) || request.resource.data.formA in ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio']) // v10.26
         && (!('habA' in request.resource.data) || request.resource.data.habA in ['grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba'])
         && (!('esc' in request.resource.data) || (request.resource.data.esc is number && request.resource.data.esc >= 0.5 && request.resource.data.esc <= 4)) // v10.25: escala de fuerza del atacante

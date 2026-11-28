@@ -50,7 +50,7 @@
     var reg = o.registro || []; if (!reg.length) return '';
     var yo = o.yoSoy === 'D' ? 'D' : 'A';
     var chips = '<span>' + L('Ataque: ', 'Attack: ') + nomForm(o.formA) + '</span><span>' + L('Defensa: ', 'Defense: ') + nomForm(o.formD) + '</span>' +
-      (o.habA ? '<span>' + L('Habilidad atacante: ', 'Attacker skill: ') + nomHab(o.habA) + '</span>' : '') + (o.habD ? '<span>' + L('Habilidad defensora: ', 'Defender skill: ') + nomHab(o.habD) + '</span>' : '') +
+      ((o.habsA && o.habsA.length ? o.habsA : o.habA ? [o.habA] : []).map(function (h) { return '<span>⚔️ ' + nomHab(h) + '</span>'; }).join('')) + ((o.habsD && o.habsD.length ? o.habsD : o.habD ? [o.habD] : []).map(function (h) { return '<span>🛡️ ' + nomHab(h) + '</span>'; }).join('')) + /* v10.27: una por héroe */
       (o.crits && (o.crits.A || o.crits.D) ? '<span>💥 ' + L('Críticos ', 'Crits ') + n(o.crits.A) + ' / ' + n(o.crits.D) + '</span>' : '') +
       (o.brecha ? '<span>🚪 ' + L('Brecha en la ronda ', 'Breach in round ') + o.brecha + '</span>' : '');
     var lista = reg.map(function (x) {

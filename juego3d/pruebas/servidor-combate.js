@@ -118,6 +118,12 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     var b = Juez.decidir(ataque({ id: 'fz', tropasA: { espadachin: 10 }, formA: 'trampa', habA: 'superpoder' }), { espia: { tropas: { miliciano: 5 } } }, { form: 'xx' }).res;
     assert.strictEqual(b.formA, 'equilibrada'); assert.strictEqual(b.habA, null); assert.strictEqual(b.formD, 'equilibrada');
   });
+  await prueba('3 héroes: cada habilidad sale en su ronda (2, 4 y 6) y el servidor la guarda', async function () {
+    var db = BaseFalsa({ ataques: { h3: ataque({ tropasA: { espadachin: 40000, arquero: 20000 }, habA: 'grito', habsA: ['grito', 'lluvia', 'trampa', 'canon'], heroesA: ['luna', 'ancla'] }) }, aldeas: { D: { espia: { tropas: { espadachin: 40000, arquero: 20000 } } } } });
+    await Juez.resolverEnTransaccion(db, 'h3', AHORA, 'A'); var a = db.datos.ataques.h3, usadas = {};
+    a.registro.forEach(function (x) { x.ev.forEach(function (e) { if (e.t === 'hab' && e.l === 'A') usadas[e.h] = x.r; }); });
+    assert.deepStrictEqual(a.habsA, ['grito', 'lluvia', 'canon']); assert.strictEqual(usadas.grito, 2); assert.strictEqual(usadas.lluvia, 4); assert.strictEqual(usadas.canon, 7); assert.deepStrictEqual(a.heroesA, ['luna', 'ancla']);
+  });
   await prueba('reglas de la nube: ningún teléfono puede escribir gano/botín/bajas/liq', function () {
     var reglas = require('fs').readFileSync(path.join(__dirname, '../nube/firestore.rules'), 'utf8'), at = reglas.slice(reglas.indexOf('match /ataques/{id}'), reglas.indexOf('allow delete', reglas.indexOf('match /ataques/{id}')));
     assert.ok(/false \/\/ v10\.25/.test(at)); assert.ok(at.indexOf("'muertosD'") < 0 && at.indexOf("'luchA'") < 0, 'ya no hay rama de resolver desde el teléfono'); assert.ok(/match \/liquidacion\/\{uid\} \{[^}]*allow write: if false/.test(reglas), 'los puntos verificados no los escribe nadie más que el servidor');

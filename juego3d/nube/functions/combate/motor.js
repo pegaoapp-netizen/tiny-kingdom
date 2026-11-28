@@ -106,15 +106,19 @@ function simularRondas(atk, def, op) {
     formar(A, op.formA, op.formD); formar(D, op.formD, op.formA);
     var HAB_R = { grito: { r: 2, dur: 2, atk: 1.5 }, golpe: { r: 2, dur: 1, atk: 1.8 }, escudo: { r: 2, dur: 2, recibe: 0.6 }, curar: { r: 3, cura: 0.15 },
       lluvia: { r: 2, dano: 0.3, a: 'dist' }, rayo: { r: 2, dano: 0.2, a: 'grupos' }, canon: { r: 3, dano: 0.35, a: 'fuerte' }, bomba: { r: 2, dano: 0.12, a: 'todos' } };
-    var habL = { A: HAB_R[op.habA] ? op.habA : null, D: HAB_R[op.habD] ? op.habD : null }, buffAtk = { A: 0, D: 0 }, buffRec = { A: 0, D: 0 };
+    /* v10.27: hasta 3 héroes por bando; cada uno usa su habilidad en una ronda distinta (el 1.º en su ronda, el 2.º dos rondas después, el 3.º cuatro después) */
+    function listaHab(lst, una) { lst = Array.isArray(lst) && lst.length ? lst : [una]; return lst.slice(0, 3).map(function (h, i) { return HAB_R[h] ? { h: h, r: HAB_R[h].r + 2 * i } : null; }).filter(Boolean); }
+    var habsL = { A: listaHab(op.habsA, op.habA), D: listaHab(op.habsD, op.habD) }, habL = { A: habsL.A[0] ? habsL.A[0].h : null, D: habsL.D[0] ? habsL.D[0].h : null };
+    var buffAtk = { A: { hasta: 0, x: 1 }, D: { hasta: 0, x: 1 } }, buffRec = { A: { hasta: 0, x: 1 }, D: { hasta: 0, x: 1 } };
     var critL = { A: Math.min(0.2, (mA.combate || 0) / 4500), D: Math.min(0.2, (mD.combate || 0) / 4500) }, crits = { A: 0, D: 0 };
     var registro = op.registro ? [] : null, matas = { A: {}, D: {} }, brecha = 0, defG = null, evR = [];
     function puertaEnPie() { return !!(defG && defG.n > 50); }
-    function usarHab(lado, propios, enemigos, r) {
-      var h = habL[lado], d = h && HAB_R[h]; if (!d || d.r !== r) return;
+    function usarHab(lado, propios, enemigos, r) { habsL[lado].forEach(function (u) { if (u.r === r) usarUna(lado, u.h, propios, enemigos, r); }); }
+    function usarUna(lado, h, propios, enemigos, r) {
+      var d = HAB_R[h];
       evR.push({ t: 'hab', l: lado, h: h });
-      if (d.atk) buffAtk[lado] = r + d.dur - 1;
-      if (d.recibe) buffRec[lado] = r + d.dur - 1;
+      if (d.atk) buffAtk[lado] = { hasta: r + d.dur - 1, x: Math.max(buffAtk[lado].hasta >= r ? buffAtk[lado].x : 1, d.atk) };
+      if (d.recibe) buffRec[lado] = { hasta: r + d.dur - 1, x: Math.min(buffRec[lado].hasta >= r ? buffRec[lado].x : 1, d.recibe) };
       if (d.cura) propios.forEach(function (g) { if (g.tipo !== 'defensas') g.n = Math.min(g.ini, g.n + (g.ini - g.n) * d.cura); });
       if (d.dano) { var tot = 0; propios.forEach(function (g) { tot += g.n * Math.max(0, g.atk); }); tot *= d.dano;
         var obj = enemigos.filter(function (e) { return e.tipo !== 'defensas' && e.n > 0.5; });
@@ -134,7 +138,7 @@ function simularRondas(atk, def, op) {
         var obj = null;
         if (g.dist) { var dist = a.filter(function (e) { return e.dist; }); if (dist.length) obj = dist.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0]; }
         if (!obj) obj = a.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0];
-        var mR = (g.cuna && rActual <= 3 ? g.cuna : 1) * (buffAtk[g.lado] >= rActual ? HAB_R[habL[g.lado]].atk : 1); /* v10.26: cuña y habilidad */
+        var mR = (g.cuna && rActual <= 3 ? g.cuna : 1) * (buffAtk[g.lado].hasta >= rActual ? buffAtk[g.lado].x : 1); /* v10.26: cuña y habilidad */
         if (critL[g.lado] > 0 && azar() < critL[g.lado]) { mR *= 1.4; crits[g.lado]++; } /* v10.26: golpe crítico (+40 %, hasta un 20 % de las veces) */
         golpes.push({ obj: obj, muertos: g.n * g.atk * mR / obj.vida, dano: g.n * g.atk * mR, enemigos: enemigos, tipoAt: g.tipo, ladoAt: g.lado, distAt: g.dist, muroX: g.muroX || 1 }); // v8.31: el daño va por capas (ver aplicar)
       });
@@ -151,7 +155,7 @@ function simularRondas(atk, def, op) {
       function aplicar(g) { g.forEach(function (x) { // v8.31: como en juegos clásicos, mueren primero exploradores y milicianos, luego infantería, caballería, tiradores y al final el asedio
         var dmg = x.dano, l = x.enemigos.filter(function (e) { return e.n > 0.5; }).sort(function (p, q) { if (x.tipoAt === 'ariete') { if (p.tipo === 'defensas') return -1; if (q.tipo === 'defensas') return 1; } return (CAPA_KOC[p.tipo] || 3) - (CAPA_KOC[q.tipo] || 3); }); /* v10.25: los arietes van directos a la muralla y sus torres */
         var pie = puertaEnPie(); for (var i = 0; i < l.length && dmg > 0; i++) { var o = l[i], xm = (o.tipo === 'defensas' && ASEDIO_KOC[x.tipoAt] ? (x.tipoAt === 'ariete' ? 6 : 2.5) * x.muroX : 1) * (o.tipo === 'defensas' ? 1 : multContra(x.tipoAt, o.tipo))
-          * (buffRec[o.lado] >= rActual ? 0.7 : 1) /* v10.26: habilidad Escudo */
+          * (buffRec[o.lado].hasta >= rActual ? buffRec[o.lado].x : 1) /* v10.26: habilidad Escudo */
           * (pie && o.lado === 'D' && o.tipo !== 'defensas' ? (x.distAt || ASEDIO_KOC[x.tipoAt] ? 1 : 0.6) / 1.3 : 1) /* v10.26: con la PUERTA en pie los de dentro tienen +30 % de vida y el cuerpo a cuerpo de fuera pega un 40 % menos */ /* v10.25: el ariete rompe la muralla y sus torres 6 veces más rápido */, mata = Math.min(o.n, dmg * xm / o.vida); o.n -= mata; dmg -= mata * o.vida / xm; if (o.tipo !== 'defensas') matas[x.ladoAt][x.tipoAt] = (matas[x.ladoAt][x.tipoAt] || 0) + mata; } // v8.35: arietes, catapultas, balistas y torres de asedio rompen torres 2,5 veces más rápido
       }); }
       if (iniA) { disparar(va, vd, gA); aplicar(gA); disparar(vivos(D), va, gD); aplicar(gD); }
@@ -170,7 +174,7 @@ function simularRondas(atk, def, op) {
     var gano = quedanA.length > 0 && (!quedanD.length || (r >= 20 && finA / Math.max(1, iniA) > 1.3 * finD / Math.max(1, iniD)));
     function red(o) { var x = {}; Object.keys(o).forEach(function (k) { x[k] = Math.round(o[k]); }); return x; }
     var salida = { gano: gano, rondas: r, atk: resumen(A), def: resumen(D), perdA: iniA ? 1 - finA / iniA : 0, perdD: iniD ? 1 - finD / iniD : 0 };
-    if (registro) { salida.registro = registro; salida.matasA = red(matas.A); salida.matasD = red(matas.D); salida.brecha = brecha; salida.crits = crits; salida.formA = op.formA || null; salida.formD = op.formD || null; salida.habA = habL.A; salida.habD = habL.D; } /* v10.26 */
+    if (registro) { salida.registro = registro; salida.matasA = red(matas.A); salida.matasD = red(matas.D); salida.brecha = brecha; salida.crits = crits; salida.formA = op.formA || null; salida.formD = op.formD || null; salida.habA = habL.A; salida.habD = habL.D; salida.habsA = habsL.A.map(function (u) { return u.h; }); salida.habsD = habsL.D.map(function (u) { return u.h; }); } /* v10.26 */
     return salida;
   }
 

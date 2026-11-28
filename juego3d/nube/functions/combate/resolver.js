@@ -45,7 +45,7 @@ function decidir(ataque, aldea, formDef) {
   else if (sinDefensa) sim = { gano: true, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
   else {
     sim = M.simularRondas(atk, def, { multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: 1, fijas: fijas, azar: M.azarDe(id), registro: true,
-      formA: deLista(ataque.formA, FORMACIONES), habA: deLista(ataque.habA, HABS), formD: esp.san ? null : deLista(formDef.form, FORMACIONES), habD: esp.san ? null : deLista(formDef.hab, HABS) }); /* v10.26 */
+      formA: deLista(ataque.formA, FORMACIONES), habA: deLista(ataque.habA, HABS), habsA: Array.isArray(ataque.habsA) ? ataque.habsA.slice(0, 6).map(function (h) { return deLista(h, HABS); }).filter(Boolean).slice(0, 3) : null, formD: esp.san ? null : deLista(formDef.form, FORMACIONES), habD: esp.san ? null : deLista(formDef.hab, HABS) }); /* v10.26 */
     if (!sim.gano) Object.keys(sim.atk).forEach(function (k) { sim.atk[k].perdidos = sim.atk[k].ini; sim.atk[k].quedan = 0; }), sim.perdA = Object.keys(sim.atk).length ? 1 : 0; // perder = cae toda la marcha
   }
   if (!sim.atk || !Object.keys(sim.atk).length) { sim.atk = {}; Object.keys(atk).forEach(function (k) { const p = sim.gano ? 0 : atk[k]; sim.atk[k] = { ini: atk[k], perdidos: p, quedan: atk[k] - p }; }); if (!sim.gano && Object.keys(atk).length) sim.perdA = 1; }
@@ -58,7 +58,7 @@ function decidir(ataque, aldea, formDef) {
   const res = { gano: !!sim.gano, botin: botin, bajas: Math.round(num(sim.perdA, 0, 1) * 100) / 100, defensa: dDef, resuelto: true, juez: 'servidor',
     rondas: ent(sim.rondas, 0, 20), liq: ent(M.liqDeBajas(ladoD), 0, 1e12), perdA: perdA, perdD: perdD, iniA: iniA, iniD: iniD, luchA: luchA, muertosA: Math.min(muertosA, luchA), luchD: luchD, muertosD: Math.min(muertosD, luchD) };
   /* v10.26: registro por ronda y datos del informe nuevo (compactos: como mucho 21 rondas) */
-  if (sim.registro) { res.registro = sim.registro.slice(0, 21); res.matasA = sim.matasA || {}; res.matasD = sim.matasD || {}; res.brecha = ent(sim.brecha, 0, 20); res.crits = { A: ent((sim.crits || {}).A, 0, 1e6), D: ent((sim.crits || {}).D, 0, 1e6) }; res.formA = sim.formA || 'equilibrada'; res.formD = sim.formD || 'equilibrada'; res.habA = sim.habA || null; res.habD = sim.habD || null; }
+  if (sim.registro) { res.registro = sim.registro.slice(0, 21); res.matasA = sim.matasA || {}; res.matasD = sim.matasD || {}; res.brecha = ent(sim.brecha, 0, 20); res.crits = { A: ent((sim.crits || {}).A, 0, 1e6), D: ent((sim.crits || {}).D, 0, 1e6) }; res.formA = sim.formA || 'equilibrada'; res.formD = sim.formD || 'equilibrada'; res.habA = sim.habA || null; res.habD = sim.habD || null; res.habsA = sim.habsA || []; res.habsD = sim.habsD || []; res.heroesA = Array.isArray(ataque.heroesA) ? ataque.heroesA.slice(0, 2).map(function (h) { return String(h).slice(0, 20); }) : []; }
   // las torres que caen y lo que le queda al defensor en su ficha pública (para el siguiente que lo ataque)
   const cambiosAldea = {};
   if (fijas && ladoD.defensas) { const fdP = Math.max(0, Math.min(1, (ladoD.defensas.quedan || 0) / 100)); res.torresRotas = Math.round((ladoD.defensas.perdidos || 0)); if (fdP < 1) cambiosAldea['espia.fd'] = { a: Math.round(fijas.a * fdP), v: Math.round(fijas.v * fdP), t: fijas.t, m: fijas.m, p: Math.round(fijas.p * fdP) }; }
