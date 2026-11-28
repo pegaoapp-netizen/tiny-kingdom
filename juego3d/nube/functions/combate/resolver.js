@@ -8,6 +8,13 @@ const M = require('./motor.js');
 
 const TOPE_TROPAS = 1e12, TOPE_ESCALA = [0.5, 4];
 const RECURSOS = ['oro', 'comida', 'madera', 'piedra'];
+/* v10.25: la misma semana que el juego (empieza el lunes) */
+function semana(ms) { return Math.floor((ms / 86400000 + 3) / 7); }
+/* valor de un ejército con los números base (para vigilar saltos imposibles) */
+function valorEj(t) { let v = 0; Object.keys(t || {}).forEach(function (k) { v += (t[k] || 0) * M.valorUnidadTipo(k); }); return v; }
+/* VIGILANCIA: si una marcha vale más de SALTO veces el ejército más grande que este jugador llevó en las últimas 24 h, queda anotada
+   para que la revise el dueño (no se le quita nada: comprar tropas con gemas también da saltos grandes). */
+const SALTO = 5, VENTANA = 86400000;
 function ent(v, mn, mx) { v = Math.floor(+v); if (!isFinite(v)) v = mn; return Math.max(mn, Math.min(mx, v)); }
 function num(v, mn, mx) { v = +v; if (!isFinite(v)) v = 0; return Math.max(mn, Math.min(mx, v)); }
 function limpiarTropas(t) { const o = {}; Object.keys(t || {}).slice(0, 40).forEach(function (k) { const q = ent(t[k], 0, TOPE_TROPAS); if (q > 0 && M.COMBATE_KOC[k] && M.COMBATE_KOC[k].ataque > 0) o[k] = q; }); return o; }
@@ -65,11 +72,20 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     if (a.cancelado) return { estado: 'cancelado', ataque: a };
     if ((+a.llega || 0) > ahora) return { estado: 'aun-no-llega', llega: a.llega };
     const refD = db.collection('aldeas').doc(String(a.defensor));
+    const refL = db.collection('liquidacion').doc(String(a.atacante)), refV = db.collection('vigilancia').doc(String(a.atacante)), refAA = db.collection('aldeas').doc(String(a.atacante));
     const dd = await t.get(refD), aldea = dd.exists ? dd.data() : null;
+    const dl = await t.get(refL), dv = await t.get(refV), daa = await t.get(refAA);
     const r = decidir(a, aldea);
     r.res.resueltoEn = ahora;
     t.update(ref, r.res);
     if (aldea && Object.keys(r.cambiosAldea).length) t.update(refD, r.cambiosAldea);
+    /* PUNTOS DE LIQUIDACIÓN VERIFICADOS: solo el servidor los suma (liquidacion/{uid}); el ranking lee de aquí */
+    const L0 = dl.exists ? dl.data() : {}, sem = semana(ahora), aA = daa.exists ? daa.data() : {};
+    t.set(refL, { kp: (+L0.kp || 0) + r.res.liq, kpt: (L0.sem === sem ? (+L0.kpt || 0) : 0) + r.res.liq, sem: sem, nombre: String(a.atacanteNombre || aA.nombre || '?').slice(0, 30), alianza: aA.alianza || null, actualizado: ahora });
+    const V0 = dv.exists ? dv.data() : {}, valor = Math.round(valorEj(a.tropasA)), reciente = V0.t && ahora - V0.t < VENTANA;
+    const maxPrev = reciente ? (+V0.max || 0) : 0;
+    t.set(refV, { max: Math.max(maxPrev, valor), t: reciente ? V0.t : ahora, ultimo: valor });
+    if (maxPrev > 0 && valor > SALTO * maxPrev) t.set(db.collection('sospechas').doc(id), { uid: a.atacante, nombre: String(a.atacanteNombre || ''), motivo: 'marcha ' + Math.round(valor / maxPrev) + ' veces mayor que su máximo de 24 h', valor: valor, antes: maxPrev, ataque: id, fecha: ahora });
     return { estado: 'resuelto', ataque: Object.assign(a, r.res) };
   });
 }

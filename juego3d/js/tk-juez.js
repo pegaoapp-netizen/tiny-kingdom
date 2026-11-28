@@ -11,5 +11,15 @@
       return fetch('https://us-central1-' + proyecto + '.cloudfunctions.net/resolverAtaque', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ data: { id: String(id) } }) });
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status)); return j.result; }); });
   }
-  window.TkJuez = { pedir: pedir };
+  /* ranking de Liquidación con los puntos que suma SOLO el servidor; mientras no haya ninguno (antes de publicar el servidor), el de siempre */
+  function rankingLiquidacion() {
+    var viejo = function () { return Cuentas.rankingLiquidacion(); };
+    try {
+      return firebase.firestore().collection('liquidacion').orderBy('kp', 'desc').limit(100).get().then(function (q) {
+        if (q.empty) return viejo();
+        return q.docs.map(function (d) { var x = d.data(); return { uid: d.id, nombre: x.nombre || '?', alianza: x.alianza || null, kp: x.kp || 0, kpt: x.kpt || 0 }; });
+      }).catch(viejo);
+    } catch (e) { return viejo(); }
+  }
+  window.TkJuez = { pedir: pedir, rankingLiquidacion: rankingLiquidacion };
 })();

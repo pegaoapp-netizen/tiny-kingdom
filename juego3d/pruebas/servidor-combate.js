@@ -10,8 +10,8 @@ function BaseFalsa(datos) {
     collection: function (c) { return { doc: function (id) { return ref(c, id); } }; },
     runTransaction: function (fn) { var r = cola.then(function () { var cambios = []; var t = {
         get: function (rf) { var d = (datos[rf.col] || {})[rf.id]; return Promise.resolve({ exists: !!d, data: function () { return JSON.parse(JSON.stringify(d)); } }); },
-        update: function (rf, v) { cambios.push([rf, v]); } };
-      return fn(t).then(function (res) { cambios.forEach(function (c) { var d = datos[c[0].col][c[0].id]; Object.keys(c[1]).forEach(function (k) { var p = k.split('.'), o = d; while (p.length > 1) { var q = p.shift(); o = o[q] = o[q] || {}; } o[p[0]] = c[1][k]; }); escrituras++; }); return res; }); });
+        update: function (rf, v) { cambios.push([rf, v]); }, set: function (rf, v) { cambios.push([rf, v, true]); } };
+      return fn(t).then(function (res) { cambios.forEach(function (c) { if (c[2]) { datos[c[0].col] = datos[c[0].col] || {}; datos[c[0].col][c[0].id] = JSON.parse(JSON.stringify(c[1])); escrituras++; return; } var d = datos[c[0].col][c[0].id]; Object.keys(c[1]).forEach(function (k) { var p = k.split('.'), o = d; while (p.length > 1) { var q = p.shift(); o = o[q] = o[q] || {}; } o[p[0]] = c[1][k]; }); escrituras++; }); return res; }); });
       cola = r.catch(function () {}); return r; } };
   return db;
 }
@@ -40,7 +40,7 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     var db = BaseFalsa({ ataques: { x: ataque({ tropasA: { espadachin: 50000 } }) }, aldeas: { D: { defensa: 5000, espia: { tropas: { arquero: 30000 } } } } });
     var rs = await Promise.all([Juez.resolverEnTransaccion(db, 'x', AHORA, 'A'), Juez.resolverEnTransaccion(db, 'x', AHORA, 'D'), Juez.resolverEnTransaccion(db, 'x', AHORA, null)]);
     assert.strictEqual(rs.filter(function (r) { return r.estado === 'resuelto'; }).length, 1); assert.strictEqual(rs.filter(function (r) { return r.estado === 'ya-resuelto'; }).length, 2);
-    assert.strictEqual(db.escrituras(), 2, 'una escritura del ataque y una de la ficha del defensor');
+    assert.strictEqual(db.escrituras(), 4, 'ataque + ficha del defensor + puntos + vigilancia, una sola vez');
   });
   await prueba('el mismo ataque decidido dos veces da exactamente lo mismo (semilla del ataque)', function () {
     var a = ataque({ id: 'semilla1', tropasA: { espadachin: 100000 } }), al = { espia: { tropas: { espadachin: 100000 } } };
@@ -75,9 +75,30 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     var r = Juez.decidir(ataque({ id: 'p', defensa: 10651514000000, tropasA: { ariete: 403649 } }), { defensa: 10651514000000, espia: { tropas: JSON.parse(JSON.stringify(defCaptura1)) } }).res;
     assert.ok(r.liq < 2e6, 'liq ' + r.liq);
   });
+  await prueba('los puntos de Liquidación los suma el servidor (liquidacion/{uid}) y se acumulan', async function () {
+    var db = BaseFalsa({ ataques: { k1: ataque({ tropasA: { espadachin: 50000 } }), k2: ataque({ tropasA: { espadachin: 50000 } }) }, aldeas: { D: { espia: { tropas: { miliciano: 3000 } } }, A: { nombre: 'Atacante', alianza: 'ABC' } } });
+    await Juez.resolverEnTransaccion(db, 'k1', AHORA, 'A'); var p1 = db.datos.liquidacion.A.kp; db.datos.aldeas.D.espia.tropas = { miliciano: 3000 };
+    await Juez.resolverEnTransaccion(db, 'k2', AHORA, 'A'); var L = db.datos.liquidacion.A;
+    assert.ok(p1 > 0 && L.kp === p1 + db.datos.ataques.k2.liq, 'acumula'); assert.strictEqual(L.alianza, 'ABC'); assert.strictEqual(L.kpt, L.kp, 'misma semana');
+  });
+  await prueba('vigilancia: una marcha 20 veces mayor que su máximo de 24 h queda anotada para el dueño (sin quitarle nada)', async function () {
+    var db = BaseFalsa({ ataques: { s1: ataque({ tropasA: { espadachin: 1000 } }), s2: ataque({ tropasA: { espadachin: 20000 } }) }, aldeas: { D: { espia: { tropas: { miliciano: 10 } } } } });
+    await Juez.resolverEnTransaccion(db, 's1', AHORA, 'A'); assert.ok(!db.datos.sospechas, 'la primera no es sospechosa');
+    await Juez.resolverEnTransaccion(db, 's2', AHORA + 60000, 'A'); assert.ok(db.datos.sospechas && db.datos.sospechas.s2, 'anotada'); assert.strictEqual(db.datos.ataques.s2.gano, true, 'el ataque se resuelve igual');
+  });
+  await prueba('equilibrio: con la misma población ninguna tropa gana a más de 5 de las otras 8', function () {
+    var cl = ['miliciano', 'espadachin', 'guardian', 'arquero', 'ballestero', 'caballeria', 'caballeria_pesada', 'ariete', 'catapulta'], POB = { miliciano: 2, espadachin: 4, guardian: 4, arquero: 2, ballestero: 4, caballeria: 4, caballeria_pesada: 8, ariete: 8, catapulta: 8 };
+    cl.forEach(function (a) { var g = 0; cl.forEach(function (d) { if (a === d) return; var x = {}, y = {}; x[a] = 8e4 / POB[a]; y[d] = 8e4 / POB[d]; if (M.simularRondas(x, y, { azar: M.azarDe(a + d) }).gano) g++; }); assert.ok(g <= 5, a + ' gana a ' + g); });
+  });
+  await prueba('arietes: rompen las torres que las espadas no pueden, pero solos contra tropas pierden', function () {
+    var f = { a: 2e6, v: 4e6, t: 4, m: 5, p: 100 };
+    var conA = M.simularRondas({ ariete: 5000, espadachin: 20000 }, { arquero: 5000 }, { fijas: f, azar: M.azarDe('r1') }), sinA = M.simularRondas({ espadachin: 30000 }, { arquero: 5000 }, { fijas: f, azar: M.azarDe('r1') });
+    assert.ok(conA.def.defensas.perdidos > 50 && sinA.def.defensas.perdidos < 10, conA.def.defensas.perdidos + ' / ' + sinA.def.defensas.perdidos);
+    assert.strictEqual(M.simularRondas({ ariete: 10000 }, { espadachin: 20000 }, { azar: M.azarDe('r2') }).gano, false);
+  });
   await prueba('reglas de la nube: ningún teléfono puede escribir gano/botín/bajas/liq', function () {
     var reglas = require('fs').readFileSync(path.join(__dirname, '../nube/firestore.rules'), 'utf8'), at = reglas.slice(reglas.indexOf('match /ataques/{id}'), reglas.indexOf('allow delete', reglas.indexOf('match /ataques/{id}')));
-    assert.ok(/false \/\/ v10\.25/.test(at)); assert.ok(at.indexOf("'muertosD'") < 0 && at.indexOf("'luchA'") < 0, 'ya no hay rama de resolver desde el teléfono');
+    assert.ok(/false \/\/ v10\.25/.test(at)); assert.ok(at.indexOf("'muertosD'") < 0 && at.indexOf("'luchA'") < 0, 'ya no hay rama de resolver desde el teléfono'); assert.ok(/match \/liquidacion\/\{uid\} \{[^}]*allow write: if false/.test(reglas), 'los puntos verificados no los escribe nadie más que el servidor');
   });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); process.exit(mal ? 1 : 0);
 })();

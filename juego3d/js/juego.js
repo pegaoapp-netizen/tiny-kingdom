@@ -1942,7 +1942,7 @@
      tiradores, tiradores fuertes contra infantería. El asedio rompe murallas (ver aplicar) y es débil sin escolta. */
   var CLASE_KOC = { miliciano: 'inf', espadachin: 'inf', guardian: 'inf', explorador: 'cab', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'asedio', ariete: 'asedio', catapulta: 'asedio', torre_asedio: 'asedio' };
   var GANA_A = { inf: 'cab', cab: 'dist', dist: 'inf' }, BONO_CONTRA = { inf: 3, cab: 1.5, dist: 1.5 }; /* la infantería necesita más: cada jinete vale mucho más que un soldado */
-  function multContra(de, a) { var c1 = CLASE_KOC[de], c2 = CLASE_KOC[a]; if (!c1 || !c2) return 1; if (GANA_A[c1] === c2) return BONO_CONTRA[c1]; if (c2 === 'asedio' && c1 !== 'asedio') return 1.25; return 1; }
+  function multContra(de, a) { var c1 = CLASE_KOC[de], c2 = CLASE_KOC[a]; if (!c1 || !c2) return 1; if (c1 === 'asedio' && c2 !== 'asedio' && de !== 'balista') return 0.5; /* v10.25: el asedio (ariete, catapulta, torre) es para murallas: contra tropas pega la mitad */ if (GANA_A[c1] === c2) return BONO_CONTRA[c1]; if (c2 === 'asedio' && c1 !== 'asedio') return 1.25; return 1; }
   // v8.31: orden en que reciben el daño (1 = primera línea … 6 = retaguardia)
   var CAPA_KOC = { explorador: 1, miliciano: 1, espadachin: 2, guardian: 2, jinete: 3, caballeria: 3, caballeria_pesada: 3, arquero: 4, ballestero: 4, arquero_largo: 4, tirador_elite: 4, ariete: 5, balista: 5, catapulta: 5, torre_asedio: 5, carreta: 6, defensas: 7 };
   // v8.32: DEFENSAS FIJAS de la villa (Muralla, Torres de la puerta y Torres de vigilancia): disparan desde atrás, no se mueven y
@@ -2004,8 +2004,9 @@
        un héroe nivel 300 bien vestido contra una villa sin caballero hace muchísimo más daño y recibe muchísimo menos.
        Ventaja = (1 + bono del héroe A) / (1 + bono del héroe D), con bono = (ataque % + vida %) / 100. Se aplica entera (hasta ×60). */
     var bonoHA = Math.max(0, (mA.atk || 0) + (mA.vida || 0)) / 100, bonoHD = Math.max(0, (mD.atk || 0) + (mD.vida || 0)) / 100, venH = (1 + bonoHA) / (1 + bonoHD);
-    if (venH > 1.05) { var vA = Math.min(60, venH); A.forEach(function (x) { x.atk *= vA; }); D.forEach(function (x) { x.atk /= vA; }); }
-    else if (venH < 0.95) { var vD = Math.min(60, 1 / venH); D.forEach(function (x) { x.atk *= vD; }); A.forEach(function (x) { x.atk /= vD; }); }
+    var TOPE_HEROE = 10; /* v10.25 (equilibrio): la ventaja del héroe llega hasta ×10 (antes ×60, que junto a los demás bonos pasaba de ×700) */
+    if (venH > 1.05) { var vA = Math.min(TOPE_HEROE, venH); A.forEach(function (x) { x.atk *= vA; }); D.forEach(function (x) { x.atk /= vA; }); }
+    else if (venH < 0.95) { var vD = Math.min(TOPE_HEROE, 1 / venH); D.forEach(function (x) { x.atk *= vD; }); A.forEach(function (x) { x.atk /= vD; }); }
     if (op.fijas && op.fijas.v > 0) D.push({ tipo: 'defensas', n: 100, ini: 100, pos: 1500, rango: 2000, vel: 0, dist: true, atk: Math.max(0, op.fijas.a) / 100 * (op.escalaD || 1), vida: op.fijas.v / 100 * muro }); // v8.32
     function vivos(g) { return g.filter(function (x) { return x.n > 0.5; }); }
     function cerca(g, lista) { var m = null, dm = 1e9; lista.forEach(function (e) { var dd = Math.abs(e.pos - g.pos); if (dd < dm) { dm = dd; m = e; } }); return m; }
@@ -2030,8 +2031,8 @@
       var iniA = (mA.combate || 0) > (mD.combate || 0), iniD = (mD.combate || 0) > (mA.combate || 0);
       var gA = [], gD = [];
       function aplicar(g) { g.forEach(function (x) { // v8.31: como en juegos clásicos, mueren primero exploradores y milicianos, luego infantería, caballería, tiradores y al final el asedio
-        var dmg = x.dano, l = x.enemigos.filter(function (e) { return e.n > 0.5; }).sort(function (p, q) { return (CAPA_KOC[p.tipo] || 3) - (CAPA_KOC[q.tipo] || 3); });
-        for (var i = 0; i < l.length && dmg > 0; i++) { var o = l[i], xm = (o.tipo === 'defensas' && ASEDIO_KOC[x.tipoAt] ? 2.5 : 1) * multContra(x.tipoAt, o.tipo), mata = Math.min(o.n, dmg * xm / o.vida); o.n -= mata; dmg -= mata * o.vida / xm; } // v8.35: arietes, catapultas, balistas y torres de asedio rompen torres 2,5 veces más rápido
+        var dmg = x.dano, l = x.enemigos.filter(function (e) { return e.n > 0.5; }).sort(function (p, q) { if (x.tipoAt === 'ariete') { if (p.tipo === 'defensas') return -1; if (q.tipo === 'defensas') return 1; } return (CAPA_KOC[p.tipo] || 3) - (CAPA_KOC[q.tipo] || 3); }); /* v10.25: los arietes van directos a la muralla y sus torres */
+        for (var i = 0; i < l.length && dmg > 0; i++) { var o = l[i], xm = (o.tipo === 'defensas' && ASEDIO_KOC[x.tipoAt] ? (x.tipoAt === 'ariete' ? 6 : 2.5) : 1) * (o.tipo === 'defensas' ? 1 : multContra(x.tipoAt, o.tipo)) /* v10.25: el ariete rompe la muralla y sus torres 6 veces más rápido */, mata = Math.min(o.n, dmg * xm / o.vida); o.n -= mata; dmg -= mata * o.vida / xm; } // v8.35: arietes, catapultas, balistas y torres de asedio rompen torres 2,5 veces más rápido
       }); }
       if (iniA) { disparar(va, vd, gA); aplicar(gA); disparar(vivos(D), va, gD); aplicar(gD); }
       else if (iniD) { disparar(vd, va, gD); aplicar(gD); disparar(vivos(A), vd, gA); aplicar(gA); }
@@ -7662,7 +7663,7 @@
     function error() { listo('<p class="nota aviso-rojo">' + T('mundo_error') + '</p>'); }
     // v7.21: alianzas ordenadas por el poder y la liquidación de sus miembros (de los 100 más fuertes y los 100 que más matan)
     if (tab === 'alianzas') {
-      Promise.all([Cuentas.ranking(), Cuentas.rankingLiquidacion()]).then(function (r) {
+      Promise.all([Cuentas.ranking(), JUEZ_SERVIDOR && window.TkJuez ? TkJuez.rankingLiquidacion() : Cuentas.rankingLiquidacion()]) /* v10.25: puntos verificados */.then(function (r) {
         var vistos = {}, por = {};
         r[0].concat(r[1]).forEach(function (x) { if (!x.alianza || vistos[x.uid]) return; vistos[x.uid] = 1; var q = por[x.alianza] = por[x.alianza] || { tag: x.alianza, poder: 0, kp: 0, n: 0 }; q.poder += x.poder || 0; q.kp += x.kp || 0; q.n++; });
         var lista = Object.keys(por).map(function (k) { return por[k]; }).sort(function (x, y) { return (y.poder + y.kp) - (x.poder + x.kp); });
@@ -7692,7 +7693,7 @@
     if (tab === 'liquidacion') {
       publicarAldea(true);
       var sem0 = semanaActual(), mT = estado.kpSem === sem0 ? (estado.kpTemp || 0) : 0;
-      Cuentas.rankingLiquidacion().then(function (lista) {
+      (JUEZ_SERVIDOR && window.TkJuez ? TkJuez.rankingLiquidacion() : Cuentas.rankingLiquidacion()).then(function (lista) { /* v10.25: puntos verificados por el servidor */
         lista = lista.filter(function (a) { return (a.kp || 0) > 0; });
         var i = lista.map(function (x) { return x.uid; }).indexOf(yo);
         listo('<div class="carta rk-tuyo"><b>' + L('Tu puesto: ', 'Your place: ') + (i >= 0 ? '#' + (i + 1) : L('sin puesto aún', 'no place yet')) + '</b><span class="chip">⚔️ ' + formatoNumero(estado.kpTotal || 0) + '</span>' +
@@ -10653,7 +10654,7 @@
       nuevoCorreo('guerras', L('Ataque a ' + r.defensorNombre + ': ', 'Attack on ' + r.defensorNombre + ': ') + (r.gano ? L('victoria', 'victory') : L('derrota', 'defeat')), Cuentas.nombrePublico(), htmlInformeBatalla({ gano: r.gano, fecha: r.llega, lugar: destM, botin: r.gano ? r.botin : null,
         rondas: ub ? ub.sim.rondas : (r.rondas || 0), liq: liqM, vuelta: r.gano && destM ? viajeV : 0,
         atacante: { nombre: Cuentas.nombrePublico() + ' (' + L('Tú', 'You') + ')', heroe: um.heroe, poder: r.fuerza, lucharon: envi, muertos: caidas - herid, heridos: herid, revivir: herid, sobreviven: Math.max(0, envi - caidas), tropas: tropasAt },
-        defensor: { nombre: r.defensorNombre, poder: r.defensa || 0, lucharon: defD ? defD.ini : null, sobreviven: defD ? defD.ini - defD.perd : null, muertos: defD ? defD.perd : null, heridos: null, revivir: null, tropas: tropasDe }, mejoras: { at: misMejoras() } }), r.gano ? { gemas: 5, objeto: 'libro_peq' } : null, { informe: true });
+        defensor: { nombre: r.defensorNombre, poder: r.defensa || 0, lucharon: defD ? defD.ini : null, sobreviven: defD ? defD.ini - defD.perd : null, muertos: defD ? defD.perd : null, heridos: null, revivir: null, tropas: tropasDe }, mejoras: { at: misMejoras() } }), r.gano ? { objeto: 'libro_peq' } : null /* v10.25: sin gemas (las gemas no se regalan, salvo en el torneo semanal) */, { informe: true });
       var _infViejo = (htmlInforme([[L('Resultado', 'Result'), r.gano ? '🏆 ' + L('Victoria', 'Victory') : '💔 ' + L('Derrota', 'Defeat')], [L('Tu fuerza', 'Your strength'), formatoNumero(r.fuerza)], [L('Su defensa', 'Their defense'), formatoNumero(r.defensa || 0)], [L('Bajas', 'Losses'), caidas]], r.gano ? r.botin : null));
       Cuentas.cobrarAtaque(r.id).catch(function () {});
       guardar(true); actualizarHUD(); actualizarAlertas();

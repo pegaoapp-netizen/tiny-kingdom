@@ -7,7 +7,7 @@
 var VERSION_JUEGO = '10.25';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.25","2026-11-28","Combate: ahora el servidor decide cada batalla (nadie puede trucar el resultado) y los dos jugadores ven exactamente el mismo informe.","Combat: the server now decides every battle (nobody can cheat the result) and both players see exactly the same report."],
+var NOVEDADES_VER = [["10.25","2026-11-28","Combate: el servidor decide cada batalla y suma los puntos de Liquidación (nadie puede trucarlos); tropas equilibradas por población (ninguna gana a todas); los arietes son especialistas contra murallas y torres; la ventaja del héroe llega hasta ×10.","Combat: the server now decides every battle (nobody can cheat the result) and both players see exactly the same report."],
 ["10.24","2026-11-28","Combate: un solo resultado por batalla (antes el informe podía decir Derrota aunque ganaras), puntos de Liquidación por tropas matadas de verdad, sin bajas dobles al defender y el informe se lee entero en el teléfono.","Combat: one single result per battle (the report could say Defeat even when you won), Kill points for troops really killed, no double losses when defending, and the report fits on phones."],
 ["10.23","2026-11-28","Hospital: ahora lleva un cartel con una cruz verde en lo alto, para reconocerlo desde cualquier lado de la ciudad.","Hospital: now has a sign with a green cross on top, so you can spot it from any side of the city."],
 ["10.22","2026-11-28","Cuartel: en la ficha de la tropa, el botón ‹ para volver está arriba a la izquierda junto al nombre y se queda fijo aunque bajes.","Barracks: on the troop sheet the ‹ back button sits at the top left next to the name and stays visible while scrolling."],
@@ -1101,22 +1101,25 @@ var TROPAS = {
 Object.keys(TROPAS).forEach(function (k) { if (TROPAS[k].tiempo) TROPAS[k].tiempo = Math.max(10, Math.round(TROPAS[k].tiempo * 0.65)); });
 // v7.14: COMBATE POR RONDAS como los juegos clásicos de castillos (2012). vida, ataque, rango (alcance en el campo) y velocidad (lo que avanza
 // por ronda). Los dos ejércitos empiezan a 1.500 de distancia; cada grupo avanza si no tiene a nadie a tiro y dispara si lo tiene.
+/* v10.25 (combate, equilibrio): vida y ataque ajustados para que cada tropa dé la MISMA fuerza por punto de población (80),
+   con un pequeño descuento a las de más alcance. Antes, con la misma población, la catapulta ganaba a todas y el miliciano a ninguna.
+   Las de asedio (ariete, catapulta, torre) quedan débiles contra tropas: son para murallas y torres. Ver pruebas/combate-sim.js. */
 var COMBATE_KOC = {
-  explorador:        { vida: 50,   ataque: 5,    rango: 50,   velocidad: 1000 },
-  jinete:            { vida: 300,  ataque: 150,  rango: 200,  velocidad: 850 },
-  miliciano:         { vida: 100,  ataque: 25,   rango: 100,  velocidad: 250 },
-  arquero:           { vida: 200,  ataque: 180,  rango: 1200, velocidad: 250, distancia: true },
-  caballeria:        { vida: 500,  ataque: 250,  rango: 200,  velocidad: 750 },
-  espadachin:        { vida: 350,  ataque: 100,  rango: 150,  velocidad: 275 },
-  guardian:          { vida: 700,  ataque: 80,   rango: 150,  velocidad: 225 },
-  balista:           { vida: 400,  ataque: 350,  rango: 1300, velocidad: 150, distancia: true },
-  ballestero:        { vida: 280,  ataque: 260,  rango: 1100, velocidad: 230, distancia: true },
-  arquero_largo:     { vida: 240,  ataque: 300,  rango: 1450, velocidad: 240, distancia: true },
-  tirador_elite:     { vida: 450,  ataque: 520,  rango: 1500, velocidad: 260, distancia: true },
-  caballeria_pesada: { vida: 1200, ataque: 600,  rango: 200,  velocidad: 600 },
-  ariete:            { vida: 2000, ataque: 150,  rango: 100,  velocidad: 120 },
-  catapulta:         { vida: 1500, ataque: 1200, rango: 1500, velocidad: 100, distancia: true },
-  torre_asedio:      { vida: 3000, ataque: 300,  rango: 1400, velocidad: 90, distancia: true },
+  explorador:        { vida: 253,   ataque: 25,    rango: 50,   velocidad: 1000 },
+  jinete:            { vida: 226,  ataque: 113,  rango: 200,  velocidad: 850 },
+  miliciano:         { vida: 320,  ataque: 80,   rango: 100,  velocidad: 250 },
+  arquero:           { vida: 138,  ataque: 124,  rango: 1200, velocidad: 250, distancia: true },
+  caballeria:        { vida: 453,  ataque: 226,  rango: 200,  velocidad: 750 },
+  espadachin:        { vida: 599,  ataque: 171,  rango: 150,  velocidad: 275 },
+  guardian:          { vida: 947,  ataque: 108,   rango: 150,  velocidad: 225 },
+  balista:           { vida: 268,  ataque: 235,  rango: 1300, velocidad: 150, distancia: true },
+  ballestero:        { vida: 283,  ataque: 263,  rango: 1100, velocidad: 230, distancia: true },
+  arquero_largo:     { vida: 425,  ataque: 531,  rango: 1450, velocidad: 240, distancia: true },
+  tirador_elite:     { vida: 870,  ataque: 1005,  rango: 1500, velocidad: 260, distancia: true },
+  caballeria_pesada: { vida: 905, ataque: 453,  rango: 200,  velocidad: 600 },
+  ariete:            { vida: 2337, ataque: 175,  rango: 100,  velocidad: 450 }, // v10.25: avanza bajo su techo hasta la muralla
+  catapulta:         { vida: 523, ataque: 418, rango: 1500, velocidad: 100, distancia: true },
+  torre_asedio:      { vida: 1530, ataque: 153,  rango: 1400, velocidad: 90, distancia: true },
   carreta:           { vida: 250,  ataque: 0,    rango: 50,   velocidad: 300 }
 };
 // % que da cada pieza de equipo según su rareza (ataque y vida), y cuánto le quita al rival (ataque y vida enemigos)

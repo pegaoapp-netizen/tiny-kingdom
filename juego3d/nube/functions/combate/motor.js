@@ -3,21 +3,21 @@
 'use strict';
 
 var COMBATE_KOC = {
-  explorador:        { vida: 50,   ataque: 5,    rango: 50,   velocidad: 1000 },
-  jinete:            { vida: 300,  ataque: 150,  rango: 200,  velocidad: 850 },
-  miliciano:         { vida: 100,  ataque: 25,   rango: 100,  velocidad: 250 },
-  arquero:           { vida: 200,  ataque: 180,  rango: 1200, velocidad: 250, distancia: true },
-  caballeria:        { vida: 500,  ataque: 250,  rango: 200,  velocidad: 750 },
-  espadachin:        { vida: 350,  ataque: 100,  rango: 150,  velocidad: 275 },
-  guardian:          { vida: 700,  ataque: 80,   rango: 150,  velocidad: 225 },
-  balista:           { vida: 400,  ataque: 350,  rango: 1300, velocidad: 150, distancia: true },
-  ballestero:        { vida: 280,  ataque: 260,  rango: 1100, velocidad: 230, distancia: true },
-  arquero_largo:     { vida: 240,  ataque: 300,  rango: 1450, velocidad: 240, distancia: true },
-  tirador_elite:     { vida: 450,  ataque: 520,  rango: 1500, velocidad: 260, distancia: true },
-  caballeria_pesada: { vida: 1200, ataque: 600,  rango: 200,  velocidad: 600 },
-  ariete:            { vida: 2000, ataque: 150,  rango: 100,  velocidad: 120 },
-  catapulta:         { vida: 1500, ataque: 1200, rango: 1500, velocidad: 100, distancia: true },
-  torre_asedio:      { vida: 3000, ataque: 300,  rango: 1400, velocidad: 90, distancia: true },
+  explorador:        { vida: 253,   ataque: 25,    rango: 50,   velocidad: 1000 },
+  jinete:            { vida: 226,  ataque: 113,  rango: 200,  velocidad: 850 },
+  miliciano:         { vida: 320,  ataque: 80,   rango: 100,  velocidad: 250 },
+  arquero:           { vida: 138,  ataque: 124,  rango: 1200, velocidad: 250, distancia: true },
+  caballeria:        { vida: 453,  ataque: 226,  rango: 200,  velocidad: 750 },
+  espadachin:        { vida: 599,  ataque: 171,  rango: 150,  velocidad: 275 },
+  guardian:          { vida: 947,  ataque: 108,   rango: 150,  velocidad: 225 },
+  balista:           { vida: 268,  ataque: 235,  rango: 1300, velocidad: 150, distancia: true },
+  ballestero:        { vida: 283,  ataque: 263,  rango: 1100, velocidad: 230, distancia: true },
+  arquero_largo:     { vida: 425,  ataque: 531,  rango: 1450, velocidad: 240, distancia: true },
+  tirador_elite:     { vida: 870,  ataque: 1005,  rango: 1500, velocidad: 260, distancia: true },
+  caballeria_pesada: { vida: 905, ataque: 453,  rango: 200,  velocidad: 600 },
+  ariete:            { vida: 2337, ataque: 175,  rango: 100,  velocidad: 450 }, // v10.25: avanza bajo su techo hasta la muralla
+  catapulta:         { vida: 523, ataque: 418, rango: 1500, velocidad: 100, distancia: true },
+  torre_asedio:      { vida: 1530, ataque: 153,  rango: 1400, velocidad: 90, distancia: true },
   carreta:           { vida: 250,  ataque: 0,    rango: 50,   velocidad: 300 }
 };
 
@@ -52,7 +52,7 @@ var CLASE_KOC = { miliciano: 'inf', espadachin: 'inf', guardian: 'inf', explorad
 
 var GANA_A = { inf: 'cab', cab: 'dist', dist: 'inf' }, BONO_CONTRA = { inf: 3, cab: 1.5, dist: 1.5 }; /* la infantería necesita más: cada jinete vale mucho más que un soldado */
 
-function multContra(de, a) { var c1 = CLASE_KOC[de], c2 = CLASE_KOC[a]; if (!c1 || !c2) return 1; if (GANA_A[c1] === c2) return BONO_CONTRA[c1]; if (c2 === 'asedio' && c1 !== 'asedio') return 1.25; return 1; }
+function multContra(de, a) { var c1 = CLASE_KOC[de], c2 = CLASE_KOC[a]; if (!c1 || !c2) return 1; if (c1 === 'asedio' && c2 !== 'asedio' && de !== 'balista') return 0.5; /* v10.25: el asedio (ariete, catapulta, torre) es para murallas: contra tropas pega la mitad */ if (GANA_A[c1] === c2) return BONO_CONTRA[c1]; if (c2 === 'asedio' && c1 !== 'asedio') return 1.25; return 1; }
 
 var CAPA_KOC = { explorador: 1, miliciano: 1, espadachin: 2, guardian: 2, jinete: 3, caballeria: 3, caballeria_pesada: 3, arquero: 4, ballestero: 4, arquero_largo: 4, tirador_elite: 4, ariete: 5, balista: 5, catapulta: 5, torre_asedio: 5, carreta: 6, defensas: 7 };
 
@@ -85,8 +85,9 @@ function simularRondas(atk, def, op) {
        un héroe nivel 300 bien vestido contra una villa sin caballero hace muchísimo más daño y recibe muchísimo menos.
        Ventaja = (1 + bono del héroe A) / (1 + bono del héroe D), con bono = (ataque % + vida %) / 100. Se aplica entera (hasta ×60). */
     var bonoHA = Math.max(0, (mA.atk || 0) + (mA.vida || 0)) / 100, bonoHD = Math.max(0, (mD.atk || 0) + (mD.vida || 0)) / 100, venH = (1 + bonoHA) / (1 + bonoHD);
-    if (venH > 1.05) { var vA = Math.min(60, venH); A.forEach(function (x) { x.atk *= vA; }); D.forEach(function (x) { x.atk /= vA; }); }
-    else if (venH < 0.95) { var vD = Math.min(60, 1 / venH); D.forEach(function (x) { x.atk *= vD; }); A.forEach(function (x) { x.atk /= vD; }); }
+    var TOPE_HEROE = 10; /* v10.25 (equilibrio): la ventaja del héroe llega hasta ×10 (antes ×60, que junto a los demás bonos pasaba de ×700) */
+    if (venH > 1.05) { var vA = Math.min(TOPE_HEROE, venH); A.forEach(function (x) { x.atk *= vA; }); D.forEach(function (x) { x.atk /= vA; }); }
+    else if (venH < 0.95) { var vD = Math.min(TOPE_HEROE, 1 / venH); D.forEach(function (x) { x.atk *= vD; }); A.forEach(function (x) { x.atk /= vD; }); }
     if (op.fijas && op.fijas.v > 0) D.push({ tipo: 'defensas', n: 100, ini: 100, pos: 1500, rango: 2000, vel: 0, dist: true, atk: Math.max(0, op.fijas.a) / 100 * (op.escalaD || 1), vida: op.fijas.v / 100 * muro }); // v8.32
     function vivos(g) { return g.filter(function (x) { return x.n > 0.5; }); }
     function cerca(g, lista) { var m = null, dm = 1e9; lista.forEach(function (e) { var dd = Math.abs(e.pos - g.pos); if (dd < dm) { dm = dd; m = e; } }); return m; }
@@ -111,8 +112,8 @@ function simularRondas(atk, def, op) {
       var iniA = (mA.combate || 0) > (mD.combate || 0), iniD = (mD.combate || 0) > (mA.combate || 0);
       var gA = [], gD = [];
       function aplicar(g) { g.forEach(function (x) { // v8.31: como en juegos clásicos, mueren primero exploradores y milicianos, luego infantería, caballería, tiradores y al final el asedio
-        var dmg = x.dano, l = x.enemigos.filter(function (e) { return e.n > 0.5; }).sort(function (p, q) { return (CAPA_KOC[p.tipo] || 3) - (CAPA_KOC[q.tipo] || 3); });
-        for (var i = 0; i < l.length && dmg > 0; i++) { var o = l[i], xm = (o.tipo === 'defensas' && ASEDIO_KOC[x.tipoAt] ? 2.5 : 1) * multContra(x.tipoAt, o.tipo), mata = Math.min(o.n, dmg * xm / o.vida); o.n -= mata; dmg -= mata * o.vida / xm; } // v8.35: arietes, catapultas, balistas y torres de asedio rompen torres 2,5 veces más rápido
+        var dmg = x.dano, l = x.enemigos.filter(function (e) { return e.n > 0.5; }).sort(function (p, q) { if (x.tipoAt === 'ariete') { if (p.tipo === 'defensas') return -1; if (q.tipo === 'defensas') return 1; } return (CAPA_KOC[p.tipo] || 3) - (CAPA_KOC[q.tipo] || 3); }); /* v10.25: los arietes van directos a la muralla y sus torres */
+        for (var i = 0; i < l.length && dmg > 0; i++) { var o = l[i], xm = (o.tipo === 'defensas' && ASEDIO_KOC[x.tipoAt] ? (x.tipoAt === 'ariete' ? 6 : 2.5) : 1) * (o.tipo === 'defensas' ? 1 : multContra(x.tipoAt, o.tipo)) /* v10.25: el ariete rompe la muralla y sus torres 6 veces más rápido */, mata = Math.min(o.n, dmg * xm / o.vida); o.n -= mata; dmg -= mata * o.vida / xm; } // v8.35: arietes, catapultas, balistas y torres de asedio rompen torres 2,5 veces más rápido
       }); }
       if (iniA) { disparar(va, vd, gA); aplicar(gA); disparar(vivos(D), va, gD); aplicar(gD); }
       else if (iniD) { disparar(vd, va, gD); aplicar(gD); disparar(vivos(A), vd, gA); aplicar(gA); }
