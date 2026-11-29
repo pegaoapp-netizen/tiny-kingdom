@@ -42,7 +42,7 @@ var TROPAS = {
   torre_asedio: { costo: 400, comida: 100, tiempo: 1440, vida: 1400, dano: 25, alcance: 1.8, vel: 1.0, ritmo: 1.6, icono: '🗼' }
 };
 
-var ultimaBatalla = null, FACTOR_DANO_KOC = 0.07; // calibrado: 100.000 arqueros vs 100.000 espadachines sin héroe → ~38 % / ~62 % de pérdidas
+var ultimaBatalla = null, FACTOR_DANO_KOC = 0.2; // v10.31 (dueño: «no hay técnica»): antes 0,07 y casi todas las batallas llegaban a la ronda 20 y ganaba el defensor aunque perdiera más; ahora se deciden en ~5-12 rondas y con el doble de tropas se gana
 
 var ASEDIO_KOC = { ariete: 1, catapulta: 1, balista: 1, torre_asedio: 1 };
 

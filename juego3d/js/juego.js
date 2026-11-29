@@ -1900,7 +1900,7 @@
   // Hasta 20 rondas. Cada grupo de tropas avanza según su velocidad si no tiene enemigos a tiro; si los tiene, se para y dispara.
   // Cuerpo a cuerpo pega al grupo enemigo más cercano (por eso las «capas» de exploradores y milicianos protegen a los arqueros).
   // Los de distancia prefieren a los de distancia enemigos, si no al más cercano. El daño es simultáneo.
-  var ultimaBatalla = null, FACTOR_DANO_KOC = 0.07; // calibrado: 100.000 arqueros vs 100.000 espadachines sin héroe → ~38 % / ~62 % de pérdidas
+  var ultimaBatalla = null, FACTOR_DANO_KOC = 0.2; // v10.31 (dueño: «no hay técnica»): antes 0,07 y casi todas las batallas llegaban a la ronda 20 y ganaba el defensor aunque perdiera más; ahora se deciden en ~5-12 rondas y con el doble de tropas se gana
   function tiposCombate() { return Object.keys(COMBATE_KOC).filter(function (k) { return TROPAS[k] && COMBATE_KOC[k].ataque > 0; }); }
   function miComposicion() { var c = {}; tiposCombate().forEach(function (k) { var n = cuentaTipo(k); if (n > 0) c[k] = n; }); return c; }
   function liderActual() { return (estado.equipo || []).filter(function (k) { return estado.heroes && estado.heroes[k]; })[0] || null; }
