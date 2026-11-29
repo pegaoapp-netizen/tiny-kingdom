@@ -5,7 +5,7 @@ on:
     inputs:
       nombre: { description: 'Nombre (o parte) del jugador', required: false, default: '' }
       horas: { description: 'Horas hacia atrás', required: false, default: '48' }
-      que: { description: 'ataques, soporte o ia', required: false, default: 'ataques' }
+      que: { description: 'ataques, soporte, ia o probar-ia', required: false, default: 'ataques' }
 jobs:
   ver:
     runs-on: ubuntu-latest
@@ -23,6 +23,7 @@ jobs:
           printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json"
           cd juego3d/nube/functions && npm ci --omit=dev --silent && cd ../..
+          if [ "$QUE" = "probar-ia" ]; then node pruebas/probar-ia.js; exit 0; fi
           if [ "$QUE" = "ia" ]; then
             gcloud auth activate-service-account --key-file="$RUNNER_TEMP/clave.json" --quiet
             echo "== Servicios de IA encendidos en tiny-kingdom-pegao =="
