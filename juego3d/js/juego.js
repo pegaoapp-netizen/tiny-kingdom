@@ -10168,7 +10168,7 @@
   // ---------- FICHA DE CIUDAD: nunca atacar a ciegas ----------
   function datosEspia() {
     // v7.22: el defensor pelea con TODAS sus tropas de la ciudad (las de reserva también); antes solo contaban las que se veían y el resto se inventaba
-    var t = {}; Object.keys(TROPAS).forEach(function (k) { var n = cuentaTipo(k); if (n > 0 && k !== 'heroe') t[k] = n; }); /* v8.60: nada se esconde, ni en OFF */
+    var t = {}; Object.keys(TROPAS).forEach(function (k) { var n = k === 'heroe' ? 0 : Math.max(0, cuentaTipo(k) - enMarcha(k)); if (n > 0) t[k] = n; }); /* v8.60: nada se esconde, ni en OFF · v10.34 (auditoría): sin las que están de marcha (antes peleaban y morían en casa en el servidor) */
     var o = { nivelJ: nivelJugador(), castillo: estado.castillo || 1, muralla: estado.muralla || 0, tropas: t, heroes: (estado.equipo || []).length, fd: defensasFijas() || undefined, rec: { comida: Math.floor(estado.comida || 0), oro: Math.floor(estado.monedas || 0), madera: Math.floor(estado.madera || 0), piedra: Math.floor(estado.piedra || 0), hierro: Math.floor(estado.hierro || 0) } }; // v8.31: el espía ve los recursos
     if (estado.tropasDefienden === false) o.san = 1; else { var hd = datosHeroeDef(); if (hd) o.hd = hd; } // v7.81
     try { var bE = valorDe(miComposicion()); if (bE > 0) o.esc = Math.round(Math.max(0.5, Math.min(4, fuerzaEjercito() / bE)) * 1000) / 1000; } catch (eE) {} /* v10.33 (dueño): la investigación y las armaduras del defensor también cuentan (antes solo las del atacante) */
@@ -10779,7 +10779,7 @@
      (Cloud Function resolverAtaque) y se lee lo que guardó. En false vuelve el sistema anterior (por si hiciera falta volver atrás). */
   var JUEZ_SERVIDOR = true;
   /* v10.28: si el servidor todavía no tiene publicada la función del juez (o no contesta), el juego vuelve solo al sistema anterior: ningún ataque se queda sin resolver */
-  function juezServidor() { return JUEZ_SERVIDOR && !!window.TkJuez && !TkJuez.caido; }
+  function juezServidor() { return JUEZ_SERVIDOR && !!window.TkJuez; } /* v10.34 (auditoría): las reglas ya no dejan que un teléfono resuelva; si el servidor no contesta, su reloj de cada minuto lo resuelve (antes se volvía al sistema anterior) */
   function llegarAtaque(r) {
     if (resolviendo[r.id] || r.resuelto) return;
     if (villaActiva()) return; // v8.16: si estás en otra villa, la pelea se hace con las tropas publicadas de tu villa principal (no con las de la villa que ves)

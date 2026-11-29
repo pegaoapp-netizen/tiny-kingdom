@@ -140,10 +140,27 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     assert.ok(con.muertosA > sin.muertosA, 'con escala el defensor mata más: ' + sin.muertosA + ' → ' + con.muertosA); assert.strictEqual(con.factores.D.esc, 3);
     var tope = Juez.decidir(at, { espia: { tropas: { espadachin: 25000 }, esc: 99 } }, {}).res; assert.strictEqual(tope.factores.D.esc, 4, 'tope ×4 como el atacante');
   });
-  await prueba('reglas de la nube: ningún teléfono puede escribir gano/botín/bajas/liq', function () {
+  await prueba('reglas de la nube: ningún teléfono puede escribir gano/botín/bajas/liq (v10.34: la vuelta al sistema anterior está cerrada)', function () {
     var reglas = require('fs').readFileSync(path.join(__dirname, '../nube/firestore.rules'), 'utf8'), at = reglas.slice(reglas.indexOf('match /ataques/{id}'), reglas.indexOf('allow delete', reglas.indexOf('match /ataques/{id}')));
-    /* v10.29: mientras el juez del servidor no esté publicado, el teléfono vuelve a poder resolver (si no, los ataques se quedaban pegados). Se comprueba que esa rama siga atada: solo después de llegar, solo atacante o defensor, botín nunca mayor que el de la marcha */
-    assert.ok(/VUELTA AL SISTEMA ANTERIOR/.test(at) && /request\.time\.toMillis\(\) >= resource\.data\.llega/.test(at) && /botin\.oro <= resource\.data\.botin\.oro/.test(at) && at.indexOf("'liq'") < 0, 'rama del teléfono atada'); assert.ok(/match \/liquidacion\/\{uid\} \{[^}]*allow write: if false/.test(reglas), 'los puntos verificados no los escribe nadie más que el servidor');
+    assert.ok(/\(false && resource\.data\.get\('resuelto', true\) == false/.test(at), 'la rama del teléfono está cerrada'); assert.ok(at.indexOf("'liq'") < 0);
+    assert.ok(/match \/liquidacion\/\{uid\} \{[^}]*allow write: if false/.test(reglas), 'los puntos verificados no los escribe nadie más que el servidor');
+    assert.ok(/espia\.size\(\) <= 10/.test(reglas), 'la ficha admite san y esc');
+  });
+  await prueba('v10.34: la ficha que se sube a la nube lleva la Defensa en OFF (san) y la escala del defensor (esc)', function () {
+    var c = require('fs').readFileSync(path.join(__dirname, '../js/cuentas.js'), 'utf8');
+    assert.ok(/if \(e\.san\) es\.san = 1/.test(c) && /es\.esc = /.test(c));
+  });
+  await prueba('v10.34: con la Defensa en OFF el servidor no pelea: gana el atacante, no muere nadie y la ficha no cambia', function () {
+    var r = Juez.decidir(ataque({ id: 'off1', tropasA: { espadachin: 100 } }), { espia: { san: 1, tropas: { espadachin: 50000, arquero: 30000 } } }, {});
+    assert.strictEqual(r.res.gano, true); assert.strictEqual(r.res.muertosA, 0); assert.strictEqual(r.res.muertosD, 0); assert.ok(!r.cambiosAldea['espia.tropas']);
+  });
+  await prueba('v10.34: el botín nunca pasa de lo que el defensor tiene ahora', function () {
+    var r = Juez.decidir(ataque({ id: 'bt1', tropasA: { espadachin: 40000 }, botin: { oro: 900000, comida: 5000, madera: 0, piedra: 1e9 } }), { espia: { tropas: { miliciano: 10 }, rec: { oro: 1200, comida: 80000, madera: 0, piedra: 300 } } }, {}).res;
+    assert.strictEqual(r.gano, true); assert.deepStrictEqual(r.botin, { oro: 1200, comida: 5000, madera: 0, piedra: 300 });
+  });
+  await prueba('v10.34: los bonos del héroe que manda el teléfono tienen un tope realista (+12.000 %)', function () {
+    var r = Juez.decidir(ataque({ id: 'tp1', tropasA: { espadachin: 100 }, mhA: { a: 50000, v: 50000, fa: 0, fv: 0, c: 99999 } }), { espia: { tropas: { espadachin: 100 } } }, {}).res;
+    assert.strictEqual(r.bonA.a, 12000); assert.strictEqual(r.bonA.v, 12000);
   });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); process.exit(mal ? 1 : 0);
 })();

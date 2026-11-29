@@ -211,6 +211,8 @@ var Cuentas = (function () {
         // v8.31: los recursos (los ve el espía)
         if (e.rec && typeof e.rec === 'object') { es.rec = {}; ['comida', 'oro', 'madera', 'piedra', 'hierro'].forEach(function (k) { if (e.rec[k] !== undefined) es.rec[k] = ent(e.rec[k], 0, 1e15); }); }
         // v8.16: el héroe defensor también viaja (antes se perdía y el que defendía peleaba sin su héroe)
+        if (e.san) es.san = 1; /* v10.34 (auditoría): Defensa en OFF (antes se perdía y el servidor peleaba con todas tus tropas) */
+        if (e.esc != null && isFinite(+e.esc)) es.esc = Math.round(Math.max(0.5, Math.min(4, +e.esc)) * 1000) / 1000; /* v10.34: investigación y armaduras del defensor */
         if (e.hd && typeof e.hd === 'object') { es.hd = { h: String(e.hd.h || '').slice(0, 30) }; ['n', 'c', 'a', 'v', 'fa', 'fv', 's'].forEach(function (k) { var v = +e.hd[k]; if (isFinite(v)) es.hd[k] = Math.max(-1e6, Math.min(1e6, Math.round(v * 10) / 10)); }); }
         doc.espia = es;
       }

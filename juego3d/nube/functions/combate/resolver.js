@@ -6,7 +6,7 @@
 'use strict';
 const M = require('./motor.js');
 
-const TOPE_TROPAS = 1e12, TOPE_ESCALA = [0.5, 4];
+const TOPE_TROPAS = 1e12, TOPE_ESCALA = [0.5, 4], TOPE_BONO_HEROE = 12000;
 const RECURSOS = ['oro', 'comida', 'madera', 'piedra'];
 const FORMACIONES = ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio'], HABS = ['grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba'];
 function deLista(v, lista) { return lista.indexOf(String(v || '')) >= 0 ? String(v) : null; }
@@ -23,8 +23,10 @@ function limpiarTropas(t) { const o = {}; Object.keys(t || {}).slice(0, 40).forE
 /* los bonos del héroe vienen del teléfono del atacante: se aceptan dentro de los mismos topes que tiene hoy el juego */
 function bonosHeroe(h) {
   if (!h) return null;
-  const m = M.multDeDatos({ a: num(h.a, 0, 50000), v: num(h.v, 0, 50000), fa: num(h.fa, 0, 95), fv: num(h.fv, 0, 95), c: num(h.c, 0, 100000), s: num(h.s, 0, 6) });
-  m.asedio = num(h.as, 0, 5000); m.muro = num(h.mu, 0, 100);
+  /* v10.34 (auditoría): topes realistas. Hoy un héroe nivel 500 con 6 piezas míticas forja 15 y 2 comandantes llega a ~+9.100 % de ataque y ~+8.300 % de vida.
+     Si salen armaduras más fuertes, sube TOPE_BONO_HEROE (antes +50.000 %). */
+  const m = M.multDeDatos({ a: num(h.a, 0, TOPE_BONO_HEROE), v: num(h.v, 0, TOPE_BONO_HEROE), fa: num(h.fa, 0, 95), fv: num(h.fv, 0, 95), c: num(h.c, 0, 3000), s: num(h.s, 0, 6) });
+  m.asedio = num(h.as, 0, 1000); m.muro = num(h.mu, 0, 100);
   return m;
 }
 
@@ -53,7 +55,9 @@ function decidir(ataque, aldea, formDef) {
   if (!sim.atk || !Object.keys(sim.atk).length) { sim.atk = {}; Object.keys(atk).forEach(function (k) { const p = sim.gano ? 0 : atk[k]; sim.atk[k] = { ini: atk[k], perdidos: p, quedan: atk[k] - p }; }); if (!sim.gano && Object.keys(atk).length) sim.perdA = 1; }
   const ladoD = sim.def || {};
   const limpio = !!sim.gano && Object.keys(ladoD).every(function (k) { return k === 'defensas' || !(ladoD[k].quedan > 0); });
-  const botin = {}; RECURSOS.forEach(function (k) { botin[k] = limpio ? ent((ataque.botin || {})[k], 0, 1e15) : 0; });
+  /* v10.34 (auditoría): nunca más de lo que el defensor tiene ahora en su ficha (antes valía lo que pidió el teléfono del atacante al salir) */
+  const recD = esp.rec && typeof esp.rec === 'object' ? esp.rec : null;
+  const botin = {}; RECURSOS.forEach(function (k) { const pide = ent((ataque.botin || {})[k], 0, 1e15); botin[k] = limpio ? (recD && recD[k] != null ? Math.min(pide, ent(recD[k], 0, 1e15)) : pide) : 0; });
   const perdA = {}, perdD = {}, iniA = {}, iniD = {}; let luchA = 0, muertosA = 0, luchD = 0, muertosD = 0;
   Object.keys(sim.atk).forEach(function (k) { perdA[k] = ent(sim.atk[k].perdidos, 0, TOPE_TROPAS); iniA[k] = ent(sim.atk[k].ini, 0, TOPE_TROPAS); luchA += ent(sim.atk[k].ini, 0, TOPE_TROPAS); muertosA += perdA[k]; });
   Object.keys(ladoD).forEach(function (k) { if (k === 'defensas') return; perdD[k] = ent(ladoD[k].perdidos, 0, TOPE_TROPAS); iniD[k] = ent(ladoD[k].ini, 0, TOPE_TROPAS); luchD += ent(ladoD[k].ini, 0, TOPE_TROPAS); muertosD += perdD[k]; });
