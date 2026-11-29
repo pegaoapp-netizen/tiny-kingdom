@@ -9352,6 +9352,9 @@
   }
   var MULT_RAREZA_EQ = { comun: 1, raro: 1.8, legendario: 3, mitico: 5 }, EQ_NIVEL_MAX = 20, EQ_MAX_PIEZAS = 200; // v8.03: antes 60 (al llenarse se borraban piezas subidas)
   function piezas() { return estado.eqItems || (estado.eqItems = []); }
+  /* v10.47 (dueño): cada héroe solo lleva armaduras de su tipo (infantería, magia, arquero, guardián); el Set Dragón y las piezas normales, cualquiera */
+  function T_CLASE(c) { var n = { infanteria: ['Infantería', 'Infantry'], magia: ['Magia', 'Magic'], arquero: ['Arqueros', 'Archer'], guardian: ['Guardianes', 'Guardian'] }[c] || [c, c]; return L(n[0], n[1]); }
+  function puedeLlevar(id, p) { if (!p || !p.s || p.s === 'dragon' || !HEROE[p.s] || !HEROE[id]) return true; return HEROE[p.s].clase === HEROE[id].clase; }
   function nombrePieza(p) { if (p.s === 'dragon' && SET_DRAGON.piezas[p.t]) return L(SET_DRAGON.piezas[p.t].es, SET_DRAGON.piezas[p.t].en) + ' 🐉'; if (p.s && ARMADURA_HEROE[p.s]) return T('eq_' + p.t) + ' ' + ARMADURA_HEROE[p.s][estado.idioma === 'en' ? 'en' : 'es'] + ' ' + (rolSet(p.s) === 'defensa' ? '🛡️' : '⚔️'); if (p.r === 'mitico' && estado.idioma !== 'en') return T('eq_' + p.t) + ' ' + ({ casco: 'mítico', amuleto: 'mítico', guantes: 'míticos', botas: 'míticas' }[p.t] || 'mítica'); /* v9.73 (dueño): «Casco mítico», no «Casco mítica» */ return T('eq_' + p.t) + ' ' + T('eq_r_' + p.r); }
   function valorPieza(p, stat) { var b = EQ[p.t][stat] || 0; return b * MULT_RAREZA_EQ[p.r] * (1 + 0.12 * (p.n - 1)) * multSalidaArmadura(p.s); } /* v8.45 */
   function textoPieza(p) {
@@ -9457,7 +9460,7 @@
     var d = document.createElement('div'); d.id = 'eq-info';
     var pide = nivelPide(p), tiene = id ? nivelHeroe(id) : 0, set = p.s;
     var h = '<div class="ei-caja"><button class="ei-x" id="ei-x">✕</button><div class="ei-cab"><span class="ei-ico ' + p.r + '">' + icoPieza(p) + '</span><div><h3>' + nombrePieza(p) + '</h3><small>' + T('eq_r_' + p.r) + ' · ' + T('nivel_corto') + ' ' + p.n + '</small></div></div>' +
-      '<p class="ei-num">' + textoPieza(p) + '</p><p class="nota">' + L(DESC_EQ[p.t][0], DESC_EQ[p.t][1]) + (set ? ' ' + (set === 'dragon' ? '' : L('Es parte del juego de ' + NH(set) + '. Cualquier héroe puede llevarla, pero los bonos del juego solo los recibe ' + NH(set) + '.', 'Part of ' + NH(set) + '\'s set. Any hero can wear it, but only ' + NH(set) + ' gets the set bonuses.')) : '') + '</p>' +
+      '<p class="ei-num">' + textoPieza(p) + '</p><p class="nota">' + L(DESC_EQ[p.t][0], DESC_EQ[p.t][1]) + (set ? ' ' + (set === 'dragon' ? '' : L('Es parte del juego de ' + NH(set) + '. La pueden llevar los héroes de ' + T_CLASE(HEROE[set].clase) + ', pero los bonos del juego solo los recibe ' + NH(set) + '.', 'Part of ' + NH(set) + '\'s set. ' + T_CLASE(HEROE[set].clase) + ' heroes can wear it, but only ' + NH(set) + ' gets the set bonuses.')) : '') + '</p>' +
       (id ? '<p class="ei-req ' + (tiene >= pide ? 'ok' : 'no') + '">' + L('Nivel del héroe', 'Hero level') + ' Lv' + tiene + '/Lv' + pide + '</p>' : '');
     if (set) {
       var mias = piezas().filter(function (x) { return x.s === set; }), puestas = mias.filter(function (x) { return x.h === set; }).length;
@@ -9475,7 +9478,7 @@
   }
   function equiparPieza(id, i) {
     var p = piezas().filter(function (x) { return x.i === i; })[0]; if (!p) return;
-    /* v10.46: cualquier héroe puede llevar cualquier pieza; los bonos de juego solo cuentan en su héroe (multiplicadoresHeroe) */
+    if (!puedeLlevar(id, p)) { consejoTemporal(L('Esta armadura es de ' + T_CLASE(HEROE[p.s].clase) + ': solo la llevan esos héroes.', 'This armor is for ' + T_CLASE(HEROE[p.s].clase) + ' heroes only.')); sonar('error'); return false; } /* v10.47 */
     if (nivelHeroe(id) < nivelPide(p)) { consejoTemporal(L('Nivel del héroe Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + ': súbelo de nivel primero.', 'Hero level Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + ': level up first.')); sonar('error'); return false; }
     piezasDe(id).forEach(function (x) { if (x.t === p.t) x.h = null; });
     p.h = id; sonar('martillo');
@@ -9524,7 +9527,7 @@
   function abrirHueco(id, t) {
     var v = $('eq-elegir'); if (v) v.remove();
     var actual = piezasDe(id).filter(function (x) { return x.t === t; })[0];
-    var lista = piezas().filter(function (p) { return p.t === t && p !== actual && true; }) /* v10.46: todas las piezas */.sort(function (a, b) { return (a.h ? 1 : 0) - (b.h ? 1 : 0) || puntosPieza(b) - puntosPieza(a); });
+    var lista = piezas().filter(function (p) { return p.t === t && p !== actual && puedeLlevar(id, p); }) /* v10.47: solo las de su tipo */.sort(function (a, b) { return (a.h ? 1 : 0) - (b.h ? 1 : 0) || puntosPieza(b) - puntosPieza(a); });
     function fila(p, esActual) {
       var c = costoMejoraPieza(p);
       return '<div class="eq-fila ' + p.r + '"><span class="eq-ico" data-eq="info" data-i="' + p.i + '">' + icoPieza(p) + '</span><div class="ob-txt"><b>' + nombrePieza(p) + ' · ' + T('nivel_corto') + ' ' + p.n + '</b>' + (nivelHeroe(id) < nivelPide(p) ? '<em class="ei-req no">' + L('Nivel del héroe', 'Hero level') + ' Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + '</em>' : '') + '<span>' + textoPieza(p) + (p.h && !esActual ? ' · ' + T('eq_de', { n: NH(p.h) }) : '') + '</span></div><div class="eq-bts">' +
@@ -14528,6 +14531,7 @@
       estado.lugar = g.lugar || null;
       estado.bloqueados = g.bloqueados || [];
       estado.eqItems = g.eqItems || [];
+      estado.eqItems.forEach(function (p) { if (p && p.h && !puedeLlevar(p.h, p)) p.h = null; }); /* v10.47: la que no es de su tipo vuelve al inventario */
       if (!g.eqRegalo) { estado.eqItems.push({ i: 'r1', t: 'arma', r: 'comun', n: 1, h: null }, { i: 'r2', t: 'casco', r: 'comun', n: 1, h: null }); }
       estado.eqRegalo = true;
       estado.cdCamp = g.cdCamp || {};
