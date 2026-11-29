@@ -112,7 +112,7 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     assert.ok(con.registro.some(function (x) { return x.ev.some(function (e) { return e.t === 'hab' && e.h === 'grito'; }); })); assert.ok(con.crits.A > 0); assert.ok(con.perdD > sin.perdD);
   });
   await prueba('el servidor usa la formación del defensor (formaciones/{uid}) y guarda el registro', async function () {
-    var db = BaseFalsa({ ataques: { fm: ataque({ tropasA: { espadachin: 30000 }, formA: 'cuna', habA: 'grito' }) }, aldeas: { D: { espia: { tropas: { espadachin: 25000 } } } }, formaciones: { D: { form: 'escudos', hab: 'escudo', t: 1 } } });
+    var db = BaseFalsa({ ataques: { fm: ataque({ tropasA: { espadachin: 30000 }, formA: 'cuna', habA: 'grito' }) }, aldeas: { D: { espia: { tropas: { espadachin: 25000 }, hd: { a: 0, v: 0, c: 0, h: 'Prueba' } } } }, formaciones: { D: { form: 'escudos', hab: 'escudo', t: 1 } } /* v10.32: con héroe defensor (sin él no hay habilidades) */ });
     await Juez.resolverEnTransaccion(db, 'fm', AHORA, 'A'); var a = db.datos.ataques.fm;
     assert.strictEqual(a.formA, 'cuna'); assert.strictEqual(a.formD, 'escudos'); assert.strictEqual(a.habD, 'escudo'); assert.ok(a.registro.length >= 1 && a.registro.length <= 21);
     var b = Juez.decidir(ataque({ id: 'fz', tropasA: { espadachin: 10 }, formA: 'trampa', habA: 'superpoder' }), { espia: { tropas: { miliciano: 5 } } }, { form: 'xx' }).res;
@@ -125,10 +125,15 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     assert.deepStrictEqual(a.habsA, ['grito', 'lluvia', 'canon']); assert.strictEqual(usadas.grito, 2); assert.strictEqual(usadas.lluvia, 4); assert.strictEqual(usadas.canon, 7); assert.deepStrictEqual(a.heroesA, ['luna', 'ancla']);
   });
   await prueba('3 héroes en defensa: el servidor usa las habilidades guardadas en formaciones/{uid}', async function () {
-    var db = BaseFalsa({ ataques: { d3: ataque({ tropasA: { espadachin: 40000, arquero: 20000 } }) }, aldeas: { D: { espia: { tropas: { espadachin: 40000, arquero: 20000 } } } }, formaciones: { D: { form: 'escudos', hab: 'escudo', habs: ['escudo', 'curar', 'xx', 'lluvia'], t: 1 } } });
+    var db = BaseFalsa({ ataques: { d3: ataque({ tropasA: { espadachin: 40000, arquero: 20000 } }) }, aldeas: { D: { espia: { tropas: { espadachin: 40000, arquero: 20000 }, hd: { a: 0, v: 0, c: 0, h: 'Prueba' } } } }, formaciones: { D: { form: 'escudos', hab: 'escudo', habs: ['escudo', 'curar', 'xx', 'lluvia'], t: 1 } } });
     await Juez.resolverEnTransaccion(db, 'd3', AHORA, 'A'); var a = db.datos.ataques.d3, usadas = {};
     a.registro.forEach(function (x) { x.ev.forEach(function (e) { if (e.t === 'hab' && e.l === 'D') usadas[e.h] = x.r; }); });
     assert.deepStrictEqual(a.habsD, ['escudo', 'curar', 'lluvia']); assert.strictEqual(usadas.escudo, 2); assert.strictEqual(usadas.curar, 5); assert.strictEqual(usadas.lluvia, 6);
+  });
+  await prueba('v10.32: sin héroe defensor no se usan las habilidades guardadas en formaciones/{uid}', async function () {
+    var db = BaseFalsa({ ataques: { d0: ataque({ tropasA: { espadachin: 40000 } }) }, aldeas: { D: { espia: { tropas: { espadachin: 40000 } } } }, formaciones: { D: { form: 'escudos', hab: 'escudo', habs: ['escudo', 'curar'], t: 1 } } });
+    await Juez.resolverEnTransaccion(db, 'd0', AHORA, 'A'); var a = db.datos.ataques.d0;
+    assert.deepStrictEqual(a.habsD, []); assert.strictEqual(a.habD, null); assert.ok(!a.registro.some(function (x) { return x.ev.some(function (e) { return e.t === 'hab' && e.l === 'D'; }); }));
   });
   await prueba('reglas de la nube: ningún teléfono puede escribir gano/botín/bajas/liq', function () {
     var reglas = require('fs').readFileSync(path.join(__dirname, '../nube/firestore.rules'), 'utf8'), at = reglas.slice(reglas.indexOf('match /ataques/{id}'), reglas.indexOf('allow delete', reglas.indexOf('match /ataques/{id}')));
