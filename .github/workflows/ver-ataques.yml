@@ -5,7 +5,7 @@ on:
     inputs:
       nombre: { description: 'Nombre (o parte) del jugador', required: false, default: '' }
       horas: { description: 'Horas hacia atrás', required: false, default: '48' }
-      que: { description: 'ataques o soporte', required: false, default: 'ataques' }
+      que: { description: 'ataques, soporte o ia', required: false, default: 'ataques' }
 jobs:
   ver:
     runs-on: ubuntu-latest
@@ -23,4 +23,16 @@ jobs:
           printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json"
           cd juego3d/nube/functions && npm ci --omit=dev --silent && cd ../..
+          if [ "$QUE" = "ia" ]; then
+            gcloud auth activate-service-account --key-file="$RUNNER_TEMP/clave.json" --quiet
+            echo "== Servicios de IA encendidos en tiny-kingdom-pegao =="
+            gcloud services list --enabled --project tiny-kingdom-pegao 2>&1 | grep -iE "vertexai|generativelanguage|appcheck|recaptcha" || echo "(ninguno)"
+            echo "== Modelos Gemini que existen (con la clave pública de la web) =="
+            curl -s "https://generativelanguage.googleapis.com/v1beta/models?key=AIzaSyDcsJEfuN-lZkQwRBPZjS-x_aonIXaQKRA&pageSize=200" | grep -oE '"name": "models/gemini[^"]*flash[^"]*"' | head -30 || true
+            curl -s "https://generativelanguage.googleapis.com/v1beta/models?key=AIzaSyDcsJEfuN-lZkQwRBPZjS-x_aonIXaQKRA" | grep -oE '"(code|message|status)": [^,]*' | head -3 || true
+            echo "== App Check: apps registradas =="
+            TOK=$(gcloud auth print-access-token)
+            curl -s -H "Authorization: Bearer $TOK" "https://firebaseappcheck.googleapis.com/v1/projects/tiny-kingdom-pegao/services" | head -40 || true
+            exit 0
+          fi
           if [ "$QUE" = "soporte" ]; then node pruebas/ver-soporte.js; else node pruebas/ver-ataques.js "$NOMBRE" "$HORAS"; fi
