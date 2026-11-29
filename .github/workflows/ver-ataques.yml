@@ -35,6 +35,7 @@ jobs:
             curl -s -H "Authorization: Bearer $TOK" "https://firebaseappcheck.googleapis.com/v1/projects/tiny-kingdom-pegao/services" | head -40 || true
             echo "== App Check de la web (reCAPTCHA v3) =="
             curl -s -H "Authorization: Bearer $TOK" "https://firebaseappcheck.googleapis.com/v1/projects/tiny-kingdom-pegao/apps/1:242555268635:web:55b7089dd37219e94652be/recaptchaV3Config" | grep -vi "secret" | head -10 || true
+            TOK=$(gcloud auth print-access-token --scopes=https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/generative-language)
             echo "== ¿Existe el modelo que usa el juego? =="
             for M in gemini-3.8-flash gemini-2.5-flash; do echo "-- $M"; curl -s -X POST -H "Authorization: Bearer $TOK" -H "x-goog-user-project: tiny-kingdom-pegao" -H "Content-Type: application/json" "https://generativelanguage.googleapis.com/v1beta/models/$M:generateContent" -d '{"contents":[{"parts":[{"text":"Di solo: hola"}]}]}' | grep -oE '"(text|code|message|status)": [^\n]{0,120}' | head -3 || true; done
             echo "== Modelos flash que hay =="
