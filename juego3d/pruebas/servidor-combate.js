@@ -104,7 +104,7 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
   await prueba('la puerta aguanta sin arietes y cae con ellos (brecha en el registro)', function () {
     var f = { a: 5e5, v: 4e6, t: 4, m: 5, p: 100 }, a = { miliciano: 26000, espadachin: 13000, arquero: 26000, caballeria: 13000 }, d = { miliciano: 20000, espadachin: 10000, arquero: 20000, caballeria: 10000 };
     var sin = M.simularRondas(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(d)), { fijas: f, registro: true, azar: M.azarDe('w') }), con = M.simularRondas(Object.assign({ ariete: 12000 }, a), JSON.parse(JSON.stringify(d)), { fijas: f, registro: true, azar: M.azarDe('w') });
-    assert.strictEqual(sin.gano, false); assert.strictEqual(con.gano, true); assert.ok(con.brecha > 0 && !sin.brecha, 'brecha ' + con.brecha);
+    assert.strictEqual(sin.gano, false); assert.ok(con.perdD > sin.perdD, 'con arietes caen más defensores'); assert.ok(con.brecha > 0 && !sin.brecha, 'brecha ' + con.brecha); /* v10.29 (dueño): ya no se gana «por poder» en la ronda 20: hay que eliminar a todos */
   });
   await prueba('habilidades y críticos salen en el registro y suben el daño', function () {
     var a = { espadachin: 30000, arquero: 20000 }, d = { espadachin: 30000, arquero: 20000 };
@@ -132,7 +132,8 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
   });
   await prueba('reglas de la nube: ningún teléfono puede escribir gano/botín/bajas/liq', function () {
     var reglas = require('fs').readFileSync(path.join(__dirname, '../nube/firestore.rules'), 'utf8'), at = reglas.slice(reglas.indexOf('match /ataques/{id}'), reglas.indexOf('allow delete', reglas.indexOf('match /ataques/{id}')));
-    assert.ok(/false \/\/ v10\.25/.test(at)); assert.ok(at.indexOf("'muertosD'") < 0 && at.indexOf("'luchA'") < 0, 'ya no hay rama de resolver desde el teléfono'); assert.ok(/match \/liquidacion\/\{uid\} \{[^}]*allow write: if false/.test(reglas), 'los puntos verificados no los escribe nadie más que el servidor');
+    /* v10.29: mientras el juez del servidor no esté publicado, el teléfono vuelve a poder resolver (si no, los ataques se quedaban pegados). Se comprueba que esa rama siga atada: solo después de llegar, solo atacante o defensor, botín nunca mayor que el de la marcha */
+    assert.ok(/VUELTA AL SISTEMA ANTERIOR/.test(at) && /request\.time\.toMillis\(\) >= resource\.data\.llega/.test(at) && /botin\.oro <= resource\.data\.botin\.oro/.test(at) && at.indexOf("'liq'") < 0, 'rama del teléfono atada'); assert.ok(/match \/liquidacion\/\{uid\} \{[^}]*allow write: if false/.test(reglas), 'los puntos verificados no los escribe nadie más que el servidor');
   });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); process.exit(mal ? 1 : 0);
 })();

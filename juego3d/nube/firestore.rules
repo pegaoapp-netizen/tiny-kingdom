@@ -214,7 +214,24 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/aldeas/$(request.resource.data.defensor))
         && get(/databases/$(database)/documents/aldeas/$(request.resource.data.defensor)).data.get('escudo', 0) < request.time.toMillis();
       allow update: if request.auth != null && (
-        false // v10.25 (combate fase 1): el resultado, el botín, las bajas y los puntos los escribe SOLO el servidor (Cloud Function resolverAtaque)
+        /* v10.29: VUELTA AL SISTEMA ANTERIOR mientras el juez del servidor (Cloud Function resolverAtaque) no esté publicado.
+           Con «false» aquí y sin la función publicada, NINGÚN ataque se podía resolver y se quedaban pegados. Cuando el servidor
+           esté publicado y funcionando, se puede volver a poner «false» en este primer bloque. */
+        (resource.data.get('resuelto', true) == false
+          && request.time.toMillis() >= resource.data.llega
+          && (resource.data.defensor == request.auth.uid || resource.data.atacante == request.auth.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gano', 'botin', 'resuelto', 'defensa', 'bajas', 'luchA', 'muertosA', 'luchD', 'muertosD']) // v9.97: cuántos lucharon y murieron
+          && (!('luchA' in request.resource.data) || (request.resource.data.luchA is int && request.resource.data.luchA >= 0 && request.resource.data.luchA <= 1000000000000))
+          && (!('muertosA' in request.resource.data) || (request.resource.data.muertosA is int && request.resource.data.muertosA >= 0 && request.resource.data.muertosA <= 1000000000000))
+          && (!('luchD' in request.resource.data) || (request.resource.data.luchD is int && request.resource.data.luchD >= 0 && request.resource.data.luchD <= 1000000000000))
+          && (!('muertosD' in request.resource.data) || (request.resource.data.muertosD is int && request.resource.data.muertosD >= 0 && request.resource.data.muertosD <= 1000000000000))
+          && request.resource.data.resuelto == true
+          && request.resource.data.gano is bool
+          && request.resource.data.bajas is number && request.resource.data.bajas >= 0 && request.resource.data.bajas <= 1
+          && request.resource.data.defensa is int
+          && botinOk(request.resource.data.botin)
+          && request.resource.data.botin.oro <= resource.data.botin.oro && request.resource.data.botin.comida <= resource.data.botin.comida
+          && request.resource.data.botin.madera <= resource.data.botin.madera && request.resource.data.botin.piedra <= resource.data.botin.piedra)
         // v7.19: el atacante acelera su marcha: solo puede adelantar la llegada, nunca a antes de ahora + 15 s
         || (resource.data.atacante == request.auth.uid
           && resource.data.get('resuelto', true) == false
