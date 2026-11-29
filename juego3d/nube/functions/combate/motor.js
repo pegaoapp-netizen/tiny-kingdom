@@ -142,7 +142,7 @@ function simularRondas(atk, def, op) {
         if (g.dist) { var dist = a.filter(function (e) { return e.dist; }); if (dist.length) obj = dist.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0]; }
         if (!obj) obj = a.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0];
         var mR = (g.cuna && rActual <= 3 ? g.cuna : 1) * (buffAtk[g.lado].hasta >= rActual ? buffAtk[g.lado].x : 1); /* v10.26: cuña y habilidad */
-        if (rActual === 1 && g.lado === 'D' && g.fRed > 0 && g.fRed < 1) mR /= g.fRed; /* v10.29 (dueño, KoC): la primera descarga del defensor va con toda su fuerza (sin la rebaja por ventaja de poder ni de héroe): un ejército grande siempre se lleva las capas de delante */
+        /* v10.33 (dueño): el defensor sigue disparando primero en la ronda 1, pero con su fuerza normal (antes se le quitaba la rebaja por héroe y tamaño y mataba a cientos de atacantes aunque el ataque fuera muy desigual) */
         if (critL[g.lado] > 0 && azar() < critL[g.lado]) { mR *= 1.4; crits[g.lado]++; } /* v10.26: golpe crítico (+40 %, hasta un 20 % de las veces) */
         golpes.push({ obj: obj, muertos: g.n * g.atk * mR / obj.vida, dano: g.n * g.atk * mR, enemigos: enemigos, tipoAt: g.tipo, ladoAt: g.lado, distAt: g.dist, muroX: g.muroX || 1, posAt: g.pos, rangoAt: g.rango }); // v8.31: el daño va por capas (ver aplicar)
       });
@@ -166,6 +166,7 @@ function simularRondas(atk, def, op) {
         var pie = puertaEnPie();
         function xmDe(x, o) { return (o.tipo === 'defensas' ? (ASEDIO_KOC[x.tipoAt] ? (x.tipoAt === 'ariete' ? 6 : 2.5) * x.muroX : 0.5) : 1) /* v10.32 (auditoría): las tropas normales hacen la mitad a la muralla y sus torres; romperla es cosa del asedio */ * (o.tipo === 'defensas' ? 1 : multContra(x.tipoAt, o.tipo))
           * (buffRec[o.lado].hasta >= rActual ? buffRec[o.lado].x : 1) /* v10.26: habilidad Escudo */
+          * (o.tipo === 'ariete' && x.distAt ? 0.5 : 1) /* v10.33: el ariete avanza bajo su techo: recibe la mitad de los disparos y de las torres */
           * (pie && o.lado === 'D' && o.tipo !== 'defensas' ? (x.distAt || ASEDIO_KOC[x.tipoAt] ? 1 : 0.6) / 1.3 : 1); } /* v10.26: puerta en pie · v10.25: el ariete rompe la muralla 6 veces más rápido · v8.35: el asedio rompe torres 2,5 veces más rápido */
         var pend = gs.map(function (x) {
           var l = x.enemigos.filter(function (e) { return e.n > 0.5 && Math.abs(e.pos - x.posAt) <= x.rangoAt + 1e-6; }).sort(function (p, q) {

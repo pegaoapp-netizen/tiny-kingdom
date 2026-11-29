@@ -46,7 +46,7 @@ function decidir(ataque, aldea, formDef) {
   if (!Object.keys(atk).length) sim = { gano: false, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
   else if (sinDefensa) sim = { gano: true, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
   else {
-    sim = M.simularRondas(atk, def, { multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: 1, fijas: fijas, azar: M.azarDe(id), registro: true,
+    sim = M.simularRondas(atk, def, { multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: esp.san ? 1 : num(esp.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), /* v10.33: investigación y armaduras del defensor */ fijas: fijas, azar: M.azarDe(id), registro: true,
       formA: deLista(ataque.formA, FORMACIONES), habA: deLista(ataque.habA, HABS), habsA: Array.isArray(ataque.habsA) ? ataque.habsA.slice(0, 6).map(function (h) { return deLista(h, HABS); }).filter(Boolean).slice(0, 3) : null, formD: esp.san ? null : deLista(formDef.form, FORMACIONES), habD: esp.san || sinHeroeD ? null : deLista(formDef.hab, HABS), habsD: esp.san || sinHeroeD || !Array.isArray(formDef.habs) ? null : formDef.habs.slice(0, 6).map(function (h) { return deLista(h, HABS); }).filter(Boolean).slice(0, 3) }); /* v10.28: hasta 3 héroes en defensa */ /* v10.26 */
     if (!sim.gano) Object.keys(sim.atk).forEach(function (k) { sim.atk[k].perdidos = sim.atk[k].ini; sim.atk[k].quedan = 0; }), sim.perdA = Object.keys(sim.atk).length ? 1 : 0; // perder = cae toda la marcha
   }

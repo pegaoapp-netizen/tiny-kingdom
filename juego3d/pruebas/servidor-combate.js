@@ -135,6 +135,11 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     await Juez.resolverEnTransaccion(db, 'd0', AHORA, 'A'); var a = db.datos.ataques.d0;
     assert.deepStrictEqual(a.habsD, []); assert.strictEqual(a.habD, null); assert.ok(!a.registro.some(function (x) { return x.ev.some(function (e) { return e.t === 'hab' && e.l === 'D'; }); }));
   });
+  await prueba('v10.33: la investigación y las armaduras del defensor (espia.esc) cuentan en el servidor', function () {
+    var at = ataque({ id: 'esc1', tropasA: { espadachin: 30000, arquero: 15000 }, esc: 1 }), sin = Juez.decidir(at, { espia: { tropas: { espadachin: 25000, arquero: 12000 } } }, {}).res, con = Juez.decidir(at, { espia: { tropas: { espadachin: 25000, arquero: 12000 }, esc: 3 } }, {}).res;
+    assert.ok(con.muertosA > sin.muertosA, 'con escala el defensor mata más: ' + sin.muertosA + ' → ' + con.muertosA); assert.strictEqual(con.factores.D.esc, 3);
+    var tope = Juez.decidir(at, { espia: { tropas: { espadachin: 25000 }, esc: 99 } }, {}).res; assert.strictEqual(tope.factores.D.esc, 4, 'tope ×4 como el atacante');
+  });
   await prueba('reglas de la nube: ningún teléfono puede escribir gano/botín/bajas/liq', function () {
     var reglas = require('fs').readFileSync(path.join(__dirname, '../nube/firestore.rules'), 'utf8'), at = reglas.slice(reglas.indexOf('match /ataques/{id}'), reglas.indexOf('allow delete', reglas.indexOf('match /ataques/{id}')));
     /* v10.29: mientras el juez del servidor no esté publicado, el teléfono vuelve a poder resolver (si no, los ataques se quedaban pegados). Se comprueba que esa rama siga atada: solo después de llegar, solo atacante o defensor, botín nunca mayor que el de la marcha */
