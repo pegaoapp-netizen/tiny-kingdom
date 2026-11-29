@@ -9475,7 +9475,7 @@
   }
   function equiparPieza(id, i) {
     var p = piezas().filter(function (x) { return x.i === i; })[0]; if (!p) return;
-    if (p.s && p.s !== id) { consejoTemporal(L('Esta armadura es solo de ' + NH(p.s) + '.', 'This armor is only for ' + NH(p.s) + '.')); sonar('error'); return; }
+    if (p.s && p.s !== id && p.s !== 'dragon') { /* v10.45: el Set Dragón lo puede llevar cualquier héroe */ consejoTemporal(L('Esta armadura es solo de ' + NH(p.s) + '.', 'This armor is only for ' + NH(p.s) + '.')); sonar('error'); return; }
     if (nivelHeroe(id) < nivelPide(p)) { consejoTemporal(L('Nivel del héroe Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + ': súbelo de nivel primero.', 'Hero level Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + ': level up first.')); sonar('error'); return false; }
     piezasDe(id).forEach(function (x) { if (x.t === p.t) x.h = null; });
     p.h = id; sonar('martillo');
