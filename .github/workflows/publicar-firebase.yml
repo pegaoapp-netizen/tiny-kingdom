@@ -67,6 +67,9 @@ jobs:
           if [ -z "$CLAVE" ]; then echo "Falta el secreto FIREBASE_SERVICE_ACCOUNT_TK."; exit 1; fi
           printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json"
+          # v10.31: enciende los servicios de Google que usan las funciones (la cuenta tiene «Service Usage Admin»)
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/clave.json" --quiet
+          gcloud services enable secretmanager.googleapis.com cloudscheduler.googleapis.com run.googleapis.com eventarc.googleapis.com pubsub.googleapis.com firebaseextensions.googleapis.com --project tiny-kingdom-pegao --quiet
           cd juego3d/nube
           (cd functions && npm install --omit=dev --no-audit --no-fund)
           # v10.31: primero el juez de las batallas (no depende de las claves de pagos)
