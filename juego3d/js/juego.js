@@ -7610,7 +7610,7 @@
   }
   function sumarTX(k, n) { if (!(n > 0)) return; puntosTX(k); var t = torneoX(k); if (t.semana !== semanaActual()) return; t.puntos = (t.puntos || 0) + n; programarTX(); }
   function programarTX() { if (!programarTX.t) programarTX.t = setTimeout(function () { programarTX.t = null; publicarTX('e'); publicarTX('p'); }, 20000); }
-  function publicarTX(k) { if (!hayCuenta() || !Cuentas.puntosTorneo) return; var p = puntosTX(k); if (!(p > 0)) return; Cuentas.puntosTorneo(k + semanaActual(), { nombre: Cuentas.nombrePublico(), puntos: Math.min(100000000, p), alianza: estado.alianza || null, actualizado: Date.now() }).catch(function () {}); }
+  function publicarTX(k) { if (!hayCuenta() || !Cuentas.puntosTorneo) return; var p = puntosTX(k); if (!(p > 0)) return; Cuentas.puntosTorneo(k + semanaActual(), { nombre: Cuentas.nombrePublico(), puntos: Math.min(1000000000000000, p) /* v10.44 (dueño): sin el tope de 100 millones */, alianza: estado.alianza || null, actualizado: Date.now() }).catch(function () {}); }
   function revisarTX(k) {
     var t = torneoX(k), sem = t.semana;
     if (sem === semanaActual() || !(t.puntos > 0) || t.cobrada === sem || !hayCuenta() || revisarTX['a' + k]) { if (sem !== semanaActual() && (!(t.puntos > 0) || t.cobrada === sem)) { t.semana = semanaActual(); t.puntos = 0; t.base = null; } return; }

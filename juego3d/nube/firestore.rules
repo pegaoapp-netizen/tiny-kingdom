@@ -76,7 +76,7 @@ service cloud.firestore {
         && semana.matches('^[ep]?[0-9]{4,6}$') // v8.48: e = Entrenamiento, p = Poder
         && request.resource.data.keys().hasOnly(['nombre', 'puntos', 'alianza', 'actualizado'])
         && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 30
-        && request.resource.data.puntos is int && request.resource.data.puntos >= 0 && request.resource.data.puntos <= 100000000
+        && request.resource.data.puntos is int && request.resource.data.puntos >= 0 && request.resource.data.puntos <= 1000000000000000 // v10.44: antes 100 millones (cortaba el Torneo de Poder)
         && (request.resource.data.alianza == null || request.resource.data.alianza is string)
         && request.resource.data.actualizado is int;
     }

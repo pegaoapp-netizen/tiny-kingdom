@@ -1524,6 +1524,7 @@ html body #panel.rul-panel .rul-marco.timon { border-radius: 50%; box-shadow: 0 
 .ev-tr { min-height: 38px; font-size: 12px; background: rgba(70,60,40,.55); } .ev-tr.par { background: rgba(110,85,45,.55); }
 .ev-tr b, .ev-yo b { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ev-tr small { display: block; font-size: 10px; opacity: .8; }
 .ev-tr.yo { outline: 2px solid #ffd23a; outline-offset: -2px; }
+.ev-th, .ev-tr, .ev-yo { grid-template-columns: 44px minmax(0, 1fr) auto; } .ev-tr > span:last-child, .ev-yo > span:last-child, .ev-th > span:last-child { padding: 0 10px 0 4px; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 84px; } /* v10.44: los puntos enteros, sin cortar */
 .ev-yo { min-height: 32px; background: linear-gradient(#c8241c, #8e1410); color: #fff; font: 800 13px system-ui, sans-serif; border-top: 2px solid #ffcf6a; }
 .ev-pie { text-align: right; margin: 3px 2px; font-size: 11px; opacity: .8; }
 .ev-pag { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 4px 0 6px; }
