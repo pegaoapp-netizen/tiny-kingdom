@@ -74,4 +74,6 @@ jobs:
             npx --yes firebase-tools@13 functions:secrets:set REVENUECAT_SECRET --data-file "$RUNNER_TEMP/rc.txt" --project tiny-kingdom-pegao --non-interactive --force
             rm -f "$RUNNER_TEMP/rc.txt"
           fi
-          npx --yes firebase-tools@13 deploy --only functions:verificarCompraNativa --project tiny-kingdom-pegao --non-interactive --force
+          # v10.31: el juez de las batallas va primero y por separado (no depende de las claves de pagos)
+          npx --yes firebase-tools@13 deploy --only functions:resolverAtaque,functions:resolverAtaquesPendientes --project tiny-kingdom-pegao --non-interactive --force
+          npx --yes firebase-tools@13 deploy --only functions:verificarCompraNativa --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de pagos no se publicó (revisa el secreto REVENUECAT_SECRET); el juez sí." 
