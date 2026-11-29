@@ -5,7 +5,7 @@
   var LISTA = [
     { id: 'equilibrada', ico: '⚖️', es: 'Equilibrada', en: 'Balanced', d_es: 'Sin ventajas ni puntos débiles.', d_en: 'No strengths or weaknesses.' },
     { id: 'cuna', ico: '🔺', es: 'Cuña', en: 'Wedge', d_es: '+20 % de daño de la primera línea en las rondas 1–3. Gana a Hostigamiento, pierde con Muro de escudos.', d_en: '+20% front-line damage in rounds 1–3. Beats Skirmish, loses to Shield wall.' },
-    { id: 'escudos', ico: '🛡️', es: 'Muro de escudos', en: 'Shield wall', d_es: '+25 % de vida de la infantería, un poco más lenta. Gana a Cuña, pierde con Hostigamiento.', d_en: '+25% infantry health, a bit slower. Beats Wedge, loses to Skirmish.' },
+    { id: 'escudos', ico: '🛡️', es: 'Muro de escudos', en: 'Shield wall', d_es: '+25 % de vida de la infantería. Gana a Cuña, pierde con Hostigamiento.', d_en: '+25% infantry health. Beats Wedge, loses to Skirmish.' },
     { id: 'hostigamiento', ico: '🏹', es: 'Hostigamiento', en: 'Skirmish', d_es: 'Los tiradores disparan antes y más fuerte; la infantería aguanta menos. Gana a Muro de escudos, pierde con Cuña.', d_en: 'Ranged units shoot earlier and harder; infantry is weaker. Beats Shield wall, loses to Wedge.' },
     { id: 'asedio', ico: '🪵', es: 'Asedio', en: 'Siege', d_es: '+50 % de daño del asedio contra la muralla y sus torres; las tropas de asedio aguantan menos.', d_en: '+50% siege damage against walls and towers; siege units are weaker.' }
   ];
