@@ -12847,6 +12847,8 @@
     /* v10.41 (dueño): el número rojo de cada pestaña cuenta solo lo NUEVO (objetos que llegaron o subieron desde que la abriste) y se borra al tocarla, para que no se acumule */
     var vc = estado.vistoMios || (estado.vistoMios = {});
     function cantidadesDe(cat) { var r = {}; mios.forEach(function (k) { if (catTiendaDe(k) === cat) r[k] = estado.mochila[k]; }); if (cat === 'varios') fichL.forEach(function (f) { r['f_' + f.acc] = f.n; }); return r; }
+    /* v10.42 (dueño): abrir Inventario borra el número del menú de abajo (99+): todo lo que hay ya se vio */
+    var vI = vistos(); vI.mochila = copiaMochila(); vI.eq = idsPiezas(); if (diarioDisponible()) vI.diario = hoyTexto(); ponerBadge('badge-mochila', '');
     var antesVisto = JSON.stringify(vc[pestTienda] || {}); vc[pestTienda] = cantidadesDe(pestTienda); if (JSON.stringify(vc[pestTienda]) !== antesVisto) guardar();
     var html = barraGemasTienda() + '<div class="subtabs tienda-tabs">' + cats.map(function (c) { var ya = vc[c[0]] || {}, ahora = cantidadesDe(c[0]), n = Object.keys(ahora).filter(function (k) { return ahora[k] > (ya[k] || 0); }).length; return '<button data-accion="tienda-pest" data-p="' + c[0] + '" class="' + (c[0] === pestTienda ? 'activo' : '') + '">' + c[1] + (n ? ' <span class="mail-n">' + n + '</span>' : '') + '</button>'; }).join('') + '</div><div class="lista">';
     var de = mios.filter(function (k) { return catTiendaDe(k) === pestTienda; });
@@ -13954,7 +13956,7 @@
       if (panelActual && tipos.indexOf(panelActual.tipo) >= 0) cerrarPanel(); else abrir();
     });
   }
-  botonMenu('btn-conquista', ['conquista'], function () { if (window.TKMapa && !oleadaActiva && TKMapa.abrir()) return; abrirPanelConquista(); }); // v9.00: el botón Campaña abre el mapa (las Etapas siguen dentro)
+  botonMenu('btn-conquista', ['conquista'], function () { vistos().campana = estado.oleada; ponerBadge('badge-conquista', ''); /* v10.42 (dueño): al abrir Campaña su «1» se borra (antes el mapa abría sin marcarla vista) */ if (window.TKMapa && !oleadaActiva && TKMapa.abrir()) return; abrirPanelConquista(); }); // v9.00: el botón Campaña abre el mapa (las Etapas siguen dentro)
   botonMenu('btn-heroes', ['tropas', 'invocar', 'heroes', 'heroe', 'reclutado'], function () { abrirPanelHeroes(); }); /* v9.59 (dueño): el botón de abajo es Héroes; las tropas están en el Cuartel y en el Punto de reunión */
   botonMenu('btn-mochila', ['mochila'], function () { if (panelActual && panelActual.tipo === 'tienda' && pestTiendaArriba === 'mios' && !$('panel').classList.contains('oculto')) { cerrarPanel(); return; } pestTiendaArriba = 'mios'; abrirMisObjetos(); }); /* v9.57 (dueño): un solo inventario: el mismo de Tienda › Mis objetos */
   botonMenu('btn-tienda', ['tienda'], function () { abrirPanelTienda(); });
