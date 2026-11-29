@@ -256,11 +256,26 @@
     return '<div class="bk-card"><h4>' + L('Botín y recompensas', 'Loot & rewards') + '</h4>' + h + '</div>';
   }
   /* o: datos del informe (los mismos que guarda el servidor) · H: ayudas del juego (opcional) */
+  /* v10.37: TROPAS DEL DEFENSOR: cuántas tenía, cuántas pelearon y las que no, con el motivo (datos del servidor: defInfo) */
+  function defensaInfo(o) {
+    var d = o.defInfo; if (!d) return '';
+    var FUENTE = { defensas: L('su ficha de defensa completa', 'their full defense sheet'), espia: L('su ficha pública (juego antiguo)', 'their public sheet (old game version)'), estimado: L('⚠️ ESTIMADO: el defensor no tenía tropas publicadas y se usó un ejército de su poder', '⚠️ ESTIMATED: the defender had no troops published, an army of their power was used'), off: L('Defensa en OFF: no defendió ninguna tropa', 'Defense OFF: no troops defended') };
+    var MOT = { marcha: '🏇 ' + L('De marcha', 'Marching'), guarnicion: '🚩 ' + L('En guarnición', 'In garrison'), regreso: '↩️ ' + L('Volviendo a casa', 'Returning home'), pve: '🗺️ ' + L('En el mapa', 'On the map'), heridos: '🏥 ' + L('Heridas en la Enfermería', 'Wounded in the Infirmary'), refuerzos: '🤝 ' + L('Refuerzos de aliados (aún no pelean en el servidor)', 'Allied reinforcements (not yet fighting on the server)'), invocadas: '✨ ' + L('Invocadas (temporales)', 'Summoned (temporary)') };
+    var part = d.part || {}, disp = d.disp || null, ks = {}; Object.keys(part).concat(Object.keys(disp || {})).forEach(function (k) { ks[k] = 1; });
+    var tot = function (m) { var t = 0; for (var k in (m || {})) t += +m[k] || 0; return t; };
+    var h = '<div class="bk-card"><h4>🛡️ ' + L('Tropas del defensor', 'Defender troops') + '</h4><p class="bk-nota" style="margin-top:0">' + L('Origen: ', 'Source: ') + (FUENTE[d.fuente] || d.fuente) + (d.edad != null ? ' · ' + L('datos de hace ', 'data from ') + Math.max(0, Math.round(d.edad / 60000)) + ' min' : '') + '</p>';
+    h += '<div class="bk-tab"><span class="cab">' + L('Tropa', 'Troop') + '</span><b class="cab">' + L('Disponibles', 'Available') + '</b><b class="cab">' + L('Pelearon', 'Fought') + '</b><b class="cab">' + L('Fuera', 'Away') + '</b>' +
+      Object.keys(ks).sort(function (a, b) { return ((disp || part)[b] || 0) - ((disp || part)[a] || 0); }).map(function (k) { var dk = disp ? +disp[k] || 0 : +part[k] || 0, pk = +part[k] || 0; return '<span>' + nomTropa(k) + '</span><b>' + num(dk) + '</b><b class="v">' + num(pk) + '</b><b class="r">' + num(Math.max(0, dk - pk)) + '</b>'; }).join('') + '</div>';
+    if (d.excl) { var l = Object.keys(MOT).filter(function (m) { return tot(d.excl[m]) > 0; }).map(function (m) { return '<li>' + MOT[m] + ': <b>' + num(tot(d.excl[m])) + '</b> <small>(' + Object.keys(d.excl[m]).map(function (k) { return nomTropa(k) + ' ' + num(d.excl[m][k]); }).join(', ') + ')</small></li>'; });
+      h += '<div class="bk-sub">' + L('No pelearon, y por qué', 'Did not fight, and why') + '</div>' + (l.length ? '<ul style="margin:0;padding-left:18px;font-size:12px">' + l.join('') + '</ul>' : '<p class="bk-nota" style="margin:0">' + L('Ninguna: pelearon todas las que estaban en la ciudad.', 'None: every troop in the city fought.') + '</p>'); }
+    return h + '</div>';
+  }
   function completo(o, H) {
     var yo = o.yoSoy === 'D' ? 'D' : 'A', A = bando(o.atacante), D = bando(o.defensor), reg = (o.registro || []).slice();
     if (reg.length && reg[0].r !== 0) reg.unshift({ r: 0, a: A.ini, d: D.ini, m: reg[0].m != null ? 100 : null, ev: [] }); /* informes de antes de la v10.32 */
     var h = '<div class="bk">' + cabecera(o, A, D, yo) + marcador(A, D, yo) + (reg.length ? porQue(o, A, D, yo) : '') +
       '<div class="bk-card"><h4>' + L('Tropas', 'Troops') + '</h4>' + tablaTropas(A, '⚔️ ' + L('Atacante', 'Attacker')) + tablaTropas(D, '🛡️ ' + L('Defensor', 'Defender')) + '</div>' +
+      defensaInfo(o) +
       (o.matasA || o.hecho ? '<div class="bk-card"><h4>' + L('Daño por tropa', 'Damage by troop') + '</h4>' + tablaDano('A', A, o, '⚔️ ' + L('Atacante', 'Attacker')) + tablaDano('D', D, o, '🛡️ ' + L('Defensor', 'Defender')) + '<p class="bk-nota">' + L('Daño en puntos de vida. Las bajas de cada golpe se reparten entre las tropas que lo dieron.', 'Damage in health points. Kills are shared by the troops that dealt them.') + '</p></div>' : '') +
       (reg.length ? bonos(o, A, D) : '') +
       (reg.length > 1 ? '<div class="bk-card"><h4>' + L('Tropas vivas por ronda', 'Troops alive per round') + '</h4>' + grafica(reg) + '</div><div class="bk-card"><h4>' + L('Ronda a ronda', 'Round by round') + '</h4><ul class="bk-rondas">' + rondas(reg, o, yo) + '</ul></div>' : '') +

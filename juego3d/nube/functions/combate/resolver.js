@@ -33,15 +33,32 @@ function bonosHeroe(h) {
 }
 
 /* Decide la batalla. Mismas reglas que decidirAtaque/resolverBatalla del juego cuando el atacante pelea contra lo publicado. */
-function decidir(ataque, aldea, formDef) {
+/* v10.37: quién defiende según la ficha de defensa (defensas/{uid}): disponibles − (en marcha + guarnición + regresando + en el mapa).
+   Las heridas (Enfermería), los refuerzos de aliados y las invocadas no están en «disponibles»: se apuntan para el informe con su motivo. */
+const MOTIVOS_FUERA = ['marcha', 'guarnicion', 'regreso', 'pve'];
+function defensaDe(dd) {
+  const disp = limpiarTodo(dd.disp), part = {}, excl = {}, f = dd.fuera || {};
+  MOTIVOS_FUERA.forEach(function (m) { excl[m] = limpiarTodo(f[m]); });
+  Object.keys(disp).forEach(function (k) { let fuera = 0; MOTIVOS_FUERA.forEach(function (m) { fuera += excl[m][k] || 0; }); const n = Math.max(0, disp[k] - fuera); if (n > 0) part[k] = n; });
+  excl.heridos = limpiarTodo(dd.her); excl.refuerzos = limpiarTodo(dd.ref); excl.invocadas = limpiarTodo(dd.inv);
+  return { disp: disp, part: part, excl: excl, off: !!dd.off };
+}
+function limpiarTodo(t) { const o = {}; Object.keys(t || {}).slice(0, 40).forEach(function (k) { const q = ent(t[k], 0, TOPE_TROPAS); if (q > 0 && M.COMBATE_KOC[k]) o[k] = q; }); return o; }
+/* la ficha de defensa vale si es tan nueva como la pública (−10 min de margen); si no (un teléfono con el juego viejo), se usa la pública */
+const MARGEN_FICHA = 600000;
+function decidir(ataque, aldea, formDef, defDoc, ahora) {
   formDef = formDef || {};
   const esp = (aldea && aldea.espia) || {}, id = String(ataque.id || '');
+  const ficha = defDoc && +defDoc.t > 0 && (!aldea || !(+aldea.actualizado > 0) || +defDoc.t >= +aldea.actualizado - MARGEN_FICHA) ? defensaDe(defDoc) : null;
+  const san = !!esp.san || !!(ficha && ficha.off);
+  let fuente = san ? 'off' : ficha ? 'defensas' : esp.tropas ? 'espia' : 'estimado';
   const atk = limpiarTropas(ataque.tropasA);
   const dDef = ent((aldea && aldea.defensa) || ataque.defensa || 1, 1, 9007199254740000);
   const multA = bonosHeroe(ataque.mhA), multD = esp.hd ? bonosHeroe(esp.hd) : null;
   let fijas = esp.fd && +esp.fd.v > 0 ? { a: num(esp.fd.a, 0, 1e18), v: num(esp.fd.v, 0, 1e18), t: ent(esp.fd.t, 0, 1000), m: ent(esp.fd.m, 0, 100), p: esp.fd.p == null ? 100 : num(esp.fd.p, 0, 100) } : null;
   let def, sinDefensa = false;
-  if (esp.san) { def = M.ejercitoDePoder(1); fijas = null; }                       // santuario: la villa no defiende
+  if (san) { def = M.ejercitoDePoder(1); fijas = null; }                       // santuario: la villa no defiende
+  else if (ficha) { def = JSON.parse(JSON.stringify(ficha.part)); if (!Object.keys(def).length && !fijas) sinDefensa = true; } /* v10.37: todas sus tropas en la ciudad */
   else if (esp.tropas) { def = limpiarTropas(esp.tropas); if (!Object.keys(def).length && !fijas) sinDefensa = true; }
   else def = M.ejercitoDePoder(dDef);             // sin datos de tropas: ejército de su poder
   /* v10.32 (auditoría): sin héroe defensor publicado no hay habilidades de defensa (antes se usaba lo último guardado en formaciones/{uid}) */
@@ -50,8 +67,8 @@ function decidir(ataque, aldea, formDef) {
   if (!Object.keys(atk).length) sim = { gano: false, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
   else if (sinDefensa) sim = { gano: true, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
   else {
-    sim = (MOTOR_V2 ? M.simularV2 : M.simularRondas)(atk, def, { retirada: ataque.retA == null ? null : ent(ataque.retA, 0, 100), multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: esp.san ? 1 : num(esp.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), /* v10.33: investigación y armaduras del defensor */ fijas: fijas, azar: M.azarDe(id), registro: true,
-      formA: deLista(ataque.formA, FORMACIONES), habA: deLista(ataque.habA, HABS), habsA: Array.isArray(ataque.habsA) ? ataque.habsA.slice(0, 6).map(function (h) { return deLista(h, HABS); }).filter(Boolean).slice(0, 3) : null, formD: esp.san ? null : deLista(formDef.form, FORMACIONES), habD: esp.san || sinHeroeD ? null : deLista(formDef.hab, HABS), habsD: esp.san || sinHeroeD || !Array.isArray(formDef.habs) ? null : formDef.habs.slice(0, 6).map(function (h) { return deLista(h, HABS); }).filter(Boolean).slice(0, 3) }); /* v10.28: hasta 3 héroes en defensa */ /* v10.26 */
+    sim = (MOTOR_V2 ? M.simularV2 : M.simularRondas)(atk, def, { retirada: ataque.retA == null ? null : ent(ataque.retA, 0, 100), multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: san ? 1 : num(esp.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), /* v10.33: investigación y armaduras del defensor */ fijas: fijas, azar: M.azarDe(id), registro: true,
+      formA: deLista(ataque.formA, FORMACIONES), habA: deLista(ataque.habA, HABS), habsA: Array.isArray(ataque.habsA) ? ataque.habsA.slice(0, 6).map(function (h) { return deLista(h, HABS); }).filter(Boolean).slice(0, 3) : null, formD: san ? null : deLista(formDef.form, FORMACIONES), habD: san || sinHeroeD ? null : deLista(formDef.hab, HABS), habsD: san || sinHeroeD || !Array.isArray(formDef.habs) ? null : formDef.habs.slice(0, 6).map(function (h) { return deLista(h, HABS); }).filter(Boolean).slice(0, 3) }); /* v10.28: hasta 3 héroes en defensa */ /* v10.26 */
     /* v1: perder = cae toda la marcha. v2: solo caen las que murieron de verdad; en retirada o empate los supervivientes vuelven */
     if (!sim.gano && sim.v !== 2) Object.keys(sim.atk).forEach(function (k) { sim.atk[k].perdidos = sim.atk[k].ini; sim.atk[k].quedan = 0; }), sim.perdA = Object.keys(sim.atk).length ? 1 : 0;
   }
@@ -78,7 +95,11 @@ function decidir(ataque, aldea, formDef) {
   // las torres que caen y lo que le queda al defensor en su ficha pública (para el siguiente que lo ataque)
   const cambiosAldea = {};
   if (fijas && ladoD.defensas) { const fdP = Math.max(0, Math.min(1, (ladoD.defensas.quedan || 0) / 100)); res.torresRotas = Math.round((ladoD.defensas.perdidos || 0)); if (fdP < 1) cambiosAldea['espia.fd'] = { a: Math.round(fijas.a * fdP), v: Math.round(fijas.v * fdP), t: fijas.t, m: fijas.m, p: Math.round(fijas.p * fdP) }; }
-  if (esp.tropas && !esp.san && muertosD > 0) { const quedan = {}; Object.keys(esp.tropas).forEach(function (k) { quedan[k] = Math.max(0, ent(esp.tropas[k], 0, TOPE_TROPAS) - (perdD[k] || 0)); }); cambiosAldea['espia.tropas'] = quedan; }
+  /* v10.37: informe: de dónde salieron las tropas del defensor, cuántas tenía, cuántas pelearon y las que no, con su motivo */
+  res.defInfo = { fuente: fuente, edad: ficha && ahora ? Math.max(0, ahora - +defDoc.t) : (aldea && +aldea.actualizado > 0 && ahora ? Math.max(0, ahora - +aldea.actualizado) : null),
+    disp: ficha ? ficha.disp : null, part: san ? {} : JSON.parse(JSON.stringify(iniD)), excl: ficha ? ficha.excl : null, off: san };
+  if (ficha && !san && muertosD > 0) { const nd = {}; Object.keys(ficha.disp).forEach(function (k) { nd[k] = Math.max(0, ficha.disp[k] - (perdD[k] || 0)); }); res.cambiosDefensa = { disp: nd }; } /* que no resuciten antes de que el defensor vuelva a entrar */
+  if (esp.tropas && !san && muertosD > 0) { const quedan = {}; Object.keys(esp.tropas).forEach(function (k) { quedan[k] = Math.max(0, ent(esp.tropas[k], 0, TOPE_TROPAS) - (perdD[k] || 0)); }); cambiosAldea['espia.tropas'] = quedan; }
   return { res: res, cambiosAldea: cambiosAldea };
 }
 
@@ -97,9 +118,12 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     const refL = db.collection('liquidacion').doc(String(a.atacante)), refV = db.collection('vigilancia').doc(String(a.atacante)), refAA = db.collection('aldeas').doc(String(a.atacante));
     const dd = await t.get(refD), aldea = dd.exists ? dd.data() : null;
     const dl = await t.get(refL), dv = await t.get(refV), daa = await t.get(refAA), dfm = await t.get(db.collection('formaciones').doc(String(a.defensor)));
-    const r = decidir(a, aldea, dfm.exists ? dfm.data() : null);
+    const refDF = db.collection('defensas').doc(String(a.defensor)), ddf = await t.get(refDF);
+    const r = decidir(a, aldea, dfm.exists ? dfm.data() : null, ddf.exists ? ddf.data() : null, ahora);
     r.res.resueltoEn = ahora;
+    const cDef = r.res.cambiosDefensa; delete r.res.cambiosDefensa;
     t.update(ref, r.res);
+    if (cDef && ddf.exists) t.update(refDF, cDef);
     if (aldea && Object.keys(r.cambiosAldea).length) t.update(refD, r.cambiosAldea);
     /* PUNTOS DE LIQUIDACIÓN VERIFICADOS: solo el servidor los suma (liquidacion/{uid}); el ranking lee de aquí */
     const L0 = dl.exists ? dl.data() : {}, sem = semana(ahora), aA = daa.exists ? daa.data() : {};
