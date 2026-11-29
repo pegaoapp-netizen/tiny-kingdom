@@ -80,13 +80,13 @@ function simularRondas(atk, def, op) {
        Así un atacante con el doble o triple de poder barre al defensor casi sin bajas, y al revés. */
     function poderLado(g) { return g.reduce(function (t, x) { return t + x.n * Math.sqrt(Math.max(0, x.atk) * Math.max(1, x.vida)); }, 0); }
     var pA = poderLado(A), pD = poderLado(D) + (op.fijas && op.fijas.v > 0 ? Math.sqrt(Math.max(0, op.fijas.a) * op.fijas.v) : 0);
-    if (pA > 0 && pD > 0) { var rz = pA / pD, fA = Math.max(0.35, Math.min(3, Math.pow(rz, 0.3))), fD = Math.max(0.35, Math.min(3, Math.pow(1 / rz, 0.3))); A.forEach(function (x) { x.atk *= fA; }); D.forEach(function (x) { x.atk *= fD; }); }
+    if (pA > 0 && pD > 0) { var rz = pA / pD, fA = Math.max(0.35, Math.min(3, Math.pow(rz, 0.3))), fD = Math.max(0.35, Math.min(3, Math.pow(1 / rz, 0.3))); A.forEach(function (x) { x.atk *= fA; }); D.forEach(function (x) { x.atk *= fD; x.fRed = fD; }); } /* v10.29: fRed = cuánto se le rebajó el daño al defensor */
     /* v8.63 (dueño): EL HÉROE MANDA. La diferencia de héroe (nivel + piezas + estrellas) entre los dos lados multiplica el daño:
        un héroe nivel 300 bien vestido contra una villa sin caballero hace muchísimo más daño y recibe muchísimo menos.
        Ventaja = (1 + bono del héroe A) / (1 + bono del héroe D), con bono = (ataque % + vida %) / 100. Se aplica entera (hasta ×60). */
     var bonoHA = Math.max(0, (mA.atk || 0) + (mA.vida || 0)) / 100, bonoHD = Math.max(0, (mD.atk || 0) + (mD.vida || 0)) / 100, venH = (1 + bonoHA) / (1 + bonoHD);
     var TOPE_HEROE = 10; /* v10.25 (equilibrio): la ventaja del héroe llega hasta ×10 (antes ×60, que junto a los demás bonos pasaba de ×700) */
-    if (venH > 1.05) { var vA = Math.min(TOPE_HEROE, venH); A.forEach(function (x) { x.atk *= vA; }); D.forEach(function (x) { x.atk /= vA; }); }
+    if (venH > 1.05) { var vA = Math.min(TOPE_HEROE, venH); A.forEach(function (x) { x.atk *= vA; }); D.forEach(function (x) { x.atk /= vA; x.fRed = (x.fRed || 1) / vA; }); }
     else if (venH < 0.95) { var vD = Math.min(TOPE_HEROE, 1 / venH); D.forEach(function (x) { x.atk *= vD; }); A.forEach(function (x) { x.atk /= vD; }); }
     if (op.fijas && op.fijas.v > 0) D.push({ tipo: 'defensas', n: 100, ini: 100, pos: 1500, rango: 2000, vel: 0, dist: true, atk: Math.max(0, op.fijas.a) / 100 * (op.escalaD || 1), vida: op.fijas.v / 100 * muro }); // v8.32
     /* ===== v10.26 COMBATE CON PROFUNDIDAD (formaciones, puerta y brecha, habilidades del héroe, críticos y registro por ronda) =====
@@ -139,6 +139,7 @@ function simularRondas(atk, def, op) {
         if (g.dist) { var dist = a.filter(function (e) { return e.dist; }); if (dist.length) obj = dist.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0]; }
         if (!obj) obj = a.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0];
         var mR = (g.cuna && rActual <= 3 ? g.cuna : 1) * (buffAtk[g.lado].hasta >= rActual ? buffAtk[g.lado].x : 1); /* v10.26: cuña y habilidad */
+        if (rActual === 1 && g.lado === 'D' && g.fRed > 0 && g.fRed < 1) mR /= g.fRed; /* v10.29 (dueño, KoC): la primera descarga del defensor va con toda su fuerza (sin la rebaja por ventaja de poder ni de héroe): un ejército grande siempre se lleva las capas de delante */
         if (critL[g.lado] > 0 && azar() < critL[g.lado]) { mR *= 1.4; crits[g.lado]++; } /* v10.26: golpe crítico (+40 %, hasta un 20 % de las veces) */
         golpes.push({ obj: obj, muertos: g.n * g.atk * mR / obj.vida, dano: g.n * g.atk * mR, enemigos: enemigos, tipoAt: g.tipo, ladoAt: g.lado, distAt: g.dist, muroX: g.muroX || 1 }); // v8.31: el daño va por capas (ver aplicar)
       });
@@ -151,6 +152,7 @@ function simularRondas(atk, def, op) {
       mover(va, vd, 1); mover(vd, va, -1);
       // v7.22: el bando con el héroe más fuerte dispara primero en cada ronda (iniciativa); si no, golpean a la vez
       var iniA = (mA.combate || 0) > (mD.combate || 0), iniD = (mD.combate || 0) > (mA.combate || 0);
+      if (r === 1) { iniA = false; iniD = true; } /* v10.29 (dueño, reglas KoC): en la ronda 1 SIEMPRE dispara primero el defensor (tropas, refuerzos y defensas de la Muralla) */
       var gA = [], gD = [];
       function aplicar(g) { g.forEach(function (x) { // v8.31: como en juegos clásicos, mueren primero exploradores y milicianos, luego infantería, caballería, tiradores y al final el asedio
         var dmg = x.dano, l = x.enemigos.filter(function (e) { return e.n > 0.5; }).sort(function (p, q) { if (x.tipoAt === 'ariete') { if (p.tipo === 'defensas') return -1; if (q.tipo === 'defensas') return 1; } return (CAPA_KOC[p.tipo] || 3) - (CAPA_KOC[q.tipo] || 3); }); /* v10.25: los arietes van directos a la muralla y sus torres */
@@ -171,7 +173,7 @@ function simularRondas(atk, def, op) {
     var iniA = A.reduce(function (s, x) { return s + x.ini; }, 0), finA = A.reduce(function (s, x) { return s + x.n; }, 0);
     var iniD = D.reduce(function (s, x) { return s + x.ini; }, 0), finD = D.reduce(function (s, x) { return s + x.n; }, 0);
     // gana el atacante si no queda nadie del defensor; si se acaban las 20 rondas, gana quien conserve más poder relativo
-    var gano = quedanA.length > 0 && (!quedanD.length || (r >= 20 && finA / Math.max(1, iniA) > 1.3 * finD / Math.max(1, iniD)));
+    var gano = quedanA.length > 0 && !quedanD.length; /* v10.29 (dueño): el atacante gana solo si elimina al 100 % de los defensores en 20 rondas; si queda 1 en pie, gana el defensor */
     function red(o) { var x = {}; Object.keys(o).forEach(function (k) { x[k] = Math.round(o[k]); }); return x; }
     var salida = { gano: gano, rondas: r, atk: resumen(A), def: resumen(D), perdA: iniA ? 1 - finA / iniA : 0, perdD: iniD ? 1 - finD / iniD : 0 };
     if (registro) { salida.registro = registro; salida.matasA = red(matas.A); salida.matasD = red(matas.D); salida.brecha = brecha; salida.crits = crits; salida.formA = op.formA || null; salida.formD = op.formD || null; salida.habA = habL.A; salida.habD = habL.D; salida.habsA = habsL.A.map(function (u) { return u.h; }); salida.habsD = habsL.D.map(function (u) { return u.h; }); } /* v10.26 */

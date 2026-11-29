@@ -1,11 +1,11 @@
 {
  "ataque": {
   "realizarAtaque": "daa444191ac78d4c",
-  "llegarMarcha": "6a09f79b3cf866dd",
+  "llegarMarcha": "99f8d6fdebe1eeb9",
   "decidirAtaque": "a6bc97fda7eae02a",
   "resolverBatalla": "98fae7b471253b8e",
-  "aplicarPerdidasRondas": "975823d5b7eef91d",
-  "fraccionHeridos": "2591fc7ecaba9b40",
+  "aplicarPerdidasRondas": "c6fa822f3eaea7c4",
+  "fraccionHeridos": "b40cabe7091a8597",
   "puedeAtacar": "8c34672ffdb0be43",
   "botinAtaque": "7a0c1e52a402e185"
  },
