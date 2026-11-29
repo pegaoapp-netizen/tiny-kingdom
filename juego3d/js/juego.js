@@ -3231,6 +3231,32 @@
       listo();
     }).catch(function () { listo(); });
   }
+  /* v10.36 (dueño: «dos estáis en las mismas coordenadas 143-89»): UN REINO POR CASILLA. Al entrar se reserva tu casilla en la nube
+     (js/tk-sitios.js). Si otro reino ya la tiene, tu castillo se muda gratis a la casilla libre más cercana. Lo mismo con tus villas. */
+  function buscarSitioLibre(c, tipo, cb) {
+    /* de cerca a lejos; dentro de cada anillo en orden al azar, para que varios que se mudan a la vez no peleen por la misma casilla */
+    var cand = []; for (var r = 1; r <= 15 && cand.length < 150; r++) { var an = []; for (var dx = -r; dx <= r; dx++) for (var dy = -r; dy <= r; dy++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; var x = c.x + dx, y = c.y + dy; if (celdaLibre(x, y)) an.push({ x: x, y: y, z: Math.random() }); } an.sort(function (a, b) { return a.z - b.z; }); cand = cand.concat(an); }
+    var i = 0; (function otra() { if (i >= Math.min(80, cand.length)) { cb(null); return; } var q = cand[i++]; TkSitios.reservar(q.x, q.y, tipo).then(function (ok) { if (ok) cb(q); else otra(); }, function () { cb(null); }); })();
+  }
+  function asegurarSitios(listo) {
+    if (!hayCuenta() || !window.TkSitios || villaActiva()) { listo(); return; }
+    var L0 = celdaDe(miLugar().x, miLugar().y), viejo = estado.sitioMio, yo = Cuentas.usuario().uid;
+    function villas() { var v = misVillas(), i = 1; (function sig() { var e = v.lista[i]; if (!e) { listo(); return; } var k = i++; if (typeof e.x !== 'number') { sig(); return; }
+      TkSitios.reservar(e.x, e.y, 'villa').then(function (ok) { if (ok) { sig(); return; }
+        buscarSitioLibre({ x: e.x, y: e.y }, 'villa', function (n) { if (n) { e.x = n.x; e.y = n.y; if (e.datos) e.datos.lugar = { x: n.x, y: n.y }; guardar(true); consejoTemporal('🏘️ ' + nombreVilla(k) + L(' estaba en la misma casilla que otro reino: se mudó gratis a X ' + n.x + ' · Y ' + n.y + '.', ' was on the same tile as another kingdom: it moved for free to X ' + n.x + ' · Y ' + n.y + '.')); } sig(); }); }, function () { listo(); }); })(); }
+    TkSitios.reservar(L0.x, L0.y, 'castillo').then(function (ok) {
+      if (ok) { if (viejo && (viejo.x !== L0.x || viejo.y !== L0.y)) TkSitios.soltar(viejo.x, viejo.y); if (!viejo || viejo.x !== L0.x || viejo.y !== L0.y) { estado.sitioMio = { x: L0.x, y: L0.y }; guardar(); } villas(); return; }
+      if (estado.dueno) { consejoTemporal('⚠️ ' + L('Otro reino tiene reservada tu casilla X ' + L0.x + ' · Y ' + L0.y + '. Como eres el dueño no te muevo: múdate con un portal si quieres.', 'Another kingdom holds your tile X ' + L0.x + ' · Y ' + L0.y + '. As the owner you are not moved: use a portal if you want.')); villas(); return; }
+      buscarSitioLibre(L0, 'castillo', function (n) {
+        if (!n) { villas(); return; }
+        estado.lugar = { x: n.x, y: n.y }; estado.juntado = true; estado.sitioMio = { x: n.x, y: n.y };
+        if (viejo && (viejo.x !== L0.x || viejo.y !== L0.y)) TkSitios.soltar(viejo.x, viejo.y);
+        aldeasCache.forEach(function (a) { if (a.uid === yo) { a.x = n.x; a.y = n.y; } }); guardar(true);
+        consejoTemporal('🏰 ' + L('Tu castillo estaba en la misma casilla que otro reino (X ' + L0.x + ' · Y ' + L0.y + '). Se mudó gratis a X ' + n.x + ' · Y ' + n.y + '.', 'Your castle was on the same tile as another kingdom (X ' + L0.x + ' · Y ' + L0.y + '). It moved for free to X ' + n.x + ' · Y ' + n.y + '.'));
+        villas();
+      });
+    }, function () { listo(); }); /* sin conexión: se intenta la próxima vez */
+  }
   function miLugar() { return estado.lugar || (hayCuenta() ? Cuentas.lugar() : { x: 50, y: 50 }); }
   function aCoord(c) { return Math.max(0, Math.min(TAM_MUNDO - 1, Math.round(c))); } // v6.54: la coordenada es la casilla
   function celdaLibre(x, y) {
@@ -3259,8 +3285,17 @@
     if (no) { consejoTemporal(no); sonar('error'); return false; }
     if (!celdaLibre(x, y)) { consejoTemporal(T('tel_ocupada')); sonar('error'); return false; }
     if (!(estado.mochila[tipo] > 0)) { consejoTemporal(T('tel_sin')); sonar('error'); return false; }
+    /* v10.36: un reino por casilla. Se reserva en la nube ANTES de mudarse; si otro la cogió, no se gasta el portal */
+    if (hayCuenta() && window.TkSitios && !teletransportar.reservada) {
+      TkSitios.reservar(x, y, villaActiva() ? 'villa' : 'castillo').then(function (ok) {
+        if (!ok) { consejoTemporal(T('tel_ocupada')); sonar('error'); return; }
+        teletransportar.reservada = true; try { teletransportar(x, y, tipo); } finally { teletransportar.reservada = false; }
+      }, function () { teletransportar.reservada = true; try { teletransportar(x, y, tipo); } finally { teletransportar.reservada = false; } }); /* si la nube no contesta, como antes: no se queda nadie sin poder mudarse */
+      return true;
+    }
     estado.mochila[tipo]--;
     var antes = celdaDe(miLugar().x, miLugar().y);
+    if (teletransportar.reservada) { if (antes.x !== aCoord(x) || antes.y !== aCoord(y)) TkSitios.soltar(antes.x, antes.y); if (!villaActiva()) estado.sitioMio = { x: aCoord(x), y: aCoord(y) }; } /* v10.36 */
     estado.lugar = { x: aCoord(x), y: aCoord(y) };
     var yo = hayCuenta() ? Cuentas.usuario().uid : '__yo';
     aldeasCache.forEach(function (a) { if (a.uid === yo) { a.x = estado.lugar.x; a.y = estado.lugar.y; } });
@@ -8065,18 +8100,24 @@
     if (!celdaLibre(x, y) || casillaMundo(x, y).tipo !== 'llanura' || villaEn(x, y) >= 0) { consejoTemporal(L('Solo se puede fundar en una Llanura libre.', 'You can only found on a free Plain.')); sonar('error'); return; }
     confirmarJuego('🏘️ ' + L('Fundar villa', 'Found village'), L('Mandas colonos con 10.000 de oro, comida, madera y piedra a ', 'You send settlers with 10,000 gold, food, wood and stone to ') + 'X ' + x + ' · Y ' + y + L('. Al llegar, la Llanura se convierte en tu villa nueva con sus propios campos y edificios.', '. When they arrive the Plain becomes your new village with its own fields and buildings.'), L('Fundar', 'Found'), function () {
       if (puedeFundar()) return;
+      /* v10.36: un reino por casilla: la llanura se reserva en la nube antes de mandar a los colonos */
+      if (hayCuenta() && window.TkSitios && !fundarVilla.reservada) { TkSitios.reservar(x, y, 'villa').then(function (ok) { if (!ok) { consejoTemporal(L('Otro reino acaba de ocupar esa casilla.', 'Another kingdom just took that tile.')); sonar('error'); return; } fundarVilla.reservada = true; try { seguir(); } finally { fundarVilla.reservada = false; } }, function () { seguir(); }); return; } /* sin respuesta de la nube: como antes */
+      seguir();
+    });
+    function seguir() {
+      if (puedeFundar()) return;
       if (!estado.oroInfinito) ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { estado[claveRecurso(r)] = cantidad(r) - VILLA_COSTO; });
       estado.fundando = { x: x, y: y, sale: Date.now() };
       guardar(true); actualizarHUD();
       marcharA({ x: x, y: y }, '🏘️ ' + L('Colonos', 'Settlers'), function () { completarFundacion(); });
       var ul = marchasPVE[marchasPVE.length - 1]; if (ul && ul.txt.indexOf('🏘️') === 0) { ul.sinVuelta = true; estado.fundando.llega = ul.llega; }
-    });
+    }
   }
   function completarFundacion() {
     var f = estado.fundando; if (!f) return;
     estado.fundando = null;
     var v = misVillas();
-    if (v.lista.length >= 5 || villaEn(f.x, f.y) >= 0) { ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { sumarRecurso(r, VILLA_COSTO); }); guardar(true); return; }
+    if (v.lista.length >= 5 || villaEn(f.x, f.y) >= 0) { ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { sumarRecurso(r, VILLA_COSTO); }); if (window.TkSitios && villaEn(f.x, f.y) < 0) TkSitios.soltar(f.x, f.y); guardar(true); return; }
     v.lista.push({ nombre: '', x: f.x, y: f.y, datos: datosVillaNueva(f.x, f.y) });
     guardar(true);
     if (M3 && M3.ultimaLista) ponerCosasMundo(M3.ultimaLista, M3.ultimoYo);
@@ -14602,7 +14643,7 @@
     actualizarHUD();
     guardar();
     // la aldea pública se actualiza con la partida de ESTA cuenta, ya cargada
-    setTimeout(function () { if (!enMenu) ubicarCercaDeOtros(function () { publicarAldea(true); }); }, 800);
+    setTimeout(function () { if (!enMenu) ubicarCercaDeOtros(function () { asegurarSitios(function () { publicarAldea(true); }); }); }, 800); /* v10.36: un reino por casilla */
     crearBarraChat(); if (hayCuenta()) iniciarChat();
     setTimeout(function () { revisarAtaques(true); }, 2500);
     // v6.33: los que ya jugaban reciben población de regalo para no quedarse trabados (sus tropas + 200 libres)
