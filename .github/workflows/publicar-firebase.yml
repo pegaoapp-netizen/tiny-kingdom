@@ -69,11 +69,12 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json"
           cd juego3d/nube
           (cd functions && npm install --omit=dev --no-audit --no-fund)
+          # v10.31: primero el juez de las batallas (no depende de las claves de pagos)
+          npx --yes firebase-tools@13 deploy --only functions:resolverAtaque,functions:resolverAtaquesPendientes --project tiny-kingdom-pegao --non-interactive --force
+          # después lo de pagos: si falla (clave o Secret Manager), no tumba lo demás
           if [ -n "$RC" ]; then
             printf '%s' "$RC" > "$RUNNER_TEMP/rc.txt"
-            npx --yes firebase-tools@13 functions:secrets:set REVENUECAT_SECRET --data-file "$RUNNER_TEMP/rc.txt" --project tiny-kingdom-pegao --non-interactive --force
+            npx --yes firebase-tools@13 functions:secrets:set REVENUECAT_SECRET --data-file "$RUNNER_TEMP/rc.txt" --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ No se pudo guardar REVENUECAT_SECRET"
             rm -f "$RUNNER_TEMP/rc.txt"
           fi
-          # v10.31: el juez de las batallas va primero y por separado (no depende de las claves de pagos)
-          npx --yes firebase-tools@13 deploy --only functions:resolverAtaque,functions:resolverAtaquesPendientes --project tiny-kingdom-pegao --non-interactive --force
-          npx --yes firebase-tools@13 deploy --only functions:verificarCompraNativa --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de pagos no se publicó (revisa el secreto REVENUECAT_SECRET); el juez sí." 
+          npx --yes firebase-tools@13 deploy --only functions:verificarCompraNativa --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de pagos no se publicó; el juez sí."
