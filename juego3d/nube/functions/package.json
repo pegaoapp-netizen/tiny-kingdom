@@ -4,7 +4,7 @@
   "description": "Cloud Functions de pagos de Tiny Kingdom (Google Play, App Store vía RevenueCat y Stripe en la web)",
   "main": "index.js",
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "dependencies": {
     "firebase-admin": "^12.6.0",
