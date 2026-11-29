@@ -92,6 +92,8 @@ function decidir(ataque, aldea, formDef, defDoc, ahora) {
     /* v10.32: lo que de verdad pasó, para el informe: habilidades usadas, daño hecho y recibido por tropa, multiplicadores y bonos del héroe de cada lado */
     res.usadas = sim.usadas || { A: [], D: [] }; res.hecho = sim.hecho || {}; res.recibido = sim.recibido || {}; res.factores = sim.factores || null;
     res.bonA = multA ? { a: multA.atk, v: multA.vida, fa: multA.foeAtk, fv: multA.foeVida } : null; res.bonD = multD ? { a: multD.atk, v: multD.vida, fa: multD.foeAtk, fv: multD.foeVida } : null; res.heroeD = esp.hd && esp.hd.h ? String(esp.hd.h).slice(0, 30) : null; }
+  /* v10.37 (dueño, paso 1): INFORME CON NÚMEROS REALES para los dos lados (nunca «?» ni NaN) */
+  res.informe = armarInforme(sim, ataque, esp, multA, multD);
   // las torres que caen y lo que le queda al defensor en su ficha pública (para el siguiente que lo ataque)
   const cambiosAldea = {};
   if (fijas && ladoD.defensas) { const fdP = Math.max(0, Math.min(1, (ladoD.defensas.quedan || 0) / 100)); res.torresRotas = Math.round((ladoD.defensas.perdidos || 0)); if (fdP < 1) cambiosAldea['espia.fd'] = { a: Math.round(fijas.a * fdP), v: Math.round(fijas.v * fdP), t: fijas.t, m: fijas.m, p: Math.round(fijas.p * fdP) }; }
@@ -101,6 +103,35 @@ function decidir(ataque, aldea, formDef, defDoc, ahora) {
   if (ficha && !san && muertosD > 0) { const nd = {}; Object.keys(ficha.disp).forEach(function (k) { nd[k] = Math.max(0, ficha.disp[k] - (perdD[k] || 0)); }); res.cambiosDefensa = { disp: nd }; } /* que no resuciten antes de que el defensor vuelva a entrar */
   if (esp.tropas && !san && muertosD > 0) { const quedan = {}; Object.keys(esp.tropas).forEach(function (k) { quedan[k] = Math.max(0, ent(esp.tropas[k], 0, TOPE_TROPAS) - (perdD[k] || 0)); }); cambiosAldea['espia.tropas'] = quedan; }
   return { res: res, cambiosAldea: cambiosAldea };
+}
+
+/* v10.37: los datos del informe. Los heridos siguen la misma regla que el teléfono:
+   - atacante (ataque a una ciudad): solo la parte que salve su set de armadura (mhA.he, máx. 60 %)
+   - defensor: 30 % + 1 % por nivel de Enfermería (máx. 40 %), que publica en espia.emb[2], y nunca más que sus camas libres (espia.emb[3]) */
+function pct(perdidos, lucharon) { return lucharon > 0 ? Number(((perdidos / lucharon) * 100).toFixed(1)) : 0; }
+function ladoInforme(lado, fh, camas) {
+  const detalleTropas = []; let lucharon = 0, sobrevivieron = 0, muertos = 0, heridos = 0, libres = camas == null ? Infinity : ent(camas, 0, TOPE_TROPAS);
+  Object.keys(lado || {}).forEach(function (k) {
+    if (k === 'defensas') return;
+    const ini = ent(lado[k].ini, 0, TOPE_TROPAS), caidos = Math.min(ini, ent(lado[k].perdidos, 0, TOPE_TROPAS));
+    let h = Math.min(caidos, Math.floor(caidos * fh)); if (h > libres) h = libres; libres -= h;
+    const t = { tipo: k, lucharon: ini, sobrevivieron: ini - caidos, muertos: caidos - h, heridos: h, porcentajePerdida: pct(caidos, ini) };
+    detalleTropas.push(t); lucharon += t.lucharon; sobrevivieron += t.sobrevivieron; muertos += t.muertos; heridos += t.heridos;
+  });
+  return { lucharon: lucharon, sobrevivieron: sobrevivieron, muertos: muertos, heridos: heridos, porcentajePerdida: pct(muertos + heridos, lucharon), detalleTropas: detalleTropas };
+}
+function armarInforme(sim, ataque, esp, multA, multD) {
+  const he = num((ataque.mhA || {}).he, 0, 0.6), emb = Array.isArray(esp.emb) ? esp.emb : [];
+  const fhD = emb[2] == null ? 0.3 : num(emb[2], 0.3, 0.4), camasD = emb[3] == null ? null : emb[3];
+  const cA = (multA && multA.combate) || 0, cD = (multD && multD.combate) || 0;
+  const rondas = (sim.registro || []).slice(0, 21).map(function (f) {
+    const r = ent(f.r, 0, 20);
+    return { ronda: r, disparaPrimero: r === 0 ? 'inicio' : r === 1 ? 'defensor' : cA > cD ? 'atacante' : cD > cA ? 'defensor' : 'a la vez', atacante: ent(f.a, 0, 1e15), defensor: ent(f.d, 0, 1e15), muralla: f.m == null ? null : ent(f.m, 0, 1e15) };
+  });
+  /* v10.38 (paso 2): lo que se sabe de cada héroe, para la pestaña «Info del héroe» */
+  const hd = esp.hd || null;
+  const heroes = { A: ataque.heroeA ? { id: String(ataque.heroeA).slice(0, 20) } : null, D: hd ? { nombre: String(hd.h || '').slice(0, 30), nivel: ent(hd.n, 0, 100000), set: ent(hd.s, 0, 6) } : null };
+  return { v: 1, atacante: ladoInforme(sim.atk, he, null), defensor: ladoInforme(sim.def, fhD, camasD), rondas: rondas, heroes: heroes };
 }
 
 /* Lo hace UNA vez: en una transacción, si nadie lo resolvió ya. Devuelve el ataque resuelto (o el que ya estaba). */
@@ -163,4 +194,4 @@ async function unaPasada(db, ahora, op) {
   return { leidos: q.docs.length, resueltos: hechos, fallos: fallos, ciudades: porDef.size };
 }
 
-module.exports = { decidir: decidir, resolverEnTransaccion: resolverEnTransaccion, resolverPendientes: resolverPendientes, MOTOR_V2: MOTOR_V2 };
+module.exports = { armarInforme: armarInforme, decidir: decidir, resolverEnTransaccion: resolverEnTransaccion, resolverPendientes: resolverPendientes, MOTOR_V2: MOTOR_V2 };

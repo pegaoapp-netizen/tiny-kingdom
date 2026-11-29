@@ -270,7 +270,7 @@
       h += '<div class="bk-sub">' + L('No pelearon, y por qué', 'Did not fight, and why') + '</div>' + (l.length ? '<ul style="margin:0;padding-left:18px;font-size:12px">' + l.join('') + '</ul>' : '<p class="bk-nota" style="margin:0">' + L('Ninguna: pelearon todas las que estaban en la ciudad.', 'None: every troop in the city fought.') + '</p>'); }
     return h + '</div>';
   }
-  function completo(o, H) {
+  function completoLista(o, H) { /* v10.38: el informe en una sola lista (el de antes de las pestañas) */
     var yo = o.yoSoy === 'D' ? 'D' : 'A', A = bando(o.atacante), D = bando(o.defensor), reg = (o.registro || []).slice();
     if (reg.length && reg[0].r !== 0) reg.unshift({ r: 0, a: A.ini, d: D.ini, m: reg[0].m != null ? 100 : null, ev: [] }); /* informes de antes de la v10.32 */
     var h = '<div class="bk">' + cabecera(o, A, D, yo) + marcador(A, D, yo) + (reg.length ? porQue(o, A, D, yo) : '') +
@@ -283,5 +283,128 @@
       '<p class="bk-nota" style="text-align:center">' + new Date(o.fecha || Date.now()).toLocaleString(esIng() ? 'en-US' : 'es-ES') + (o.lugar ? ' · X ' + o.lugar.x + ' · Y ' + o.lugar.y : '') + '</p></div>';
     return h;
   }
-  window.TkInforme = window.TkInforme || {}; window.TkInforme.completo = completo;
+
+  /* ===================== v10.38 (dueño, paso 2): INFORME CON PESTAÑAS =====================
+     Encabezado (resultado, fecha, Informe Nº y resumen Atacantes vs Defensores) y 4 pestañas:
+     Detalles · Battle Log · Info del héroe · Info de tropa. Las pestañas van solo con CSS (radios),
+     así funcionan también en los informes que quedan guardados en el Correo. */
+  /* el bando con los números del servidor (informe.atacante / informe.defensor) si los hay */
+  function bandoInf(x, inf) {
+    var B = bando(x);
+    if (inf && inf.detalleTropas && inf.detalleTropas.length) {
+      var tr = {}; inf.detalleTropas.forEach(function (t) { if (!t || !t.tipo || t.tipo === 'defensas' || t.tipo === '__pr') return; tr[t.tipo] = { ini: +t.lucharon || 0, perd: (+t.muertos || 0) + (+t.heridos || 0), her: +t.heridos || 0 }; });
+      /* los heridos de tu lado los decide tu Enfermería: si el teléfono ya los sabe, mandan esos */
+      if (B.heridos != null && B.caidos === (+inf.muertos || 0) + (+inf.heridos || 0)) { Object.keys(B.tropas).forEach(function (k) { if (tr[k] && B.tropas[k].her != null) tr[k].her = Math.min(tr[k].perd, B.tropas[k].her); }); }
+      var ini = 0, cai = 0, her = 0; Object.keys(tr).forEach(function (k) { ini += tr[k].ini; cai += tr[k].perd; her += tr[k].her; });
+      B.tropas = tr; B.ini = ini; B.caidos = cai; B.vivos = ini - cai; B.heridos = her; B.muertos = cai - her;
+    }
+    if (B.heridos == null) { B.heridos = 0; B.muertos = B.caidos; } /* nunca «?»: lo que no se sabe cuenta como muerto */
+    B.pct = B.ini > 0 ? Number(((B.caidos / B.ini) * 100).toFixed(1)) : 0;
+    return B;
+  }
+  function pctTxt(v) { return (Math.round(v * 10) / 10).toString().replace('.', esIng() ? '.' : ',') + ' %'; }
+  function cab2(o, A, D, yo) {
+    var gano = !!o.gano, rs = o.resultado, tit = gano ? '🏆 ' + L('Victoria', 'Victory') : '💔 ' + L('Derrota', 'Defeat');
+    if (rs === 'empate') tit = '⚖️ ' + L('Empate', 'Draw'); else if (rs === 'retirada') tit = yo === 'A' ? '↩️ ' + L('Retirada', 'Retreat') : '🛡️ ' + L('Resististe: se retiró', 'You held: they retreated');
+    if (o.tercero) tit = (gano ? '🏆 ' + L('Ganó el atacante', 'Attacker won') : '🛡️ ' + L('Ganó el defensor', 'Defender won'));
+    var f = new Date(o.fecha || Date.now()), nro = o.numero ? String(o.numero).slice(-6).toUpperCase() : null, R = o.rondas || 0;
+    function col(B, tit2, tu) {
+      return '<div class="bk2-col"><div class="bk2-ct">' + tit2 + '</div><div class="bk2-nom">' + esc(B.nombre) + (tu && !/\((Tú|You)\)\s*$/.test(B.nombre) ? ' (' + L('Tú', 'You') + ')' : '') + '</div><dl>' +
+        '<dt>⚔️ ' + L('Lucharon', 'Fought') + '</dt><dd>' + num(B.ini) + '</dd><dt>✅ ' + L('Sobrevivieron', 'Survived') + '</dt><dd class="v">' + num(B.vivos) + '</dd>' +
+        '<dt>☠️ ' + L('Muertos', 'Dead') + '</dt><dd>' + num(B.muertos) + '</dd><dt>🩹 ' + L('Heridos', 'Wounded') + '</dt><dd>' + num(B.heridos) + '</dd>' +
+        '<dt>📉 ' + L('% de pérdida', 'Loss %') + '</dt><dd class="r">' + pctTxt(B.pct) + '</dd></dl></div>';
+    }
+    return '<div class="bk2-cab ' + (gano === (yo !== 'D') || o.tercero ? 'si' : 'no') + '"><b class="bk2-tit">' + tit + '</b><div class="bk2-meta"><span>📅 ' + f.toLocaleString(esIng() ? 'en-US' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</span>' +
+      (nro ? '<span>📜 ' + L('Informe Nº ', 'Report No. ') + nro + '</span>' : '') + '<span>⏱️ ' + R + ' ' + (R === 1 ? L('ronda', 'round') : L('rondas', 'rounds')) + '</span>' + (o.lugar ? '<span>📍 ' + o.lugar.x + ',' + o.lugar.y + '</span>' : '') + '</div>' +
+      '<div class="bk2-res">' + col(A, '⚔️ ' + L('ATACANTES', 'ATTACKERS'), yo === 'A' && !o.tercero) + col(D, '🛡️ ' + L('DEFENSORES', 'DEFENDERS'), yo === 'D' && !o.tercero) + '</div></div>';
+  }
+  function tablaDetalle(B, tit) {
+    var ks = Object.keys(B.tropas).sort(function (a, b) { return B.tropas[b].ini - B.tropas[a].ini; });
+    if (!ks.length) return '<div class="bk-sub">' + tit + '</div><p class="bk-nota" style="opacity:1">' + L('Sin tropas.', 'No troops.') + '</p>';
+    return '<div class="bk-sub">' + tit + '</div><div class="bk2-tab"><span class="cab">' + L('Tropa', 'Troop') + '</span>' + [['⚔️', L('Lucharon', 'Fought')], ['✅', L('Sobrev.', 'Surv.')], ['☠️', L('Muertos', 'Dead')], ['🩹', L('Heridos', 'Wounded')], ['%', L('% perdido', '% lost')]].map(function (c) { return '<b class="cab" title="' + c[1] + '"><i class="ic">' + c[0] + '</i><i class="tx">' + c[1] + '</i></b>'; }).join('') +
+      ks.map(function (k) { var t = B.tropas[k], h = t.her || 0, p = t.ini > 0 ? t.perd / t.ini * 100 : 0;
+        return '<span>' + nomTropa(k) + '</span><b>' + num(t.ini) + '</b><b class="v">' + num(t.ini - t.perd) + '</b><b>' + num(t.perd - h) + '</b><b>' + num(h) + '</b><b class="r">' + pctTxt(p) + '</b>'; }).join('') + '</div>';
+  }
+  function pestDetalles(o, A, D, yo, H) {
+    var mio = yo === 'D' ? D : A, enf = '';
+    if (!o.tercero) enf = '<div class="bk-card"><h4>🏥 ' + L('Enfermería', 'Infirmary') + '</h4><p style="margin:0">' + (mio.heridos > 0 ? L('Heridos enviados a tu Enfermería: ', 'Wounded sent to your Infirmary: ') + '<b>' + num(mio.heridos) + '</b>' : L('Ninguno de tus caídos fue a la Enfermería.', 'None of your fallen went to the Infirmary.')) + '</p>' +
+      (yo === 'A' ? '<p class="bk-nota">' + L('Atacando una ciudad las bajas son muertes reales: solo se salva lo que cubra tu set de armadura.', 'Attacking a city, losses are real deaths: only your armor set saves a share.') + '</p>' : '<p class="bk-nota">' + L('Defendiendo, el 30 % de las bajas queda herido (+1 % por nivel de Enfermería, hasta el 40 %) si hay camas.', 'Defending, 30% of losses are wounded (+1% per Infirmary level, up to 40%) if there are beds.') + '</p>') + '</div>';
+    return defensaInfo(o) + /* v10.39: tropas del defensor, las que pelearon y las que no, con su motivo */ '<div class="bk-card"><h4>' + L('Tropas', 'Troops') + '</h4>' + tablaDetalle(A, '⚔️ ' + L('Atacante', 'Attacker')) + tablaDetalle(D, '🛡️ ' + L('Defensor', 'Defender')) + '</div>' + botin(o, o.tercero ? 'A' : yo, H) + enf;
+  }
+  function barrasCSS(reg) {
+    var max = 1; reg.forEach(function (x) { max = Math.max(max, x.a || 0, x.d || 0); });
+    return '<div class="bk2-barras" role="img" aria-label="' + L('Tropas que quedan por ronda', 'Troops left per round') + '">' + reg.map(function (x) {
+      var ha = Math.max(2, (x.a || 0) / max * 100), hd = Math.max(2, (x.d || 0) / max * 100);
+      return '<div class="bk2-g" title="' + L('Ronda ', 'Round ') + x.r + ': ⚔️ ' + num(x.a) + ' · 🛡️ ' + num(x.d) + '"><div class="bk2-par"><i class="a" style="height:' + ((x.a || 0) > 0 ? ha.toFixed(1) : 0) + '%"></i><i class="d" style="height:' + ((x.d || 0) > 0 ? hd.toFixed(1) : 0) + '%"></i></div><small>' + x.r + '</small></div>';
+    }).join('') + '</div><div class="bk-ley"><span><i style="background:#5b9cf0"></i>' + L('Atacantes', 'Attackers') + '</span><span><i style="background:#e8604c"></i>' + L('Defensores', 'Defenders') + '</span><span>' + L('0 = inicio · máx. ', '0 = start · max ') + corto(max) + '</span></div>';
+  }
+  function pestLog(o, A, D, yo, reg) {
+    if (reg.length < 2) return '<div class="bk-card"><p class="bk-nota" style="opacity:1">' + L('Esta batalla no tiene registro de rondas (no llegó a pelearse).', 'This battle has no round log (no fighting happened).') + '</p></div>';
+    return '<div class="bk-card"><h4>' + L('Tropas que quedan en cada ronda', 'Troops left each round') + '</h4>' + barrasCSS(reg) + '</div>' +
+      '<div class="bk-card"><h4>' + L('Ronda a ronda', 'Round by round') + '</h4><ul class="bk-rondas">' + rondas(reg, o, yo) + '</ul></div>' + porQue(o, A, D, yo);
+  }
+  function setTxt(n) { n = +n || 0; if (n < 2) return ''; var t = [L('+15 % vida', '+15% health')]; if (n >= 4) t.push(L('+25 % ataque', '+25% attack')); if (n >= 6) t.push(L('−15 % al rival', '−15% to enemy'), L('+10 % heridos', '+10% wounded')); return t.join(' · '); }
+  function pestHeroe(o, A, D, H) {
+    var hi = (o.informe && o.informe.heroes) || {}, nada = '—';
+    function ficha(lado, B, m, extra) {
+      var e = extra || {}, nom = e.nombre || B.heroe || (H && H.nombreHeroe ? H.nombreHeroe(e.id) : ''), foto = H && H.fotoHeroe ? H.fotoHeroe(e.id, nom) : '';
+      if (!nom && !e.id) return '<div class="bk2-heroe"><div class="bk2-hfoto">🚫</div><div><b>' + L('Sin héroe', 'No hero') + '</b><p class="bk-nota">' + (lado === 'A' ? L('El atacante no llevaba héroe.', 'The attacker had no hero.') : L('El defensor no tenía héroe en defensa.', 'The defender had no defending hero.')) + '</p></div></div>';
+      return '<div class="bk2-heroe"><div class="bk2-hfoto">' + (foto || '🦸') + '</div><div class="bk2-hd"><b>' + esc(nom || '?') + '</b><dl>' +
+        '<dt>⭐ ' + L('Nivel', 'Level') + '</dt><dd>' + (e.nivel ? num(e.nivel) : nada) + '</dd>' +
+        '<dt>⚔️ ' + L('Ataque', 'Attack') + '</dt><dd>' + (m ? '+' + num(m.a) + ' %' : nada) + '</dd><dt>❤️ ' + L('Vida', 'Health') + '</dt><dd>' + (m ? '+' + num(m.v) + ' %' : nada) + '</dd>' +
+        ((m && (m.fa || m.fv)) ? '<dt>⬇️ ' + L('Quita al rival', 'Enemy reduction') + '</dt><dd>−' + num(m.fa) + ' / −' + num(m.fv) + ' %</dd>' : '') +
+        '<dt>🛡️ ' + L('Set equipado', 'Equipped set') + '</dt><dd>' + (e.set != null ? num(e.set) + ' / 6 ' + L('piezas', 'pieces') + (e.set >= 6 ? ' · ' + L('set completo', 'full set') : '') : nada) + '</dd>' +
+        ((e.setTxt = e.setTxt || setTxt(e.set)) ? '<dt>✨ ' + L('Bonos del set', 'Set bonuses') + '</dt><dd>' + esc(e.setTxt) + '</dd>' : '') + '</dl></div></div>';
+    }
+    var eA = Object.assign({}, hi.A || {}, (o.heroeInfo || {}).A || {}), eD = Object.assign({}, hi.D || {}, (o.heroeInfo || {}).D || {});
+    return '<div class="bk-card"><h4>⚔️ ' + L('Héroe del atacante', 'Attacker hero') + '</h4>' + ficha('A', A, o.mhA, eA) + '</div>' +
+      '<div class="bk-card"><h4>🛡️ ' + L('Héroe del defensor', 'Defender hero') + '</h4>' + ficha('D', D, o.mhD, eD) + '</div>' +
+      (o.registro && o.registro.length ? bonos(o, A, D) : '') + '<p class="bk-nota">— ' + L('lo que no se sabe del rival (su nivel o su set) sale con raya.', 'what is unknown about the enemy (level or set) shows a dash.') + '</p>';
+  }
+  function pestTropa(o, A, D) {
+    var K = window.COMBATE_KOC || {}, f = o.factores || {}, nada = '—';
+    function mult(lado) { var x = f[lado] || {}, m = lado === 'A' ? o.mhA : o.mhD;
+      if (x.atkX != null) return { a: +x.atkX || 1, v: +x.vidaX || 1 };
+      var e = Math.sqrt(+x.esc || 1); return { a: (1 + ((m && m.a) || 0) / 100) * e, v: (1 + ((m && m.v) || 0) / 100) * e }; }
+    function tabla(B, lado, tit) {
+      var ks = Object.keys(B.tropas).filter(function (k) { return K[k]; }); if (!ks.length) return '';
+      var mm = mult(lado);
+      return '<div class="bk-sub">' + tit + ' · ' + L('ataque ×', 'attack ×') + dec(mm.a) + ' · ' + L('vida ×', 'health ×') + dec(mm.v) + '</div><div class="bk2-tt"><span class="cab">' + L('Tropa', 'Troop') + '</span><b class="cab">' + L('Ataque', 'Attack') + '</b><b class="cab">' + L('Vida', 'Health') + '</b><b class="cab">' + L('Alcance', 'Range') + '</b><b class="cab">' + L('Veloc.', 'Speed') + '</b>' +
+        ks.map(function (k) { var b = K[k]; return '<span>' + nomTropa(k) + '</span><b><small>' + num(b.ataque) + ' →</small> ' + num(b.ataque * mm.a) + '</b><b><small>' + num(b.vida) + ' →</small> ' + num(b.vida * mm.v) + '</b><b>' + num(b.rango) + '</b><b>' + num(b.velocidad) + '</b>'; }).join('') + '</div>';
+    }
+    var t = tabla(A, 'A', '⚔️ ' + L('Atacante', 'Attacker')) + tabla(D, 'D', '🛡️ ' + L('Defensor', 'Defender'));
+    return '<div class="bk-card"><h4>' + L('Estadísticas de las tropas', 'Troop stats') + '</h4>' + (t || '<p class="bk-nota" style="opacity:1">' + nada + '</p>') +
+      '<p class="bk-nota">' + L('Número pequeño = base de la tropa; número grande = con los bonos de esa batalla (héroe, investigación y armaduras). Alcance y velocidad no cambian.', 'Small number = troop base; big number = with that battle\'s bonuses (hero, research and armor). Range and speed do not change.') + '</p></div>';
+  }
+  var nInf = 0;
+  function completo(o, H) {
+    var yo = o.yoSoy === 'D' ? 'D' : 'A', inf = o.informe || null, A = bandoInf(o.atacante, inf && inf.atacante), D = bandoInf(o.defensor, inf && inf.defensor), reg = (o.registro || []).slice();
+    if (reg.length && reg[0].r !== 0) reg.unshift({ r: 0, a: A.ini, d: D.ini, m: reg[0].m != null ? 100 : null, ev: [] }); /* informes de antes de la v10.32 */
+    var id = 'bkp' + Date.now().toString(36) + (nInf++), P = [['det', L('Detalles', 'Details')], ['log', 'Battle Log'], ['her', L('Info del héroe', 'Hero info')], ['tro', L('Info de tropa', 'Troop info')]];
+    return '<div class="bk bk2">' + cab2(o, A, D, yo) +
+      P.map(function (p, i) { return '<input type="radio" class="bk2-r bk2-r' + i + '" name="' + id + '" id="' + id + i + '"' + (i ? '' : ' checked') + '>'; }).join('') +
+      '<div class="bk2-pest">' + P.map(function (p, i) { return '<label for="' + id + i + '" class="bk2-l' + i + '">' + p[1] + '</label>'; }).join('') + '</div>' +
+      '<div class="bk2-pans"><div class="bk2-p bk2-p0">' + pestDetalles(o, A, D, yo, H) + '</div><div class="bk2-p bk2-p1">' + pestLog(o, A, D, yo, reg) + '</div><div class="bk2-p bk2-p2">' + pestHeroe(o, A, D, H) + '</div><div class="bk2-p bk2-p3">' + pestTropa(o, A, D) + '</div></div></div>';
+  }
+  var css2 = '.bk2{max-width:720px;margin-left:auto;margin-right:auto}.co-inf-bots{max-width:720px;margin-left:auto!important;margin-right:auto!important}.bk2-cab{border-radius:10px;padding:10px;margin-bottom:8px;background:linear-gradient(180deg,rgba(60,35,12,.9),rgba(25,15,6,.9));border:1.5px solid #c98a1a}' +
+    '.bk2-cab.no{border-color:#b8432f}.bk2-tit{display:block;text-align:center;font:800 20px Georgia,serif;color:#ffd75e;text-shadow:0 2px 2px #000}.bk2-cab.no .bk2-tit{color:#ff8a70}' +
+    '.bk2-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:11.5px;opacity:.85;margin:4px 0 8px}' +
+    '.bk2-res{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bk2-col{min-width:0;background:rgba(0,0,0,.28);border-radius:8px;padding:7px 8px}' +
+    '.bk2-ct{font-weight:800;font-size:11px;letter-spacing:.5px;color:#e8c27a}.bk2-nom{font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px}' +
+    '.bk2-col dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;font-size:12px}.bk2-col dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}.bk2-col dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}' +
+    '.bk2 .v{color:#8fd67a}.bk2 .r{color:#ff6b55}.bk2-col dd.r{font-size:13px}' +
+    '.bk2-r{position:absolute;opacity:0;pointer-events:none}.bk2-pest{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 8px;position:sticky;top:0;z-index:2}' +
+    '.bk2-pest label{text-align:center;padding:8px 2px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;color:#f3e2bf;background:linear-gradient(#5c3a18,#3a230c);border:1px solid #8a5a2c;line-height:1.15}' +
+    '.bk2-r0:checked~.bk2-pest .bk2-l0,.bk2-r1:checked~.bk2-pest .bk2-l1,.bk2-r2:checked~.bk2-pest .bk2-l2,.bk2-r3:checked~.bk2-pest .bk2-l3{background:linear-gradient(#f0c75a,#b8841c);color:#2a1600;border-color:#ffe08a}' +
+    '.bk2-p{display:none}.bk2-r0:checked~.bk2-pans .bk2-p0,.bk2-r1:checked~.bk2-pans .bk2-p1,.bk2-r2:checked~.bk2-pans .bk2-p2,.bk2-r3:checked~.bk2-pans .bk2-p3{display:block}' +
+    '.bk2-tab{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,auto);gap:3px 7px;font-size:12px;align-items:baseline}.bk2-tab>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bk2-tab>b{text-align:right;font-variant-numeric:tabular-nums}.bk2-tab .cab i{font-style:normal}.bk2-tab .cab .ic{display:none}@media (max-width:480px){.bk2-tab .cab .ic{display:inline}.bk2-tab .cab .tx{display:none}.bk2-tab{gap:3px 6px;font-size:11.5px}}.bk2-tab .cab,.bk2-tt .cab{color:#e8c27a;font-size:10.5px}' +
+    '.bk2-tt{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,auto);gap:3px 8px;font-size:12px;align-items:baseline}.bk2-tt>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bk2-tt>b{text-align:right;font-variant-numeric:tabular-nums}.bk2-tt small{opacity:.6;font-weight:400}' +
+    '.bk2-barras{display:flex;align-items:flex-end;gap:3px;height:140px;padding:6px 4px 0;background:rgba(0,0,0,.25);border-radius:8px;overflow-x:auto}.bk2-g{flex:1 0 12px;display:flex;flex-direction:column;align-items:center;height:100%}' +
+    '.bk2-par{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:1px}.bk2-par i{display:block;width:45%;max-width:12px;border-radius:2px 2px 0 0}.bk2-par i.a{background:#5b9cf0}.bk2-par i.d{background:#e8604c}.bk2-g small{font-size:9px;opacity:.75;line-height:14px}' +
+    '.bk2-heroe{display:flex;gap:10px;align-items:flex-start}.bk2-hfoto{flex:0 0 64px;height:64px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:34px;background:rgba(0,0,0,.35);border:1.5px solid #c98a1a}.bk2-hfoto img{width:100%;height:100%;object-fit:cover}' +
+    '.bk2-hd{min-width:0;flex:1}.bk2-hd dl{margin:4px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;font-size:12px}.bk2-hd dd{margin:0;text-align:right;font-weight:700}' +
+    '@media (max-width:440px){.bk2-col dt{white-space:normal;line-height:1.15}.bk2-col dl{font-size:11.5px;gap:3px 4px}}@media (max-width:380px){.bk2-res{gap:5px}.bk2-col{padding:6px}.bk2-col dl{font-size:11px}.bk2-pest label{font-size:11px}}' +
+    '.chat-inf{background:rgba(60,35,12,.85);border:1px solid #c98a1a;border-radius:9px;padding:7px 9px}.chat-inf p{margin:3px 0 6px;font-size:13px}.chat-inf b{font-size:11px;opacity:.85}.co-inf-bots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}.co-inf-bots button{padding:11px 4px;font-weight:700}';
+  var st2 = document.createElement('style'); st2.id = 'tk-informe-pestanas'; st2.textContent = css2; (document.head || document.documentElement).appendChild(st2);
+  window.TkInforme = window.TkInforme || {}; window.TkInforme.completo = completo; window.TkInforme.completoLista = completoLista;
 })();
