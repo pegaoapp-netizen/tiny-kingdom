@@ -1921,13 +1921,13 @@
     var pz = piezasDe(id); r.piezas = pz.length;
     pz.forEach(function (p) { var sube = 1 + 0.1 * ((p.n || 1) - 1);
       if (p.s === 'dragon' && SET_DRAGON.piezas[p.t]) { var dg = SET_DRAGON.piezas[p.t]; r.atk += (dg.atk || 0) * sube; r.vida += (dg.vida || 0) * sube; r.foeAtk += dg.foeAtk || 0; r.foeVida += dg.foeVida || 0; r.asedio += dg.asedio || 0; r.muro += dg.muro || 0; r.marcha += dg.marcha || 0; r.velMarcha += dg.velMarcha || 0; r.saqueo += dg.saqueo || 0; r.liq += dg.liq || 0; r.heridos += (dg.heridos || 0) / 100; r.dragon++; return; }
-      var e = EQ_KOC[p.r] || EQ_KOC.comun; r.atk += e.pct * sube; r.vida += e.pct * sube; r.foeAtk += e.foe; r.foeVida += e.foe; });
+      var e = EQ_KOC[p.r] || EQ_KOC.comun, suyo = (p.s && p.s === id) ? 1.15 : 1; /* v10.46: su propio juego da un 15 % más */ r.atk += e.pct * sube * suyo; r.vida += e.pct * sube * suyo; r.foeAtk += e.foe; r.foeVida += e.foe; });
     var deSet = pz.filter(function (p) { return p.s === id; }).length; r.set = deSet;
     if (deSet >= 2) r.vida += 15;
     if (deSet >= 4) r.atk += 25;
     if (deSet >= 6) { r.foeAtk += 15; r.foeVida += 15; r.heridos += 0.1; }
     SET_DRAGON.bonos.forEach(function (b) { if (r.dragon >= b[0]) for (var k in b[1]) r[k] += b[1][k]; }); // v7.84: bonos de conjunto 2/4/6
-    var cuentaRol = { ataque: 0, defensa: 0 }; pz.forEach(function (p) { if (!p.s) return; var ro = rolSet(p.s), sb = 1 + 0.1 * ((p.n || 1) - 1); cuentaRol[ro]++; if (ro === 'ataque' && modo !== 'def') r.atk += BONO_ROL.ataque * sb; else if (ro === 'defensa' && modo === 'def') { r.vida += BONO_ROL.defensa * sb; r.foeAtk += BONO_ROL.defensa * sb * 0.5; } }); /* v8.49 */
+    var cuentaRol = { ataque: 0, defensa: 0 }; pz.forEach(function (p) { if (!p.s || (p.s !== id && p.s !== 'dragon')) return; /* v10.46: el bono de rol solo en su héroe */ var ro = rolSet(p.s), sb = 1 + 0.1 * ((p.n || 1) - 1); cuentaRol[ro]++; if (ro === 'ataque' && modo !== 'def') r.atk += BONO_ROL.ataque * sb; else if (ro === 'defensa' && modo === 'def') { r.vida += BONO_ROL.defensa * sb; r.foeAtk += BONO_ROL.defensa * sb * 0.5; } }); /* v8.49 */
     if (cuentaRol.ataque >= 6 && modo !== 'def') r.atk += 10; if (cuentaRol.defensa >= 6 && modo === 'def') { r.vida += 11.5; r.foeAtk += 5.75; } r.rolA = cuentaRol.ataque; r.rolD = cuentaRol.defensa;
     return r;
   }
@@ -9457,7 +9457,7 @@
     var d = document.createElement('div'); d.id = 'eq-info';
     var pide = nivelPide(p), tiene = id ? nivelHeroe(id) : 0, set = p.s;
     var h = '<div class="ei-caja"><button class="ei-x" id="ei-x">✕</button><div class="ei-cab"><span class="ei-ico ' + p.r + '">' + icoPieza(p) + '</span><div><h3>' + nombrePieza(p) + '</h3><small>' + T('eq_r_' + p.r) + ' · ' + T('nivel_corto') + ' ' + p.n + '</small></div></div>' +
-      '<p class="ei-num">' + textoPieza(p) + '</p><p class="nota">' + L(DESC_EQ[p.t][0], DESC_EQ[p.t][1]) + (set ? ' ' + L('Es parte del juego de ' + NH(set) + ' y solo la puede llevar ese héroe.', 'Part of ' + NH(set) + '\'s set; only that hero can wear it.') : '') + '</p>' +
+      '<p class="ei-num">' + textoPieza(p) + '</p><p class="nota">' + L(DESC_EQ[p.t][0], DESC_EQ[p.t][1]) + (set ? ' ' + (set === 'dragon' ? '' : L('Es parte del juego de ' + NH(set) + '. Cualquier héroe puede llevarla, pero los bonos del juego solo los recibe ' + NH(set) + '.', 'Part of ' + NH(set) + '\'s set. Any hero can wear it, but only ' + NH(set) + ' gets the set bonuses.')) : '') + '</p>' +
       (id ? '<p class="ei-req ' + (tiene >= pide ? 'ok' : 'no') + '">' + L('Nivel del héroe', 'Hero level') + ' Lv' + tiene + '/Lv' + pide + '</p>' : '');
     if (set) {
       var mias = piezas().filter(function (x) { return x.s === set; }), puestas = mias.filter(function (x) { return x.h === set; }).length;
@@ -9475,7 +9475,7 @@
   }
   function equiparPieza(id, i) {
     var p = piezas().filter(function (x) { return x.i === i; })[0]; if (!p) return;
-    if (p.s && p.s !== id && p.s !== 'dragon') { /* v10.45: el Set Dragón lo puede llevar cualquier héroe */ consejoTemporal(L('Esta armadura es solo de ' + NH(p.s) + '.', 'This armor is only for ' + NH(p.s) + '.')); sonar('error'); return; }
+    /* v10.46: cualquier héroe puede llevar cualquier pieza; los bonos de juego solo cuentan en su héroe (multiplicadoresHeroe) */
     if (nivelHeroe(id) < nivelPide(p)) { consejoTemporal(L('Nivel del héroe Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + ': súbelo de nivel primero.', 'Hero level Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + ': level up first.')); sonar('error'); return false; }
     piezasDe(id).forEach(function (x) { if (x.t === p.t) x.h = null; });
     p.h = id; sonar('martillo');
@@ -9524,7 +9524,7 @@
   function abrirHueco(id, t) {
     var v = $('eq-elegir'); if (v) v.remove();
     var actual = piezasDe(id).filter(function (x) { return x.t === t; })[0];
-    var lista = piezas().filter(function (p) { return p.t === t && p !== actual && (!p.s || p.s === id || p.s === 'dragon'); }).sort(function (a, b) { return (a.h ? 1 : 0) - (b.h ? 1 : 0) || puntosPieza(b) - puntosPieza(a); });
+    var lista = piezas().filter(function (p) { return p.t === t && p !== actual && true; }) /* v10.46: todas las piezas */.sort(function (a, b) { return (a.h ? 1 : 0) - (b.h ? 1 : 0) || puntosPieza(b) - puntosPieza(a); });
     function fila(p, esActual) {
       var c = costoMejoraPieza(p);
       return '<div class="eq-fila ' + p.r + '"><span class="eq-ico" data-eq="info" data-i="' + p.i + '">' + icoPieza(p) + '</span><div class="ob-txt"><b>' + nombrePieza(p) + ' · ' + T('nivel_corto') + ' ' + p.n + '</b>' + (nivelHeroe(id) < nivelPide(p) ? '<em class="ei-req no">' + L('Nivel del héroe', 'Hero level') + ' Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + '</em>' : '') + '<span>' + textoPieza(p) + (p.h && !esActual ? ' · ' + T('eq_de', { n: NH(p.h) }) : '') + '</span></div><div class="eq-bts">' +
