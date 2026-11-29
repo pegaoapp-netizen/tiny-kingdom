@@ -138,7 +138,7 @@
     if (!Object.keys(tr).length) { ini = Math.max(0, Math.round(+x.lucharon || 0)); caidos = x.sobreviven != null ? Math.max(0, ini - Math.round(+x.sobreviven)) : Math.max(0, Math.round((+x.muertos || 0) + (+x.heridos || 0))); }
     var her = x.heridos != null ? Math.min(caidos, Math.max(0, Math.round(+x.heridos))) : null;
     if (her == null && Object.keys(tr).length && Object.keys(tr).every(function (k) { return tr[k].her != null; })) { her = 0; Object.keys(tr).forEach(function (k) { her += tr[k].her; }); her = Math.min(caidos, her); } /* tus heridos, tipo por tipo */
-    return { nombre: x.nombre || '?', heroe: x.heroeNombre || null, poder: +x.poder || 0, tropas: tr, ini: ini, caidos: caidos, vivos: Math.max(0, ini - caidos), heridos: her, muertos: her == null ? null : caidos - her };
+    return { nombre: x.nombre || '?', heroe: x.heroeNombre ? x.heroeNombre + (x.comandantes && x.comandantes.length ? ' + ' + x.comandantes.join(', ') : '') : null, poder: +x.poder || 0, tropas: tr, ini: ini, caidos: caidos, vivos: Math.max(0, ini - caidos), heridos: her, muertos: her == null ? null : caidos - her };
   }
 
   function cabecera(o, A, D, yo) {
@@ -166,15 +166,17 @@
       var pa = +f.A.poder || 1, pd = +f.D.poder || 1;
       if (Math.abs(pa - pd) > 0.04) { var rz = Math.pow(pa / pd, 1 / 0.6), gA = rz >= 1, tope = Math.max(pa, pd) >= 3; l.push('📏 ' + L('Tamaño de los ejércitos (sin bonos): ', 'Army size (no bonuses): ') + (gA ? L('el atacante era ', 'the attacker was ') : L('el defensor era ', 'the defender was ')) + (tope ? '≥ ' : '≈ ') + dec(gA ? rz : 1 / rz) + '× ' + L('más grande', 'larger') + ' → ' + L('daño del atacante ×', 'attacker damage ×') + dec(pa) + ', ' + L('del defensor ×', 'defender ×') + dec(pd) + '.'); }
       if (Math.abs((+f.A.heroe || 1) - 1) > 0.01) { var hA = f.A.heroe > 1, mh = hA ? o.mhA : o.mhD; l.push('🦸 ' + (hA ? L('Héroe del atacante', 'Attacker hero') : L('Héroe del defensor', 'Defender hero')) + (mh ? ' (+' + num(mh.a) + ' % ' + L('ataque', 'attack') + ', +' + num(mh.v) + ' % ' + L('vida', 'health') + ')' : '') + ': ' + L('además de esos bonos, su ventaja dio ×', 'on top of those bonuses, its edge gave ×') + dec(hA ? f.A.heroe : f.D.heroe) + L(' a su daño y ×', ' to its damage and ×') + dec(hA ? f.D.heroe : f.A.heroe) + L(' al del rival.', ' to the enemy\'s.') + ((hA ? !D.heroe : !A.heroe) ? ' ' + (hA ? L('El defensor no tenía héroe.', 'The defender had no hero.') : L('El atacante no llevaba héroe.', 'The attacker had no hero.')) : '')); }
-      if ((+f.A.esc || 1) > 1.05 || (+f.A.esc || 1) < 0.95) l.push('🔬 ' + L('Investigación y armaduras del atacante: ×', 'Attacker research & armor: ×') + dec(f.A.esc) + L(' de fuerza (la mitad al ataque y la mitad a la vida, ×', ' strength (split between attack and health, ×') + dec(Math.sqrt(f.A.esc)) + L(' cada una).', ' each).'));
+      ['A', 'D'].forEach(function (sd) { var e = +f[sd].esc || 1; if (e > 1.05 || e < 0.95) l.push('🔬 ' + (sd === 'A' ? L('Investigación y armaduras del atacante: ×', 'Attacker research & armor: ×') : L('Investigación y armaduras del defensor: ×', 'Defender research & armor: ×')) + dec(e) + L(' de fuerza (×', ' strength (×') + dec(Math.sqrt(e)) + L(' al ataque y ×', ' to attack and ×') + dec(Math.sqrt(e)) + L(' a la vida).', ' to health).')); }); /* v10.33: también la del defensor */
     }
     var fa = o.formA || 'equilibrada', fd = o.formD || 'equilibrada';
     if (GANA_F[fa] === fd) l.push('✅ ' + L('Formación: ', 'Formation: ') + nomForm(fa) + L(' (atacante) gana a ', ' (attacker) beats ') + nomForm(fd) + L(': +25 % de daño.', ': +25% damage.'));
     else if (GANA_F[fd] === fa) l.push('✅ ' + L('Formación: ', 'Formation: ') + nomForm(fd) + L(' (defensor) gana a ', ' (defender) beats ') + nomForm(fa) + L(': +25 % de daño.', ': +25% damage.'));
+    var mI = reg.length && reg[0].m != null ? reg[0].m : null, mF = reg.length ? reg[reg.length - 1].m : null;
+    if (mF != null) l.push('🏰 ' + L('Muralla y torres: ', 'Wall & towers: ') + num(mI == null ? 100 : mI) + ' % → ' + num(mF) + ' %' + (o.torresRotas > 0 ? L(' (cayeron ', ' (') + num(o.torresRotas) + L(' % de las defensas)', '% of defenses fell)') : '') + (yo === 'D' && mF < 100 ? L('. Repáralas en la Muralla.', '. Repair them at the Wall.') : '.'));
     if (o.brecha) l.push('🚪 ' + L('La puerta cayó en la ronda ' + o.brecha + ': desde ahí los defensores perdieron el bono de la muralla.', 'The gate fell in round ' + o.brecha + ': defenders lost the wall bonus from then on.'));
     var top = null; ['A', 'D'].forEach(function (s) { var m = s === 'A' ? o.matasA : o.matasD; Object.keys(m || {}).forEach(function (k) { if (!top || m[k] > top.n) top = { s: s, k: k, n: m[k] }; }); });
     if (top && top.n > 0) l.push('🏅 ' + L('La tropa que más bajas causó: ', 'Top killer: ') + nomTropa(top.k) + ' (' + (top.s === 'A' ? L('atacante', 'attacker') : L('defensor', 'defender')) + ', ' + num(top.n) + ').');
-    if (R >= 1) l.push('🎯 ' + L('En la ronda 1 dispara primero el defensor, con toda su fuerza.', 'In round 1 the defender always shoots first, at full strength.'));
+    if (R >= 1) l.push('🎯 ' + L('En la ronda 1 dispara primero el defensor (con sus bonos normales).', 'In round 1 the defender shoots first (with its normal bonuses).'));
     return '<div class="bk-card bk-porque"><h4>' + L('Por qué', 'Why') + '</h4><ul>' + l.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
   }
   function tablaTropas(B, tit) {
