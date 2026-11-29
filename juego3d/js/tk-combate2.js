@@ -1,0 +1,211 @@
+/* Brother Kingdom · MOTOR DE COMBATE v2 (rama combate-v2, nov 2026). Archivo nuevo: no cambia el motor v1 (simularRondas en juego.js).
+ * Lo usan el servidor (nube/functions/combate/motor.js lo copia con generar.js) y el teléfono (simulador e informe).
+ * Mismo formato de salida que simularRondas + resultado, motivo, topes y v: 2.
+ *
+ * Qué cambia respecto al v1 (cada cambio sale de una medición de la auditoría, ver pruebas/combate-v2-pruebas.js):
+ *  1. BONOS CON RENDIMIENTO DECRECIENTE: hasta +100 % cuentan enteros; por encima, cada vez menos (1 + ln B). +9.100 % → ×6,5 (antes ×92).
+ *     Y un TOPE TOTAL: héroe × investigación/armaduras no pasa de ×TOPE_STAT en ataque ni en vida.
+ *  2. SIN DOBLE CUENTA: el v1 aplicaba los bonos del héroe a cada tropa Y otra vez como «ventaja de héroe» (hasta ×3,16),
+ *     y además un «factor de tamaño» (hasta ×3) que premiaba al ejército grande por ser grande (el fuego simultáneo ya lo premia).
+ *  3. DEFENSA (armadura) por tropa con penetración: daño recibido × 100 / (100 + defensa × (1 − penetración)). Nunca llega a 0.
+ *  4. CONTRAS MÁS CLARAS (precisión por enfrentamiento): una composición correcta gana a una mayor mal hecha.
+ *  5. CUATRO RESULTADOS: victoria (no queda defensor), derrota (no queda atacante), retirada (el atacante pierde su umbral y se va
+ *     con los que quedan) y empate (se acaban las rondas con los dos en pie: nadie saquea, los supervivientes vuelven).
+ *     En el v1 cualquier cosa que no fuera victoria mataba a TODA la marcha, aunque hubiera matado más que el defensor.
+ *  6. MOTIVO EXACTO del resultado y todos los multiplicadores efectivos en la salida (para el informe).
+ * Se conserva del v1: rondas, alcance/velocidad/distancia, capas de objetivos, fuego simultáneo repartido, el defensor dispara
+ * primero en la ronda 1, formaciones, puerta y brecha, habilidades de hasta 3 héroes, críticos, azar con semilla y registro por ronda.
+ */
+var TkCombate2 = (function (raiz) {
+  'use strict';
+  var REGLAS = {
+    rondas: 20,
+    factorDano: 0.32,      // v1: 0,2; sube porque ahora existe la armadura (media ≈ −17 % de daño) y para que pocas batallas acaben en empate
+    topeStat: 8,           // multiplicador máximo de ataque (y de vida) por héroe + investigación + armaduras
+    retiradaDefecto: 70,   // % de bajas con el que el atacante se retira (0 = pelea hasta el final)
+    retiradaMin: 30,
+    distancia: 1500        // distancia inicial entre ejércitos
+  };
+  /* defensa (armadura) por tropa y penetración de armadura de quien dispara */
+  var DEF = { explorador: 5, miliciano: 10, espadachin: 25, guardian: 40, jinete: 12, caballeria: 20, caballeria_pesada: 22,
+    arquero: 5, ballestero: 10, arquero_largo: 8, tirador_elite: 15, balista: 10, ariete: 45, catapulta: 10, torre_asedio: 40, carreta: 5, defensas: 30 };
+  var PEN = { balista: 0.5, catapulta: 0.5, tirador_elite: 0.35, ballestero: 0.25, ariete: 0.5 };
+  var CLASE = { miliciano: 'inf', espadachin: 'inf', guardian: 'inf', explorador: 'cab', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'asedio', ariete: 'asedio', catapulta: 'asedio', torre_asedio: 'asedio' };
+  var ASEDIO = { ariete: 1, catapulta: 1, balista: 1, torre_asedio: 1 };
+  /* auditoría: una ciudad defendida solo con arietes (2.337 de vida) no la ganaba nadie, ni en v1 ni en v2. Ariete y torre de asedio son máquinas
+     de atacar: en defensa están aparcadas, sin techo ni empuje → 40 % de su vida */
+  var MAQUINA = { ariete: 1, torre_asedio: 1 };
+  var CAPA = { explorador: 1, miliciano: 1, espadachin: 2, guardian: 2, jinete: 3, caballeria: 3, caballeria_pesada: 3, arquero: 4, ballestero: 4, arquero_largo: 4, tirador_elite: 4, ariete: 5, balista: 5, catapulta: 5, torre_asedio: 5, carreta: 6, defensas: 7 };
+  /* precisión por enfrentamiento (piedra, papel, tijera): inf > cab > dist > inf */
+  var GANA = { inf: 'cab', cab: 'dist', dist: 'inf' }, CONTRA = { inf: 3.2, cab: 1.9, dist: 1.8 }, PIERDE = 0.8;
+  function precision(de, a) {
+    var c1 = CLASE[de], c2 = CLASE[a]; if (!c1 || !c2) return 1;
+    if (c1 === 'asedio' && c2 !== 'asedio' && de !== 'balista') return 0.5;
+    if (de === 'balista' && c2 === 'asedio') return 2;               // la balista es la que caza máquinas de asedio
+    if (GANA[c1] === c2) return CONTRA[c1];
+    if (GANA[c2] === c1) return PIERDE;                               // contra quien te gana, fallas más
+    if (c2 === 'asedio' && c1 !== 'asedio') return 1.25;
+    return 1;
+  }
+  function armadura(obj, at) { var d = DEF[obj] || 0, p = PEN[at] || 0; return 100 / (100 + d * (1 - p)); }
+  /* rendimiento decreciente: hasta +100 % entero; por encima 1 + ln(B). Los recortes (debuffs) se quedan en −80 % como mucho */
+  function suave(pct) { var b = (+pct || 0) / 100; if (!isFinite(b)) b = 0; if (b <= 1) return Math.max(-0.8, b); return 1 + Math.log(b); }
+  function vacioM() { return { atk: 0, vida: 0, foeAtk: 0, foeVida: 0 }; }
+
+  function simular(atk, def, op) {
+    op = op || {}; var azar = op.azar || Math.random, K = op.tabla || (typeof COMBATE_KOC !== 'undefined' ? COMBATE_KOC : raiz.COMBATE_KOC) || {}, RR = REGLAS.rondas;
+    var mA = op.multA || vacioM(), mD = op.multD || vacioM();
+    var ignMuro = Math.max(0, 1 - Math.min(100, mA.muro || 0) / 100), muro = 1 + 0.05 * Math.min(100, op.muralla || 0) * ignMuro;
+    var topes = { A: {}, D: {} };
+    function stats(m, foe, esc, lado) {
+      esc = Math.max(0.5, Math.min(4, +esc || 1));
+      var fa = Math.min(95, Math.max(0, foe.foeAtk || 0)), fv = Math.min(95, Math.max(0, foe.foeVida || 0));
+      var bA = 1 + suave((m.atk || 0) - fa), bV = 1 + suave((m.vida || 0) - fv), se = Math.sqrt(esc);
+      var xA = bA * se, xV = bV * se, T = REGLAS.topeStat;
+      topes[lado] = { atk: Math.round(Math.min(T, xA) * 100) / 100, vida: Math.round(Math.min(T, xV) * 100) / 100, sinTopeAtk: Math.round(xA * 100) / 100, sinTopeVida: Math.round(xV * 100) / 100, tocado: xA > T || xV > T,
+        pedidoAtk: Math.round(m.atk || 0), pedidoVida: Math.round(m.vida || 0) };
+      return { a: Math.min(T, xA), v: Math.min(T, xV) };
+    }
+    var sA = stats(mA, mD, op.escalaA, 'A'), sD = stats(mD, mA, op.escalaD, 'D');
+    function grupos(comp, pos, s, m, extraVida, lado) {
+      return Object.keys(comp || {}).filter(function (k) { return comp[k] > 0 && K[k] && K[k].ataque > 0; }).map(function (k) {
+        var c = K[k], asd = ASEDIO[k] ? 1 + Math.min(10, (m.asedio || 0) / 100) : 1;
+        return { tipo: k, n: +comp[k], ini: +comp[k], pos: pos, lado: lado, vel: c.velocidad, dist: !!c.distancia,
+          rango: c.rango + (extraVida > 1 && c.distancia ? 20 * Math.min(100, op.muralla || 0) * ignMuro : 0),
+          atk: c.ataque * REGLAS.factorDano * s.a * asd * (0.9 + azar() * 0.2), vida: c.vida * s.v * extraVida * (lado === 'D' && MAQUINA[k] ? 0.4 : 1) };
+      });
+    }
+    var A = grupos(atk, 0, sA, mA, 1, 'A'), D = grupos(def, REGLAS.distancia, sD, mD, muro, 'D');
+    if (op.fijas && op.fijas.v > 0) D.push({ tipo: 'defensas', lado: 'D', n: 100, ini: 100, pos: REGLAS.distancia, rango: 2000, vel: 0, dist: true,
+      atk: Math.max(0, op.fijas.a) / 100 * Math.sqrt(Math.max(0.5, Math.min(4, +op.escalaD || 1))), vida: op.fijas.v / 100 * muro });
+    function claseG(g) { return CLASE[g.tipo] || ''; }
+    var GANA_FORM = { cuna: 'hostigamiento', hostigamiento: 'escudos', escudos: 'cuna' };
+    function formar(G, f, rival) {
+      var vf = f && GANA_FORM[f] === rival ? 1.25 : rival && GANA_FORM[rival] === f ? 0.85 : 1;
+      G.forEach(function (g) { if (g.tipo === 'defensas') return; var c = claseG(g); g.atk *= vf;
+        if (f === 'escudos' && c === 'inf') g.vida *= 1.25;
+        if (f === 'hostigamiento') { if (g.dist) { g.rango += 300; g.atk *= 1.1; } if (c === 'inf') g.vida *= 0.9; }
+        if (f === 'cuna') { if (c === 'cab') g.vida *= 0.9; if ((CAPA[g.tipo] || 3) <= 3) g.cuna = 1.2; }
+        if (f === 'asedio' && c === 'asedio') { g.muroX = 1.5; g.vida *= 0.85; } });
+    }
+    formar(A, op.formA, op.formD); formar(D, op.formD, op.formA);
+    var HAB_R = { grito: { r: 2, dur: 2, atk: 1.5 }, golpe: { r: 2, dur: 1, atk: 1.8 }, escudo: { r: 2, dur: 2, recibe: 0.6 }, curar: { r: 3, cura: 0.15 },
+      lluvia: { r: 2, dano: 0.3, a: 'dist' }, rayo: { r: 2, dano: 0.2, a: 'grupos' }, canon: { r: 3, dano: 0.35, a: 'fuerte' }, bomba: { r: 2, dano: 0.12, a: 'todos' } };
+    function listaHab(lst, una) { lst = Array.isArray(lst) && lst.length ? lst : [una]; return lst.slice(0, 3).map(function (h, i) { return HAB_R[h] ? { h: h, r: HAB_R[h].r + 2 * i } : null; }).filter(Boolean); }
+    var habsL = { A: listaHab(op.habsA, op.habA), D: listaHab(op.habsD, op.habD) };
+    var buffAtk = { A: { hasta: 0, x: 1 }, D: { hasta: 0, x: 1 } }, buffRec = { A: { hasta: 0, x: 1 }, D: { hasta: 0, x: 1 } };
+    var critL = { A: Math.min(0.2, (mA.combate || 0) / 4500), D: Math.min(0.2, (mD.combate || 0) / 4500) }, crits = { A: 0, D: 0 };
+    var usadas = { A: [], D: [] }, hecho = { A: {}, D: {} }, recibido = { A: {}, D: {} };
+    var registro = op.registro ? [] : null, matas = { A: {}, D: {} }, brecha = 0, defG = null, evR = [], rActual = 0;
+    function puertaEnPie() { return !!(defG && defG.n > 50); }
+    function usarHab(lado, propios, enemigos, r) { habsL[lado].forEach(function (u) { if (u.r === r) usarUna(lado, u.h, propios, enemigos, r); }); }
+    function usarUna(lado, h, propios, enemigos, r) {
+      var d = HAB_R[h]; evR.push({ t: 'hab', l: lado, h: h }); usadas[lado].push({ h: h, r: r });
+      if (d.atk) buffAtk[lado] = { hasta: r + d.dur - 1, x: Math.max(buffAtk[lado].hasta >= r ? buffAtk[lado].x : 1, d.atk) };
+      if (d.recibe) buffRec[lado] = { hasta: r + d.dur - 1, x: Math.min(buffRec[lado].hasta >= r ? buffRec[lado].x : 1, d.recibe) };
+      if (d.cura) propios.forEach(function (g) { if (g.tipo !== 'defensas') g.n = Math.min(g.ini, g.n + (g.ini - g.n) * d.cura); });
+      if (d.dano) { var tot = 0; propios.forEach(function (g) { tot += g.n * Math.max(0, g.atk); }); tot *= d.dano;
+        var obj = enemigos.filter(function (e) { return e.tipo !== 'defensas' && e.n > 0.5; });
+        if (d.a === 'dist') { var ds = obj.filter(function (e) { return e.dist; }); if (ds.length) obj = ds; }
+        if (d.a === 'fuerte' || d.a === 'grupos') obj = obj.sort(function (x, y) { return y.n * y.atk - x.n * x.atk; }).slice(0, d.a === 'fuerte' ? 1 : 4);
+        obj.forEach(function (e) { var m = Math.min(e.n, tot / obj.length / Math.max(1, e.vida)); e.n -= m; matas[lado].heroe = (matas[lado].heroe || 0) + m; }); }
+    }
+    function vivos(g) { return g.filter(function (x) { return x.n > 0.5; }); }
+    function cerca(g, lista) { var m = null, dm = 1e18; lista.forEach(function (e) { var dd = Math.abs(e.pos - g.pos); if (dd < dm) { dm = dd; m = e; } }); return m; }
+    function mover(propios, enemigos, dir) {
+      propios.forEach(function (g) { var o = g.tipo === 'ariete' && defG && defG.n > 0.5 && enemigos.indexOf(defG) >= 0 ? defG : cerca(g, enemigos); if (!o) return;
+        var dd = Math.abs(g.pos - o.pos); if (dd > g.rango) g.pos += Math.min(g.vel, dd - g.rango * 0.5) * dir; });
+    }
+    function disparar(propios, enemigos, golpes) {
+      propios.forEach(function (g) {
+        var a = enemigos.filter(function (e) { return Math.abs(g.pos - e.pos) <= g.rango; }); if (!a.length || g.atk <= 0) return;
+        var obj = null;
+        if (g.dist) { var ds = a.filter(function (e) { return e.dist; }); if (ds.length) obj = ds.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0]; }
+        if (!obj) obj = a.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0];
+        var mR = (g.cuna && rActual <= 3 ? g.cuna : 1) * (buffAtk[g.lado].hasta >= rActual ? buffAtk[g.lado].x : 1);
+        if (critL[g.lado] > 0 && azar() < critL[g.lado]) { mR *= 1.4; crits[g.lado]++; }
+        golpes.push({ obj: obj, dano: g.n * g.atk * mR, enemigos: enemigos, tipoAt: g.tipo, ladoAt: g.lado, distAt: g.dist, muroX: g.muroX || 1, posAt: g.pos, rangoAt: g.rango });
+      });
+    }
+    function xmDe(x, o, pie) {
+      return (o.tipo === 'defensas' ? (ASEDIO[x.tipoAt] ? (x.tipoAt === 'ariete' ? 6 : 2.5) * x.muroX : 0.5) : precision(x.tipoAt, o.tipo))
+        * armadura(o.tipo, x.tipoAt)
+        * (buffRec[o.lado].hasta >= rActual ? buffRec[o.lado].x : 1)
+        * (o.tipo === 'ariete' && o.lado === 'A' && x.distAt ? 0.5 : 1) /* el ariete avanza bajo su techo solo cuando ataca */
+        * (pie && o.lado === 'D' && o.tipo !== 'defensas' ? (x.distAt || ASEDIO[x.tipoAt] ? 1 : 0.6) / 1.3 : 1);
+    }
+    /* fuego simultáneo: los golpes del mismo bando caen a la vez; las bajas se reparten según el daño de cada uno; lo que sobra pasa al
+       siguiente enemigo a su alcance, por capas (igual que el v1) */
+    function aplicar(gs) {
+      var pie = puertaEnPie();
+      var pend = gs.map(function (x) {
+        var l = x.enemigos.filter(function (e) { return e.n > 0.5 && Math.abs(e.pos - x.posAt) <= x.rangoAt + 1e-6; }).sort(function (p, q) {
+          if (x.tipoAt === 'ariete') { if (p.tipo === 'defensas') return -1; if (q.tipo === 'defensas') return 1; }
+          if (p === x.obj) return -1; if (q === x.obj) return 1; return (CAPA[p.tipo] || 3) - (CAPA[q.tipo] || 3); });
+        return { x: x, l: l, i: 0, dmg: x.dano };
+      });
+      for (var vuelta = 0; vuelta < 40; vuelta++) {
+        var objs = [], porO = [];
+        pend.forEach(function (p) { while (p.i < p.l.length && p.l[p.i].n <= 0.5) p.i++; if (!(p.dmg > 1e-9) || p.i >= p.l.length) return;
+          var o = p.l[p.i], k = objs.indexOf(o); if (k < 0) { k = objs.length; objs.push(o); porO.push([]); } porO[k].push({ p: p, ef: p.dmg * xmDe(p.x, o, pie) }); });
+        if (!objs.length) break;
+        objs.forEach(function (o, k) {
+          var lst = porO[k], tot = 0; lst.forEach(function (q) { tot += q.ef; }); if (!(tot > 0)) { lst.forEach(function (q) { q.p.dmg = 0; }); return; }
+          var mata = Math.min(o.n, tot / o.vida), usado = mata * o.vida / tot; o.n -= mata;
+          lst.forEach(function (q) { var x = q.p.x, parte = q.ef / tot;
+            if (o.tipo !== 'defensas') matas[x.ladoAt][x.tipoAt] = (matas[x.ladoAt][x.tipoAt] || 0) + mata * parte;
+            hecho[x.ladoAt][x.tipoAt] = (hecho[x.ladoAt][x.tipoAt] || 0) + q.ef * usado; recibido[o.lado][o.tipo] = (recibido[o.lado][o.tipo] || 0) + q.ef * usado;
+            q.p.dmg = usado >= 1 - 1e-12 ? 0 : q.p.dmg * (1 - usado); });
+        });
+      }
+    }
+    function cuentaTropas(G) { return G.reduce(function (t, g) { return t + (g.tipo === 'defensas' ? 0 : Math.max(0, g.n)); }, 0); }
+    function fotoRonda(rr) { return { r: rr, a: Math.round(cuentaTropas(A)), d: Math.round(cuentaTropas(D)), m: defG ? Math.round(Math.max(0, defG.n)) : null, ev: evR.slice(0, 6) }; }
+    var umbral = op.retirada == null ? REGLAS.retiradaDefecto : Math.max(0, Math.min(100, +op.retirada || 0)); if (umbral > 0) umbral = Math.max(REGLAS.retiradaMin, umbral);
+    var iniTotA = cuentaTropas(A), retirada = 0, r = 0;
+    defG = D.filter(function (g) { return g.tipo === 'defensas'; })[0] || null;
+    if (registro) registro.push(fotoRonda(0));
+    for (r = 1; r <= RR; r++) {
+      var va = vivos(A), vd = vivos(D); if (!va.length || !vd.length) { r--; break; }
+      rActual = r; evR = [];
+      usarHab('A', va, vd, r); usarHab('D', vd, va, r); va = vivos(A); vd = vivos(D); if (!va.length || !vd.length) { if (registro) registro.push(fotoRonda(r)); break; }
+      mover(va, vd, 1); mover(vd, va, -1);
+      var iniA = (mA.combate || 0) > (mD.combate || 0), iniD = (mD.combate || 0) > (mA.combate || 0);
+      if (r === 1) { iniA = false; iniD = true; }
+      var gA = [], gD = [];
+      if (iniA) { disparar(va, vd, gA); aplicar(gA); disparar(vivos(D), va, gD); aplicar(gD); }
+      else if (iniD) { disparar(vd, va, gD); aplicar(gD); disparar(vivos(A), vd, gA); aplicar(gA); }
+      else { disparar(va, vd, gA); disparar(vd, va, gD); aplicar(gA.concat(gD)); }
+      if (defG && !brecha && defG.n <= 50) { brecha = r; evR.push({ t: 'brecha' }); D.forEach(function (g) { if (g.tipo !== 'defensas') g.vida /= muro; }); }
+      /* retirada: al final de la ronda, si el atacante ya perdió su umbral y el defensor sigue en pie, se va con los que le quedan */
+      var restA = cuentaTropas(A);
+      if (umbral > 0 && iniTotA > 0 && vivos(D).length && restA > 0.5 && (1 - restA / iniTotA) * 100 >= umbral) { retirada = r; evR.push({ t: 'retirada' }); if (registro) registro.push(fotoRonda(r)); break; }
+      if (registro) registro.push(fotoRonda(r));
+    }
+    r = Math.max(0, Math.min(RR, r));
+    var quedanA = vivos(A), quedanD = vivos(D);
+    function resumen(g) { var o = {}; g.forEach(function (x) { o[x.tipo] = { ini: Math.round(x.ini), quedan: Math.round(Math.max(0, x.n)), perdidos: Math.max(0, Math.round(x.ini) - Math.round(Math.max(0, x.n))) }; }); return o; }
+    var iA = 0, fA = 0, iD = 0, fD = 0; A.forEach(function (x) { iA += x.ini; fA += Math.max(0, x.n); }); D.forEach(function (x) { iD += x.ini; fD += Math.max(0, x.n); });
+    var resultado, motivo;
+    if (!A.length) { resultado = 'derrota'; motivo = { c: 'sin_atacantes', r: 0 }; }
+    else if (!quedanD.length) { resultado = 'victoria'; motivo = { c: D.length ? 'defensores_eliminados' : 'sin_defensa', r: r }; }
+    else if (!quedanA.length) { resultado = 'derrota'; motivo = { c: 'atacantes_eliminados', r: r }; }
+    else if (retirada) { resultado = 'retirada'; motivo = { c: 'retirada', r: retirada, umbral: umbral, perdA: Math.round((1 - fA / Math.max(1, iA)) * 100) }; }
+    else { resultado = 'empate'; motivo = { c: 'rondas_agotadas', r: r, quedanD: Math.round(cuentaTropas(D)), quedanA: Math.round(cuentaTropas(A)), muroEnPie: !!(defG && defG.n > 0.5) }; }
+    function red(o) { var x = {}; Object.keys(o).forEach(function (k) { x[k] = Math.round(o[k]); }); return x; }
+    var salida = { v: 2, gano: resultado === 'victoria', resultado: resultado, motivo: motivo, rondas: r, atk: resumen(A), def: resumen(D),
+      perdA: iA ? 1 - fA / iA : 0, perdD: iD ? 1 - fD / iD : 0, topes: topes };
+    if (registro) {
+      salida.registro = registro; salida.matasA = red(matas.A); salida.matasD = red(matas.D); salida.brecha = brecha; salida.crits = crits; salida.retirada = retirada;
+      salida.formA = op.formA || null; salida.formD = op.formD || null; salida.habA = habsL.A[0] ? habsL.A[0].h : null; salida.habD = habsL.D[0] ? habsL.D[0].h : null;
+      salida.habsA = habsL.A.map(function (u) { return u.h; }); salida.habsD = habsL.D.map(function (u) { return u.h; });
+      salida.usadas = usadas; salida.hecho = { A: red(hecho.A), D: red(hecho.D) }; salida.recibido = { A: red(recibido.A), D: red(recibido.D) };
+      salida.factores = { A: { poder: 1, heroe: 1, esc: Math.round(Math.max(0.5, Math.min(4, +op.escalaA || 1)) * 100) / 100, crit: Math.round(critL.A * 1000) / 10, atkX: topes.A.atk, vidaX: topes.A.vida },
+        D: { poder: 1, heroe: 1, esc: Math.round(Math.max(0.5, Math.min(4, +op.escalaD || 1)) * 100) / 100, crit: Math.round(critL.D * 1000) / 10, atkX: topes.D.atk, vidaX: topes.D.vida } };
+    }
+    return salida;
+  }
+  var api = { simular: simular, REGLAS: REGLAS, DEF: DEF, PEN: PEN, precision: precision, suave: suave, armadura: armadura, version: 2 };
+  return api;
+})(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : this);
+if (typeof module !== 'undefined' && module.exports && !module.exports.simularRondas) module.exports = TkCombate2;

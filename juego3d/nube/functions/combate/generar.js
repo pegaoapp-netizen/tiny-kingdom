@@ -19,7 +19,9 @@ var partes = [
   bloque(juego, 'function simularRondas('), bloque(juego, 'function ejercitoDePoder('), bloque(juego, 'function multDeDatos('),
   '// en el servidor no hay bonos de armadura del jugador: el valor de una tropa es el base (vida × 0,5 + daño × 5)',
   'function valorUnidadTipo(k) { var t = TROPAS[k]; return t ? t.vida * 0.5 + t.dano * 5 : 1; }',
-  'module.exports = { COMBATE_KOC: COMBATE_KOC, TROPAS: TROPAS, simularRondas: simularRondas, azarDe: azarDe, liqDeBajas: liqDeBajas, puntosLiqTropa: puntosLiqTropa, ejercitoDePoder: ejercitoDePoder, multDeDatos: multDeDatos, valorUnidadTipo: valorUnidadTipo, PERD_OFF: PERD_OFF };'
+  '// v2 (rama combate-v2): el motor nuevo, copiado tal cual de js/tk-combate2.js',
+  fs.readFileSync(path.join(raiz, 'js/tk-combate2.js'), 'utf8').trim(),
+  'module.exports = { TkCombate2: TkCombate2, simularV2: TkCombate2.simular, COMBATE_KOC: COMBATE_KOC, TROPAS: TROPAS, simularRondas: simularRondas, azarDe: azarDe, liqDeBajas: liqDeBajas, puntosLiqTropa: puntosLiqTropa, ejercitoDePoder: ejercitoDePoder, multDeDatos: multDeDatos, valorUnidadTipo: valorUnidadTipo, PERD_OFF: PERD_OFF };'
 ];
 var salida = partes.join('\n\n') + '\n', destino = path.join(__dirname, 'motor.js');
 if (process.argv.indexOf('--comprobar') >= 0) {

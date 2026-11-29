@@ -143,7 +143,11 @@
 
   function cabecera(o, A, D, yo) {
     var gano = !!o.gano, R = o.rondas || 0;
-    return '<div class="bk-res ' + (gano ? 'si' : 'no') + '"><b>' + (gano ? '🏆 ' + L('Victoria', 'Victory') : '💔 ' + L('Derrota', 'Defeat')) + '</b><small>' +
+    /* rama combate-v2: además de victoria y derrota, retirada y empate */
+    var rs = o.resultado, tit = gano ? '🏆 ' + L('Victoria', 'Victory') : '💔 ' + L('Derrota', 'Defeat');
+    if (rs === 'empate') tit = '⚖️ ' + L('Empate', 'Draw');
+    else if (rs === 'retirada') tit = yo === 'A' ? '↩️ ' + L('Retirada', 'Retreat') : '🛡️ ' + L('Resististe: se retiró', 'You held: they retreated');
+    return '<div class="bk-res ' + (gano ? 'si' : 'no') + '"><b>' + tit + '</b><small>' +
       (yo === 'A' ? L('Atacaste a ', 'You attacked ') + esc(D.nombre) : esc(A.nombre) + L(' te atacó', ' attacked you')) + ' · ' + R + ' ' + (R === 1 ? L('ronda', 'round') : L('rondas', 'rounds')) + '</small></div>';
   }
   function marcador(A, D, yo) {
@@ -159,7 +163,12 @@
   }
   function porQue(o, A, D, yo) {
     var reg = o.registro || [], u = reg[reg.length - 1] || {}, ganaAt = yo === 'A' ? !!o.gano : !o.gano, R = o.rondas || 0, l = [], f = o.factores, tuA = yo === 'A';
-    if (ganaAt) l.push(tuA ? L('Eliminaste a todos los defensores en ' + R + ' ' + (R === 1 ? 'ronda' : 'rondas') + '.', 'You wiped out every defender in ' + R + ' round(s).') : L('El atacante eliminó a todos tus defensores en ' + R + ' ' + (R === 1 ? 'ronda' : 'rondas') + '.', 'The attacker wiped out all your defenders in ' + R + ' round(s).'));
+    var mo = o.motivo, tp = o.topes;
+    if (mo && mo.c === 'retirada') l.push(tuA ? L('↩️ Tu ejército se retiró en la ronda ' + mo.r + ' al llegar al ' + mo.umbral + ' % de bajas (perdió el ' + mo.perdA + ' %). Los supervivientes vuelven a casa; sin botín.', '↩️ Your army retreated in round ' + mo.r + ' after reaching ' + mo.umbral + '% losses (' + mo.perdA + '% lost). Survivors return home; no loot.') : L('↩️ El atacante se retiró en la ronda ' + mo.r + ' tras perder el ' + mo.perdA + ' % de su ejército. No te robó nada.', '↩️ The attacker retreated in round ' + mo.r + ' after losing ' + mo.perdA + '% of its army. Nothing was stolen.'));
+    else if (mo && mo.c === 'rondas_agotadas') l.push(L('⚖️ Empate: se acabaron las ' + R + ' rondas con ' + num(mo.quedanA) + ' atacantes y ' + num(mo.quedanD) + ' defensores en pie. Para ganar hay que eliminar a todos los defensores' + (mo.muroEnPie ? ' (y la muralla seguía en pie: hacen falta arietes)' : '') + '. Los supervivientes vuelven; sin botín.', '⚖️ Draw: the ' + R + ' rounds ran out with ' + num(mo.quedanA) + ' attackers and ' + num(mo.quedanD) + ' defenders standing. To win, every defender must fall' + (mo.muroEnPie ? ' (and the wall still stood: bring rams)' : '') + '. Survivors return; no loot.'));
+    if (tp && tp.A && tp.D) ['A', 'D'].forEach(function (sd) { var t = tp[sd]; if (!t || !(t.atk > 1.01 || t.vida > 1.01)) return; l.push('📈 ' + (sd === 'A' ? L('Bonos efectivos del atacante', 'Attacker effective bonuses') : L('Bonos efectivos del defensor', 'Defender effective bonuses')) + ': ' + L('ataque ×', 'attack ×') + dec(t.atk) + ', ' + L('vida ×', 'health ×') + dec(t.vida) + (t.pedidoAtk > 100 || t.pedidoVida > 100 ? ' (' + L('de +', 'from +') + num(t.pedidoAtk) + ' % / +' + num(t.pedidoVida) + ' %' + L(': por encima de +100 % cada punto cuenta menos', ': above +100% each point counts less') + ')' : '') + (t.tocado ? ' · ' + L('llegó al tope ×8', 'hit the ×8 cap') : '') + '.'); });
+    if (mo && (mo.c === 'retirada' || mo.c === 'rondas_agotadas')) {}
+    else if (ganaAt) l.push(tuA ? L('Eliminaste a todos los defensores en ' + R + ' ' + (R === 1 ? 'ronda' : 'rondas') + '.', 'You wiped out every defender in ' + R + ' round(s).') : L('El atacante eliminó a todos tus defensores en ' + R + ' ' + (R === 1 ? 'ronda' : 'rondas') + '.', 'The attacker wiped out all your defenders in ' + R + ' round(s).'));
     else if (!(u.a > 0)) l.push(tuA ? L('Tu ejército cayó entero en la ronda ' + R + '.', 'Your whole army fell in round ' + R + '.') : L('Acabaste con todo el ejército atacante en la ronda ' + R + '.', 'You destroyed the whole attacking army in round ' + R + '.'));
     else l.push(L('Se acabaron las 20 rondas con ' + num(u.d) + ' defensores vivos: para ganar, el atacante tiene que eliminarlos a todos.', 'The 20 rounds ran out with ' + num(u.d) + ' defenders alive: the attacker must wipe them all out to win.'));
     if (f && f.A && f.D) {
@@ -207,7 +216,8 @@
       fila('🦸', L('Héroe', 'Hero'), A.heroe ? esc(A.heroe) : nada, D.heroe ? esc(D.heroe) : nada) +
       fila('⚔️', L('Ataque del héroe', 'Hero attack'), pc(a, 'a'), pc(d, 'a')) + fila('❤️', L('Vida del héroe', 'Hero health'), pc(a, 'v'), pc(d, 'v')) +
       ((a && (a.fa || a.fv)) || (d && (d.fa || d.fv)) ? fila('⬇️', L('Quita al rival (atq./vida)', 'Enemy reduction (atk/hp)'), a ? '−' + num(a.fa) + ' / −' + num(a.fv) + ' %' : nada, d ? '−' + num(d.fa) + ' / −' + num(d.fv) + ' %' : nada) : '') +
-      (fa && fd ? fila('🦸', L('Ventaja de héroe', 'Hero edge'), '×' + dec(fa.heroe), '×' + dec(fd.heroe)) + fila('📏', L('Por tamaño', 'By size'), '×' + dec(fa.poder), '×' + dec(fd.poder)) + fila('🔬', L('Investig. y armaduras', 'Research & armor'), '×' + dec(fa.esc), '×' + dec(fd.esc)) +
+      (fa && fd ? (fa.atkX != null ? fila('📈', L('Ataque total (héroe × investig.)', 'Total attack (hero × research)'), '×' + dec(fa.atkX), '×' + dec(fd.atkX)) + fila('❤️', L('Vida total', 'Total health'), '×' + dec(fa.vidaX), '×' + dec(fd.vidaX)) /* rama combate-v2: sin «ventaja de héroe» ni «por tamaño» (doble cuenta del v1) */
+        : fila('🦸', L('Ventaja de héroe', 'Hero edge'), '×' + dec(fa.heroe), '×' + dec(fd.heroe)) + fila('📏', L('Por tamaño', 'By size'), '×' + dec(fa.poder), '×' + dec(fd.poder))) + fila('🔬', L('Investig. y armaduras', 'Research & armor'), '×' + dec(fa.esc), '×' + dec(fd.esc)) +
         fila('💥', L('Críticos (prob. · nº)', 'Crits (chance · no.)'), dec(fa.crit) + ' % · ' + num(cA), dec(fd.crit) + ' % · ' + num(cD)) : '') +
       fila('🧭', L('Formación', 'Formation'), nomForm(o.formA), nomForm(o.formD)) + '</div>';
     return '<div class="bk-card"><h4>' + L('Bonificaciones y habilidades', 'Bonuses & skills') + '</h4>' + t + hab('A') + hab('D') +

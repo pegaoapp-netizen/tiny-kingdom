@@ -29,7 +29,7 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
   await prueba('captura 1: 403.649 arietes contra 120.243 → victoria, el defensor a cero, botín completo, puntos por bajas', async function () {
     var db = BaseFalsa({ ataques: { atq1: ataque({ tropasA: { ariete: 403649 }, mhA: { a: 153, v: 93, fa: 0, fv: 0, c: 200 }, esc: 4 }) }, aldeas: { D: { defensa: 1e8, espia: { tropas: JSON.parse(JSON.stringify(defCaptura1)) } } } });
     var r = await Juez.resolverEnTransaccion(db, 'atq1', AHORA, 'A'); assert.strictEqual(r.estado, 'resuelto');
-    var a = db.datos.ataques.atq1; assert.strictEqual(a.gano, true); assert.strictEqual(a.juez, 'servidor'); assert.strictEqual(a.muertosD, 120243); assert.ok(a.muertosA < 100, "casi sin bajas: " + a.muertosA); assert.strictEqual(a.botin.oro, 500);
+    var a = db.datos.ataques.atq1; assert.strictEqual(a.gano, true); assert.strictEqual(a.juez, 'servidor'); assert.strictEqual(a.muertosD, 120243); assert.ok(a.muertosA < a.luchA * 0.001, "casi sin bajas (menos del 0,1 %): " + a.muertosA); /* rama combate-v2: antes «< 100» exacto del motor v1; el v2 da 201 de 403.649 (0,05 %) */ assert.strictEqual(a.botin.oro, 500);
     assert.ok(a.liq > 500000 && a.liq < 2000000, 'liq ' + a.liq); assert.strictEqual(db.datos.aldeas.D.espia.tropas.miliciano, 0, 'la ficha pública del defensor se queda sin las tropas muertas');
   });
   await prueba('captura 2: 310.500 arietes contra 1.107 → victoria', async function () {

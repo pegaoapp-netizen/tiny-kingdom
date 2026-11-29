@@ -23,15 +23,27 @@
   function consejos() {
     var es = ['🗡️ Infantería gana a 🐎 Caballería · 🐎 gana a 🏹 Tiradores · 🏹 gana a 🗡️ (si llevas la misma población: un espadachín ocupa 4 y un arquero 2).',
       '🪵 Contra una ciudad con muralla lleva arietes: cuando rompen la puerta, sus tropas pierden el bono de la muralla.',
-      '🛡️ El defensor dispara primero en la ronda 1. Solo ganas si eliminas a todos los defensores antes de la ronda 20.',
+      '🛡️ El defensor dispara primero en la ronda 1. Solo ganas si eliminas a todos los defensores antes de la ronda 20; si no, es empate y tus supervivientes vuelven.',
+      '↩️ Si tu ejército llega al % de bajas que elijas, se retira y los que quedan vuelven a casa (sin botín).',
       '🔺 Formaciones: Cuña gana a Hostigamiento, Hostigamiento a Muro de escudos y Muro de escudos a Cuña.'];
     var ing = ['🗡️ Infantry beats 🐎 Cavalry · 🐎 beats 🏹 Ranged · 🏹 beats 🗡️ (with the same population: a swordsman takes 4, an archer 2).',
       '🪵 Against a walled city bring rams: once they break the gate, their troops lose the wall bonus.',
-      '🛡️ The defender shoots first in round 1. You only win if you wipe out every defender before round 20.',
+      '🛡️ The defender shoots first in round 1. You only win if you wipe out every defender before round 20; otherwise it is a draw and your survivors return.',
+      '↩️ If your army reaches the loss % you choose, it retreats and the survivors go home (no loot).',
       '🔺 Formations: Wedge beats Skirmish, Skirmish beats Shield wall and Shield wall beats Wedge.'];
     return '<details class="tkf-tips"><summary>💡 ' + (en() ? 'How to win a battle' : 'Cómo se gana una batalla') + '</summary><ul>' + (en() ? ing : es).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></details>';
   }
-  function htmlMarcha(actual) { return '<div class="tkf"><b class="tkf-tit">' + (en() ? '⚔️ Attack formation' : '⚔️ Formación de ataque') + '</b>' + botones('formAtq', actual) + consejos() + '</div>'; }
+  /* rama combate-v2: con qué % de bajas se retira tu ejército (los supervivientes vuelven a casa, sin botín) */
+  var RET = [50, 70, 0];
+  function retirada() { var b = B(), v = null; try { v = b && b.estado().retirada; } catch (e) {} return v == null ? 70 : +v; }
+  function botonesRet() { var a = retirada(); return '<div class="tkf-fila" data-tkr-fila="1">' + RET.map(function (v) { return '<button type="button" class="tkf-b' + (v === a ? ' activo' : '') + '" data-tkr="' + v + '">' + (v ? (en() ? 'At ' : 'Al ') + v + ' %' : (en() ? 'Fight to the end' : 'Hasta el final')) + '</button>'; }).join('') + '</div>'; }
+  function htmlMarcha(actual) { return '<div class="tkf"><b class="tkf-tit">' + (en() ? '⚔️ Attack formation' : '⚔️ Formación de ataque') + '</b>' + botones('formAtq', actual) + '<b class="tkf-tit" style="margin-top:6px">' + (en() ? '↩️ Retreat with losses of' : '↩️ Retirarse con bajas del') + '</b>' + botonesRet() + consejos() + '</div>'; }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('[data-tkr]'), br = B(); if (!b || !br) return;
+    ev.preventDefault(); ev.stopPropagation(); var v = Math.max(0, Math.min(100, +b.getAttribute('data-tkr') || 0));
+    br.estado().retirada = v; try { br.sonar('click'); br.guardar(); } catch (e) {}
+    var f = b.closest('[data-tkr-fila]'), tmp = document.createElement('div'); tmp.innerHTML = botonesRet(); if (f) f.replaceWith(tmp.firstChild);
+  }, true);
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   /* v10.28: hasta 2 comandantes de defensa además del héroe defensor */
   function htmlComandantes(com) {

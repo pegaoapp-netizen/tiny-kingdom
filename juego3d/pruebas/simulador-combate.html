@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brother Kingdom · Simulador de combate (privado)</title>
+<!-- Herramienta PRIVADA para desarrolladores (rama combate-v2). Está en pruebas/, que no se publica (firebase.json la ignora).
+     No toca cuentas ni la nube: usa el mismo motor que el servidor (nube/functions/combate/motor.js) en el navegador.
+     Abrir:  cd juego3d && python3 -m http.server 8080   →   http://localhost:8080/pruebas/simulador-combate.html -->
+<style>
+body{margin:0;font:14px system-ui,sans-serif;background:#1a1009;color:#f3e6c8}h1{font-size:18px;margin:10px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;padding:10px}.c{background:rgba(0,0,0,.35);border:1px solid #a8782a;border-radius:10px;padding:10px}
+h2{font-size:14px;color:#ffd98a;margin:0 0 6px}label{display:flex;justify-content:space-between;gap:6px;margin:3px 0;font-size:12.5px}input,select{width:120px;background:#120b05;color:#fff;border:1px solid #7a5320;border-radius:6px;padding:3px}
+button{background:linear-gradient(#a8762c,#6a4214);color:#fff;border:1px solid #ffd98a;border-radius:8px;padding:8px 12px;font-weight:700;margin:4px 4px 0 0}
+pre{white-space:pre-wrap;font-size:12px;max-height:420px;overflow:auto}table{border-collapse:collapse;font-size:12px;width:100%}td,th{border-bottom:1px solid #3a2815;padding:2px 4px;text-align:right}td:first-child,th:first-child{text-align:left}
+</style></head><body>
+<h1>⚔️ Simulador de combate · motor v1 (main) contra motor v2 (rama combate-v2)</h1>
+<div class="g">
+  <div class="c"><h2>Atacante</h2><div id="ta"></div><div id="ba"></div></div>
+  <div class="c"><h2>Defensor</h2><div id="td"></div><div id="bd"></div></div>
+  <div class="c"><h2>Batalla</h2>
+    <label>Batallas (semillas) <input id="n" type="number" value="50"></label>
+    <label>Retirada del atacante (%) <input id="ret" type="number" value="70"></label>
+    <button id="ir">Simular</button><button id="matriz">Matriz de tropas (misma población)</button>
+    <pre id="out">Pon tropas y pulsa Simular.</pre></div>
+</div>
+<script>
+var POB = { explorador: 1, miliciano: 2, arquero: 2, jinete: 2, espadachin: 4, ballestero: 4, guardian: 4, caballeria: 4, balista: 4, arquero_largo: 8, caballeria_pesada: 8, ariete: 8, catapulta: 8, torre_asedio: 8, tirador_elite: 16 };
+var FORM = ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio'], HABS = ['', 'grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba'], M = null;
+function campos(id, pre) { var h = ''; Object.keys(POB).forEach(function (k) { h += '<label>' + k + ' <input id="' + pre + k + '" type="number" min="0" value="0"></label>'; }); document.getElementById(id).innerHTML = h; }
+function bonos(id, pre, def) {
+  var sel = function (n, l) { return '<select id="' + pre + n + '">' + l.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select>'; };
+  document.getElementById(id).innerHTML = '<h2 style="margin-top:8px">Héroe, investigación y comandantes</h2>' +
+    '<label>Ataque del héroe % (+comandantes) <input id="' + pre + 'atk" type="number" value="0"></label><label>Vida del héroe % <input id="' + pre + 'vida" type="number" value="0"></label>' +
+    '<label>Quita ataque al rival % <input id="' + pre + 'fa" type="number" value="0"></label><label>Quita vida al rival % <input id="' + pre + 'fv" type="number" value="0"></label>' +
+    '<label>Combate (iniciativa, críticos) <input id="' + pre + 'cmb" type="number" value="0"></label><label>Investigación y armaduras (×0,5–4) <input id="' + pre + 'esc" type="number" step="0.1" value="1"></label>' +
+    (def ? '<label>Muralla (nivel) <input id="' + pre + 'muro" type="number" value="0"></label><label>Torres: ataque <input id="' + pre + 'fa2" type="number" value="0"></label><label>Torres: vida <input id="' + pre + 'fv2" type="number" value="0"></label>' : '<label>Bono de asedio % <input id="' + pre + 'as" type="number" value="0"></label><label>Ignora muralla % <input id="' + pre + 'mu" type="number" value="0"></label>') +
+    '<label>Formación ' + sel('form', FORM) + '</label><label>Habilidad héroe 1 ' + sel('h1', HABS) + '</label><label>Habilidad héroe 2 ' + sel('h2', HABS) + '</label><label>Habilidad héroe 3 ' + sel('h3', HABS) + '</label>';
+}
+campos('ta', 'a_'); campos('td', 'd_'); bonos('ba', 'A', false); bonos('bd', 'D', true);
+document.getElementById('a_espadachin').value = 100000; document.getElementById('d_espadachin').value = 100000;
+function v(id) { var e = document.getElementById(id); return e ? (e.tagName === 'SELECT' ? e.value : +e.value || 0) : 0; }
+function ejer(pre) { var o = {}; Object.keys(POB).forEach(function (k) { var n = v(pre + k); if (n > 0) o[k] = n; }); return o; }
+function op(sem) {
+  var m = function (p) { return { atk: v(p + 'atk'), vida: v(p + 'vida'), foeAtk: v(p + 'fa'), foeVida: v(p + 'fv'), combate: v(p + 'cmb'), asedio: v(p + 'as'), muro: v(p + 'mu') }; };
+  var hs = function (p) { return [v(p + 'h1'), v(p + 'h2'), v(p + 'h3')].filter(Boolean); };
+  return { multA: m('A'), multD: m('D'), escalaA: v('Aesc') || 1, escalaD: v('Desc') || 1, muralla: v('Dmuro'), fijas: v('Dfv2') > 0 ? { a: v('Dfa2'), v: v('Dfv2') } : null,
+    formA: v('Aform'), formD: v('Dform'), habsA: hs('A'), habsD: hs('D'), retirada: v('ret'), azar: M.azarDe('sim' + sem), registro: true };
+}
+function serie(fn, a, d, n) { var o = { n: n, res: {}, perdA: 0, perdD: 0, r: 0, ultima: null }; for (var i = 0; i < n; i++) { var s = fn(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(d)), op(i)); var r = s.resultado || (s.gano ? 'victoria' : 'derrota'); if (!s.v && !s.gano) s.perdA = 1; o.res[r] = (o.res[r] || 0) + 1; o.perdA += s.perdA; o.perdD += s.perdD; o.r += s.rondas; o.ultima = s; } return o; }
+function fila(nom, o) { return nom + ': ' + JSON.stringify(o.res) + ' · bajas atacante ' + Math.round(100 * o.perdA / o.n) + ' % · defensor ' + Math.round(100 * o.perdD / o.n) + ' % · rondas ' + (o.r / o.n).toFixed(1); }
+document.getElementById('ir').onclick = function () {
+  var a = ejer('a_'), d = ejer('d_'), n = Math.max(1, Math.min(2000, v('n'))), t = performance.now();
+  var s1 = serie(M.simularRondas, a, d, n), s2 = serie(M.simularV2, a, d, n), ms = performance.now() - t, u = s2.ultima;
+  document.getElementById('out').textContent = fila('v1 (main)', s1) + '\n' + fila('v2 (rama) ', s2) + '\n\n' + (2 * n) + ' batallas en ' + Math.round(ms) + ' ms\n\nÚltima batalla v2: ' + u.resultado + ' · motivo ' + JSON.stringify(u.motivo) +
+    '\nMultiplicadores efectivos: ' + JSON.stringify(u.topes) + '\nRonda a ronda (vivos atacante / defensor / muralla):\n' + u.registro.map(function (x) { return 'R' + x.r + ': ' + x.a + ' / ' + x.d + (x.m != null ? ' / ' + x.m + ' %' : '') + (x.ev.length ? '  ' + JSON.stringify(x.ev) : ''); }).join('\n') +
+    '\n\nDaño hecho por tropa: ' + JSON.stringify(u.hecho) + '\nBajas causadas: ' + JSON.stringify({ A: u.matasA, D: u.matasD });
+};
+document.getElementById('matriz').onclick = function () {
+  var K = ['miliciano', 'espadachin', 'guardian', 'arquero', 'ballestero', 'arquero_largo', 'tirador_elite', 'caballeria', 'caballeria_pesada', 'jinete', 'catapulta', 'ariete', 'balista'];
+  var h = '<table><tr><th>ataca ↓ / defiende →</th>' + K.map(function (k) { return '<th>' + k.slice(0, 6) + '</th>'; }).join('') + '</tr>';
+  K.forEach(function (a) { h += '<tr><td>' + a + '</td>' + K.map(function (d) { if (a === d) return '<td>·</td>'; var x = {}, y = {}; x[a] = 4e5 / POB[a]; y[d] = 4e5 / POB[d]; var s = M.simularV2(x, y, { azar: M.azarDe(a + d), retirada: 0 }); return '<td style="color:' + (s.gano ? '#8fd67a' : s.resultado === 'empate' ? '#e0c060' : '#ff8a70') + '">' + (s.gano ? 'G' : s.resultado === 'empate' ? 'E' : 'P') + '</td>'; }).join('') + '</tr>'; });
+  document.getElementById('out').innerHTML = 'v2 · misma población (400.000) · a muerte · G gana el atacante, P pierde, E empate<br>' + h + '</table>';
+};
+fetch('../nube/functions/combate/motor.js').then(function (r) { return r.text(); }).then(function (txt) { var module = { exports: {} }; new Function('module', txt)(module); M = module.exports; document.getElementById('out').textContent = 'Motor cargado (v1 y v2). Pon tropas y pulsa Simular.'; });
+</script></body></html>

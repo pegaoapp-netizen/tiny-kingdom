@@ -184,7 +184,8 @@ service cloud.firestore {
           || esCanciller(resource.data.get('alD', '')) || esCanciller(resource.data.get('alA', ''))
           || esMiembroAl(resource.data.get('alD', '')) || esMiembroAl(resource.data.get('alA', ''))); // v7.99: Muro › Informes
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['atacante', 'atacanteNombre', 'defensor', 'defensorNombre', 'gano', 'botin', 'fuerza', 'defensa', 'fecha', 'visto', 'llega', 'resuelto', 'cobrado', 'heroeA', 'mhA', 'bajas', 'alA', 'alD', 'dia', 'tropasA', 'esc', 'formA', 'habA', 'habsA', 'heroesA'])
+        && request.resource.data.keys().hasOnly(['atacante', 'atacanteNombre', 'defensor', 'defensorNombre', 'gano', 'botin', 'fuerza', 'defensa', 'fecha', 'visto', 'llega', 'resuelto', 'cobrado', 'heroeA', 'mhA', 'bajas', 'alA', 'alD', 'dia', 'tropasA', 'esc', 'formA', 'habA', 'habsA', 'heroesA', 'retA'])
+        && (!('retA' in request.resource.data) || (request.resource.data.retA is int && request.resource.data.retA >= 0 && request.resource.data.retA <= 100)) // rama combate-v2: % de bajas con el que se retira el atacante (0 = hasta el final)
         && (!('habsA' in request.resource.data) || (request.resource.data.habsA is list && request.resource.data.habsA.size() <= 3)) // v10.27: habilidades de hasta 3 héroes
         && (!('heroesA' in request.resource.data) || (request.resource.data.heroesA is list && request.resource.data.heroesA.size() <= 2))
         && (!('formA' in request.resource.data) || request.resource.data.formA in ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio']) // v10.26

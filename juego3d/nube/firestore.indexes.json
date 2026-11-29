@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "ataques",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "resuelto", "order": "ASCENDING" },
+        { "fieldPath": "llega", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
