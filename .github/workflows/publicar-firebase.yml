@@ -70,14 +70,18 @@ jobs:
           # v10.31: enciende los servicios de Google que usan las funciones (la cuenta tiene «Service Usage Admin»)
           gcloud auth activate-service-account --key-file="$RUNNER_TEMP/clave.json" --quiet
           gcloud services enable secretmanager.googleapis.com cloudscheduler.googleapis.com run.googleapis.com eventarc.googleapis.com pubsub.googleapis.com firebaseextensions.googleapis.com --project tiny-kingdom-pegao --quiet
+          # v10.31: el despliegue pregunta el valor de cada clave que aún no existe (y sin nadie que escriba, se corta).
+          # La de RevenueCat se guarda si está en GitHub; las que faltan se crean vacías («pendiente») y no hacen nada hasta poner la buena.
+          if [ -n "$RC" ]; then
+            gcloud secrets describe REVENUECAT_SECRET --project tiny-kingdom-pegao >/dev/null 2>&1 || gcloud secrets create REVENUECAT_SECRET --replication-policy=automatic --project tiny-kingdom-pegao --quiet
+            printf '%s' "$RC" | gcloud secrets versions add REVENUECAT_SECRET --data-file=- --project tiny-kingdom-pegao --quiet
+          fi
+          for S in REVENUECAT_SECRET STRIPE_SECRET STRIPE_WEBHOOK_SECRET; do
+            gcloud secrets describe $S --project tiny-kingdom-pegao >/dev/null 2>&1 || printf 'pendiente' | gcloud secrets create $S --replication-policy=automatic --data-file=- --project tiny-kingdom-pegao --quiet
+          done
           cd juego3d/nube
           (cd functions && npm install --omit=dev --no-audit --no-fund)
           # v10.31: primero el juez de las batallas (no depende de las claves de pagos)
           npx --yes firebase-tools@13 deploy --only functions:resolverAtaque,functions:resolverAtaquesPendientes --project tiny-kingdom-pegao --non-interactive --force
-          # después lo de pagos: si falla (clave o Secret Manager), no tumba lo demás
-          if [ -n "$RC" ]; then
-            printf '%s' "$RC" > "$RUNNER_TEMP/rc.txt"
-            npx --yes firebase-tools@13 functions:secrets:set REVENUECAT_SECRET --data-file "$RUNNER_TEMP/rc.txt" --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ No se pudo guardar REVENUECAT_SECRET"
-            rm -f "$RUNNER_TEMP/rc.txt"
-          fi
+          # después lo de pagos: si falla, no tumba lo demás
           npx --yes firebase-tools@13 deploy --only functions:verificarCompraNativa --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de pagos no se publicó; el juez sí."
