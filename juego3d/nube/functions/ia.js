@@ -42,13 +42,14 @@ const GUIA = [
   ].join('\n');
 const GUIA_TR = 'You translate short chat messages from a medieval strategy game. Reply ONLY with the translation, nothing else. Keep emojis, names and numbers as they are.';
 
+function clave() { return String(GEMINI_KEY.value() || '').trim(); } /* las claves nuevas no siempre empiezan por AIza */
 let modeloBueno = null;
 async function gemini(sistema, texto, json) {
   const lista = modeloBueno ? [modeloBueno] : MODELOS;
   let ultimo = null;
   for (const m of lista) {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY.value() },
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clave() },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents: [{ role: 'user', parts: [{ text: texto }] }],
         generationConfig: Object.assign({ temperature: 0.3, maxOutputTokens: 800 }, json ? { responseMimeType: 'application/json' } : {}) })
     });
@@ -74,7 +75,7 @@ async function gastar(uid, modo) {
 
 exports.soporteIA = onCall({ secrets: [GEMINI_KEY], region: 'us-central1', timeoutSeconds: 30 }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
-  if (!/^AIza/.test(GEMINI_KEY.value() || '')) throw new HttpsError('failed-precondition', 'Falta la clave de Gemini');
+  if (!clave() || clave() === 'pendiente') throw new HttpsError('failed-precondition', 'Falta la clave de Gemini');
   const d = req.data || {}, modo = d.modo === 'traducir' ? 'traducir' : 'soporte';
   if (!(await gastar(req.auth.uid, modo))) throw new HttpsError('resource-exhausted', 'Tope del día');
   if (modo === 'traducir') {
