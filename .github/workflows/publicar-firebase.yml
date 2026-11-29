@@ -65,6 +65,7 @@ jobs:
           RC: ${{ secrets.REVENUECAT_SECRET }}
         run: |
           if [ -z "$CLAVE" ]; then echo "Falta el secreto FIREBASE_SERVICE_ACCOUNT_TK."; exit 1; fi
+          echo "Clave de RevenueCat recibida de GitHub: ${#RC} caracteres (empieza por sk_: $([ "${RC:0:3}" = "sk_" ] && echo si || echo no))"
           printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json"
           # v10.31: enciende los servicios de Google que usan las funciones (la cuenta tiene «Service Usage Admin»)
