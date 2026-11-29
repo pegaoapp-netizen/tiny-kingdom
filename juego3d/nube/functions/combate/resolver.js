@@ -6,6 +6,8 @@
 'use strict';
 const M = require('./motor.js');
 
+/* rama combate-v2: true = el servidor decide con el motor v2 (js/tk-combate2.js). false = motor v1, como en main. */
+const MOTOR_V2 = true;
 const TOPE_TROPAS = 1e12, TOPE_ESCALA = [0.5, 4], TOPE_BONO_HEROE = 12000;
 const RECURSOS = ['oro', 'comida', 'madera', 'piedra'];
 const FORMACIONES = ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio'], HABS = ['grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba'];
@@ -48,9 +50,10 @@ function decidir(ataque, aldea, formDef) {
   if (!Object.keys(atk).length) sim = { gano: false, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
   else if (sinDefensa) sim = { gano: true, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
   else {
-    sim = M.simularRondas(atk, def, { multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: esp.san ? 1 : num(esp.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), /* v10.33: investigación y armaduras del defensor */ fijas: fijas, azar: M.azarDe(id), registro: true,
+    sim = (MOTOR_V2 ? M.simularV2 : M.simularRondas)(atk, def, { retirada: ataque.retA == null ? null : ent(ataque.retA, 0, 100), multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: esp.san ? 1 : num(esp.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), /* v10.33: investigación y armaduras del defensor */ fijas: fijas, azar: M.azarDe(id), registro: true,
       formA: deLista(ataque.formA, FORMACIONES), habA: deLista(ataque.habA, HABS), habsA: Array.isArray(ataque.habsA) ? ataque.habsA.slice(0, 6).map(function (h) { return deLista(h, HABS); }).filter(Boolean).slice(0, 3) : null, formD: esp.san ? null : deLista(formDef.form, FORMACIONES), habD: esp.san || sinHeroeD ? null : deLista(formDef.hab, HABS), habsD: esp.san || sinHeroeD || !Array.isArray(formDef.habs) ? null : formDef.habs.slice(0, 6).map(function (h) { return deLista(h, HABS); }).filter(Boolean).slice(0, 3) }); /* v10.28: hasta 3 héroes en defensa */ /* v10.26 */
-    if (!sim.gano) Object.keys(sim.atk).forEach(function (k) { sim.atk[k].perdidos = sim.atk[k].ini; sim.atk[k].quedan = 0; }), sim.perdA = Object.keys(sim.atk).length ? 1 : 0; // perder = cae toda la marcha
+    /* v1: perder = cae toda la marcha. v2: solo caen las que murieron de verdad; en retirada o empate los supervivientes vuelven */
+    if (!sim.gano && sim.v !== 2) Object.keys(sim.atk).forEach(function (k) { sim.atk[k].perdidos = sim.atk[k].ini; sim.atk[k].quedan = 0; }), sim.perdA = Object.keys(sim.atk).length ? 1 : 0;
   }
   if (!sim.atk || !Object.keys(sim.atk).length) { sim.atk = {}; Object.keys(atk).forEach(function (k) { const p = sim.gano ? 0 : atk[k]; sim.atk[k] = { ini: atk[k], perdidos: p, quedan: atk[k] - p }; }); if (!sim.gano && Object.keys(atk).length) sim.perdA = 1; }
   const ladoD = sim.def || {};
@@ -59,10 +62,14 @@ function decidir(ataque, aldea, formDef) {
   const recD = esp.rec && typeof esp.rec === 'object' ? esp.rec : null;
   const botin = {}; RECURSOS.forEach(function (k) { const pide = ent((ataque.botin || {})[k], 0, 1e15); botin[k] = limpio ? (recD && recD[k] != null ? Math.min(pide, ent(recD[k], 0, 1e15)) : pide) : 0; });
   const perdA = {}, perdD = {}, iniA = {}, iniD = {}; let luchA = 0, muertosA = 0, luchD = 0, muertosD = 0;
-  Object.keys(sim.atk).forEach(function (k) { perdA[k] = ent(sim.atk[k].perdidos, 0, TOPE_TROPAS); iniA[k] = ent(sim.atk[k].ini, 0, TOPE_TROPAS); luchA += ent(sim.atk[k].ini, 0, TOPE_TROPAS); muertosA += perdA[k]; });
+  let supervivA = 0;
+  Object.keys(sim.atk).forEach(function (k) { supervivA += Math.max(0, ent(sim.atk[k].ini, 0, TOPE_TROPAS) - ent(sim.atk[k].perdidos, 0, TOPE_TROPAS)); perdA[k] = ent(sim.atk[k].perdidos, 0, TOPE_TROPAS); iniA[k] = ent(sim.atk[k].ini, 0, TOPE_TROPAS); luchA += ent(sim.atk[k].ini, 0, TOPE_TROPAS); muertosA += perdA[k]; });
   Object.keys(ladoD).forEach(function (k) { if (k === 'defensas') return; perdD[k] = ent(ladoD[k].perdidos, 0, TOPE_TROPAS); iniD[k] = ent(ladoD[k].ini, 0, TOPE_TROPAS); luchD += ent(ladoD[k].ini, 0, TOPE_TROPAS); muertosD += perdD[k]; });
-  const res = { gano: !!sim.gano, botin: botin, bajas: Math.round(num(sim.perdA, 0, 1) * 100) / 100, defensa: dDef, resuelto: true, juez: 'servidor',
+  const resultado = sim.resultado || (sim.gano ? 'victoria' : 'derrota');
+  const res = { motor: sim.v === 2 ? 2 : 1, resultado: resultado, motivo: sim.motivo || { c: sim.gano ? 'defensores_eliminados' : 'derrota_v1', r: ent(sim.rondas, 0, 20) }, retirada: ent(sim.retirada || 0, 0, 20), topes: sim.topes || null,
+    supervivA: 0, gano: !!sim.gano, botin: botin, bajas: Math.round(num(sim.perdA, 0, 1) * 100) / 100, defensa: dDef, resuelto: true, juez: 'servidor',
     rondas: ent(sim.rondas, 0, 20), liq: ent(M.liqDeBajas(ladoD), 0, 1e12), perdA: perdA, perdD: perdD, iniA: iniA, iniD: iniD, luchA: luchA, muertosA: Math.min(muertosA, luchA), luchD: luchD, muertosD: Math.min(muertosD, luchD) };
+  res.supervivA = supervivA;
   /* v10.26: registro por ronda y datos del informe nuevo (compactos: como mucho 21 rondas) */
   if (sim.registro) { res.registro = sim.registro.slice(0, 21); res.matasA = sim.matasA || {}; res.matasD = sim.matasD || {}; res.brecha = ent(sim.brecha, 0, 20); res.crits = { A: ent((sim.crits || {}).A, 0, 1e6), D: ent((sim.crits || {}).D, 0, 1e6) }; res.formA = sim.formA || 'equilibrada'; res.formD = sim.formD || 'equilibrada'; res.habA = sim.habA || null; res.habD = sim.habD || null; res.habsA = sim.habsA || []; res.habsD = sim.habsD || []; res.heroesA = Array.isArray(ataque.heroesA) ? ataque.heroesA.slice(0, 2).map(function (h) { return String(h).slice(0, 20); }) : [];
     /* v10.32: lo que de verdad pasó, para el informe: habilidades usadas, daño hecho y recibido por tropa, multiplicadores y bonos del héroe de cada lado */
@@ -105,4 +112,31 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
   });
 }
 
-module.exports = { decidir: decidir, resolverEnTransaccion: resolverEnTransaccion };
+/* RELOJ DEL SERVIDOR (rama combate-v2): resuelve los ataques que ya llegaron.
+ * - En orden de llegada: si dos ataques llegan a la misma ciudad, el segundo pelea contra lo que dejó el primero.
+ * - Los de una misma ciudad uno detrás de otro; ciudades distintas a la vez (hasta PARALELO), así no se bloquea el reloj.
+ * - Antes: where(resuelto == false).limit(500) sin orden: con más de 500 marchas en camino, las que ya habían llegado podían quedarse fuera. */
+const PARALELO = 16;
+/* hace pasadas de hasta LIMITE mientras queden ataques que ya llegaron y no se pase del tiempo (el reloj corre cada minuto) */
+async function resolverPendientes(db, ahora, op) {
+  op = op || {}; const t0 = Date.now(), presupuesto = op.presupuestoMs || 45000, tot = { leidos: 0, resueltos: 0, fallos: 0, ciudades: 0, pasadas: 0 };
+  for (;;) { const r = await unaPasada(db, ahora, op); tot.pasadas++; ['leidos', 'resueltos', 'fallos', 'ciudades'].forEach(function (k) { tot[k] += r[k]; });
+    if (r.leidos < (op.limite || 2000) || !r.resueltos || Date.now() - t0 > presupuesto) return tot; }
+}
+async function unaPasada(db, ahora, op) {
+  let docs;
+  try { docs = (await db.collection('ataques').where('resuelto', '==', false).where('llega', '<=', ahora).orderBy('llega').limit(op.limite || 2000).get()).docs; }
+  catch (e) { /* el índice (resuelto, llega) aún no está creado: consulta de antes y se ordena aquí. Nunca se queda un ataque sin resolver por falta de índice */
+    if (op.log) op.log('sin-indice', e);
+    docs = (await db.collection('ataques').where('resuelto', '==', false).limit(5000).get()).docs.filter(function (d) { return (+d.data().llega || 0) <= ahora; }).sort(function (a, b) { return (+a.data().llega || 0) - (+b.data().llega || 0); }); }
+  const q = { docs: docs };
+  const porDef = new Map();
+  q.docs.forEach(function (d) { const a = d.data(); if (a.cancelado) return; const k = String(a.defensor || ''); if (!porDef.has(k)) porDef.set(k, []); porDef.get(k).push(d.id); });
+  const colas = Array.from(porDef.values()); let hechos = 0, fallos = 0;
+  async function trabajador() { for (;;) { const cola = colas.shift(); if (!cola) return; for (const id of cola) { try { const r = await resolverEnTransaccion(db, id, ahora, null); if (r.estado === 'resuelto') hechos++; } catch (e) { fallos++; if (op.log) op.log(id, e); } } } }
+  const n = Math.max(1, Math.min(op.paralelo || PARALELO, colas.length)), ts = []; for (let i = 0; i < n; i++) ts.push(trabajador());
+  await Promise.all(ts);
+  return { leidos: q.docs.length, resueltos: hechos, fallos: fallos, ciudades: porDef.size };
+}
+
+module.exports = { decidir: decidir, resolverEnTransaccion: resolverEnTransaccion, resolverPendientes: resolverPendientes, MOTOR_V2: MOTOR_V2 };

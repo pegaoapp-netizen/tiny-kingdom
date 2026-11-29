@@ -87,9 +87,8 @@ exports.resolverAtaque = onCall({ region: 'us-central1' }, async (req) => {
   return { estado: r.estado, llega: r.llega || null };
 });
 
-exports.resolverAtaquesPendientes = onSchedule({ schedule: 'every 1 minutes', region: 'us-central1' }, async () => {
-  const ahora = Date.now();
-  // sin índice compuesto: los ataques sin resolver son pocos (los que están en camino), se filtra la llegada aquí
-  const q = await db.collection('ataques').where('resuelto', '==', false).limit(500).get();
-  for (const d of q.docs) { if ((+d.data().llega || 0) > ahora) continue; try { await Juez.resolverEnTransaccion(db, d.id, ahora, null); } catch (e) { console.error('No se pudo resolver', d.id, e && e.message); } }
+exports.resolverAtaquesPendientes = onSchedule({ schedule: 'every 1 minutes', region: 'us-central1', timeoutSeconds: 300 }, async () => {
+  /* rama combate-v2: en orden de llegada, por ciudad y en paralelo (ver Juez.resolverPendientes). Necesita el índice de firestore.indexes.json. */
+  const r = await Juez.resolverPendientes(db, Date.now(), { log: function (id, e) { console.error('No se pudo resolver', id, e && e.message); } });
+  if (r.leidos) console.log('ataques resueltos', JSON.stringify(r));
 });
