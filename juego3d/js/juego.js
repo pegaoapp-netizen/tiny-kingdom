@@ -2083,7 +2083,7 @@
       if (iniA) { disparar(va, vd, gA); aplicar(gA); disparar(vivos(D), va, gD); aplicar(gD); }
       else if (iniD) { disparar(vd, va, gD); aplicar(gD); disparar(vivos(A), vd, gA); aplicar(gA); }
       else { disparar(va, vd, gA); disparar(vd, va, gD); aplicar(gA.concat(gD)); }
-      if (defG && !brecha && defG.n <= 50) { brecha = r; evR.push({ t: 'brecha' }); } /* v10.26: cayó la puerta */
+      if (defG && !brecha && defG.n <= 50) { brecha = r; evR.push({ t: 'brecha' }); D.forEach(function (g) { if (g.tipo !== 'defensas') g.vida /= muro; }); } /* v10.26: cayó la puerta; v10.31 (dueño): con la brecha los defensores pierden el bono de vida de la muralla */
       if (registro) registro.push(fotoRonda(r));
     }
     function fotoRonda(rr) { function cuenta(G) { return Math.round(G.reduce(function (t, g) { return t + (g.tipo === 'defensas' ? 0 : Math.max(0, g.n)); }, 0)); } return { r: rr, a: cuenta(A), d: cuenta(D), m: defG ? Math.round(Math.max(0, defG.n)) : null, ev: evR.slice(0, 6) }; }
