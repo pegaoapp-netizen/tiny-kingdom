@@ -1876,9 +1876,11 @@
     }
   })();
   // pone las villas junto a los reinos de verdad (sin repetir y sin tapar a un jugador)
+  var MOSTRAR_VILLAS = false;
   function conVillas(lista) {
     var reales = lista.filter(function (a) { return !a.bot; }), ocup = {};
     reales.forEach(function (a) { var q = celdaDe(a.x, a.y); ocup[q.x + '_' + q.y] = 1; });
+    if (!MOSTRAR_VILLAS) return reales; /* v10.43 (dueño): fuera los castillos vacíos sin dueño; en el mapa solo quedan los reinos de jugadores de verdad */
     return reales.concat(VILLAS.filter(function (v) { return !ocup[v.x + '_' + v.y]; }));
   }
   var ALT_TIPO = { llanura: 0, bosque: 0.04, colina: 0.22, montana: 0.36, lago: 0 };

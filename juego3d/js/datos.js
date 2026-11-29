@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.42';
+var VERSION_JUEGO = '10.43';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.42","2026-11-29","Menú de abajo: al abrir Inventario se borra su número (99+) y al abrir Campaña se borra su 1, porque ya se vieron.","Bottom menu: opening Inventory clears its number (99+) and opening Campaign clears its 1, since they were seen."],
+var NOVEDADES_VER = [["10.43","2026-11-29","Mapa del Mundo: se quitaron los castillos vacíos sin dueño. Ahora solo salen los reinos de jugadores de verdad (los campamentos bárbaros y las bestias siguen).","World map: empty ownerless castles were removed. Only real players' kingdoms show now (barbarian camps and beasts stay)."],
+["10.42","2026-11-29","Menú de abajo: al abrir Inventario se borra su número (99+) y al abrir Campaña se borra su 1, porque ya se vieron.","Bottom menu: opening Inventory clears its number (99+) and opening Campaign clears its 1, since they were seen."],
 ["10.41","2026-11-29","Tienda › Mis objetos: el número rojo de cada pestaña ahora cuenta solo lo nuevo y se borra al tocar la pestaña.","Shop › My items: the red number on each tab now counts only new items and clears when you tap the tab."],
 ["10.40","2026-11-29","El Soporte con IA y el traductor del chat ahora contestan desde el servidor, así funcionan también en iPhone y Android.","Support AI and the chat translator now answer from the server, so they also work on iPhone and Android."],
 ["10.39","2026-11-29","Defensa completa: cuando te atacan pelean TODAS las tropas que tienes en la ciudad, de cualquier tipo y cantidad (antes, a veces el servidor usaba un ejército estimado). El informe dice cuántas tenía el defensor, cuántas pelearon y por qué no pelearon las demás (de marcha, en guarnición, volviendo o heridas).","Full defense: when you are attacked, EVERY troop in your city fights, of any type and amount (before, the server sometimes used an estimated army). The report shows how many troops the defender had, how many fought and why the rest did not (marching, in garrison, returning or wounded)."],
