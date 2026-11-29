@@ -124,7 +124,12 @@ async function resolverPendientes(db, ahora, op) {
     if (r.leidos < (op.limite || 2000) || !r.resueltos || Date.now() - t0 > presupuesto) return tot; }
 }
 async function unaPasada(db, ahora, op) {
-  const q = await db.collection('ataques').where('resuelto', '==', false).where('llega', '<=', ahora).orderBy('llega').limit(op.limite || 2000).get();
+  let docs;
+  try { docs = (await db.collection('ataques').where('resuelto', '==', false).where('llega', '<=', ahora).orderBy('llega').limit(op.limite || 2000).get()).docs; }
+  catch (e) { /* el índice (resuelto, llega) aún no está creado: consulta de antes y se ordena aquí. Nunca se queda un ataque sin resolver por falta de índice */
+    if (op.log) op.log('sin-indice', e);
+    docs = (await db.collection('ataques').where('resuelto', '==', false).limit(5000).get()).docs.filter(function (d) { return (+d.data().llega || 0) <= ahora; }).sort(function (a, b) { return (+a.data().llega || 0) - (+b.data().llega || 0); }); }
+  const q = { docs: docs };
   const porDef = new Map();
   q.docs.forEach(function (d) { const a = d.data(); if (a.cancelado) return; const k = String(a.defensor || ''); if (!porDef.has(k)) porDef.set(k, []); porDef.get(k).push(d.id); });
   const colas = Array.from(porDef.values()); let hechos = 0, fallos = 0;

@@ -10676,7 +10676,7 @@
     if (estado.alianza) doc.alA = estado.alianza;
     if (a.alianza) doc.alD = a.alianza;
     sonar('cuerno');
-    Cuentas.atacar(doc).catch(function () { doc = docSin; return Cuentas.atacar(doc); }).then(function (ref) {
+    Cuentas.atacar(doc).catch(function () { if (doc.retA == null) throw 0; delete doc.retA; return Cuentas.atacar(doc); /* rama combate-v2: reglas viejas sin retA */ }).catch(function () { doc = docSin; return Cuentas.atacar(doc); }).then(function (ref) {
       doc.id = ref.id; marchas.push(doc);
       estado.marchaTropas = estado.marchaTropas || {}; estado.marchaTropas[ref.id] = JSON.parse(JSON.stringify(estado.ultimaMarcha || { tropas: miComposicion(), heroe: liderActual() })); estado.marchaTropas[ref.id].dur = viaje; // v7.51: duración base del viaje (los aceleradores de la ida no acortan la vuelta)
       estado.destinos = estado.destinos || {}; estado.destinos[ref.id] = { x: a.x, y: a.y };
