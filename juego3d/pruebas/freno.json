@@ -1,7 +1,7 @@
 {
  "ataque": {
   "realizarAtaque": "4710c67444237928",
-  "llegarMarcha": "fa41d7f93e6a5aac",
+  "llegarMarcha": "66d5a0f8b09d83d3",
   "decidirAtaque": "a6bc97fda7eae02a",
   "resolverBatalla": "4878eeb2348fe254",
   "aplicarPerdidasRondas": "c6fa822f3eaea7c4",
@@ -50,7 +50,7 @@
   "pantallaCuenta": "fcd406660e837aa9",
   "pantallaInicio": "59ace55ed19ada35",
   "js/tk-portada.js": "360c3a9288622f54",
-  "js/cuentas.js": "cf313080ebc7535e"
+  "js/cuentas.js": "4b2b1643889570aa"
  },
  "chat": {
   "perfilJugador": "6ac6b5f0ef3dd60e",
@@ -58,6 +58,6 @@
   "abrirPanelChat": "85474d17205892e5"
  },
  "reglas": {
-  "nube/firestore.rules": "0af551912b65221d"
+  "nube/firestore.rules": "9011beb92aa1d1e6"
  }
 }

@@ -136,6 +136,20 @@ service cloud.firestore {
     // Casillas del mapa del mundo conquistadas: id 'x_y' (0..39). El dueño es siempre quien escribe.
     // v10.36: UN REINO POR CASILLA. Reserva de la casilla de cada castillo o villa (js/tk-sitios.js). Solo se puede CREAR si nadie la tiene
     // (crear encima de una que ya existe cuenta como «update», y eso no se deja); nadie puede quitártela; solo su dueño la suelta.
+    // v10.37: FICHA DE DEFENSA. Todas las tropas del jugador y cuáles están fuera; la usa el servidor para la batalla.
+    // Nadie la puede leer (solo el servidor, que no pasa por estas reglas): así las cuentas del equipo no enseñan su ejército.
+    match /defensas/{uid} {
+      allow read: if false;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['t', 'off', 'villa', 'disp', 'her', 'ref', 'inv', 'fuera'])
+        && request.resource.data.t is int && request.resource.data.off is bool && request.resource.data.villa is int
+        && request.resource.data.disp is map && request.resource.data.disp.size() <= 40
+        && request.resource.data.her is map && request.resource.data.her.size() <= 40
+        && request.resource.data.ref is map && request.resource.data.ref.size() <= 40
+        && request.resource.data.inv is map && request.resource.data.inv.size() <= 40
+        && request.resource.data.fuera is map && request.resource.data.fuera.keys().hasOnly(['marcha', 'guarnicion', 'regreso', 'pve']);
+      allow delete: if false;
+    }
     match /sitios/{id} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
