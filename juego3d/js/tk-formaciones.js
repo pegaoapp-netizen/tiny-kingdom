@@ -19,7 +19,19 @@
       return '<button type="button" class="tkf-b' + (f.id === actual ? ' activo' : '') + '" data-tkf="' + f.id + '" title="' + (en() ? f.d_en : f.d_es) + '"><span>' + f.ico + '</span>' + (en() ? f.en : f.es) + '</button>';
     }).join('') + '</div><p class="tkf-des">' + (en() ? sel.d_en : sel.d_es) + '</p>';
   }
-  function htmlMarcha(actual) { return '<div class="tkf"><b class="tkf-tit">' + (en() ? '⚔️ Attack formation' : '⚔️ Formación de ataque') + '</b>' + botones('formAtq', actual) + '</div>'; }
+  /* v10.31 (dueño: «no se entiende»): chuleta corta de cómo se gana una batalla, en la Marcha */
+  function consejos() {
+    var es = ['🗡️ Infantería gana a 🐎 Caballería · 🐎 gana a 🏹 Tiradores · 🏹 gana a 🗡️ (si llevas la misma población: un espadachín ocupa 4 y un arquero 2).',
+      '🪵 Contra una ciudad con muralla lleva arietes: cuando rompen la puerta, sus tropas pierden el bono de la muralla.',
+      '🛡️ El defensor dispara primero en la ronda 1. Solo ganas si eliminas a todos los defensores antes de la ronda 20.',
+      '🔺 Formaciones: Cuña gana a Hostigamiento, Hostigamiento a Muro de escudos y Muro de escudos a Cuña.'];
+    var ing = ['🗡️ Infantry beats 🐎 Cavalry · 🐎 beats 🏹 Ranged · 🏹 beats 🗡️ (with the same population: a swordsman takes 4, an archer 2).',
+      '🪵 Against a walled city bring rams: once they break the gate, their troops lose the wall bonus.',
+      '🛡️ The defender shoots first in round 1. You only win if you wipe out every defender before round 20.',
+      '🔺 Formations: Wedge beats Skirmish, Skirmish beats Shield wall and Shield wall beats Wedge.'];
+    return '<details class="tkf-tips"><summary>💡 ' + (en() ? 'How to win a battle' : 'Cómo se gana una batalla') + '</summary><ul>' + (en() ? ing : es).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></details>';
+  }
+  function htmlMarcha(actual) { return '<div class="tkf"><b class="tkf-tit">' + (en() ? '⚔️ Attack formation' : '⚔️ Formación de ataque') + '</b>' + botones('formAtq', actual) + consejos() + '</div>'; }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   /* v10.28: hasta 2 comandantes de defensa además del héroe defensor */
   function htmlComandantes(com) {
@@ -57,6 +69,7 @@
     '#marcha .mc1-cbtn .mc-foto { width: 32px; height: 32px; flex: 0 0 32px; } #marcha .mc1-cbtn span { min-width: 0; display: flex; flex-direction: column; overflow: hidden; } #marcha .mc1-cbtn b, #marcha .mc1-cbtn small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; } #marcha .mc1-cbtn small { font-size: 10.5px; opacity: .85; }' +
     '#marcha .mc1-cvacio { width: 100%; text-align: center; font: 700 12px system-ui, sans-serif; color: #e8c27a; padding: 9px 0; }';
   css += '.tkf-com { margin-top: 10px; } .tkf-sel { width: 100%; margin: 3px 0; padding: 8px; border-radius: 8px; border: 1px solid #a8782a; background: #1e140a; color: #f6e6c0; font: 700 13px system-ui, sans-serif; }';
+  css += '.tkf-tips { margin-top: 6px; font-size: 12px; color: #f6e6c0; } .tkf-tips summary { cursor: pointer; color: #ffd98a; font-weight: 800; padding: 4px 0; } .tkf-tips ul { margin: 4px 0 0; padding-left: 16px; line-height: 1.4; } .tkf-tips li { margin: 3px 0; }'; /* v10.31 */
   var st = document.createElement('style'); st.id = 'tk-formaciones'; st.textContent = css; (document.head || document.documentElement).appendChild(st);
   window.TkForm = { LISTA: LISTA, valida: valida, htmlMarcha: htmlMarcha, htmlMuralla: htmlMuralla };
 })();
