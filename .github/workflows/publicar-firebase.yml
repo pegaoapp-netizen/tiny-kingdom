@@ -63,6 +63,7 @@ jobs:
         env:
           CLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TK || secrets.IREBASE_SERVICE_ACCOUNT_TK }}
           RC: ${{ secrets.REVENUECAT_SECRET }}
+          GK: ${{ secrets.GEMINI_KEY }}
         run: |
           if [ -z "$CLAVE" ]; then echo "Falta el secreto FIREBASE_SERVICE_ACCOUNT_TK."; exit 1; fi
           echo "Clave de RevenueCat recibida de GitHub: ${#RC} caracteres (empieza por sk_: $([ "${RC:0:3}" = "sk_" ] && echo si || echo no))"
@@ -77,7 +78,13 @@ jobs:
             gcloud secrets describe REVENUECAT_SECRET --project tiny-kingdom-pegao >/dev/null 2>&1 || gcloud secrets create REVENUECAT_SECRET --replication-policy=automatic --project tiny-kingdom-pegao --quiet
             printf '%s' "$RC" | gcloud secrets versions add REVENUECAT_SECRET --data-file=- --project tiny-kingdom-pegao --quiet
           fi
-          for S in REVENUECAT_SECRET STRIPE_SECRET STRIPE_WEBHOOK_SECRET; do
+          # v10.40: la clave de Gemini del Soporte con IA (solo se dice si llegó y su largo, nunca el valor)
+          echo "Clave de Gemini recibida de GitHub: ${#GK} caracteres"
+          if [ -n "$GK" ]; then
+            gcloud secrets describe GEMINI_KEY --project tiny-kingdom-pegao >/dev/null 2>&1 || gcloud secrets create GEMINI_KEY --replication-policy=automatic --project tiny-kingdom-pegao --quiet
+            printf '%s' "$GK" | gcloud secrets versions add GEMINI_KEY --data-file=- --project tiny-kingdom-pegao --quiet
+          fi
+          for S in REVENUECAT_SECRET STRIPE_SECRET STRIPE_WEBHOOK_SECRET GEMINI_KEY; do
             gcloud secrets describe $S --project tiny-kingdom-pegao >/dev/null 2>&1 || printf 'pendiente' | gcloud secrets create $S --replication-policy=automatic --data-file=- --project tiny-kingdom-pegao --quiet
           done
           cd juego3d/nube
@@ -86,3 +93,4 @@ jobs:
           npx --yes firebase-tools@13 deploy --only functions:resolverAtaque,functions:resolverAtaquesPendientes --project tiny-kingdom-pegao --non-interactive --force
           # después lo de pagos: si falla, no tumba lo demás
           npx --yes firebase-tools@13 deploy --only functions:verificarCompraNativa --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de pagos no se publicó; el juez sí."
+          npx --yes firebase-tools@13 deploy --only functions:soporteIA --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función del Soporte con IA no se publicó."

@@ -53,9 +53,24 @@
     modelo.catch(function () { modelo = null; });
     return modelo;
   }
+  /* v10.40: primero el servidor (función soporteIA, con la clave de Gemini guardada allí; funciona en iPhone y Android).
+     Si no contesta, se prueba como antes, directo desde el teléfono. */
+  function servidor(datos, ms) {
+    var u = window.firebase && firebase.auth && firebase.auth().currentUser;
+    if (!u) return Promise.reject(new Error('Sin sesión'));
+    var proyecto = (firebase.app().options || {}).projectId;
+    return conTiempo(u.getIdToken().then(function (tok) {
+      return fetch('https://us-central1-' + proyecto + '.cloudfunctions.net/soporteIA', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ data: datos }) });
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error((j.error && (j.error.status + ': ' + j.error.message)) || ('HTTP ' + r.status)); return j.result; }); }), ms);
+  }
   function conTiempo(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('tiempo')); }, ms); })]); }
   // devuelve { respuesta, necesitaPremio, motivoPremio } o null si la IA no está disponible
   function preguntar(texto, tipo, jugador) {
+    return servidor({ modo: 'soporte', texto: String(texto || '').slice(0, 600), tipo: tipo || 'otro', jugador: String(jugador || '?').slice(0, 30) }, 25000).then(function (d) {
+      if (!d || !d.respuesta) throw new Error('vacío'); return d;
+    }).catch(function (e) { console.warn('Soporte IA (servidor):', e && e.message); return preguntarDirecto(texto, tipo, jugador); });
+  }
+  function preguntarDirecto(texto, tipo, jugador) {
     var q = 'Jugador: ' + String(jugador || '?').slice(0, 30) + '\nTipo: ' + String(tipo || 'otro') + '\n<mensaje>\n' + String(texto || '').slice(0, 600) + '\n</mensaje>';
     return conTiempo(cargar().then(function (m) { return m.generateContent(q); }), 20000).then(function (r) {
       var t = r.response.text().replace(/^```(json)?|```$/g, '').trim(), d = JSON.parse(t);
@@ -81,6 +96,10 @@
     return modeloTr;
   }
   function traducir(texto, a) {
+    return servidor({ modo: 'traducir', texto: String(texto || '').slice(0, 500), a: a }, 15000).then(function (d) { if (!d || !d.texto) throw new Error('vacío'); return d.texto; })
+      .catch(function (e) { console.warn('Traductor IA (servidor):', e && e.message); return traducirDirecto(texto, a); });
+  }
+  function traducirDirecto(texto, a) {
     var q = 'Translate into ' + (NOMBRE_IDIOMA[a] || a) + ':\n' + String(texto || '').slice(0, 500);
     return conTiempo(cargarTr().then(function (m) { return m.generateContent(q); }), 15000).then(function (r) { return String(r.response.text() || '').trim().slice(0, 800) || null; });
   }

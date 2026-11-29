@@ -92,3 +92,6 @@ exports.resolverAtaquesPendientes = onSchedule({ schedule: 'every 1 minutes', re
   const r = await Juez.resolverPendientes(db, Date.now(), { log: function (id, e) { console.error('No se pudo resolver', id, e && e.message); } });
   if (r.leidos) console.log('ataques resueltos', JSON.stringify(r));
 });
+
+/* v10.40: Soporte y traductor con IA desde el servidor (ia.js) */
+exports.soporteIA = require('./ia').soporteIA;
