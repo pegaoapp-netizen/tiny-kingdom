@@ -107,7 +107,10 @@ function armarInforme(sim, ataque, esp, multA, multD) {
     const r = ent(f.r, 0, 20);
     return { ronda: r, disparaPrimero: r === 0 ? 'inicio' : r === 1 ? 'defensor' : cA > cD ? 'atacante' : cD > cA ? 'defensor' : 'a la vez', atacante: ent(f.a, 0, 1e15), defensor: ent(f.d, 0, 1e15), muralla: f.m == null ? null : ent(f.m, 0, 1e15) };
   });
-  return { v: 1, atacante: ladoInforme(sim.atk, he, null), defensor: ladoInforme(sim.def, fhD, camasD), rondas: rondas };
+  /* v10.38 (paso 2): lo que se sabe de cada héroe, para la pestaña «Info del héroe» */
+  const hd = esp.hd || null;
+  const heroes = { A: ataque.heroeA ? { id: String(ataque.heroeA).slice(0, 20) } : null, D: hd ? { nombre: String(hd.h || '').slice(0, 30), nivel: ent(hd.n, 0, 100000), set: ent(hd.s, 0, 6) } : null };
+  return { v: 1, atacante: ladoInforme(sim.atk, he, null), defensor: ladoInforme(sim.def, fhD, camasD), rondas: rondas, heroes: heroes };
 }
 
 /* Lo hace UNA vez: en una transacción, si nadie lo resolvió ya. Devuelve el ataque resuelto (o el que ya estaba). */
