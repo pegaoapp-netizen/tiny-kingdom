@@ -50,7 +50,7 @@ service cloud.firestore {
         && (!('kpt' in request.resource.data) || (request.resource.data.kpt is int && request.resource.data.kpt >= 0 && request.resource.data.kpt <= 1000000000000000))
         && (!('kps' in request.resource.data) || request.resource.data.kps is int)
         && (!('mapa' in request.resource.data) || request.resource.data.mapa is int)
-        && (!('espia' in request.resource.data) || (request.resource.data.espia is map && request.resource.data.espia.size() <= 8))
+        && (!('espia' in request.resource.data) || (request.resource.data.espia is map && request.resource.data.espia.size() <= 10 /* v10.34: + san y esc */))
         && (!('escudo' in request.resource.data) || request.resource.data.escudo is int)
         && (!('defensa' in request.resource.data) || (request.resource.data.defensa is int && request.resource.data.defensa >= 0 && request.resource.data.defensa <= 100000000))
         && request.resource.data.nombre is string
@@ -217,7 +217,9 @@ service cloud.firestore {
         /* v10.29: VUELTA AL SISTEMA ANTERIOR mientras el juez del servidor (Cloud Function resolverAtaque) no esté publicado.
            Con «false» aquí y sin la función publicada, NINGÚN ataque se podía resolver y se quedaban pegados. Cuando el servidor
            esté publicado y funcionando, se puede volver a poner «false» en este primer bloque. */
-        (resource.data.get('resuelto', true) == false
+        /* v10.34 (auditoría, dueño): CERRADA con «false &&». Solo el servidor (resolverAtaque y su reloj de cada minuto) decide las batallas:
+           un teléfono trucado podía escribir «victoria» o «resistí» antes que el servidor. Para volver a abrirla, quita «false &&». */
+        (false && resource.data.get('resuelto', true) == false
           && request.time.toMillis() >= resource.data.llega
           && (resource.data.defensor == request.auth.uid || resource.data.atacante == request.auth.uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gano', 'botin', 'resuelto', 'defensa', 'bajas', 'luchA', 'muertosA', 'luchD', 'muertosD']) // v9.97: cuántos lucharon y murieron
