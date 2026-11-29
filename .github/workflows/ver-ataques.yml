@@ -1,0 +1,24 @@
+# Solo lectura: lista los ataques recientes donde sale un nombre (para revisar si un ataque es real o un error).
+name: Ver ataques
+on:
+  workflow_dispatch:
+    inputs:
+      nombre: { description: 'Nombre (o parte) del jugador', required: false, default: '' }
+      horas: { description: 'Horas hacia atrás', required: false, default: '48' }
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Leer ataques
+        env:
+          CLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TK || secrets.IREBASE_SERVICE_ACCOUNT_TK }}
+          NOMBRE: ${{ github.event.inputs.nombre }}
+          HORAS: ${{ github.event.inputs.horas }}
+        run: |
+          printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json"
+          cd juego3d/nube/functions && npm ci --omit=dev --silent && cd ../..
+          node pruebas/ver-ataques.js "$NOMBRE" "$HORAS"
