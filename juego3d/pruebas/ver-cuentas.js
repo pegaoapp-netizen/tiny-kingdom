@@ -21,5 +21,7 @@ function f(t) { return t ? new Date(t).toLocaleString('es-ES', { timeZone: 'Amer
   console.log('\nOTRAS (' + b.length + '):'); b.forEach(r => console.log(linea(r)));
   const c = filas.find(r => String(r.nombre).toLowerCase() === 'cristhiant');
   if (c && c.a) { const x = Object.assign({}, c.a); delete x.espia; console.log('\nReino de CristhianT tal como está guardado:', JSON.stringify(x)); }
+  for (const nom of ['cristhiant', 'centinelareal']) { const r = filas.find(z => String(z.nombre).toLowerCase() === nom), j = r && J[r.uid];
+    if (j && j.partida) { try { const e = JSON.parse(j.partida); console.log('Partida guardada de ' + r.nombre + ': lugar', JSON.stringify(e.lugar), '· villas', JSON.stringify((e.villas || []).map(v => v && (v.lugar || { x: v.x, y: v.y }))), '· favoritos', JSON.stringify(e.favoritos || null).slice(0, 900)); } catch (er) { console.log('partida ilegible', er.message); } } }
   const otros = Object.keys(A).filter(k => k.includes('_')); if (otros.length) console.log('Otros documentos de aldeas (villas):', otros.length, otros.slice(0, 10).join(', '));
 })().catch(e => { console.error('Error:', e.message); process.exit(1); });
