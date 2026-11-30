@@ -9377,8 +9377,14 @@
   }, bonos: [[2, { vida: 50, marcha: 15 }], [4, { atk: 80, foeAtk: 15 }], [6, { atk: 150, vida: 150, foeVida: 25 }]] };
   var TXT_DRAGON = { atk: ['Ataque Tropas', 'Troop Attack', '+'], vida: ['Vida Tropas', 'Troop HP', '+'], asedio: ['Ataque Asedio', 'Siege Attack', '+'], muro: ['ignora defensa de muralla', 'ignores wall defense', ''], foeAtk: ['Ataque Enemigo', 'Enemy Attack', '−'], foeVida: ['Vida Enemiga', 'Enemy HP', '−'], marcha: ['Capacidad de Marcha', 'March Size', '+'], velMarcha: ['Velocidad de Marcha', 'March Speed', '+'], heridos: ['heridos en Enfermería', 'wounded to Infirmary', '+'], saqueo: ['Capacidad de Saqueo', 'Loot Capacity', '+'], liq: ['Puntos de Liquidación', 'Kill Points', '+'] };
   function abrirCofreDragon(k) {
-    if (!armaduraLanzada('dragon') && !esCuentaDueno()) { consejoTemporal('🔒 ' + L('El ' + SET_DRAGON.es + ' todavía no ha salido. Guarda el cofre: podrás abrirlo cuando salga.', 'The ' + SET_DRAGON.en + ' is not out yet. Keep the chest: you can open it when it comes out.')); sonar('error'); return; } /* v8.41 */
     var v = $('dg-elegir'); if (v) v.remove();
+    if (!armaduraLanzada('dragon') && !esCuentaDueno()) { /* v8.41; v10.62: el aviso sale en una ventana (el mensajito de abajo quedaba tapado por el Inventario y parecía que el botón no hacía nada) */
+      var dl = document.createElement('div'); dl.id = 'dg-elegir';
+      dl.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>🔒 ' + N(k) + '</b><button class="mc-x" data-dg="x">✕</button></div><p style="margin:10px 6px">' + L('El ' + SET_DRAGON.es + ' todavía no ha salido. Guarda el cofre: podrás abrirlo cuando salga.', 'The ' + SET_DRAGON.en + ' is not out yet. Keep the chest: you can open it when it comes out.') + '</p><button class="comprar" data-dg="x" style="display:block;margin:0 auto 6px">' + L('Entendido', 'OK') + '</button></div>';
+      document.body.appendChild(dl);
+      dl.addEventListener('click', function (ev) { if (ev.target === dl || ev.target.closest('[data-dg="x"]')) dl.remove(); });
+      sonar('error'); return;
+    }
     var tiene = {}; piezas().forEach(function (p) { if (p.s === 'dragon') tiene[p.t] = (tiene[p.t] || 0) + 1; });
     var d = document.createElement('div'); d.id = 'dg-elegir';
     d.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>🐉 ' + L('Elige tu pieza', 'Pick your piece') + '</b><small>' + L(SET_DRAGON.es, SET_DRAGON.en) + ' · ' + L('Temporada ', 'Season ') + SET_DRAGON.temporada + ' · ×' + (estado.mochila[k] || 0) + '</small><button class="mc-x" data-dg="x">✕</button></div><div class="dg-lista">' +
