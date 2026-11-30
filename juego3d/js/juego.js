@@ -6601,6 +6601,7 @@
       var mantH = comidaTropasHora(), gasto = mantH * COMIDA_TROPA.cada / 3600 + (estado.comidaResto || 0), gEnt = Math.floor(gasto);
       estado.comidaResto = gasto - gEnt;
       if (gEnt && !estado.oroInfinito) estado.comida = Math.max(0, estado.comida - gEnt);
+      try { var salH = salariosHora(), gSal = salH * COMIDA_TROPA.cada / 3600 + (estado.salarioResto || 0), sEnt = Math.floor(gSal); estado.salarioResto = gSal - sEnt; if (sEnt && !estado.oroInfinito) { var kO = claveRecurso('oro'); estado[kO] = Math.max(0, (estado[kO] || 0) - sEnt); } } catch (e) {} /* v10.63: salario de los caballeros */
       hambre = mantH > 0 && estado.comida <= 0 && !estado.oroInfinito;
       $('aviso-hambre').textContent = T('sin_comida');
       $('aviso-hambre').classList.toggle('oculto', !hambre);
@@ -9166,7 +9167,13 @@
   // v7.31: después de las 5 ascensiones (nivel 100) viene la MAESTRÍA: 10 pasos de +10 niveles cada uno, hasta el nivel 200
   var MAESTRIA_MAX = 30; // v8.28: tope normal = Nv 200 + 10 por cada nivel de Maestría (máximo 30 niveles: Nv 500). Antes no tenía techo y Sir Sol llegó a Nv 4440 // v7.87: después del nivel 100 la Maestría sigue sin techo (+10 niveles cada paso)
   function costoMaestria(k) { return { estrella_mar: k + 1, caracola: 2 * (k + 1) }; }
-  function topeNivel(id) { var e = estado.heroes[id]; var t = Math.min(HEROE_NIVEL_MAX, (e.estrellas || 1) * 10); if ((e.estrellas || 1) >= 5) t += 10 * Math.min(ASC_HEROE.length, e.asc || 0); if ((e.asc || 0) >= ASC_HEROE.length) t += 100 + 10 * Math.min(MAESTRIA_MAX, e.maes || 0); return t; } // v8.28: con la Ascensión completa el tope base es 200
+  function topeNivelEstrellas(id) { var e = estado.heroes[id]; var t = Math.min(HEROE_NIVEL_MAX, (e.estrellas || 1) * 10); if ((e.estrellas || 1) >= 5) t += 10 * Math.min(ASC_HEROE.length, e.asc || 0); if ((e.asc || 0) >= ASC_HEROE.length) t += 100 + 10 * Math.min(MAESTRIA_MAX, e.maes || 0); return t; }
+  /* v10.63 (dueño, su tabla de caballeros): cada nivel del Salón de Caballeros deja subir 20 niveles (Salón 1 = Nv 20 … Salón 10 = Nv 200; desde el Salón 10 manda solo el tope de estrellas/Maestría).
+     Sin Salón, hasta el Nv 10 para que los nuevos puedan empezar. Nunca le baja el nivel a nadie: si ya estaba por encima, se queda donde está. */
+  function nivelSalon() { var sl = typeof slotSalon === 'function' ? slotSalon() : null, n = sl ? (sl.edificio.nivel || 1) : 0; if (n > (estado.salonNv || 0)) estado.salonNv = n; return Math.max(n, estado.salonNv || 0); }
+  function topeSalon() { var n = nivelSalon(); return n >= 10 ? Infinity : n ? 20 * n : 10; }
+  function topeNivel(id) { var e = estado.heroes[id], t = topeNivelEstrellas(id), ts = Math.min(t, topeSalon()); return Math.max(ts, Math.min(e.nivel || 1, t)); }
+  function frenadoPorSalon(id) { var e = estado.heroes[id]; return !!e && topeSalon() < topeNivelEstrellas(id) && (e.nivel || 1) >= topeSalon(); } // v8.28: con la Ascensión completa el tope base es 200
   function htmlAscensionHeroe(id) {
     var e = estado.heroes[id]; if (!e || (e.estrellas || 1) < 5) return '';
     var k = e.asc || 0, tope = topeNivel(id);
@@ -9727,7 +9734,7 @@
     ponerEquipo(); guardar(true); abrirPanelHeroe(id);
   }
   // ---------- EXPERIENCIA DEL HÉROE ----------
-  function expNivel(n) { return Math.round(50 * Math.pow(n, 1.35)); }
+  function expNivel(n) { return 20 * Math.max(1, n); } /* v10.63 (dueño, su tabla): 20 × nivel (antes 50 × n^1,35) */
   // suma experiencia y sube de nivel solo mientras no llegue al tope de sus estrellas
   function darExp(id, cant) {
     var e = estado.heroes[id]; if (!e) return 0;
@@ -11149,13 +11156,13 @@
   function abrirSalonCaballeros() {
     var mios = HEROES.filter(function (h) { return estado.heroes[h.id]; });
     var libros = librosQueTienes();
-    var html = cabeceraSalon('caballeros') + '<p class="nota">' + L('Dale equipo y experiencia a tus caballeros para ganar más Poder.', 'Give your knights gear and experience to gain more Power.') + ' 📗 ' + L('Libros: ', 'Books: ') + '<b>' + libros + '</b></p>' +
+    var tsN = topeSalon(), html = cabeceraSalon('caballeros') + '<p class="nota">' + L('Dale equipo y experiencia a tus caballeros para ganar más Poder.', 'Give your knights gear and experience to gain more Power.') + ' 🏰 ' + (tsN === Infinity ? L('Tu Salón ya no limita el nivel.', 'Your Hall no longer limits the level.') : L('Tu Salón deja subir hasta el Nv ', 'Your Hall allows up to Lv ') + '<b>' + tsN + '</b>.') + ' 📗 ' + L('Libros: ', 'Books: ') + '<b>' + libros + '</b></p>' +
       '<div class="salon-lista">' + (mios.length ? mios.map(function (h) {
         var e = estado.heroes[h.id], s = statsHeroe(h.id), need = expNivel(e.nivel), ex = Math.min(e.exp || 0, need), tope = topeNivel(h.id), lleno = e.nivel >= tope;
         return '<div class="salon-fila ' + h.rareza + '"><div class="salon-foto">' + fotoHTML('h_' + h.id, '🦸') + '</div><div class="salon-dat"><b>' + NH(h.id) + '</b>' +
           '<div class="salon-st"><span>' + T('nivel_corto') + ' ' + e.nivel + '</span><span>⚔ ' + formatoNumero(s.dano) + '</span><span>❤ ' + formatoNumero(s.vida) + '</span><span>🛡 ' + piezasDe(h.id).length + '/6</span></div>' +
-          '<div class="hf-barra salon-exp"><div style="width:' + (lleno ? 100 : Math.round(ex / need * 100)) + '%"></div><span>' + (lleno ? T('exp_llena') : ex + ' / ' + need) + '</span></div></div>' +
-          '<div class="salon-bts">' + (lleno ? '<button class="comprar mini dorado" data-accion="heroe-ver" data-id="' + h.id + '">' + ((e.estrellas || 1) < 5 ? '⭐ ' + L('Estrella', 'Star') : (e.asc || 0) < ASC_HEROE.length ? '✨ ' + L('Ascender', 'Ascend') : '👑 ' + L('Maestría', 'Mastery')) + '</button>' : '<button class="comprar mini verde" data-accion="salon-exp" data-id="' + h.id + '"' + (!libros ? ' disabled' : '') + '>+EXP</button>') + '<button class="comprar mini naranja" data-accion="salon-equipar" data-id="' + h.id + '">' + L('Equipar', 'Equip') + '</button></div></div>';
+          '<div class="hf-barra salon-exp"><div style="width:' + (lleno ? 100 : Math.round(ex / need * 100)) + '%"></div><span>' + (lleno ? (frenadoPorSalon(h.id) ? '🏰 ' + L('Tope del Salón: Nv ', 'Hall cap: Lv ') + e.nivel : T('exp_llena')) : ex + ' / ' + need) + '</span></div></div>' +
+          '<div class="salon-bts">' + (lleno && frenadoPorSalon(h.id) ? '<button class="comprar mini dorado" disabled>🏰 ' + L('Salón', 'Hall') + '</button>' : lleno ? '<button class="comprar mini dorado" data-accion="heroe-ver" data-id="' + h.id + '">' + ((e.estrellas || 1) < 5 ? '⭐ ' + L('Estrella', 'Star') : (e.asc || 0) < ASC_HEROE.length ? '✨ ' + L('Ascender', 'Ascend') : '👑 ' + L('Maestría', 'Mastery')) + '</button>' : '<button class="comprar mini verde" data-accion="salon-exp" data-id="' + h.id + '"' + (!libros ? ' disabled' : '') + '>+EXP</button>') + '<button class="comprar mini naranja" data-accion="salon-equipar" data-id="' + h.id + '">' + L('Equipar', 'Equip') + '</button></div></div>';
       }).join('') : '<p class="nota">' + L('Todavía no tienes caballeros: recluta en la pestaña Héroes.', 'You have no knights yet: recruit in the Heroes tab.') + '</p>') + '</div>';
     var slS = slotSalon(); abrirPanel(N('salon') + (slS ? ' (' + L('Nvl.', 'Lvl.') + slS.edificio.nivel + ')' : ''), html, { tipo: 'salon' }); if (slS) ponerCafe();
   }
@@ -11172,7 +11179,10 @@
   function cargos() { if (!estado.cargos) estado.cargos = {}; return estado.cargos; }
   // v7.14: como en juegos clásicos, el caballero con cargo gana experiencia cada hora (10 por nivel del castillo)
   setInterval(function () { if (enMenu || !estado.heroes) return; var c = cargos(); Object.keys(c).forEach(function (k) { if (c[k] && estado.heroes[c[k]]) darExp(c[k], 10 * (estado.castillo || 1) / 60); }); }, 60000);
-  function bonoCargoDe(heroeId) { var e = heroeId && estado.heroes[heroeId]; return e ? Math.min(0.6, 0.02 * (e.estrellas || 1) + 0.002 * (e.nivel || 1)) : 0; } // v7.87: hasta +60% con héroes de nivel alto
+  function bonoCargoDe(heroeId) { var e = heroeId && estado.heroes[heroeId]; return e ? (e.nivel || 1) / 100 : 0; } /* v10.63 (dueño, su tabla): +1% por cada nivel del caballero (Nv 100 = +100%) */
+  /* v10.63 (dueño, su tabla): SALARIO: cada caballero con cargo cobra 20 de oro por hora por cada nivel */
+  function salarioCaballero(heroeId) { var e = heroeId && estado.heroes[heroeId]; return e ? 20 * (e.nivel || 1) : 0; }
+  function salariosHora() { var c = cargos(), t = 0, vistos = {}; Object.keys(c).forEach(function (k) { var h = c[k]; if (h && estado.heroes[h] && !vistos[h]) { vistos[h] = 1; t += salarioCaballero(h); } }); return t; } // v7.87: hasta +60% con héroes de nivel alto
   function cargoDeHeroe(heroeId) { var c = cargos(); for (var k in c) if (c[k] === heroeId) return k; return ''; }
   function bonoExtra(id) {
     var b = 0, c = cargos();
@@ -11186,14 +11196,14 @@
   }
   function abrirCargos() {
     var c = cargos(), mios = HEROES.filter(function (h) { return estado.heroes[h.id]; });
-    var html = cabeceraSalon('cargos') + '<p class="nota">' + L('Pon un caballero en cada cargo. Cuanto más nivel y estrellas tenga, más bonus da. Un caballero solo puede tener un cargo.', 'Put a knight in each post. The higher their level and stars, the bigger the bonus. Each knight can hold one post.') + '</p><div class="cg-lista">' +
+    var html = cabeceraSalon('cargos') + '<p class="nota">' + L('Pon un caballero en cada cargo. Da +1% por cada nivel y cobra 20 de oro por hora por cada nivel. Un caballero solo puede tener un cargo.', 'Put a knight in each post. +1% per level; salary 20 gold per hour per level. Each knight can hold one post.') + (salariosHora() ? ' <b>🪙 ' + L('Salarios: ', 'Salaries: ') + formatoNumero(salariosHora()) + '/h</b>' : '') + '</p><div class="cg-lista">' +
       CARGOS.map(function (x) {
         var hid = c[x.id] && estado.heroes[c[x.id]] ? c[x.id] : '', pct = Math.round(bonoCargoDe(hid) * 100);
         var opciones = '<option value="">' + L('— Vacío —', '— Empty —') + '</option>' + mios.map(function (h) {
           var otro = cargoDeHeroe(h.id), e = estado.heroes[h.id];
           return '<option value="' + h.id + '"' + (h.id === hid ? ' selected' : '') + '>' + NH(h.id) + ' · ' + T('nivel_corto') + ' ' + e.nivel + ' · ' + (e.estrellas || 1) + '★' + (otro && otro !== x.id ? ' (' + L('ya es ', 'already ') + L(cargoX(otro).es[0], cargoX(otro).en[0]) + ')' : '') + '</option>';
         }).join('');
-        return '<div class="carta cg-fila"><div class="cg-ico">' + x.ico + '</div><div class="cg-dat"><b>' + L(x.es[0], x.en[0]) + '</b><small>' + L(x.es[1], x.en[1]) + (hid ? ': <b class="cg-pct">+' + pct + '%</b>' : '') + '</small>' +
+        return '<div class="carta cg-fila"><div class="cg-ico">' + x.ico + '</div><div class="cg-dat"><b>' + L(x.es[0], x.en[0]) + '</b><small>' + L(x.es[1], x.en[1]) + (hid ? ': <b class="cg-pct">+' + pct + '%</b> · 🪙 ' + L('Salario ', 'Salary ') + formatoNumero(salarioCaballero(hid)) + '/h' : '') + '</small>' +
           '<button class="cg-elegir" data-accion="cg-elegir" data-cargo="' + x.id + '">' + (hid ? '<span class="cg-foto">' + fotoHTML('h_' + hid, '🦸') + '</span><span><b>' + NH(hid) + '</b><small>' + T('nivel_corto') + ' ' + estado.heroes[hid].nivel + ' · ' + (estado.heroes[hid].estrellas || 1) + '★</small></span>' : '<span class="cg-foto vacio">＋</span><span><b>' + L('Elegir caballero', 'Pick a knight') + '</b><small>' + L('Vacío', 'Empty') + '</small></span>') + '<i>▾</i></button></div></div>'; // v7.87
       }).join('') + '</div>';
     abrirPanel(L('Cargos de caballeros', 'Knight posts'), html, { tipo: 'cargos' });
@@ -11205,7 +11215,7 @@
     d.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>' + x.ico + ' ' + L(x.es[0], x.en[0]) + '</b><small>' + L(x.es[1], x.en[1]) + '</small><button class="mc-x" data-cg="x">✕</button></div><div class="dg-lista">' +
       '<button class="dg-pieza" data-cg=""><span class="dg-ico">🚫</span><span class="dg-txt"><b>' + L('Dejar vacío', 'Leave empty') + '</b></span></button>' +
       mios.map(function (h) { var e = estado.heroes[h.id], otro = cargoDeHeroe(h.id), act = c[cargo] === h.id;
-        return '<button class="dg-pieza' + (act ? ' activo' : '') + '" data-cg="' + h.id + '"><span class="dg-ico cg-foto">' + fotoHTML('h_' + h.id, '🦸') + '</span><span class="dg-txt"><b>' + NH(h.id) + (act ? ' ✅' : '') + '</b><small>' + T('nivel_corto') + ' ' + e.nivel + ' · ' + (e.estrellas || 1) + '★' + (otro && otro !== cargo ? ' · ' + L('ya es ', 'already ') + L(cargoX(otro).es[0], cargoX(otro).en[0]) : '') + '</small><em>+' + Math.round(bonoCargoDe(h.id) * 100) + '% ' + L(x.es[1], x.en[1]).toLowerCase() + '</em></span></button>'; }).join('') +
+        return '<button class="dg-pieza' + (act ? ' activo' : '') + '" data-cg="' + h.id + '"><span class="dg-ico cg-foto">' + fotoHTML('h_' + h.id, '🦸') + '</span><span class="dg-txt"><b>' + NH(h.id) + (act ? ' ✅' : '') + '</b><small>' + T('nivel_corto') + ' ' + e.nivel + ' · ' + (e.estrellas || 1) + '★' + (otro && otro !== cargo ? ' · ' + L('ya es ', 'already ') + L(cargoX(otro).es[0], cargoX(otro).en[0]) : '') + '</small><em>+' + Math.round(bonoCargoDe(h.id) * 100) + '% ' + L(x.es[1], x.en[1]).toLowerCase() + ' · 🪙 ' + formatoNumero(salarioCaballero(h.id)) + '/h</em></span></button>'; }).join('') +
       (mios.length ? '' : '<p class="nota">' + L('Todavía no tienes caballeros.', 'You have no knights yet.') + '</p>') + '</div></div>';
     document.body.appendChild(d);
     d.addEventListener('click', function (ev) { var b = ev.target.closest('[data-cg]'); if (!b) { if (ev.target === d) d.remove(); return; } var q = b.getAttribute('data-cg'); if (q === 'x') { d.remove(); return; } d.remove(); ponerCargo(cargo, q); });
@@ -13246,7 +13256,7 @@
     var mant = comidaTropasHora();
     h += fila('comida', ICONO_RECURSO.comida, [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe('comida')) + '/h'), ln(L('Mantenimiento', 'Upkeep'), formatoNumero(mant) + '/h', mant > produccionHoraDe('comida')), ln(L('Tienes', 'You have'), formatoNumero(Math.floor(cantidad('comida')))), ln(L('Capacidad', 'Capacity'), formatoNumero(capacidadDe('comida')))]);
     ['madera', 'piedra'].forEach(function (r) { h += fila(r, ICONO_RECURSO[r], [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe(r)) + '/h'), ln(L('Tienes', 'You have'), formatoNumero(Math.floor(cantidad(r)))), ln(L('Capacidad', 'Capacity'), formatoNumero(capacidadDe(r)))]); });
-    h += fila('oro', ICONO_RECURSO.oro, [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe('oro') + oroImpuestoHora()) + '/h'), ln(L('Impuestos', 'Taxes'), formatoNumero(oroImpuestoHora()) + '/h'), ln(L('Tienes', 'You have'), estado.oroInfinito ? '∞' : formatoNumero(Math.floor(cantidad('oro'))))]);
+    h += fila('oro', ICONO_RECURSO.oro, [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe('oro') + oroImpuestoHora()) + '/h'), ln(L('Impuestos', 'Taxes'), formatoNumero(oroImpuestoHora()) + '/h')].concat(salariosHora() ? [ln(L('Salario caballeros', 'Knight salaries'), '-' + formatoNumero(salariosHora()) + '/h', true)] : []).concat([ln(L('Tienes', 'You have'), estado.oroInfinito ? '∞' : formatoNumero(Math.floor(cantidad('oro'))))]));
     h += '</div></div>';
     abrirPanel(escaparHTML(nom) + ' (' + cl.x + ',' + cl.y + ')', h, { tipo: 'recursos' });
   }
