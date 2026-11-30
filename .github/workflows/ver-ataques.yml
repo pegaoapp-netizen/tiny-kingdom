@@ -23,6 +23,7 @@ jobs:
           printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json"
           cd juego3d/nube/functions && npm ci --omit=dev --silent && cd ../..
+          if [ "$QUE" = "pasado" ]; then node pruebas/ver-pasado.js "$NOMBRE"; exit 0; fi
           if [ "$QUE" = "cuentas" ]; then node pruebas/ver-cuentas.js; exit 0; fi
           if [ "$QUE" = "probar-ia" ]; then node pruebas/probar-ia.js; exit 0; fi
           if [ "$QUE" = "ia" ]; then
