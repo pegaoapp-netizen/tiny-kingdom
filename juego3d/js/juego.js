@@ -9156,8 +9156,8 @@
   function puertaCastillo() { if (MODO_CAMPO) return posPuertaMuralla.clone(); return puntoCamino(largoCamino).p.clone().add(new V3(-0.6, 0, 0.6)); }
   function furia(u) { return u.furia && u.furia > tiempo ? 1.4 : 1; }
   function statsHeroe(id) {
-    var h = HEROE[id], e = estado.heroes[id] || { nivel: 1, estrellas: 1 };
-    var f = (1 + 0.06 * (e.nivel - 1)) * (1 + 0.2 * (e.estrellas - 1));
+    var h = HEROE[id], e = estado.heroes[id] ? migrarEstelar(estado.heroes[id]) : { nivel: 1, estrellas: 1 };
+    var f = (1 + 0.06 * (e.nivel + 2 * (e.estN || 0) - 1)) * (1 + 0.2 * (e.estrellas - 1)); /* v10.65: cada nivel estelar 🌟 cuenta como 2 niveles */
     var tal = TALENTOS[h.clase], tl = e.tal || 0, bq = bonosEquipo(id), gs = multSalidaHeroe(id); /* v8.45 */
     var rm = Math.max(0, Math.min(MAESTRIA_MAX, e.maes || 0)); /* v9.45 (dueño): cada rango de Maestría suma +35 de ataque y +350 de salud */
     return { vida: Math.round(h.vida * gs * f * (1 + (tal.vida || 0) * tl) + bq.vida + 350 * rm), dano: Math.round((h.dano * gs * f * (1 + (tal.dano || 0) * tl) + bq.dano + 35 * rm) * (1 + bq.danoP)), alcance: Math.round((h.alcance + (tal.alcance || 0) * tl) * 10) / 10, vel: 3.4 * (1 + bq.vel), ritmo: h.distancia ? 1.1 : 0.8, defensa: bq.def,
@@ -9173,32 +9173,41 @@
      Sin Salón, hasta el Nv 10 para que los nuevos puedan empezar. Nunca le baja el nivel a nadie: si ya estaba por encima, se queda donde está. */
   function nivelSalon() { var sl = typeof slotSalon === 'function' ? slotSalon() : null, n = sl ? (sl.edificio.nivel || 1) : 0; if (n > (estado.salonNv || 0)) estado.salonNv = n; return Math.max(n, estado.salonNv || 0); }
   function topeSalon() { var n = nivelSalon(); return n >= 10 ? NIVEL_CAB_BASICO : n ? 20 * n : 10; } /* v10.64: con la EXP se llega como mucho al Nv 215 */
-  function topeNivel(id) { var e = estado.heroes[id], t = topeNivelEstrellas(id), ts = Math.min(t, topeSalon()); return Math.max(ts, Math.min(e.nivel || 1, t), e.topeObj || 0); } /* v10.64: lo que subió con escudos, códices o emblemas nunca se pierde */
+  function topeNivel(id) { var e = estado.heroes[id], t = topeNivelEstrellas(id), ts = Math.min(t, topeSalon()); return Math.min(NIVEL_CAB_EMBLEMA, Math.max(ts, Math.min(e.nivel || 1, t), e.topeObj || 0)); } /* v10.65: tope 255 (después, nivel estelar) */ /* v10.64: lo que subió con escudos, códices o emblemas nunca se pierde */
   /* v10.64: escudos, códices y emblemas */
-  function objCabSirve(e, k) { var o = OBJETOS[k] && OBJETOS[k].cab, n = (e && e.nivel) || 1; if (!o) return false; if (o.t === 'luna') return n < o.tope; if (o.t === 'codice') return n < o.a; return n >= NIVEL_CAB_EMBLEMA && n < NIVEL_CAB_MAX; }
+  function objCabSirve(e, k) { var o = OBJETOS[k] && OBJETOS[k].cab, n = (e && e.nivel) || 1; if (!o) return false; if (o.t === 'luna') return n < o.tope; if (o.t === 'codice') return n < o.a; return n >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < ESTELAR_MAX; }
+  /* v10.65: los que pasaron del Nv 255 (Maestría vieja o emblemas de la v10.64) se quedan en Nv 255 con su nivel estelar; nadie pierde fuerza */
+  function migrarEstelar(e) { if (e && (e.nivel || 1) > NIVEL_CAB_EMBLEMA) { e.estN = Math.min(ESTELAR_MAX, Math.max(e.estN || 0, Math.ceil((e.nivel - NIVEL_CAB_EMBLEMA) / 2))); e.nivel = NIVEL_CAB_EMBLEMA; e.exp = 0; e.topeObj = NIVEL_CAB_EMBLEMA; } if (e && (e.topeObj || 0) > NIVEL_CAB_EMBLEMA) e.topeObj = NIVEL_CAB_EMBLEMA; return e; }
+  function txtNivelCab(e) { return T('nivel_corto') + ' ' + e.nivel + (e.estN ? ' 🌟' + e.estN : ''); }
   function objCabUsables(id) { var e = estado.heroes[id]; return OBJ_CAB.filter(function (k) { return (estado.mochila[k] || 0) > 0 && objCabSirve(e, k); }); }
   function usarObjCab(id, k) {
     var e = estado.heroes[id]; if (!e || !((estado.mochila[k] || 0) > 0)) return;
     if (!objCabSirve(e, k)) { sonar('error'); consejoTemporal(L('Ese objeto no sirve para el nivel de este caballero.', 'That item does not fit this knight\'s level.')); return; }
     var o = OBJETOS[k].cab, antes = e.nivel || 1;
-    if (o.t === 'luna') e.nivel = antes + 1; else if (o.t === 'codice') e.nivel = o.a; else e.nivel = Math.min(NIVEL_CAB_MAX, antes + o.mas);
-    e.exp = 0; e.topeObj = Math.max(e.topeObj || 0, e.nivel); estado.mochila[k]--;
-    sonar('magia'); consejoTemporal(T('heroe_sube', { n: NH(id), v: e.nivel }));
+    var msg;
+    if (o.t === 'emb') { /* v10.65: puntos de nivel estelar */
+      var est0 = e.estN || 0; e.ptsE = (e.ptsE || 0) + o.mas;
+      while ((e.estN || 0) < ESTELAR_MAX && e.ptsE >= puntosNivelEstelar((e.estN || 0) + 1)) { e.ptsE -= puntosNivelEstelar((e.estN || 0) + 1); e.estN = (e.estN || 0) + 1; }
+      if ((e.estN || 0) >= ESTELAR_MAX) e.ptsE = 0;
+      msg = e.estN > est0 ? '🌟 ' + NH(id) + ' · ' + L('Nivel estelar ', 'Star level ') + e.estN : '🌟 +' + o.mas + ' ' + L('puntos estelares', 'star points') + ' (' + e.ptsE + '/' + puntosNivelEstelar((e.estN || 0) + 1) + ')';
+    } else { if (o.t === 'luna') e.nivel = antes + 1; else e.nivel = o.a; e.exp = 0; e.topeObj = Math.max(e.topeObj || 0, e.nivel); msg = T('heroe_sube', { n: NH(id), v: e.nivel }); }
+    estado.mochila[k]--;
+    sonar('magia'); consejoTemporal(msg);
     ponerEquipo(); guardar(true); abrirSalonCaballeros(); abrirExpCaballero(id);
   }
   /* v10.64 (dueño): ventana «Experiencia» del +EXP: los libros y los objetos que sirven para el nivel de ESE caballero, cada uno con «Usar» */
   function abrirExpCaballero(id) {
     var v = $('cab-exp'); if (v) v.remove();
-    var e = estado.heroes[id]; if (!e) return;
+    var e = migrarEstelar(estado.heroes[id]); if (!e) return;
     var filas = [], puedeLibro = e.nivel < topeNivel(id);
     ['libro_gra', 'libro_peq'].forEach(function (k) { if ((estado.mochila[k] || 0) > 0 && puedeLibro) filas.push([k, '+' + formatoNumero(OBJETOS[k].exp) + ' EXP']); });
     objCabUsables(id).forEach(function (k) { filas.push([k, D(k)]); });
     var tope = '';
     if (!puedeLibro && e.nivel < NIVEL_CAB_BASICO && frenadoPorSalon(id)) tope = L('Sube el Salón de Caballeros para que los libros sigan sirviendo.', 'Upgrade the Knights Hall so books keep working.');
     else if (e.nivel >= NIVEL_CAB_BASICO && e.nivel < NIVEL_CAB_EMBLEMA) tope = L('Desde el Nv 215 los libros ya no sirven: sigue con Escudos Lunares y Códices Reales.', 'From Lv 215 books no longer work: use Moon Shields and Royal Codices.');
-    else if (e.nivel >= NIVEL_CAB_EMBLEMA) tope = L('Desde el Nv 255 solo suben con Emblemas de Corona y Estelares.', 'From Lv 255 only Crown and Star Emblems work.');
+    else if (e.nivel >= NIVEL_CAB_EMBLEMA) tope = (e.estN || 0) >= ESTELAR_MAX ? '🌟 ' + L('¡Nivel estelar máximo (125)!', 'Max star level (125)!') : '🌟 ' + L('Nivel estelar ', 'Star level ') + '<b>' + (e.estN || 0) + ' / ' + ESTELAR_MAX + '</b> · ' + L('puntos para el siguiente: ', 'points to next: ') + '<b>' + (e.ptsE || 0) + ' / ' + puntosNivelEstelar((e.estN || 0) + 1) + '</b><br>' + L('Los Emblemas de Corona y Estelares dan puntos. Cada nivel estelar pide más puntos y sube ataque, vida y Poder.', 'Crown and Star Emblems give points. Each star level needs more points and raises attack, health and Power.');
     var d = document.createElement('div'); d.id = 'cab-exp';
-    d.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>⭐ ' + L('Experiencia', 'Experience') + ' · ' + NH(id) + ' (' + T('nivel_corto') + ' ' + e.nivel + ')</b><button class="mc-x" data-ce="x">✕</button></div>' +
+    d.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>⭐ ' + L('Experiencia', 'Experience') + ' · ' + NH(id) + ' (' + txtNivelCab(e) + ')</b><button class="mc-x" data-ce="x">✕</button></div>' +
       (tope ? '<p class="nota">' + tope + '</p>' : '') + '<div class="dg-lista">' +
       (filas.length ? filas.map(function (q) { var k = q[0]; return '<div class="dg-pieza ce-fila"><span class="dg-ico ce-ico">' + OBJETOS[k].icono + '</span><span class="dg-txt"><b>' + N(k) + '</b><small>' + q[1] + '</small><em>' + L('Tienes: ', 'You have: ') + formatoNumero(estado.mochila[k] || 0) + '</em></span><button class="comprar azul ce-usar" data-ce="' + k + '">' + L('Usar', 'Use') + '</button></div>'; }).join('')
         : '<p class="nota">' + L('No tienes nada que sirva para este caballero. Los Escudos Lunares, Códices Reales y Emblemas se ganan en el Torneo semanal, en los jefes de la Campaña (capítulo 3 en adelante) y en el Azar premium.', 'You have nothing for this knight. Moon Shields, Royal Codices and Emblems are won in the weekly Tournament, Campaign bosses (chapter 3+) and Premium Lucky.') + '</p>') + '</div></div>';
@@ -11191,10 +11200,10 @@
     var libros = librosQueTienes();
     var tsN = topeSalon(), html = cabeceraSalon('caballeros') + '<p class="nota">' + L('Dale equipo y experiencia a tus caballeros para ganar más Poder.', 'Give your knights gear and experience to gain more Power.') + ' 🏰 ' + L('Con libros, tu Salón deja subir hasta el Nv ', 'With books, your Hall allows up to Lv ') + '<b>' + tsN + '</b>.' + ' 📗 ' + L('Libros: ', 'Books: ') + '<b>' + libros + '</b></p>' +
       '<div class="salon-lista">' + (mios.length ? mios.map(function (h) {
-        var e = estado.heroes[h.id], s = statsHeroe(h.id), need = expNivel(e.nivel), ex = Math.min(e.exp || 0, need), tope = topeNivel(h.id), lleno = e.nivel >= tope;
+        var e = migrarEstelar(estado.heroes[h.id]), s = statsHeroe(h.id), need = expNivel(e.nivel), ex = Math.min(e.exp || 0, need), tope = topeNivel(h.id), lleno = e.nivel >= tope;
         return '<div class="salon-fila ' + h.rareza + '"><div class="salon-foto">' + fotoHTML('h_' + h.id, '🦸') + '</div><div class="salon-dat"><b>' + NH(h.id) + '</b>' +
-          '<div class="salon-st"><span>' + T('nivel_corto') + ' ' + e.nivel + '</span><span>⚔ ' + formatoNumero(s.dano) + '</span><span>❤ ' + formatoNumero(s.vida) + '</span><span>🛡 ' + piezasDe(h.id).length + '/6</span></div>' +
-          '<div class="hf-barra salon-exp"><div style="width:' + (lleno ? 100 : Math.round(ex / need * 100)) + '%"></div><span>' + (lleno ? (e.nivel >= NIVEL_CAB_EMBLEMA ? '👑 ' + L('Sube con Emblemas', 'Use Emblems') : e.nivel >= NIVEL_CAB_BASICO ? '🌙 ' + L('Sube con Escudos Lunares', 'Use Moon Shields') : frenadoPorSalon(h.id) ? '🏰 ' + L('Tope del Salón: Nv ', 'Hall cap: Lv ') + e.nivel : T('exp_llena')) : ex + ' / ' + need) + '</span></div></div>' +
+          '<div class="salon-st"><span>' + txtNivelCab(e) + '</span><span>⚔ ' + formatoNumero(s.dano) + '</span><span>❤ ' + formatoNumero(s.vida) + '</span><span>🛡 ' + piezasDe(h.id).length + '/6</span></div>' +
+          '<div class="hf-barra salon-exp"><div style="width:' + (lleno && e.nivel >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < ESTELAR_MAX ? Math.round((e.ptsE || 0) / puntosNivelEstelar((e.estN || 0) + 1) * 100) : lleno ? 100 : Math.round(ex / need * 100)) + '%"></div><span>' + (lleno ? (e.nivel >= NIVEL_CAB_EMBLEMA ? ((e.estN || 0) >= ESTELAR_MAX ? '🌟 ' + L('Estelar máximo', 'Max star') : '🌟 ' + (e.ptsE || 0) + ' / ' + puntosNivelEstelar((e.estN || 0) + 1) + ' ' + L('puntos', 'points')) : e.nivel >= NIVEL_CAB_BASICO ? '🌙 ' + L('Sube con Escudos Lunares', 'Use Moon Shields') : frenadoPorSalon(h.id) ? '🏰 ' + L('Tope del Salón: Nv ', 'Hall cap: Lv ') + e.nivel : T('exp_llena')) : ex + ' / ' + need) + '</span></div></div>' +
           '<div class="salon-bts">' + (objCabUsables(h.id).length ? '<button class="comprar mini verde" data-accion="salon-exp" data-id="' + h.id + '">+EXP</button>' : lleno && frenadoPorSalon(h.id) ? '<button class="comprar mini dorado" disabled>🏰 ' + L('Salón', 'Hall') + '</button>' : lleno ? '<button class="comprar mini dorado" data-accion="heroe-ver" data-id="' + h.id + '">' + ((e.estrellas || 1) < 5 ? '⭐ ' + L('Estrella', 'Star') : (e.asc || 0) < ASC_HEROE.length ? '✨ ' + L('Ascender', 'Ascend') : '👑 ' + L('Maestría', 'Mastery')) + '</button>' : '<button class="comprar mini verde" data-accion="salon-exp" data-id="' + h.id + '">+EXP</button>') + '<button class="comprar mini naranja" data-accion="salon-equipar" data-id="' + h.id + '">' + L('Equipar', 'Equip') + '</button></div></div>';
       }).join('') : '<p class="nota">' + L('Todavía no tienes caballeros: recluta en la pestaña Héroes.', 'You have no knights yet: recruit in the Heroes tab.') + '</p>') + '</div>';
     var slS = slotSalon(); abrirPanel(N('salon') + (slS ? ' (' + L('Nvl.', 'Lvl.') + slS.edificio.nivel + ')' : ''), html, { tipo: 'salon' }); if (slS) ponerCafe();
@@ -11387,7 +11396,7 @@
           '<div class="pf-vip-l"><b>' + L('Activo en VIP ', 'Active at VIP ') + vn + '</b>' + vipLista(vn).map(function (x) { return '<span>✅ ' + x + '</span>'; }).join('') + '</div>' +
           (vMax ? '' : '<div class="pf-vip-l sig"><b>' + L('En VIP ', 'At VIP ') + (vn + 1) + L(' desbloqueas', ' you unlock') + '</b>' + vipLista(vn + 1).filter(function (x) { return vipLista(vn).indexOf(x) < 0; }).map(function (x) { return '<span>🔒 ' + x + '</span>'; }).join('') + '</div>') +
           '<p class="nota">' + L('Más puntos VIP: fichas «+100 Puntos VIP» en la Tienda, la Ruleta y los cofres de campamentos y villas.', 'More VIP points: "+100 VIP points" tokens in the Shop, the Wheel and camp/village chests.') + '</p></div>' +
-        '<div class="carta">' + fila(L('Poder', 'Power'), formatoNumero(calcularPoder())) + fila('🛡️ ' + T('poder_tropas'), formatoNumero(dp.tropas)) + fila('🏠 ' + T('poder_edificios'), formatoNumero(dp.edificios)) + fila('📜 ' + L('Investigación', 'Research'), formatoNumero(dp.invest)) + fila('🎽 ' + L('Equipo', 'Gear'), formatoNumero(dp.equipo)) + fila('⚔️ ' + T('poder_oleadas'), formatoNumero(dp.oleadas)) + '</div>';
+        '<div class="carta">' + fila(L('Poder', 'Power'), formatoNumero(calcularPoder())) + fila('🛡️ ' + T('poder_tropas'), formatoNumero(dp.tropas)) + fila('🏠 ' + T('poder_edificios'), formatoNumero(dp.edificios)) + fila('📜 ' + L('Investigación', 'Research'), formatoNumero(dp.invest)) + fila('🎽 ' + L('Equipo', 'Gear'), formatoNumero(dp.equipo)) + (dp.caballeros ? fila('🌟 ' + L('Caballeros estelares', 'Star knights'), formatoNumero(dp.caballeros)) : '') + fila('⚔️ ' + T('poder_oleadas'), formatoNumero(dp.oleadas)) + '</div>';
     } else if (pestPerfil === 'reino') {
       var lg = miLugar(), cn = $('tk-ciudad-n'), ciudad = cn && cn.textContent ? cn.textContent : L('Mi reino', 'My kingdom'), c = cargos();
       cuerpo = '<div class="carta">' + fila(L('Reino', 'Kingdom'), escaparHTML(ciudad) + ' (' + lg.x + ', ' + lg.y + ')') + fila(L('Castillo', 'Castle'), L('Nivel ', 'Level ') + (estado.castillo || 1)) +
@@ -14069,9 +14078,11 @@
     barricadas.forEach(function (b) { d.edificios += b.nivel * 300; });
     for (var ik in estado.invest) d.invest += (estado.invest[ik] || 0) * PODER_INVEST;
     piezas().forEach(function (pz) { d.equipo += pz.n * PODER_PIEZA * MULT_RAREZA_EQ[pz.r]; });
+    d.caballeros = 0; Object.keys(estado.heroes || {}).forEach(function (k) { var e = estado.heroes[k]; if (e && e.estN) d.caballeros += e.estN * PODER_ESTELAR; }); /* v10.65: nivel estelar */
     return d;
   }
-  function calcularPoder() { var d = desglosePoder(); return d.tropas + d.edificios + d.invest + d.equipo + d.oleadas; }
+  var PODER_ESTELAR = 1500; /* v10.65: Poder que da cada nivel estelar 🌟 de un caballero */
+  function calcularPoder() { var d = desglosePoder(); return d.tropas + d.edificios + d.invest + d.equipo + d.oleadas + (d.caballeros || 0); }
   // v7.36: con B (miles de millones) y T (billones) para que los poderes grandes no salgan como «16326,6»
   function corto(n) { n = Math.floor(n || 0); return n < 10000 ? '' + n : n < 1e6 ? (Math.floor(n / 100) / 10) + 'k' : n < 1e9 ? (Math.floor(n / 1e5) / 10) + 'M' : n < 1e12 ? (Math.floor(n / 1e8) / 10) + 'B' : n < 1e15 ? (Math.floor(n / 1e11) / 10) + 'T' : n < 1e18 ? (Math.floor(n / 1e14) / 10) + 'Qa' : (Math.floor(n / 1e17) / 10) + 'Qi'; } /* v10.12: cifras enormes ya no salen como 89999999.9T */
   function formatoNumero(n) { return Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, estado.idioma === 'en' ? ',' : '.'); }
