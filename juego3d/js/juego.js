@@ -61,6 +61,8 @@
         var nMax = (window.__tkNubeMax || {})[Cuentas.usuario().uid] || 0;
         if (nMax >= 3 && castilloPrincipalDe(copia) < nMax - 1) { console.warn('guardado en la nube frenado: castillo', copia.castillo, '<', nMax); return; }
         var uidG = Cuentas.usuario().uid, pMax = (window.__tkNubeProg || {})[uidG] || 0, pAhora = progresoPartida(copia);
+        var refN = (window.__tkNubeRef || {})[uidG]; if (refN && (villasDe(copia) < refN.villas || xpDe(copia) < refN.xp * 0.5)) { if (!guardar.avisoFreno2) { guardar.avisoFreno2 = true; console.warn('guardado en la nube frenado: menos villas o experiencia que la nube'); consejoTemporal(L('🛡️ Tu reino de la nube tiene más villas o experiencia que este: no se guarda encima. Cierra el juego y vuelve a abrirlo.', '🛡️ Your cloud kingdom has more villages or experience than this one: it is not overwritten. Close the game and open it again.')); } return; } /* v10.59 */
+        if (refN) { refN.villas = Math.max(refN.villas, villasDe(copia)); refN.xp = Math.max(refN.xp, xpDe(copia)); }
         if (pMax >= 60 && pAhora < pMax * 0.5) { if (!guardar.avisoFreno) { guardar.avisoFreno = true; consejoTemporal(L('🛡️ Tu reino guardado en la nube es mucho más grande que este: no se guarda encima. Toca el ⚙️ y «Recuperar mi reino».', '🛡️ Your cloud kingdom is much bigger than this one: it is not overwritten. Tap ⚙️ and "Restore my kingdom".')); } return; } // v7.85
         if (pAhora > pMax) { window.__tkNubeProg = window.__tkNubeProg || {}; window.__tkNubeProg[uidG] = pAhora; }
         if (pAhora >= 40 && Date.now() - (guardar.ultRespaldo || 0) > 30 * 60000 && pAhora >= (window.__tkRespProg || 0) * 0.8) { guardar.ultRespaldo = Date.now(); window.__tkRespProg = Math.max(window.__tkRespProg || 0, pAhora); if (Cuentas.guardarRespaldo) Cuentas.guardarRespaldo(copia, pAhora); }
@@ -14270,6 +14272,11 @@
     } };
   }
   // v7.40: cuánto avanzó una partida (castillo, edificios, investigación y héroes), para no cambiar un reino grande por uno vacío
+  /* v10.59 (dueño, su reino se cambió por uno vacío): además del progreso, se miran las VILLAS y la EXPERIENCIA. Un reino «al máximo»
+     recién hecho (castillo 27 pero 1 villa y nivel 60) nunca puede ganar a uno de verdad con más villas o mucha más experiencia. */
+  function villasDe(g) { return (g && g.villas && g.villas.lista && g.villas.lista.length) || 1; }
+  function xpDe(g) { return +(g && g.xp) || 0; }
+  function esMenorQue(a, b) { return villasDe(a) < villasDe(b) || xpDe(a) < xpDe(b) * 0.5; }
   function castilloPrincipalDe(g) { var v = g && g.villas; return v && v.activa && v.lista && v.lista[0] && v.lista[0].datos ? (v.lista[0].datos.castillo || 1) : ((g && g.castillo) || 1); }
   // v7.85: si el reino que se cargó es mucho menor que la copia de seguridad, se ofrece recuperarla
   var respaldo = null;
@@ -14324,9 +14331,10 @@
       ]);
       return;
     }
+    if (window.Cuentas && Cuentas.usuario() && partidaNube && g && (g.actualizado || 0) >= (partidaNube.actualizado || 0) && esMenorQue(g, partidaNube)) { console.warn('la copia del teléfono es menor que la de la nube: se usa la de la nube'); g = partidaNube; } /* v10.59 */
     if (window.Cuentas && Cuentas.usuario() && partidaNube && (!g || (partidaNube.actualizado || 0) > (g.actualizado || 0))) {
       // v7.40: si la copia de este teléfono va MUCHO más adelantada que la de la nube (la nube quedó vieja o se borró), se recupera la del teléfono
-      if (g && typeof g.monedas === 'number' && progresoPartida(g) > progresoPartida(partidaNube) * 1.5 + 20) { g.actualizado = Date.now(); setTimeout(function () { consejoTemporal(L('♻️ Recuperamos tu reino guardado en este teléfono.', '♻️ We restored the kingdom saved on this phone.')); }, 2500); }
+      if (g && typeof g.monedas === 'number' && progresoPartida(g) > progresoPartida(partidaNube) * 1.5 + 20 && !esMenorQue(g, partidaNube)) { g.actualizado = Date.now(); setTimeout(function () { consejoTemporal(L('♻️ Recuperamos tu reino guardado en este teléfono.', '♻️ We restored the kingdom saved on this phone.')); }, 2500); }
       else g = partidaNube;
     }
     // Sin cartel de bienvenida: con la sesión lista se entra directo al reino.
@@ -14428,7 +14436,7 @@
     nubeFallo = false;
     Cuentas.cargarPartida().then(function (p) {
       partidaNube = p ? p.estado : null;
-      try { if (partidaNube && Cuentas.usuario()) { window.__tkNubeMax = window.__tkNubeMax || {}; window.__tkNubeMax[Cuentas.usuario().uid] = castilloPrincipalDe(partidaNube); window.__tkNubeProg = window.__tkNubeProg || {}; window.__tkNubeProg[Cuentas.usuario().uid] = progresoPartida(partidaNube); } } catch (e) {}
+      try { if (partidaNube && Cuentas.usuario()) { window.__tkNubeMax = window.__tkNubeMax || {}; window.__tkNubeMax[Cuentas.usuario().uid] = castilloPrincipalDe(partidaNube); window.__tkNubeProg = window.__tkNubeProg || {}; window.__tkNubeProg[Cuentas.usuario().uid] = progresoPartida(partidaNube); window.__tkNubeRef = window.__tkNubeRef || {}; window.__tkNubeRef[Cuentas.usuario().uid] = { villas: villasDe(partidaNube), xp: xpDe(partidaNube) }; } } catch (e) {}
       revisarRespaldo();
       if (partidaNube) partidaNube.actualizado = p.actualizado;
       // Primera vez con cuenta: se lleva la partida de invitado de este teléfono
