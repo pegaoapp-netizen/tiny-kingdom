@@ -38,7 +38,7 @@
   "reserva": "71c10d22b200cadf"
  },
  "edificios": {
-  "js/modelos.js": "5ae678cbf9ee372d"
+  "js/modelos.js": "0cfe2f0fa67c324b"
  },
  "campana": {
   "js/tk-campana.js": "699d24abdda133e8",
@@ -50,7 +50,7 @@
   "pantallaCuenta": "fcd406660e837aa9",
   "pantallaInicio": "59ace55ed19ada35",
   "js/tk-portada.js": "360c3a9288622f54",
-  "js/cuentas.js": "4b2b1643889570aa"
+  "js/cuentas.js": "333b9fe8861a73cd"
  },
  "chat": {
   "perfilJugador": "6ac6b5f0ef3dd60e",
@@ -58,6 +58,6 @@
   "abrirPanelChat": "85474d17205892e5"
  },
  "reglas": {
-  "nube/firestore.rules": "53051fc1c061cca5"
+  "nube/firestore.rules": "e8152c721ef98e3a"
  }
 }

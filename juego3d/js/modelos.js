@@ -2263,7 +2263,9 @@ var M = (function () {
       if (r >= 3) { arc(0.5, ORO, 0.02); var cp2 = caja(0.58, 0.72, 0.04, 0x2a6a34, 0, 0.52, -0.35); cp2.rotation.x = 0.16; cuerpo.add(cp2); }
     }
   }
-  var FAMILIA_TROPA = { ballestero: ['arquero', 1.0, 0x3f7fe0], arquero_largo: ['arquero', 1.05, 0xc03a3a], tirador_elite: ['arquero', 1.1, 0x9a5ad8], explorador: ['arquero', 0.88, 0x9fd46a], miliciano: ['espadachin', 0.9, 0xc9a06a], jinete: ['caballeria', 0.92, 0x7fd0ff], caballeria_pesada: ['caballeria', 1.1, 0xb0302a] };
+  var FAMILIA_TROPA = { ballestero: ['arquero', 1.0, 0x3f7fe0], arquero_largo: ['arquero', 1.05, 0xc03a3a], tirador_elite: ['arquero', 1.1, 0x9a5ad8], explorador: ['arquero', 0.88, 0x9fd46a], miliciano: ['espadachin', 0.9, 0xc9a06a], jinete: ['caballeria', 0.92, 0x7fd0ff], caballeria_pesada: ['caballeria', 1.1, 0xb0302a],
+    centinela_real: ['guardian', 1.18, 0xd8b040], oraculo_carmesi: ['arquero', 1.0, 0xc0201a], sombra_silenciosa: ['espadachin', 0.95, 0x2a2a3a], arqueras_alba: ['arquero', 1.02, 0xf0a040], saetas_nocturnas: ['arquero', 1.0, 0x30305a],
+    carro_hierro: ['caballeria', 1.2, 0x6a6a72], torre_brecha: ['torre_asedio', 1.1, 0x5a4030], lanzallamas_real: ['balista', 1.12, 0xc04010], carro_cuchillas: ['caballeria', 1.25, 0x8a2020], muro_escudos: ['guardian', 1.22, 0x707a88], trabuco_brasas: ['catapulta', 1.18, 0xd05a10], paladin_abismo: ['guardian', 1.3, 0x2a1a3a], guerrero_abismo: ['caballeria', 1.3, 0x3a0a2a], dragon_asedio: ['balista', 1.35, 0x1a5a2a] }; /* v10.52 */
   var ASEDIO = { balista: 1, ariete: 1, catapulta: 1, torre_asedio: 1 };
   // v6.84: los enemigos de las oleadas: guerreros trasgos con casco de hierro, escudo pintado,
   // armas oxidadas y pinturas de guerra (antes eran bolas verdes con un palo)

@@ -1944,11 +1944,11 @@
   var PERD_OFF = 0; // v10.10 (dueño): con la Defensa en OFF no pelea nadie y no muere ninguna tropa; solo te roban recursos (antes moría la mitad)
   /* v8.59 (especificación juegos clásicos del dueño): TRIÁNGULO DE CONTRAATAQUES. Infantería fuerte contra caballería, caballería fuerte contra
      tiradores, tiradores fuertes contra infantería. El asedio rompe murallas (ver aplicar) y es débil sin escolta. */
-  var CLASE_KOC = { miliciano: 'inf', espadachin: 'inf', guardian: 'inf', explorador: 'cab', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'asedio', ariete: 'asedio', catapulta: 'asedio', torre_asedio: 'asedio' };
+  var CLASE_KOC = { miliciano: 'inf', espadachin: 'inf', guardian: 'inf', explorador: 'cab', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'asedio', ariete: 'asedio', catapulta: 'asedio', torre_asedio: 'asedio', centinela_real: 'inf', oraculo_carmesi: 'dist', sombra_silenciosa: 'cab', arqueras_alba: 'dist', saetas_nocturnas: 'dist' , carro_hierro: 'cab', torre_brecha: 'asedio', lanzallamas_real: 'dist', carro_cuchillas: 'cab', muro_escudos: 'inf', trabuco_brasas: 'dist', paladin_abismo: 'inf', guerrero_abismo: 'cab', dragon_asedio: 'dist' };
   var GANA_A = { inf: 'cab', cab: 'dist', dist: 'inf' }, BONO_CONTRA = { inf: 3, cab: 1.5, dist: 1.5 }; /* la infantería necesita más: cada jinete vale mucho más que un soldado */
   function multContra(de, a) { var c1 = CLASE_KOC[de], c2 = CLASE_KOC[a]; if (!c1 || !c2) return 1; if (c1 === 'asedio' && c2 !== 'asedio' && de !== 'balista') return 0.5; /* v10.25: el asedio (ariete, catapulta, torre) es para murallas: contra tropas pega la mitad */ if (GANA_A[c1] === c2) return BONO_CONTRA[c1]; if (c2 === 'asedio' && c1 !== 'asedio') return 1.25; return 1; }
   // v8.31: orden en que reciben el daño (1 = primera línea … 6 = retaguardia)
-  var CAPA_KOC = { explorador: 1, miliciano: 1, espadachin: 2, guardian: 2, jinete: 3, caballeria: 3, caballeria_pesada: 3, arquero: 4, ballestero: 4, arquero_largo: 4, tirador_elite: 4, ariete: 5, balista: 5, catapulta: 5, torre_asedio: 5, carreta: 6, defensas: 7 };
+  var CAPA_KOC = { explorador: 1, miliciano: 1, espadachin: 2, guardian: 2, jinete: 3, caballeria: 3, caballeria_pesada: 3, arquero: 4, ballestero: 4, arquero_largo: 4, tirador_elite: 4, ariete: 5, balista: 5, catapulta: 5, torre_asedio: 5, carreta: 6, defensas: 7, centinela_real: 2, sombra_silenciosa: 3, oraculo_carmesi: 4, arqueras_alba: 4, saetas_nocturnas: 4 , carro_hierro: 3, torre_brecha: 5, lanzallamas_real: 4, carro_cuchillas: 3, muro_escudos: 2, trabuco_brasas: 5, paladin_abismo: 2, guerrero_abismo: 3, dragon_asedio: 4 };
   // v8.32: DEFENSAS FIJAS de la villa (Muralla, Torres de la puerta y Torres de vigilancia): disparan desde atrás, no se mueven y
   // se cuentan en % (100 = intactas). Fuerza según el nivel de la Muralla y las torres construidas en esa villa.
   function defensasFijas() {
@@ -3874,7 +3874,7 @@
     return n;
   }
   // nivel del caballero: el número de la corona de tu perfil
-  var TROPA_RANGO_ESTRELLAS = { ballestero: 2, arquero_largo: 3, tirador_elite: 4, explorador: 1, miliciano: 1, espadachin: 1, guardian: 2, arquero: 1, jinete: 1, caballeria: 2, caballeria_pesada: 3, balista: 3, ariete: 3, catapulta: 4, torre_asedio: 4 };
+  var TROPA_RANGO_ESTRELLAS = { ballestero: 2, arquero_largo: 3, tirador_elite: 4, explorador: 1, miliciano: 1, espadachin: 1, guardian: 2, arquero: 1, jinete: 1, caballeria: 2, caballeria_pesada: 3, balista: 3, ariete: 3, catapulta: 4, torre_asedio: 4, centinela_real: 5, oraculo_carmesi: 5, sombra_silenciosa: 5, arqueras_alba: 5, saetas_nocturnas: 5 , carro_hierro: 5, torre_brecha: 5, lanzallamas_real: 5, carro_cuchillas: 5, muro_escudos: 5, trabuco_brasas: 5, paladin_abismo: 5, guerrero_abismo: 5, dragon_asedio: 5 };
   // el nivel del jugador sube con la experiencia: construir, mejorar, ganar oleadas, misiones y batallas
   // v7.79: nivel sin techo. Para pasar del nivel n al n+1 hacen falta floor(100 · n^2.2) EXP (los primeros suben rápido; después del 60 es prestigio)
   var XP_ACUM = [0, 0];
@@ -5494,12 +5494,15 @@
   function edificioTropa(tipo) { return (TROPA_REQ[tipo] || {}).ed || 'cuartel'; }
   function faltaTropa(tipo) {
     // v8.00: vuelve el árbol de desbloqueo: edificio + investigación de la Academia (la cuenta del dueño lo tiene todo)
+    if (!tropaLanzada(tipo)) return L('Esta tropa llegará pronto.', 'This troop is coming soon.'); /* v10.52 */
     var r = TROPA_REQ[tipo]; if (!r || estado.dueno) return null;
     var f = [];
     if (nivelMayor(r.ed) < r.n) f.push(N(r.ed) + ' ' + L('Nv ', 'Lv ') + r.n);
     if (r.otro && nivelMayor(r.otro[0]) < r.otro[1]) f.push(N(r.otro[0]) + ' ' + L('Nv ', 'Lv ') + r.otro[1]);
     if (r.inv && ((estado.invest || {})[r.inv[0]] || 0) < r.inv[1]) f.push(N('inv_' + r.inv[0]) + ' ' + L('Nv ', 'Lv ') + r.inv[1]);
     if (r.jugador && nivelJugador() < nivelReq(r.jugador)) f.push(L('Tu nivel ', 'Your level ') + nivelReq(r.jugador));
+    if (r.nivel && nivelJugador() < r.nivel) f.push(L('Tu nivel ', 'Your level ') + r.nivel); /* v10.52: tropas especiales */
+    if (r.esp) { var ce = maxEspecial(tipo); if (ce < 1) f.push(L('Insignias, Fragmentos de Reliquia y gemas', 'Insignias, Relic Fragments and gems')); }
     return f.length ? L('Requiere: ', 'Requires: ') + f.join(L(' y ', ' and ')) : null;
     if (nivelMayor(r.ed) < r.n) return r.n > 1 ? L('Necesitas ' + N(r.ed) + ' nivel ' + r.n, 'You need ' + N(r.ed) + ' level ' + r.n) : T(r.ed === 'establo' ? 'necesitas_establo' : r.ed === 'galeria' ? 'necesitas_galeria' : 'necesitas_cuartel_t');
     if (r.otro && nivelMayor(r.otro[0]) < r.otro[1]) return L('Necesitas ' + N(r.otro[0]) + ' nivel ' + r.otro[1], 'You need ' + N(r.otro[0]) + ' level ' + r.otro[1]);
@@ -5507,6 +5510,27 @@
     return null;
   }
   function puedeEntrenarTipo(tipo) { return !faltaTropa(tipo); }
+  /* v10.52 (dueño): TROPAS ESPECIALES. Por cada tropa piden gemas, insignias de esa tropa y fragmentos de reliquia (solo se ganan en torneos) */
+  var ESPECIALES = ['centinela_real', 'oraculo_carmesi', 'sombra_silenciosa', 'arqueras_alba', 'saetas_nocturnas'];
+  function espDe(tipo) { return (TROPA_REQ[tipo] || {}).esp || null; }
+  function maxEspecial(tipo) { var e = espDe(tipo); if (!e) return Infinity; var mo = estado.mochila || {}, n = Infinity;
+    if (e.gemas && !estado.gemasInfinitas) n = Math.min(n, Math.floor((estado.gemas || 0) / e.gemas));
+    if (e.insignia) n = Math.min(n, Math.floor((mo['insig_' + tipo] || 0) / e.insignia));
+    if (e.reliquia) n = Math.min(n, Math.floor((mo.frag_reliquia || 0) / e.reliquia));
+    return Math.max(0, n); }
+  function filasEspecial(tipo) { var e = espDe(tipo); if (!e) return []; var mo = estado.mochila || {}, f = [];
+    if (e.gemas) f.push({ nombre: '💎 ' + L('Gemas', 'Gems'), pide: formatoNumero(e.gemas), tiene: formatoNumero(estado.gemas || 0), ok: !!estado.gemasInfinitas || (estado.gemas || 0) >= e.gemas });
+    if (e.insignia) f.push({ nombre: '🎖️ ' + N('insig_' + tipo), pide: formatoNumero(e.insignia), tiene: formatoNumero(mo['insig_' + tipo] || 0), ok: (mo['insig_' + tipo] || 0) >= e.insignia });
+    if (e.reliquia) f.push({ nombre: '🧩 ' + N('frag_reliquia'), pide: formatoNumero(e.reliquia), tiene: formatoNumero(mo.frag_reliquia || 0), ok: (mo.frag_reliquia || 0) >= e.reliquia });
+    return f; }
+  function cobrarEspecial(tipo, n) { var e = espDe(tipo); if (!e) return; var mo = estado.mochila;
+    if (e.insignia) mo['insig_' + tipo] = Math.max(0, (mo['insig_' + tipo] || 0) - e.insignia * n);
+    if (e.reliquia) mo.frag_reliquia = Math.max(0, (mo.frag_reliquia || 0) - e.reliquia * n); }
+  /* premios de torneo: fragmentos de reliquia e insignias al azar entre las especiales */
+  function sortearInsignias(p) { if (!p || !p.insignias || p.insigs) return p; p = JSON.parse(JSON.stringify(p)); p.insigs = {};
+    var lz = ESPECIALES.filter(function (k) { return tropasLanzadas.indexOf(k) >= 0; }); if (!lz.length) { delete p.insignias; return p; } /* hasta que salga alguna especial no hay insignias */
+    for (var i = 0; i < p.insignias; i++) { var k = lz[Math.floor(Math.random() * lz.length)]; p.insigs[k] = (p.insigs[k] || 0) + 1; } return p; }
+  function itemsEspecial(p) { var it = []; if (p.reliquia) it.push({ ico: '🧩', n: p.reliquia, nom: N('frag_reliquia') }); Object.keys(p.insigs || {}).forEach(function (k) { it.push({ ico: '🎖️', n: p.insigs[k], nom: N('insig_' + k) }); }); return it; }
   function avisoEdificioTropa(tipo) { return faltaTropa(tipo) || ''; }
   // recursos que el almacén protege de los saqueos
   // v7.31: el almacén protege un PORCENTAJE de cada recurso: 5 % por nivel (nivel 16 = 80 %). Con varios almacenes cuenta el de más nivel.
@@ -6314,6 +6338,7 @@
     // v6.40: cada orden llega hasta TOPE_ORDEN tropas y la cola hasta TOPE_COLA (con recursos infinitos el Máx congelaba el juego)
     var libre = TOPE_COLA - colaEntreno.length < 1 ? 0 : Math.max(0, Math.min(capacidad() - tropasOcupadas(), TOPE_ORDEN)), c = costoTropa(tipo), n = libre;
     if (!estado.oroInfinito) RECURSOS.forEach(function (r) { if (c[r]) n = Math.min(n, Math.floor(cantidad(r) / c[r])); });
+    n = Math.min(n, maxEspecial(tipo)); /* v10.52 */
     n = Math.min(n, Math.floor(pobLibreReclutas() / pobTropa(tipo))); /* v10.14: cada tropa necesita habitantes libres · v10.15: más cuanto más avanzada */
     return Math.max(0, n);
   }
@@ -6327,7 +6352,9 @@
     // se cobra todo junto (antes se cobraba tropa por tropa y con muchas el juego se trababa)
     n = Math.min(n, maxEntrenar(tipo));
     if (n < 1) { var fa = faltante(costoTropa(tipo)); if (fa) avisarFalta(fa); else sonar('error'); return; }
+    if (maxEspecial(tipo) < n) { sonar('error'); consejoTemporal(L('Te faltan Insignias o Fragmentos de Reliquia.', 'You lack Insignias or Relic Fragments.')); return; }
     if (!pagar(costoTropas(tipo, n))) return;
+    cobrarEspecial(tipo, n); /* v10.52 */
     var tu = tiempoUnidadLote(tipo, n);
     var ord = sigOrden++;
     var E = Math.max(1, Math.min(n, CASILLAS_ORDEN, TOPE_COLA - colaEntreno.length)), mb = Math.floor(n / E), mx = n - mb * E; /* v10.19 */
@@ -7401,7 +7428,7 @@
     if (id === 'carreta' || id === 'caballo') fotoCarreta();
     // los aldeanos que caminan por el pueblo cambian a la figura nueva
     if (id === 'aldeano' || id === 'aldeana' || id === 'anciano' || id === 'nino') aldeanos.forEach(function (al2) { if ((al2.tipo || 'aldeano') !== id) return; var vie = al2.m, nue = M.unidad(al2.tipo || 'aldeano'); nue.grupo.position.copy(vie.grupo.position); nue.grupo.rotation.copy(vie.grupo.rotation); escena.remove(vie.grupo); escena.add(nue.grupo); al2.m = nue; });
-    var FAM_FIG = { espadachin: ['espadachin', 'miliciano'], arquero: ['arquero', 'explorador', 'ballestero', 'arquero_largo', 'tirador_elite'], guardian: ['guardian'], caballero: ['caballeria', 'jinete', 'caballeria_pesada'] };
+    var FAM_FIG = { espadachin: ['espadachin', 'miliciano'], arquero: ['arquero', 'explorador', 'ballestero', 'arquero_largo', 'tirador_elite'], guardian: ['guardian', 'centinela_real'], caballero: ['caballeria', 'jinete', 'caballeria_pesada'] };
     if (FAM_FIG[id]) fotosTropas(FAM_FIG[id]);
     if ((id === 'carreta' || id === 'caballo') && M3 && M3.carros) { Object.keys(M3.carros).forEach(function (k) { M3.e.remove(M3.carros[k]); }); M3.carros = {}; }
   }
@@ -7539,8 +7566,8 @@
   // para que haga falta entrenar mucho, acelerar y gastar. Es la única excepción a «las gemas no se regalan».
   var MIN_GEMAS_TORNEO = 30000, GEMAS_PODIO = [2000, 1200, 800];
   var PREMIOS_TORNEO = PREMIOS_TORNEO_SIN([
-    { hasta: 1, gemas: 500, oro: 200000, objeto: 'acel_15m', piezas: 3, mitico: true, botellas: 60 }, { hasta: 2, gemas: 300, oro: 120000, piezas: 2, mitico: true, botellas: 45 }, { hasta: 3, gemas: 200, oro: 80000, piezas: 2, mitico: true, botellas: 35 },
-    { hasta: 10, gemas: 100, oro: 40000, piezas: 1, botellas: 25 }, { hasta: 50, gemas: 50, oro: 15000, piezas: 1, botellas: 15 }, { hasta: 1e9, gemas: 20, oro: 5000, botellas: 5 }
+    { hasta: 1, gemas: 500, oro: 200000, objeto: 'acel_15m', piezas: 3, mitico: true, botellas: 60, reliquia: 3000, insignias: 50 }, { hasta: 2, gemas: 300, oro: 120000, piezas: 2, mitico: true, botellas: 45, reliquia: 2000, insignias: 35 }, { hasta: 3, gemas: 200, oro: 80000, piezas: 2, mitico: true, botellas: 35, reliquia: 1500, insignias: 25 },
+    { hasta: 10, gemas: 100, oro: 40000, piezas: 1, botellas: 25, reliquia: 800, insignias: 12 }, { hasta: 50, gemas: 50, oro: 15000, piezas: 1, botellas: 15, reliquia: 300, insignias: 5 }, { hasta: 1e9, gemas: 20, oro: 5000, botellas: 5, reliquia: 100 } /* v10.52: + fragmentos de reliquia e insignias */
   ]);
   GEMAS_PODIO.forEach(function (g, k) { if (PREMIOS_TORNEO[k]) PREMIOS_TORNEO[k].gemas = g; });
   function semanaActual() { return Math.floor((Date.now() / 86400000 + 3) / 7); } // la semana empieza el lunes
@@ -7575,7 +7602,7 @@
       revisarTorneo.andando = false;
       if (t.cobrada === sem) return;
       var yo = Cuentas.usuario().uid, i = lista.map(function (x) { return x.uid; }).indexOf(yo), pos = i >= 0 ? i + 1 : 101;
-      var p = premioTorneo(pos);
+      var p = sortearInsignias(premioTorneo(pos)); /* v10.52 */
       t.cobrada = sem; t.semana = semanaActual(); var hechos = t.puntos; t.puntos = 0; guardar(true);
       if (p.gemas && hechos < MIN_GEMAS_TORNEO) { p = JSON.parse(JSON.stringify(p)); delete p.gemas; } // v8.38: las gemas solo con 30.000 puntos o más
       var items = (p.gemas ? [{ ico: '💎', n: p.gemas, nom: L('Gemas', 'Gems') }] : []).concat([{ ico: '🪙', n: p.oro, nom: T('r_oro') }]); // v8.07: sin línea de gemas vacía
@@ -7584,6 +7611,7 @@
       nuevoCorreo('sistema', '🏆 ' + L('Torneo de la semana: puesto ', 'Weekly tournament: place ') + (pos > 100 ? '100+' : pos), L('Torneo', 'Tournament'), htmlInforme([[L('Tus puntos', 'Your points'), formatoNumero(hechos)], [L('Puesto', 'Place'), pos > 100 ? '100+' : '#' + pos], [L('Ganador', 'Winner'), lista[0] ? '🥇 ' + escaparHTML(lista[0].nombre || '?') + ' · ' + formatoNumero(Math.round(lista[0].puntos || 0)) : '—'], [L('Premio', 'Prize'), (p.gemas ? p.gemas + ' 💎 · ' : '') + formatoNumero(p.oro) + ' 🪙' + (p.objeto && OBJETOS[p.objeto] ? ' · ' + N(p.objeto) : '') + (p.piezas ? ' · ' + p.piezas + ' 🛡️' : '')]])); // v8.07
       for (var ip = 0; ip < (p.piezas || 0); ip++) items.push({ ico: '🛡️', n: 1, nom: L('Pieza de armadura de héroe', 'Hero armor piece') });
       if (p.mitico) items.push({ ico: '🦸', n: 1, nom: L('Héroe mítico', 'Mythic hero') });
+      items = items.concat(itemsEspecial(p)); /* v10.52 */
       mostrarRecompensas('🏆 ' + L('Torneo · puesto ', 'Tournament · place ') + (pos > 100 ? '100+' : pos), items, function () {
         darPremio(p);
         for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe();
@@ -7599,7 +7627,7 @@
     e: { ico: '🛡️', es: 'Torneo de Entrenamiento', en: 'Training Tournament', des: ['¡Gana quien más tropas entrene esta semana!', 'Whoever trains the most troops this week wins!'], unidad: ['tropas', 'troops'] },
     p: { ico: '💪', es: 'Torneo de Poder', en: 'Power Tournament', des: ['¡Gana quien más suba su poder esta semana!', 'Whoever raises their power the most this week wins!'], unidad: ['de poder', 'power'] }
   };
-  var PREMIOS_TX = [{ hasta: 1, oro: 150000, objeto: 'acel_15m', piezas: 2, botellas: 40, templado: 5 }, { hasta: 3, oro: 80000, piezas: 1, botellas: 25, templado: 3 }, { hasta: 10, oro: 40000, botellas: 15, templado: 2 }, { hasta: 50, oro: 12000, botellas: 8, templado: 1 }, { hasta: 1e9, oro: 3000, botellas: 3 }]; /* v9.46: + Piedra de Templado */
+  var PREMIOS_TX = [{ hasta: 1, oro: 150000, objeto: 'acel_15m', piezas: 2, botellas: 40, templado: 5, reliquia: 2000, insignias: 30 }, { hasta: 3, oro: 80000, piezas: 1, botellas: 25, templado: 3, reliquia: 1000, insignias: 15 }, { hasta: 10, oro: 40000, botellas: 15, templado: 2, reliquia: 500, insignias: 8 }, { hasta: 50, oro: 12000, botellas: 8, templado: 1, reliquia: 200, insignias: 3 }, { hasta: 1e9, oro: 3000, botellas: 3, reliquia: 50 }]; /* v10.52: + reliquia e insignias */ /* v9.46: + Piedra de Templado */
   function premioTX(pos) { for (var i = 0; i < PREMIOS_TX.length; i++) if (pos <= PREMIOS_TX[i].hasta) return PREMIOS_TX[i]; return PREMIOS_TX[PREMIOS_TX.length - 1]; }
   function torneoX(k) { estado.tx = estado.tx || {}; var t = estado.tx[k]; if (!t) t = estado.tx[k] = { semana: semanaActual(), puntos: 0, cobrada: 0 }; return t; }
   function puntosTX(k) {
@@ -7617,11 +7645,12 @@
     revisarTX['a' + k] = true;
     Cuentas.topTorneo(k + sem, 100).then(function (lista) {
       revisarTX['a' + k] = false; if (t.cobrada === sem) return;
-      var yo = Cuentas.usuario().uid, i = lista.map(function (x) { return x.uid; }).indexOf(yo), pos = i >= 0 ? i + 1 : 101, p = premioTX(pos), hechos = t.puntos, cfg = TORNEOS_X[k];
+      var yo = Cuentas.usuario().uid, i = lista.map(function (x) { return x.uid; }).indexOf(yo), pos = i >= 0 ? i + 1 : 101, p = sortearInsignias(premioTX(pos)), hechos = t.puntos, cfg = TORNEOS_X[k];
       t.cobrada = sem; t.semana = semanaActual(); t.puntos = 0; t.base = null; guardar(true);
       var items = [{ ico: '🪙', n: p.oro, nom: T('r_oro') }]; if (p.objeto && OBJETOS[p.objeto]) items.push({ ico: OBJETOS[p.objeto].icono, n: 1, nom: N(p.objeto) }); if (p.botellas) items.push({ ico: '🧪', n: p.botellas, nom: N('botella') });
       for (var ip = 0; ip < (p.piezas || 0); ip++) items.push({ ico: '🛡️', n: 1, nom: L('Pieza de armadura de héroe', 'Hero armor piece') });
       if (p.templado) items.push({ ico: OBJETOS.piedra_templado.icono, n: p.templado, nom: N('piedra_templado') }); /* v9.46 */
+      items = items.concat(itemsEspecial(p)); /* v10.52 */
       nuevoCorreo('sistema', cfg.ico + ' ' + L(cfg.es, cfg.en) + ': ' + L('puesto ', 'place ') + (pos > 100 ? '100+' : pos), L('Torneo', 'Tournament'), htmlInforme([[L('Tus puntos', 'Your points'), formatoNumero(hechos)], [L('Puesto', 'Place'), pos > 100 ? '100+' : '#' + pos]]));
       mostrarRecompensas(cfg.ico + ' ' + L(cfg.es, cfg.en) + ' · ' + L('puesto ', 'place ') + (pos > 100 ? '100+' : pos), items, function () { darPremio(p); for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; guardar(true); });
     }).catch(function () { revisarTX['a' + k] = false; });
@@ -7634,7 +7663,7 @@
     var POR = 8, pags = Math.max(1, Math.ceil(lista.length / POR)); htmlTX.k = k; htmlTX.lista = lista; htmlTX.yo = yo; htmlTX.i = i; htmlTX.misP = misP;
     if (htmlTX.pag === undefined || htmlTX.pag >= pags || htmlTX.kAnt !== k) htmlTX.pag = i >= 0 ? Math.floor(i / POR) : 0; htmlTX.kAnt = k;
     var miPr = misP > 0 ? premioTX(i >= 0 ? i + 1 : 101) : null;
-    function txtPr(p) { return '🪙 ' + formatoNumero(p.oro) + (p.objeto && OBJETOS[p.objeto] ? ' · ' + OBJETOS[p.objeto].icono + ' ' + N(p.objeto) : '') + (p.piezas ? ' · 🛡️ ×' + p.piezas + ' ' + L('pieza mítica', 'mythic piece') : ''); }
+    function txtPr(p) { return '🪙 ' + formatoNumero(p.oro) + (p.objeto && OBJETOS[p.objeto] ? ' · ' + OBJETOS[p.objeto].icono + ' ' + N(p.objeto) : '') + (p.piezas ? ' · 🛡️ ×' + p.piezas + ' ' + L('pieza mítica', 'mythic piece') : '') + (p.reliquia ? ' · 🧩 ' + formatoNumero(p.reliquia) : '') + (p.insignias ? ' · 🎖️ ×' + p.insignias : ''); } /* v10.52 */
     htmlTX.premios = PREMIOS_TX.map(function (p, j) { var desde = j ? PREMIOS_TX[j - 1].hasta + 1 : 1; return '<div class="fila-miembro"><b>' + (p.hasta >= 1e9 ? L('Los demás', 'Everyone else') : desde === p.hasta ? '#' + desde : '#' + desde + ' – ' + p.hasta) + '</b><span class="chip">' + txtPr(p) + '</span></div>'; }).join('') + '<p class="nota">' + L('Necesitas al menos 1 punto. El premio llega solo cuando entras la semana siguiente.', 'You need at least 1 point. The prize arrives when you log in next week.') + '</p>';
     return '<div class="ev-cab"><div class="ev-ico">' + cfg.ico + '</div><div class="ev-dat"><b>' + L(cfg.es, cfg.en) + '</b><small>' + L(cfg.des[0], cfg.des[1]) + '</small><div class="ev-reloj"><span>' + L('Termina en', 'Ends in') + '</span><b>⏳ ' + fmtLargo(faltan) + '</b></div></div></div>' +
       '<button class="ev-ver" data-accion="tx-premios">🎁 ' + L('Ver premios', 'See prizes') + '</button>' +
@@ -8028,7 +8057,7 @@
   function villaActiva() { return (estado.villas && estado.villas.activa) || 0; }
   function nombreVilla(i) { var v = misVillas().lista[i]; return (v && v.nombre) || (i === 0 ? L('Villa Principal', 'Main Village') : L('Villa ', 'Village ') + (i + 1)); }
   function castilloPrincipal() { var v = estado.villas; return v && v.activa ? ((v.lista[0] && v.lista[0].datos && v.lista[0].datos.castillo) || 1) : (estado.castillo || 1); }
-  function maxVillas() { return 1 + Math.min(4, Math.floor(castilloPrincipal() / 5)); }
+  function maxVillas() { var m = 1 + Math.min(4, Math.floor(castilloPrincipal() / 5)); if (villasLanzadas) { var n = 1; while (n < 5 && villasLanzadas.indexOf(n + 1) >= 0) n++; m = Math.min(m, n); } return m; } /* v10.52: y solo las villas que el dueño sacó */
   function lugarVilla(i) {
     var v = misVillas(); if (i === v.activa) return miLugar();
     var e = v.lista[i]; if (!e) return null;
@@ -8423,7 +8452,7 @@
   // ------------------------------------------------------------------
   //  PANTALLA DE TROPAS: muñeco 3D grande que gira, rangos, barra de cantidad
   // ------------------------------------------------------------------
-  var PESTANAS_TROPA = { cuartel: ['explorador', 'miliciano', 'espadachin', 'guardian', 'balista', 'ariete', 'catapulta', 'torre_asedio'], establo: ['jinete', 'caballeria', 'caballeria_pesada'], tiro: ['arquero', 'ballestero', 'arquero_largo', 'tirador_elite'] };
+  var PESTANAS_TROPA = { cuartel: ['explorador', 'miliciano', 'espadachin', 'guardian', 'balista', 'ariete', 'catapulta', 'torre_asedio', 'centinela_real', 'oraculo_carmesi', 'sombra_silenciosa', 'arqueras_alba', 'saetas_nocturnas', 'carro_hierro', 'torre_brecha', 'lanzallamas_real', 'carro_cuchillas', 'muro_escudos', 'trabuco_brasas', 'paladin_abismo', 'guerrero_abismo', 'dragon_asedio'], establo: ['jinete', 'caballeria', 'caballeria_pesada'], tiro: ['arquero', 'ballestero', 'arquero_largo', 'tirador_elite'] };
   var ICONO_PESTANA = { cuartel: '🏰', establo: '🐎', tiro: '🏹' };
   var ROMANO = ['I', 'II', 'III', 'IV', 'V'];
   var vistaTropa = { pest: 'todas', tipo: 'espadachin', rango: null, n: 1, modo: 'lista' }; // v6.94: modo lista (cada tropa en su fila) o detalle
@@ -8506,6 +8535,7 @@
   function costoTropas(tipo, n, conGemas) {
     var c = costoTropa(tipo), t = { oro: c.oro * n, comida: c.comida * n, madera: c.madera * n, piedra: c.piedra * n }; /* v10.17 */
     if (conGemas) t.gemas = gemasParaTerminar(segTropas(tipo, n));
+    var es = espDe(tipo); if (es && es.gemas) t.gemas = (t.gemas || 0) + es.gemas * n; /* v10.52: las especiales piden gemas por tropa */
     return t;
   }
   /* v8.43: MIS TROPAS: todas tus tropas en una sola rejilla de 2 columnas (dibujo a la izquierda, nombre y cantidad) que se desliza */
@@ -8694,8 +8724,8 @@
   // ---------- FICHA DE TROPA dentro del cuartel: datos, Entrenar y Relevar ----------
   var tropaDetalle = null, pestDetalle = 'entrenar', cantDetalle = 1;
   /* v10.50: carga de la tabla del dueño */
-  var CARGA_TROPA = { explorador: 40, miliciano: 50, jinete: 50, arquero: 50, espadachin: 40, caballeria: 40, balista: 40, ballestero: 40, guardian: 30, caballeria_pesada: 30, arquero_largo: 30, ariete: 30, catapulta: 30, torre_asedio: 200, tirador_elite: 20 };
-  var FAMILIA = { explorador: 'inf', miliciano: 'inf', espadachin: 'inf', guardian: 'inf', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'dist', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', ariete: 'ase', catapulta: 'ase', torre_asedio: 'ase' };
+  var CARGA_TROPA = { explorador: 40, miliciano: 50, jinete: 50, arquero: 50, espadachin: 40, caballeria: 40, balista: 40, ballestero: 40, guardian: 30, caballeria_pesada: 30, arquero_largo: 30, ariete: 30, catapulta: 30, torre_asedio: 200, tirador_elite: 20 , centinela_real: 40, oraculo_carmesi: 40, sombra_silenciosa: 40, arqueras_alba: 40, saetas_nocturnas: 0 , carro_hierro: 20, torre_brecha: 20, lanzallamas_real: 20, carro_cuchillas: 20, muro_escudos: 20, trabuco_brasas: 20, paladin_abismo: 60, guerrero_abismo: 60, dragon_asedio: 60 };
+  var FAMILIA = { explorador: 'inf', miliciano: 'inf', espadachin: 'inf', guardian: 'inf', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'dist', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', ariete: 'ase', catapulta: 'ase', torre_asedio: 'ase' , centinela_real: 'inf', sombra_silenciosa: 'cab', oraculo_carmesi: 'dist', arqueras_alba: 'dist', saetas_nocturnas: 'dist' , carro_hierro: 'cab', torre_brecha: 'ase', lanzallamas_real: 'dist', carro_cuchillas: 'cab', muro_escudos: 'inf', trabuco_brasas: 'dist', paladin_abismo: 'inf', guerrero_abismo: 'cab', dragon_asedio: 'dist' };
   function contraDe(t) {
     var f = FAMILIA[t];
     if (f === 'inf') return [L('arqueros', 'archers'), L('caballería', 'cavalry')];
@@ -8716,7 +8746,8 @@
     if (r.ed) f.push(filaReq(r.ed, r.n || 1));
     if (r.otro) f.push(filaReq(r.otro[0], r.otro[1]));
     if (r.inv) f.push(filaInvReq(r.inv[0], r.inv[1]));
-    return f;
+    if (r.nivel) f.splice(0, 1, { nombre: '⭐ ' + L('Tu nivel', 'Your level'), pide: L('Nv. ', 'Lv. ') + r.nivel, tiene: L('Nv. ', 'Lv. ') + nivelJugador(), ok: nivelJugador() >= r.nivel }); /* v10.52 */
+    return f.concat(filasEspecial(t));
   }
   function htmlFichaTropa(t) {
     var d = TROPAS[t], na = nivelArmadura(t), contra = contraDe(t), falta = faltaTropa(t), r = TROPA_REQ[t] || {};
@@ -8756,7 +8787,7 @@
     if ($('det-btn')) { $('det-btn').innerHTML = '⚔️ ' + T('entrenar') + ' ×' + formatoNumero(cantDetalle); $('det-btn').disabled = maxEntrenar(t) < 1 && pobLibreReclutas() >= pobTropa(t); } /* v10.14: sin población el botón explica por qué */
   }
   function htmlEntrenarLista() {
-    var unidades = TROPAS_LISTA.filter(function (t) { return t !== 'carreta'; }).concat(SUMINISTRO_ORDEN);
+    var unidades = TROPAS_LISTA.filter(function (t) { return t !== 'carreta' && tropaLanzada(t); }).concat(SUMINISTRO_ORDEN); /* v10.52: solo lo lanzado */
     var deAqui = unidades.filter(function (t) { return subCuartel === 'avanzadas' ? esAvanzada(t) : !esAvanzada(t); }).map(function (t, i) { return [t, i]; }).sort(function (a, b) { return estrellasUnidad(a[0]) - estrellasUnidad(b[0]) || a[1] - b[1]; }).map(function (x) { return x[0]; });
     return '<div class="cq2-lista">' + deAqui.map(function (t) {
       if (SUMINISTRO[t]) { var su = SUMINISTRO[t], es0 = ''; for (var q = 0; q < estrellasUnidad(t); q++) es0 += '★'; /* v9.58: carretas en su categoría */
@@ -9899,10 +9930,25 @@
   function multSalidaArmadura(set) { var k = set && armadurasLanzadas ? armadurasLanzadas.indexOf(set) : -1; return k > 0 ? Math.pow(SUBE_POR_SALIDA, k) : 1; }
   function armaduraLanzada(set) { return !set || armadurasLanzadas.indexOf(set) >= 0; }
   function nombreArmadura(set) { return set === 'dragon' ? L(SET_DRAGON.es, SET_DRAGON.en) : L('Juego ', 'Set ') + (ARMADURA_HEROE[set] ? ARMADURA_HEROE[set][estado.idioma === 'en' ? 'en' : 'es'] : set); }
-  function cargarLanzados() { if (!hayCuenta() || !Cuentas.leerConfigJuego) return; Cuentas.leerConfigJuego().then(function (c) { if (!c) return; if (Array.isArray(c.lanzados) && c.lanzados.length) heroesLanzados = c.lanzados.filter(function (id) { return HEROE[id]; }); if (Array.isArray(c.armaduras)) armadurasLanzadas = c.armaduras.filter(function (id) { return ARMADURAS_TODAS.indexOf(id) >= 0; }); }).catch(function () {}); }
+  function cargarLanzados() { if (!hayCuenta() || !Cuentas.leerConfigJuego) return; Cuentas.leerConfigJuego().then(function (c) { if (!c) return; if (Array.isArray(c.lanzados) && c.lanzados.length) heroesLanzados = c.lanzados.filter(function (id) { return HEROE[id]; }); if (Array.isArray(c.armaduras)) armadurasLanzadas = c.armaduras.filter(function (id) { return ARMADURAS_TODAS.indexOf(id) >= 0; }); if (Array.isArray(c.tropas)) tropasLanzadas = c.tropas.filter(function (k) { return TROPAS[k] && TROPAS[k].lanzable; }); if (Array.isArray(c.villas)) villasLanzadas = c.villas.map(Number).filter(function (n) { return n >= 2 && n <= 5; }); avisarLanzados(); }).catch(function () {}); }
   setTimeout(function () { if (hayCuenta() && estado.alianza && !alCache) { alCache = alCacheLocal(); var tg = estado.alianza; Promise.all([Cuentas.alianza(tg), Cuentas.miembros(tg)]).then(function (r) { if (r[0] && estado.alianza === tg && !(panelActual && panelActual.tipo === 'alianza')) { var v = alCache || {}; alCache = { al: r[0], miembros: r[1] || [], pedidos: v.pedidos || [], recibidos: v.recibidos || [], enviados: v.enviados || [] }; try { localStorage.setItem(alCacheClave(), JSON.stringify({ al: r[0], miembros: (r[1] || []).slice(0, 120), pedidos: [], recibidos: [], enviados: [] })); } catch (e) {} } }).catch(function () {}); } }, 9000); /* v8.41: la alianza se precarga */
   setTimeout(cargarLanzados, 6000); setInterval(cargarLanzados, 600000);
   function lanzado(id) { return heroesLanzados.indexOf(id) >= 0; }
+  /* v10.52 (dueño): TROPAS NUEVAS y VILLAS 2–5 se sacan poco a poco desde la cuenta del dueño (config/heroes en la nube).
+     Lo que no ha salido no se ve en el Cuartel ni se puede fundar. Cuando sale algo, a cada jugador le llega un correo. */
+  var TROPAS_LANZABLES = Object.keys(TROPAS).filter(function (k) { return TROPAS[k].lanzable; }), tropasLanzadas = [], villasLanzadas = null; /* null = sin límite (como antes) */
+  function tropaLanzada(k) { return !TROPAS[k] || !TROPAS[k].lanzable || tropasLanzadas.indexOf(k) >= 0 || estado.dueno || cuentaTipo(k) > 0; }
+  function avisarLanzados() {
+    var av = estado.avisosLanz; if (!av) { estado.avisosLanz = { tropas: tropasLanzadas.slice(), villas: (villasLanzadas || []).slice() }; guardar(); return; } /* la 1.ª vez no se avisa de lo que ya había */
+    var nt = tropasLanzadas.filter(function (k) { return av.tropas.indexOf(k) < 0; }), nv = (villasLanzadas || []).filter(function (n) { return av.villas.indexOf(n) < 0; });
+    nt.forEach(function (k) { var r = TROPA_REQ[k] || {}, e = r.esp;
+      nuevoCorreo('sistema', '⚔️ ' + L('¡Nueva tropa: ', 'New troop: ') + N(k) + '!', L('Brother Kingdom', 'Brother Kingdom'),
+        '<p><b>' + (TROPAS[k].icono || '') + ' ' + N(k) + '</b></p><p>' + D(k) + '</p><p>' + L('Ya se puede entrenar en el Cuartel. Necesitas: ', 'You can now train it in the Barracks. You need: ') + L('nivel ', 'level ') + (r.nivel || 1) + ' · ' + N('cuartel') + ' ' + L('Nv ', 'Lv ') + (r.n || 1) +
+        (e ? ' · ' + L('por cada tropa: ', 'per troop: ') + e.gemas + ' 💎, ' + e.insignia + ' 🎖️ ' + N('insig_' + k) + ' ' + L('y', 'and') + ' ' + e.reliquia + ' 🧩 ' + N('frag_reliquia') + '. ' + L('Las insignias y los fragmentos se ganan en los torneos.', 'Insignias and fragments are won in tournaments.') : '.') + '</p>'); });
+    nv.forEach(function (n) { nuevoCorreo('sistema', '🏘️ ' + L('¡Se abre la Villa ', 'Village ') + n + L('!', ' is open!'), L('Brother Kingdom', 'Brother Kingdom'),
+      '<p>' + L('Ya puedes fundar tu Villa ' + n + ' en el Mapa del Mundo: toca una llanura libre y pulsa «Fundar villa».', 'You can now found your Village ' + n + ' on the World Map: tap a free plain and press «Found village».') + '</p><p>' + L('Necesitas tu Castillo Principal a nivel ', 'You need your Main Castle at level ') + (5 * (n - 1)) + '.</p>'); });
+    if (nt.length || nv.length) { av.tropas = av.tropas.concat(nt); av.villas = av.villas.concat(nv); guardar(); sonar('cuerno'); }
+  }
   function medallasPara(id) { return MEDALLAS_PARA[(HEROE[id] || {}).rareza] || 50; }
   function medallasDe(id) { return ((estado.medH || {})[id]) || 0; }
   function darMedallas(id, n) {
@@ -9925,12 +9971,17 @@
   // dueño: qué héroes están lanzados
   function abrirLanzarHeroes() {
     var sel = heroesLanzados.slice(), selA = armadurasLanzadas.slice(); abrirLanzarHeroes.selA = selA;
+    var selT = tropasLanzadas.slice(), selV = villasLanzadas ? villasLanzadas.slice() : [2, 3, 4, 5]; abrirLanzarHeroes.selT = selT; abrirLanzarHeroes.selV = selV; /* v10.52 */
     function multPrev(l, id) { var g = heroesLanzados; heroesLanzados = l; multSalidaHeroe.c = null; var v = multSalidaHeroe(id); heroesLanzados = g; multSalidaHeroe.c = null; return v; }
     function pintar() {
       abrirPanel('🦸 ' + L('Héroes y armaduras lanzados', 'Released heroes and armor'), '<p class="nota">' + L('Solo los héroes marcados salen en el Reclutamiento y los premios (por medallas). Lánzalos poco a poco, por temporadas.', 'Only checked heroes appear in Recruiting and prizes (as medals). Release them little by little, by seasons.') + '</p><p class="tq-aviso">📈 ' + L('Cada héroe y cada armadura que lances sale al menos un 15 % más fuerte que los que ya salieron. El número #1, #2… es el orden en que salen.', 'Each hero and armor you release is at least 15% stronger than those already out. #1, #2… is the release order.') + '</p>' +
         '<div class="hl-grid">' + HEROES.map(function (h) { var on = sel.indexOf(h.id) >= 0; return '<button class="lz-h' + (on ? ' on' : '') + '" data-accion="lz-tog" data-id="' + h.id + '">' + fotoHTML('h_' + h.id, '🦸') + '<b>' + NH(h.id) + '</b><small>' + T('rareza_' + h.rareza) + ' · ' + (on ? '✅ #' + (sel.indexOf(h.id) + 1) + ' · ×' + multPrev(sel, h.id).toFixed(2) : '🔒') + '</small></button>'; }).join('') + '</div>' +
         '<h3 style="margin-top:12px">🛡️ ' + L('Armaduras', 'Armor') + '</h3><p class="nota">' + L('Solo los juegos marcados salen en cofres, la Ruleta, el Galeón y los premios. Lo que ya tiene cada jugador no se le quita.', 'Only checked sets appear in chests, the Roulette, the Galleon and prizes. What players already own is kept.') + '</p>' +
         '<div class="hl-grid">' + ARMADURAS_TODAS.map(function (a) { var on = selA.indexOf(a) >= 0; return '<button class="lz-h' + (on ? ' on' : '') + '" data-accion="lz-tog-a" data-id="' + a + '">' + icoPieza({ t: 'pechera', s: a, r: 'mitico', n: 1 }) + '<b>' + nombreArmadura(a) + '</b><small>' + etiquetaRol(a) + '<br>' + (on ? '✅ #' + (selA.indexOf(a) + 1) + ' · ×' + Math.pow(SUBE_POR_SALIDA, selA.indexOf(a)).toFixed(2) : '🔒') + '</small></button>'; }).join('') + '</div>' +
+        '<h3 style="margin-top:12px">⚔️ ' + L('Tropas nuevas', 'New troops') + '</h3><p class="nota">' + L('Solo las marcadas salen en el Cuartel. Al guardar, a cada jugador le llega un correo con la tropa nueva.', 'Only checked troops appear in the Barracks. On save, every player gets a mail about the new troop.') + '</p>' +
+        '<div class="hl-grid">' + TROPAS_LANZABLES.map(function (k) { var on = selT.indexOf(k) >= 0; return '<button class="lz-h' + (on ? ' on' : '') + '" data-accion="lz-tog-t" data-id="' + k + '">' + fotoHTML(k, '<span class="ru-emoji">' + TROPAS[k].icono + '</span>') + '<b>' + N(k) + '</b><small>' + (TROPA_REQ[k] && TROPA_REQ[k].esp ? L('Especial', 'Special') : 'T' + ((TROPA_REQ[k] || {}).n - 5)) + ' · ' + (on ? '✅' : '🔒') + '</small></button>'; }).join('') + '</div>' +
+        '<h3 style="margin-top:12px">🏘️ ' + L('Villas', 'Villages') + '</h3><p class="nota">' + L('Las villas salen en orden. Las que cada jugador ya fundó no se le quitan.', 'Villages open in order. Villages already founded are kept.') + '</p>' +
+        '<div class="hl-grid">' + [2, 3, 4, 5].map(function (n) { var on = selV.indexOf(n) >= 0; return '<button class="lz-h' + (on ? ' on' : '') + '" data-accion="lz-tog-v" data-id="' + n + '"><span class="ru-emoji">' + (n === 2 ? '🏴‍☠️' : '🏘️') + '</span><b>' + L('Villa ', 'Village ') + n + '</b><small>' + L('Castillo ', 'Castle ') + (5 * (n - 1)) + ' · ' + (on ? '✅' : '🔒') + '</small></button>'; }).join('') + '</div>' +
         '<button class="comprar verde" data-accion="lz-guardar" style="margin-top:10px">💾 ' + L('Guardar en la nube', 'Save to the cloud') + '</button>', { tipo: 'lanzar' });
     }
     abrirLanzarHeroes.sel = sel; abrirLanzarHeroes.pintar = pintar; pintar();
@@ -11858,6 +11909,8 @@
     if (p.gemas) sumarGemas(p.gemas);
     if (p.objeto) estado.mochila[p.objeto] = (estado.mochila[p.objeto] || 0) + 1;
     if (p.botellas) estado.mochila.botella = (estado.mochila.botella || 0) + p.botellas; // v9.05: botellas de campaña
+    if (p.reliquia) estado.mochila.frag_reliquia = (estado.mochila.frag_reliquia || 0) + p.reliquia; /* v10.52 */
+    if (p.insigs) Object.keys(p.insigs).forEach(function (k) { estado.mochila['insig_' + k] = (estado.mochila['insig_' + k] || 0) + p.insigs[k]; });
     // v8.19: las tropas de premio (torneos, cofres, misiones) van a tu reserva: nunca se pierden aunque estés en el Mundo o el cuartel esté lleno
     if (p.tropas) { var rv = reserva(), tx = []; Object.keys(p.tropas).forEach(function (t) { var q = Math.max(0, Math.floor(+p.tropas[t] || 0)); if (!q || !TROPAS[t]) return; rv[t] = (rv[t] || 0) + q; tx.push(formatoNumero(q) + ' ' + N(t)); }); if (tx.length) consejoTemporal('⚔️ ' + L('Tropas de premio en tu ejército: ', 'Prize troops added to your army: ') + tx.join(', ')); }
     actualizarHUD();
@@ -13132,7 +13185,7 @@
   function oroImpuestoHora() { return Math.round(IMPUESTO.oro * (impuestoPct() / 30) * (1 + bono('impuestos')) * 3600 / IMPUESTO.cada); }
   // v7.00: MANTENIMIENTO: TODAS tus tropas comen cada hora (las del mapa y las guardadas), más las grandes y las de asedio
   /* v10.50: mantenimiento (comida por hora) de la tabla del dueño; las carretas también comen */
-  var COMIDA_HORA_TROPA = { explorador: 1, miliciano: 4, jinete: 4, arquero: 4, espadachin: 8, caballeria: 8, balista: 8, ballestero: 8, guardian: 16, caballeria_pesada: 16, arquero_largo: 16, ariete: 16, catapulta: 16, torre_asedio: 16, tirador_elite: 24 };
+  var COMIDA_HORA_TROPA = { explorador: 1, miliciano: 4, jinete: 4, arquero: 4, espadachin: 8, caballeria: 8, balista: 8, ballestero: 8, guardian: 16, caballeria_pesada: 16, arquero_largo: 16, ariete: 16, catapulta: 16, torre_asedio: 16, tirador_elite: 24 , centinela_real: 8, oraculo_carmesi: 48, sombra_silenciosa: 48, arqueras_alba: 48, saetas_nocturnas: 96 , carro_hierro: 24, torre_brecha: 24, lanzallamas_real: 24, carro_cuchillas: 48, muro_escudos: 48, trabuco_brasas: 48, paladin_abismo: 86, guerrero_abismo: 86, dragon_asedio: 86 };
   var COMIDA_HORA_SUM = { carretilla: 4, carreta: 8, convoy: 48 }, PODER_SUM = { carretilla: 1, carreta: 1, convoy: 1 };
   function comidaTropasHora() { return Object.keys(COMIDA_HORA_TROPA).reduce(function (a, k) { return a + cuentaTipo(k) * COMIDA_HORA_TROPA[k]; }, 0) + SUMINISTRO_ORDEN.reduce(function (a, t) { return a + cuentaSum(t) * (COMIDA_HORA_SUM[t] || 0); }, 0); }
   function abrirPanelRecursos() {
@@ -13733,7 +13786,8 @@
     }
     else if (a === 'lz-tog') { var lz = abrirLanzarHeroes.sel || [], lzi = b.getAttribute('data-id'), lzk = lz.indexOf(lzi); if (lzk >= 0) lz.splice(lzk, 1); else lz.push(lzi); sonar('click'); abrirLanzarHeroes.pintar(); } // v8.40
     else if (a === 'lz-tog-a') { var lza = abrirLanzarHeroes.selA || [], lzai = b.getAttribute('data-id'), lzak = lza.indexOf(lzai); if (lzak >= 0) lza.splice(lzak, 1); else lza.push(lzai); sonar('click'); abrirLanzarHeroes.pintar(); } /* v8.41 */
-    else if (a === 'lz-guardar') { b.disabled = true; Cuentas.guardarConfigHeroes(abrirLanzarHeroes.sel, abrirLanzarHeroes.selA).then(function () { heroesLanzados = abrirLanzarHeroes.sel.slice(); armadurasLanzadas = (abrirLanzarHeroes.selA || armadurasLanzadas).slice(); sonar('moneda'); consejoTemporal('✅ ' + L('Héroes lanzados guardados: ', 'Released heroes saved: ') + heroesLanzados.length); }).catch(function (er) { b.disabled = false; consejoTemporal(L('No se pudo guardar', 'Could not save') + ' (' + ((er && er.code) || '?') + ')'); sonar('error'); }); }
+    else if (a === 'lz-tog-t' || a === 'lz-tog-v') { var lzl = a === 'lz-tog-t' ? abrirLanzarHeroes.selT : abrirLanzarHeroes.selV, lzv = a === 'lz-tog-t' ? b.getAttribute('data-id') : +b.getAttribute('data-id'), lzq = lzl.indexOf(lzv); if (lzq >= 0) lzl.splice(lzq, 1); else lzl.push(lzv); if (a === 'lz-tog-v') lzl.sort(); sonar('click'); abrirLanzarHeroes.pintar(); } /* v10.52 */
+    else if (a === 'lz-guardar') { b.disabled = true; Cuentas.guardarConfigHeroes(abrirLanzarHeroes.sel, abrirLanzarHeroes.selA, abrirLanzarHeroes.selT, abrirLanzarHeroes.selV).then(function () { heroesLanzados = abrirLanzarHeroes.sel.slice(); armadurasLanzadas = (abrirLanzarHeroes.selA || armadurasLanzadas).slice(); tropasLanzadas = (abrirLanzarHeroes.selT || []).slice(); villasLanzadas = (abrirLanzarHeroes.selV || []).slice(); avisarLanzados(); sonar('moneda'); consejoTemporal('✅ ' + L('Héroes lanzados guardados: ', 'Released heroes saved: ') + heroesLanzados.length); }).catch(function (er) { b.disabled = false; consejoTemporal(L('No se pudo guardar', 'Could not save') + ' (' + ((er && er.code) || '?') + ')'); sonar('error'); }); }
     else if (a === 'tx-pag') { sonar('click'); htmlTX.pag = +b.getAttribute('data-p'); var txt = $('tx-tabla'); if (txt) txt.innerHTML = tablaTX(); } /* v8.48 */
     else if (a === 'tx-premios') { sonar('click'); var txm = $('tq-modal'); if (txm) txm.remove(); txm = document.createElement('div'); txm.id = 'tq-modal'; txm.innerHTML = '<div class="tqm-caja"><div class="tqm-cab"><b>🎁 ' + L('Premios por puesto', 'Prizes by place') + '</b><button class="tqm-x">✕</button></div><div class="tqm-cuerpo">' + (htmlTX.premios || '') + '</div></div>'; document.body.appendChild(txm); txm.addEventListener('click', function (ev) { if (ev.target === txm || ev.target.closest('.tqm-x')) txm.remove(); }); }
     else if (a === 'tq-pag') { sonar('click'); abrirPanelRanking.tqPag = +b.getAttribute('data-p'); var tqt = $('tq-tabla'); if (tqt && abrirPanelRanking.tqTabla) tqt.innerHTML = abrirPanelRanking.tqTabla(); } /* v8.42 */
@@ -13915,7 +13969,7 @@
      Básicas: miliciano y explorador 2, carreta 1 · T1 (jinete, arquero) 4 · T2 16 · T3 56 · T4 160. Los héroes siguen como antes. */
   /* v10.50: poder de la tabla del dueño (tropa por tropa) */
   var PODER_TIER = { explorador: 2, miliciano: 4, jinete: 4, arquero: 4, espadachin: 16, caballeria: 16, ballestero: 16, balista: 16,
-    guardian: 24, caballeria_pesada: 24, arquero_largo: 24, ariete: 24, catapulta: 24, torre_asedio: 46, tirador_elite: 72 };
+    guardian: 24, caballeria_pesada: 24, arquero_largo: 24, ariete: 24, catapulta: 24, torre_asedio: 46, tirador_elite: 72, centinela_real: 1, oraculo_carmesi: 1, sombra_silenciosa: 1, arqueras_alba: 1, saetas_nocturnas: 1, carro_hierro: 72, torre_brecha: 72, lanzallamas_real: 72, carro_cuchillas: 144, muro_escudos: 144, trabuco_brasas: 144, paladin_abismo: 576, guerrero_abismo: 576, dragon_asedio: 576 };
   function poderUnidad(k, d) { if (PODER_TIER[k] != null) return PODER_TIER[k]; d = d || TROPAS[k]; return d ? Math.round(d.vida * 2 + d.dano * 25) : 0; }
   function desglosePoder() {
     var d = { tropas: 0, edificios: 0, invest: 0, equipo: 0, oleadas: ((estado.oleada || 1) - 1) * 1000 };
@@ -15482,7 +15536,7 @@
     if (!ev.target || !ev.target.closest || !ev.target.closest('.pr-pob') || enMenu) return;
     sonar('click'); abrirPobRapida();
   });
-  window.__juego = { espiaPrueba: function () { return datosEspia(); }, mhAPrueba: function (h) { estado.ultimaMarcha = { heroe: h }; var m = multiplicadoresHeroe(h); return { he: Math.round(Math.min(0.6, m.heridos || 0) * 1000) / 1000 }; }, batallaPrueba: function (atk, def, mA) { var r = resolverBatalla(0, 0, { tropas: atk, soloTropas: true, defTropas: def, heroe: null, multDef: null }); return { gano: r.gano, rondas: r.rondas, atk: r.sim.atk, herCiudad: fraccionHeridos(false, true), herDef: fraccionHeridos(true), herCampo: fraccionHeridos(false) }; }, htmlMurallaPrueba: function () { return htmlMuralla(); }, datosHeroeDefPrueba: function () { return datosHeroeDef(); }, abrirMarchaPrueba: function () { abrirMarcha({ bot: true, uid: 'villa_prueba', nombre: 'Prueba', x: 10, y: 10, nivel: 1, nivelVilla: 1, defensa: 1000 }); }, /* v10.27: para las pruebas de la Marcha (comandantes y formaciones) */ mundoPrueba: function () { if (!enMundo) abrirMundo(); return M3 && M3.columnas ? Object.keys(M3.columnas).map(function (k) { var g = M3.columnas[k]; return k + ' ' + (g.userData.txt || '') + ' @' + g.position.x.toFixed(1) + ',' + g.position.z.toFixed(1); }) : null; }, irCeldaPrueba: function (x, y) { var c = celdaDe(x, y); irACeldaMundo(c.x, c.y); }, fichaTropa: function (t) { var c = edificiosDe('cuartel')[0]; if (!c) return 'sin cuartel'; pestCuartel = 'entrenar'; tropaDetalle = t || null; abrirPanelEdificio(c.i); return faltaTropa(t || 'espadachin'); }, rankingT: function (t) { abrirPanelRanking(t); }, faltaObraP: function (q, n) { return faltaObra(q, n); }, alPrueba: function (c, tab, sec, sub) { alCache = c; estado.alianza = c.al.tag; alTab = tab || 'info'; alSeccion = sec || ''; alSubMuro = sub || 'muro'; abrirPanel(T('p_alianza'), '', { tipo: 'alianza' }); pintarHubAlianza(); }, alInfPrueba: function (d) { alInf.datos = d; alInf.t = Date.now(); }, ayudaPrueba: function (p) { abrirAyudaAlianza(p, true); }, tarjetasPrueba: function (peds) { peds.forEach(function (q) { pedidosChat[q.id] = q; }); var m = { nombre: 'Ana' }; return '<div id="chat-lista" style="position:fixed;left:10px;top:60px;width:340px;z-index:9999;background:#2a1c10;padding:8px">' + htmlTarjetaPedido(peds[0].id, m) + htmlTarjetaRefuerzo(peds[1].id, m) + htmlTarjetaMarcha(/^⚔️\[MAR:(\d+),(\d+),([a-z]+)\]\s?([\s\S]*)$/.exec('⚔️[MAR:120,88,atacar] Todos a las 21h'), m) + '</div>'; }, pruebaAcademia: function (id, lv) { var s = slots.filter(function (x) { return !x.edificio && !x.obra; })[0]; if (!academiaLista() && s) { s.obra = { tipo: 'academia', nivel: 1, t: 0, total: 1 }; terminarObra(s, true); } var ac = academiaLista(); if (ac) ac.edificio.nivel = 12; estado.invest[id] = lv; ramaArbol = 'militar'; nodoArbol = id; abrirArbolTalentos(); return !!academiaLista(); }, empezarInv: function (id) { empezarInvestigacion(id); return estado.investigando; }, colaCuartel: function () { var c = edificiosDe('cuartel')[0]; if (!c) return false; abrirPanelEdificio(c.i); pestCuartel = 'cola'; tropaDetalle = null; abrirPanelEdificio(c.i); return true; }, cofreBienvenida: mostrarCofreBienvenida, reclamarBienvenida: reclamarCofreBienvenida, estado: function () { return estado; }, azar: function (m) { abrirAzar(m || 'normal'); }, pruebaPedido: function (p) { pedidosChat[p.id] = p; return htmlTarjetaPedido(p.id, { nombre: p.nombre }); }, pruebaTransp: function () { abrirTransportar('x', 'Aliado'); }, salon: function () { abrirSalonCaballeros(); }, abrirInvocar: function () { abrirPanelInvocar(); }, abrirCargos: function () { abrirCargos(); }, elegirCargo: function (c) { elegirCargo(c); }, abrirTropasTiro: function () { vistaTropa.pest = 'tiro'; vistaTropa.tipo = 'arquero'; vistaTropa.modo = 'lista'; abrirPanelTropas(); }, abrirDestacar: abrirDestacar, abrirPortalElegir: abrirPortalElegir, mochila: function (t) { abrirPanelMochila(t); }, misObjetos: function () { pestTiendaArriba = 'mios'; abrirPanelTienda(); }, darPiezaDragon: darPiezaDragon, multHeroe: multiplicadoresHeroe, verHeroeEquipo: function (id) { pestanaHeroe = 'equipo'; abrirPanelHeroe(id); }, tamanoMarcha: tamanoMarcha, abrirCofreDragon: abrirCofreDragon, fundarVilla: fundarVilla, cambiarVilla: cambiarVilla, abrirMisVillas: abrirMisVillas, abrirEnvioVillas: abrirEnvioVillas, llanuraLibre: function () { var l = miLugar(); for (var r = 2; r < 12; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -r; dy <= r; dy++) { var x = l.x + dx, y = l.y + dy; if (celdaLibre(x, y) && casillaMundo(x, y).tipo === 'llanura') return [x, y]; } return null; }, abrirReunion: function (i, p) { abrirReunion(i, p); }, htmlMuralla: function () { return htmlMuralla(); }, empezarOleada: empezarOleada, construir: construir, mejorar: mejorar, entrenar: entrenar, capacidad: capacidad, invocarHeroe: invocarHeroe,
+  window.__juego = { fichaPrueba: function (t) { return htmlFichaTropa(t); } /* v10.52: solo dibuja la ficha */, espiaPrueba: function () { return datosEspia(); }, mhAPrueba: function (h) { estado.ultimaMarcha = { heroe: h }; var m = multiplicadoresHeroe(h); return { he: Math.round(Math.min(0.6, m.heridos || 0) * 1000) / 1000 }; }, batallaPrueba: function (atk, def, mA) { var r = resolverBatalla(0, 0, { tropas: atk, soloTropas: true, defTropas: def, heroe: null, multDef: null }); return { gano: r.gano, rondas: r.rondas, atk: r.sim.atk, herCiudad: fraccionHeridos(false, true), herDef: fraccionHeridos(true), herCampo: fraccionHeridos(false) }; }, htmlMurallaPrueba: function () { return htmlMuralla(); }, datosHeroeDefPrueba: function () { return datosHeroeDef(); }, abrirMarchaPrueba: function () { abrirMarcha({ bot: true, uid: 'villa_prueba', nombre: 'Prueba', x: 10, y: 10, nivel: 1, nivelVilla: 1, defensa: 1000 }); }, /* v10.27: para las pruebas de la Marcha (comandantes y formaciones) */ mundoPrueba: function () { if (!enMundo) abrirMundo(); return M3 && M3.columnas ? Object.keys(M3.columnas).map(function (k) { var g = M3.columnas[k]; return k + ' ' + (g.userData.txt || '') + ' @' + g.position.x.toFixed(1) + ',' + g.position.z.toFixed(1); }) : null; }, irCeldaPrueba: function (x, y) { var c = celdaDe(x, y); irACeldaMundo(c.x, c.y); }, fichaTropa: function (t) { var c = edificiosDe('cuartel')[0]; if (!c) return 'sin cuartel'; pestCuartel = 'entrenar'; tropaDetalle = t || null; abrirPanelEdificio(c.i); return faltaTropa(t || 'espadachin'); }, rankingT: function (t) { abrirPanelRanking(t); }, faltaObraP: function (q, n) { return faltaObra(q, n); }, alPrueba: function (c, tab, sec, sub) { alCache = c; estado.alianza = c.al.tag; alTab = tab || 'info'; alSeccion = sec || ''; alSubMuro = sub || 'muro'; abrirPanel(T('p_alianza'), '', { tipo: 'alianza' }); pintarHubAlianza(); }, alInfPrueba: function (d) { alInf.datos = d; alInf.t = Date.now(); }, ayudaPrueba: function (p) { abrirAyudaAlianza(p, true); }, tarjetasPrueba: function (peds) { peds.forEach(function (q) { pedidosChat[q.id] = q; }); var m = { nombre: 'Ana' }; return '<div id="chat-lista" style="position:fixed;left:10px;top:60px;width:340px;z-index:9999;background:#2a1c10;padding:8px">' + htmlTarjetaPedido(peds[0].id, m) + htmlTarjetaRefuerzo(peds[1].id, m) + htmlTarjetaMarcha(/^⚔️\[MAR:(\d+),(\d+),([a-z]+)\]\s?([\s\S]*)$/.exec('⚔️[MAR:120,88,atacar] Todos a las 21h'), m) + '</div>'; }, pruebaAcademia: function (id, lv) { var s = slots.filter(function (x) { return !x.edificio && !x.obra; })[0]; if (!academiaLista() && s) { s.obra = { tipo: 'academia', nivel: 1, t: 0, total: 1 }; terminarObra(s, true); } var ac = academiaLista(); if (ac) ac.edificio.nivel = 12; estado.invest[id] = lv; ramaArbol = 'militar'; nodoArbol = id; abrirArbolTalentos(); return !!academiaLista(); }, empezarInv: function (id) { empezarInvestigacion(id); return estado.investigando; }, colaCuartel: function () { var c = edificiosDe('cuartel')[0]; if (!c) return false; abrirPanelEdificio(c.i); pestCuartel = 'cola'; tropaDetalle = null; abrirPanelEdificio(c.i); return true; }, cofreBienvenida: mostrarCofreBienvenida, reclamarBienvenida: reclamarCofreBienvenida, estado: function () { return estado; }, azar: function (m) { abrirAzar(m || 'normal'); }, pruebaPedido: function (p) { pedidosChat[p.id] = p; return htmlTarjetaPedido(p.id, { nombre: p.nombre }); }, pruebaTransp: function () { abrirTransportar('x', 'Aliado'); }, salon: function () { abrirSalonCaballeros(); }, abrirInvocar: function () { abrirPanelInvocar(); }, abrirCargos: function () { abrirCargos(); }, elegirCargo: function (c) { elegirCargo(c); }, abrirTropasTiro: function () { vistaTropa.pest = 'tiro'; vistaTropa.tipo = 'arquero'; vistaTropa.modo = 'lista'; abrirPanelTropas(); }, abrirDestacar: abrirDestacar, abrirPortalElegir: abrirPortalElegir, mochila: function (t) { abrirPanelMochila(t); }, misObjetos: function () { pestTiendaArriba = 'mios'; abrirPanelTienda(); }, darPiezaDragon: darPiezaDragon, multHeroe: multiplicadoresHeroe, verHeroeEquipo: function (id) { pestanaHeroe = 'equipo'; abrirPanelHeroe(id); }, tamanoMarcha: tamanoMarcha, abrirCofreDragon: abrirCofreDragon, fundarVilla: fundarVilla, cambiarVilla: cambiarVilla, abrirMisVillas: abrirMisVillas, abrirEnvioVillas: abrirEnvioVillas, llanuraLibre: function () { var l = miLugar(); for (var r = 2; r < 12; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -r; dy <= r; dy++) { var x = l.x + dx, y = l.y + dy; if (celdaLibre(x, y) && casillaMundo(x, y).tipo === 'llanura') return [x, y]; } return null; }, abrirReunion: function (i, p) { abrirReunion(i, p); }, htmlMuralla: function () { return htmlMuralla(); }, empezarOleada: empezarOleada, construir: construir, mejorar: mejorar, entrenar: entrenar, capacidad: capacidad, invocarHeroe: invocarHeroe,
     hora: function (f) { horaForzada = (f === undefined || f === null) ? null : f; }, noche: function () { return nocheActual; },
     tropas: function () { return tropas; }, camara: camara, escena: escena, ponerMuralla: function (n) { ponerMuralla(n); }, nueva: function () { empezarPartida(null); }, construirMuralla: construirMuralla, sha256: function (s) { return sha256(s); }, enemigos: function () { return enemigos; }, slots: slots, cam: cam, velocidad: function (v) { velocidad = v; },
     refuerzos: function () { revisarRefuerzos(true); }, chatPrueba: function (l) { chat.msgs.global = l; pintarBarraChat(); }, ubicarPrueba: function () { var g = estado.lugar, c = estado.castillo, guardarAntes = guardar; estado.lugar = null; estado.castillo = 1; guardar = function () {}; var antes = miLugar(); ubicarCercaDeOtros(function () { window.__ubic = { antes: antes, despues: estado.lugar }; estado.lugar = g; estado.castillo = c; guardar = guardarAntes; }); }, marcha: function (a) { abrirMarcha(a); }, mundoDebug: function () { if (!M3) return null; return Object.keys(M3.columnas || {}).map(function (k) { var g = M3.columnas[k]; g.updateMatrixWorld(true); var b = new THREE.Box3().setFromObject(g.userData.col), n = 0, vis = 0; g.userData.col.traverse(function (o) { if (o.isMesh || o.isSkinnedMesh) { n++; if (o.visible) vis++; } }); return { k: k, pos: g.position.toArray().map(function (v) { return +v.toFixed(1); }), tam: b.getSize(new THREE.Vector3()).toArray().map(function (v) { return +v.toFixed(2); }), mallas: n, visibles: vis, us: g.userData.col.userData.us.length, mallasVis: (function () { var r = []; g.userData.col.traverse(function (o) { if ((o.isMesh || o.isSkinnedMesh) && o.visible && r.length < 3) { var w = new THREE.Vector3(); o.getWorldPosition(w); var vis = true, p = o.parent; while (p) { if (!p.visible) vis = false; p = p.parent; } var sc = w.clone().project(M3.cam); r.push({ skin: !!o.isSkinnedMesh, vis: vis, pant: [+sc.x.toFixed(2), +sc.y.toFixed(2), +sc.z.toFixed(2)], op: o.material.opacity, transp: o.material.transparent }); } }); return r; })(), glb: g.userData.col.userData.us.map(function (u) { return !!(u.p && (u.p.glb || u.p.mixer)); }) }; }); }, marchaPrueba: function (dx, dy) { var yo = celdaDe(miLugar().x, miLugar().y); marcharA({ x: yo.x + dx, y: yo.y + dy }, '⚔️ Prueba', function () {}); }, informePrueba2: function (o) { nuevoCorreo('guerras', 'Ataque a Rival: ' + (o.gano ? 'victoria' : 'derrota'), 'Prueba', htmlInformeBatalla(o), null, { informe: true, inf: o.numero || null }); abrirCorreo('informe'); }, informePrueba: function () { nuevoCorreo('guerras', 'Ataque a Reino Rival: victoria', 'Prueba', htmlInformeBatalla({ gano: true, fecha: Date.now(), lugar: { x: 44, y: 15 }, botin: { oro: 12000, comida: 8000, madera: 6000, piedra: 3000 }, atacante: { nombre: 'Prueba', heroe: 'fenix', poder: 234299, lucharon: 52, muertos: 4, heridos: 2, revivir: 2, sobreviven: 46 }, defensor: { nombre: 'Reino Rival', poder: 120000, lucharon: null, sobreviven: null, muertos: null, heridos: null, revivir: null }, mejoras: { at: misMejoras() } }), { gemas: 5, objeto: 'libro_peq' }, { informe: true }); }, ponerNivel: function (i, t, n) { ponerEdificio(slots[i], t, n); }, nivelCastillo: function (n) { estado.castillo = n; ponerCastillo(); actualizarParcelas(); }, modelo: function (t, tr) { return t === 'castillo' ? M.mejorarPorTramo(M.castillo(TRAMO_INTERNO[tr]), tr, 'castillo') : crearModelo(t, tr); }, tocar: function (i) { tocarSlot(i); }, nivelNuevo: function (n) { mostrarNivelNuevo(n); }, visorImg: function () { if (!visor) return null; dibujarVisor(0); return visor.r.domElement.toDataURL('image/png'); }, simularAtaque: function (seg, nombre) { entrantes.push({ id: 'prueba' + Date.now(), prueba: true, atacanteNombre: nombre || 'Rival', llega: Date.now() + (seg || 120) * 1000, fuerza: 5000, resuelto: false }); actualizarAlertas(); }, abrir: function (q, id, tipo) { if (q === 'castillo') abrirPanelCastillo(); else if (q === 'heroe') abrirPanelHeroe(id || 'sol'); else if (q === 'tropas') abrirPanelTropas(); else if (q === 'vista') { pestCuartel = id || 'entrenar'; tropaDetalle = tipo || null; if (slotElegido !== null) abrirPanelEdificio(slotElegido); } else abrirPanelEdificio(q); }, az: function (v) { if (v !== undefined) { AZ_CAM = v; cam.az = v; } return AZ_CAM; },

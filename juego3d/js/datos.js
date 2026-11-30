@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.51';
+var VERSION_JUEGO = '10.52';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.51","2026-11-29","Carretas con la carga de la tabla: Carreta Ligera 1.800, Carreta de Suministro 4.500 (sube con el Mercado y Carretas reforzadas) y Caravana Real 6.500.","Wagons use the table load: Light Wagon 1,800, Supply Wagon 4,500 (more with Market and Reinforced wagons) and Royal Caravan 6,500."],
+var NOVEDADES_VER = [["10.52","2026-11-29","Tropas nuevas preparadas: 5 especiales (Centinela Real, Oráculo Carmesí, Sombra Silenciosa, Arqueras del Alba y Saetas Nocturnas) y 9 de T5, T6 y T7. Salen poco a poco: te llegará un correo cuando se abra cada una. Las especiales piden Insignias y Fragmentos de Reliquia, que se ganan en los torneos.","New troops are ready: 5 special troops and 9 of T5, T6 and T7. They will be released little by little: you will get a mail when each one opens. Special troops need Insignias and Relic Fragments, won in tournaments."],
+["10.51","2026-11-29","Carretas con la carga de la tabla: Carreta Ligera 1.800, Carreta de Suministro 4.500 (sube con el Mercado y Carretas reforzadas) y Caravana Real 6.500.","Wagons use the table load: Light Wagon 1,800, Supply Wagon 4,500 (more with Market and Reinforced wagons) and Royal Caravan 6,500."],
 ["10.50","2026-11-29","Tropas con la tabla nueva de mantenimiento, poder y carga: miliciano, jinete y arquero 4/4/50; espadachín, caballería, ballestero y balista 8/16/40; guardián, caballería pesada, arquero largo, ariete y catapulta 16/24/30; torre de asedio 16/46/200; tirador élite 24/72/20. Las carretas comen (4, 8 y 48 por hora) y dan 1 de poder.","Troops use the new upkeep, power and load table. Wagons now eat food (4, 8 and 48 per hour) and give 1 power each."],
 ["10.49","2026-11-29","Poder por Tier: todas las tropas del mismo Tier dan el mismo poder. Miliciano y explorador 2, carreta 1, T1 (jinete, arquero) 4, T2 16, T3 56, T4 160.","Power by Tier: all troops of the same Tier give the same power. Militia and scout 2, cart 1, T1 (rider, archer) 4, T2 16, T3 56, T4 160."],
 ["10.48","2026-11-29","Combate: escudo por Tier. Todo el daño cae primero en las tropas T1 (explorador, miliciano, jinete, arquero); mientras quede una T1 viva, las T2, T3 y T4 no tienen bajas. Vale para atacante y defensor.","Combat: Tier shield. All damage hits T1 troops first (scout, militia, rider, archer); while one T1 is alive, T2, T3 and T4 take no losses. Applies to attacker and defender."],
@@ -478,6 +479,28 @@ var NOMBRES = {
   ballestero: { es: 'Ballestero', en: 'Crossbowman', des_es: 'Su ballesta atraviesa armaduras. Más vida y daño que el arquero, pero más lento.', des_en: 'His crossbow pierces armor. More health and damage than the archer, but slower.' },
   arquero_largo: { es: 'Arquero Largo', en: 'Longbowman', des_es: 'Arco largo de tejo: dispara desde más lejos que nadie.', des_en: 'Yew longbow: shoots from farther than anyone.' },
   tirador_elite: { es: 'Tirador Élite', en: 'Elite Marksman', des_es: 'Lo mejor del Campo de Tiro: mucho daño a gran distancia.', des_en: 'The best of the Archery Range: heavy damage at long range.' },
+  /* v10.52 (dueño): TROPAS ESPECIALES. Se entrenan en el Cuartel con Insignias y Fragmentos de Reliquia, que solo se ganan en torneos */
+  centinela_real: { es: 'Centinela Real', en: 'Royal Sentinel', des_es: 'Los defensores del reino: aguantan castigos tremendos. Mucha vida, poco ataque.', des_en: 'The realm\'s defenders: they withstand tremendous punishment. Huge health, little attack.' },
+  oraculo_carmesi: { es: 'Oráculo Carmesí', en: 'Crimson Oracle', des_es: 'Hechiceras frágiles, pero su fuego es letal desde lejos.', des_en: 'Fragile sorceresses, but their fire is deadly from afar.' },
+  sombra_silenciosa: { es: 'Sombra Silenciosa', en: 'Silent Shade', des_es: 'Asesinas rápidas que golpean antes de que el enemigo las vea.', des_en: 'Swift assassins who strike before the enemy sees them.' },
+  arqueras_alba: { es: 'Arqueras del Alba', en: 'Dawn Archers', des_es: 'Arqueras de élite con flechas de luz: mucho alcance y daño.', des_en: 'Elite archers with arrows of light: long range and high damage.' },
+  saetas_nocturnas: { es: 'Saetas Nocturnas', en: 'Night Darts', des_es: 'Tiradores de la noche: el disparo más lejano y dañino. No cargan botín.', des_en: 'Night shooters: the longest, deadliest shot. They carry no loot.' },
+  /* v10.52: tropas T5, T6 y T7 (se sacan poco a poco desde la cuenta del dueño) */
+  carro_hierro: { es: 'Carro de Hierro', en: 'Iron Chariot', des_es: 'Carro blindado tirado por caballos: rompe las líneas enemigas.', des_en: 'Armored horse chariot: breaks enemy lines.' },
+  torre_brecha: { es: 'Torre de Brecha', en: 'Breach Tower', des_es: 'Torre que se pega a la muralla y abre brecha para los tuyos.', des_en: 'A tower that reaches the wall and opens a breach for your army.' },
+  lanzallamas_real: { es: 'Lanzallamas Real', en: 'Royal Flamethrower', des_es: 'Balista que dispara fuego: quema filas enteras desde lejos.', des_en: 'A ballista that shoots fire: burns whole rows from afar.' },
+  carro_cuchillas: { es: 'Carro de Cuchillas', en: 'Blade Chariot', des_es: 'Carro con cuchillas en las ruedas: arrasa a la infantería.', des_en: 'Chariot with bladed wheels: mows down infantry.' },
+  muro_escudos: { es: 'Muro de Escudos', en: 'Shield Wall', des_es: 'Soldados en formación cerrada: casi nada los atraviesa.', des_en: 'Soldiers in tight formation: almost nothing gets through.' },
+  trabuco_brasas: { es: 'Trabuco de Brasas', en: 'Ember Trebuchet', des_es: 'Lanza brasas ardientes por encima de las murallas.', des_en: 'Hurls burning embers over the walls.' },
+  paladin_abismo: { es: 'Paladín del Abismo', en: 'Abyss Paladin', des_es: 'Caballero oscuro de armadura negra: vida y fuerza enormes.', des_en: 'Dark knight in black armor: huge health and strength.' },
+  guerrero_abismo: { es: 'Guerrero del Abismo', en: 'Abyss Warrior', des_es: 'Jinete del abismo: el golpe más fuerte a caballo.', des_en: 'Rider of the abyss: the strongest mounted strike.' },
+  dragon_asedio: { es: 'Dragón de Asedio', en: 'Siege Dragon', des_es: 'Máquina con forma de dragón que escupe fuego muy lejos.', des_en: 'A dragon-shaped engine that spits fire very far.' },
+  frag_reliquia: { es: 'Fragmento de Reliquia', en: 'Relic Fragment', des_es: 'Pieza de una reliquia antigua. Se gana en los torneos y sirve para entrenar tropas especiales.', des_en: 'A piece of an ancient relic. Won in tournaments; used to train special troops.' },
+  insig_centinela_real: { es: 'Insignia de Centinela', en: 'Sentinel Insignia', des_es: 'Se gana en torneos. Hace falta para entrenar Centinelas Reales.', des_en: 'Won in tournaments. Needed to train Royal Sentinels.' },
+  insig_oraculo_carmesi: { es: 'Insignia de Oráculo', en: 'Oracle Insignia', des_es: 'Se gana en torneos. Hace falta para entrenar Oráculos Carmesí.', des_en: 'Won in tournaments. Needed to train Crimson Oracles.' },
+  insig_sombra_silenciosa: { es: 'Insignia de Sombra', en: 'Shade Insignia', des_es: 'Se gana en torneos. Hace falta para entrenar Sombras Silenciosas.', des_en: 'Won in tournaments. Needed to train Silent Shades.' },
+  insig_arqueras_alba: { es: 'Insignia del Alba', en: 'Dawn Insignia', des_es: 'Se gana en torneos. Hace falta para entrenar Arqueras del Alba.', des_en: 'Won in tournaments. Needed to train Dawn Archers.' },
+  insig_saetas_nocturnas: { es: 'Insignia Nocturna', en: 'Night Insignia', des_es: 'Se gana en torneos. Hace falta para entrenar Saetas Nocturnas.', des_en: 'Won in tournaments. Needed to train Night Darts.' },
   arquero:    { es: 'Arquero',      en: 'Archer',
                 des_es: 'Dispara desde lejos. Poca vida.', des_en: 'Shoots from afar. Low health.' },
   cofre_madera: { es: 'Cofre de madera', en: 'Wooden chest', des_es: 'Trae oro, comida y madera.', des_en: 'Gives gold, food and wood.' },
@@ -856,6 +879,9 @@ var PISTAS_GUERRA = {
   derrota:     { archivo: 'musica/guerra_derrota.m4a', vol: 1, unaVez: true }
 };
 var OBJETOS = {
+  frag_reliquia: { icono: '🧩', especial: true }, /* v10.52: para las tropas especiales (solo en torneos) */
+  insig_centinela_real: { icono: '🎖️', especial: true }, insig_oraculo_carmesi: { icono: '🎖️', especial: true }, insig_sombra_silenciosa: { icono: '🎖️', especial: true },
+  insig_arqueras_alba: { icono: '🎖️', especial: true }, insig_saetas_nocturnas: { icono: '🎖️', especial: true },
   cofre_madera: { icono: '📦', cofre: { oro: [80, 150], comida: [60, 120], madera: [60, 120] } },
   cofre_plata:  { icono: '🎁', cofre: { oro: [150, 300], madera: [100, 200], piedra: [60, 120] } },
   cofre_oro:    { icono: '💰', cofre: { oro: [300, 600], comida: [200, 400], madera: [200, 400], piedra: [150, 300] } },
@@ -1115,7 +1141,23 @@ var TROPAS = {
   balista:    { costo: 120, comida: 40, tiempo: 480, vida: 180, dano: 55, alcance: 10, vel: 1.6, ritmo: 2.6, distancia: true, icono: '🎯' },
   ariete:     { costo: 150, comida: 30, tiempo: 600, vida: 600, dano: 40, alcance: 1.6, vel: 1.4, ritmo: 2.2, icono: '🪵' },
   catapulta:  { costo: 220, comida: 50, tiempo: 800, vida: 260, dano: 90, alcance: 12, vel: 1.2, ritmo: 3.4, distancia: true, icono: '☄️' },
-  torre_asedio: { costo: 400, comida: 100, tiempo: 1440, vida: 1400, dano: 25, alcance: 1.8, vel: 1.0, ritmo: 1.6, icono: '🗼' }
+  torre_asedio: { costo: 400, comida: 100, tiempo: 1440, vida: 1400, dano: 25, alcance: 1.8, vel: 1.0, ritmo: 1.6, icono: '🗼' },
+  /* v10.52 (dueño): tropas especiales */
+  centinela_real:    { costo: 300, comida: 120, tiempo: 1200, vida: 900, dano: 12, alcance: 1.4, vel: 2.4, ritmo: 1.2, icono: '⚜️', especial: true, lanzable: true },
+  oraculo_carmesi:   { costo: 300, comida: 120, tiempo: 1200, vida: 120, dano: 70, alcance: 9, vel: 3.0, ritmo: 1.3, distancia: true, icono: '🔥', especial: true, lanzable: true },
+  sombra_silenciosa: { costo: 300, comida: 120, tiempo: 1200, vida: 260, dano: 55, alcance: 1.4, vel: 6.0, ritmo: 0.8, icono: '🥷', especial: true, lanzable: true },
+  arqueras_alba:     { costo: 300, comida: 120, tiempo: 1200, vida: 180, dano: 45, alcance: 9.5, vel: 3.0, ritmo: 1.1, distancia: true, icono: '🌅', especial: true, lanzable: true },
+  saetas_nocturnas:  { costo: 350, comida: 150, tiempo: 1400, vida: 150, dano: 60, alcance: 10, vel: 3.2, ritmo: 1.2, distancia: true, icono: '🌙', especial: true, lanzable: true },
+  /* v10.52: T5–T7 */
+  carro_hierro: { costo: 500, comida: 150, tiempo: 1800, vida: 520, dano: 40, alcance: 1.7, vel: 5.0, ritmo: 1.0, icono: '🛞', lanzable: true },
+  torre_brecha: { costo: 500, comida: 150, tiempo: 1800, vida: 1500, dano: 30, alcance: 1.8, vel: 1.1, ritmo: 1.6, icono: '🏯', lanzable: true },
+  lanzallamas_real: { costo: 500, comida: 150, tiempo: 1800, vida: 240, dano: 60, alcance: 9, vel: 1.8, ritmo: 2.2, distancia: true, icono: '🔥', lanzable: true },
+  carro_cuchillas: { costo: 800, comida: 250, tiempo: 2400, vida: 700, dano: 55, alcance: 1.7, vel: 5.2, ritmo: 1.0, icono: '🗡️', lanzable: true },
+  muro_escudos: { costo: 800, comida: 250, tiempo: 2400, vida: 1300, dano: 20, alcance: 1.4, vel: 2.2, ritmo: 1.2, icono: '🧱', lanzable: true },
+  trabuco_brasas: { costo: 800, comida: 250, tiempo: 2400, vida: 320, dano: 100, alcance: 12, vel: 1.1, ritmo: 3.2, distancia: true, icono: '🌋', lanzable: true },
+  paladin_abismo: { costo: 1500, comida: 400, tiempo: 3600, vida: 1800, dano: 70, alcance: 1.5, vel: 2.6, ritmo: 1.1, icono: '⚔️', lanzable: true },
+  guerrero_abismo: { costo: 1500, comida: 400, tiempo: 3600, vida: 1200, dano: 85, alcance: 1.7, vel: 5.4, ritmo: 1.0, icono: '👹', lanzable: true },
+  dragon_asedio: { costo: 1500, comida: 400, tiempo: 3600, vida: 700, dano: 120, alcance: 11, vel: 2.0, ritmo: 2.4, distancia: true, icono: '🐉', lanzable: true }
 };
 // Qué hace falta para entrenar cada tropa: edificio y su nivel, y a veces otro edificio o el nivel del jugador
 // v6.81: entrenar es un 35% más rápido (un espadachín pasa de 2:00 a 1:18)
@@ -1141,7 +1183,23 @@ var COMBATE_KOC = {
   ariete:            { vida: 2337, ataque: 175,  rango: 100,  velocidad: 450 }, // v10.25: avanza bajo su techo hasta la muralla
   catapulta:         { vida: 523, ataque: 418, rango: 1500, velocidad: 100, distancia: true },
   torre_asedio:      { vida: 1530, ataque: 153,  rango: 1400, velocidad: 90, distancia: true },
-  carreta:           { vida: 250,  ataque: 0,    rango: 50,   velocidad: 300 }
+  carreta:           { vida: 250,  ataque: 0,    rango: 50,   velocidad: 300 },
+  /* v10.52 (dueño): especiales, más fuertes que las T4 */
+  centinela_real:    { vida: 2600, ataque: 130,  rango: 150,  velocidad: 225 },
+  oraculo_carmesi:   { vida: 330,  ataque: 1700, rango: 1200, velocidad: 250, distancia: true },
+  sombra_silenciosa: { vida: 700,  ataque: 1300, rango: 150,  velocidad: 900 },
+  arqueras_alba:     { vida: 520,  ataque: 1150, rango: 1400, velocidad: 260, distancia: true },
+  saetas_nocturnas:  { vida: 430,  ataque: 1450, rango: 1500, velocidad: 300, distancia: true },
+  /* v10.52: T5–T7 */
+  carro_hierro: { vida: 1500, ataque: 800, rango: 200, velocidad: 650 },
+  torre_brecha: { vida: 3200, ataque: 300, rango: 100, velocidad: 400 },
+  lanzallamas_real: { vida: 700, ataque: 1300, rango: 1000, velocidad: 250, distancia: true },
+  carro_cuchillas: { vida: 2300, ataque: 1200, rango: 200, velocidad: 700 },
+  muro_escudos: { vida: 4500, ataque: 400, rango: 150, velocidad: 220 },
+  trabuco_brasas: { vida: 1000, ataque: 1700, rango: 1500, velocidad: 120, distancia: true },
+  paladin_abismo: { vida: 6000, ataque: 2500, rango: 150, velocidad: 250 },
+  guerrero_abismo: { vida: 4500, ataque: 3000, rango: 200, velocidad: 800 },
+  dragon_asedio: { vida: 3000, ataque: 3500, rango: 1500, velocidad: 300, distancia: true }
 };
 // % que da cada pieza de equipo según su rareza (ataque y vida), y cuánto le quita al rival (ataque y vida enemigos)
 var EQ_KOC = { comun: { pct: 20, foe: 0 }, raro: { pct: 60, foe: 0 }, legendario: { pct: 120, foe: 3 }, mitico: { pct: 300, foe: 6 } };
@@ -1151,7 +1209,23 @@ var TROPA_REQ = { // v8.00: árbol de desbloqueo (edificio + investigación de l
   arquero: { ed: 'galeria', n: 1 }, ballestero: { ed: 'galeria', n: 4, inv: ['ballesteria', 2] }, arquero_largo: { ed: 'galeria', n: 6, inv: ['arco_compuesto', 2] }, tirador_elite: { ed: 'galeria', n: 8, inv: ['arco_compuesto', 4] },
   jinete: { ed: 'establo', n: 1, inv: ['equitacion', 1] }, caballeria: { ed: 'establo', n: 4, inv: ['monturas', 2] }, caballeria_pesada: { ed: 'establo', n: 8, inv: ['armadura_placas', 4] },
   balista: { ed: 'cuartel', n: 1, otro: ['herreria', 3], inv: ['ingenieria', 1] }, ariete: { ed: 'cuartel', n: 1, otro: ['herreria', 5], inv: ['ingenieria', 2] },
-  catapulta: { ed: 'cuartel', n: 1, otro: ['herreria', 7], inv: ['ingenieria', 3] }, torre_asedio: { ed: 'cuartel', n: 1, otro: ['herreria', 10], inv: ['ingenieria', 4] }
+  catapulta: { ed: 'cuartel', n: 1, otro: ['herreria', 7], inv: ['ingenieria', 3] }, torre_asedio: { ed: 'cuartel', n: 1, otro: ['herreria', 10], inv: ['ingenieria', 4] },
+  /* v10.52 (dueño, como sus fotos): nivel 50, Cuartel 5–6 y, POR CADA TROPA, 150 gemas, 5 insignias y 100 fragmentos de reliquia */
+  centinela_real: { ed: 'cuartel', n: 6, nivel: 50, esp: { gemas: 150, insignia: 5, reliquia: 100 } },
+  oraculo_carmesi: { ed: 'cuartel', n: 5, nivel: 50, esp: { gemas: 150, insignia: 5, reliquia: 100 } },
+  sombra_silenciosa: { ed: 'cuartel', n: 6, nivel: 50, esp: { gemas: 150, insignia: 5, reliquia: 100 } },
+  arqueras_alba: { ed: 'cuartel', n: 5, nivel: 50, esp: { gemas: 150, insignia: 5, reliquia: 100 } },
+  saetas_nocturnas: { ed: 'cuartel', n: 6, nivel: 50, esp: { gemas: 150, insignia: 5, reliquia: 100 } },
+  /* v10.52: T5 (Cuartel 10, nivel 100) · T6 (Cuartel 11, nivel 150) · T7 (Cuartel 12, nivel 200) */
+  carro_hierro: { ed: 'cuartel', n: 10, nivel: 100 },
+  torre_brecha: { ed: 'cuartel', n: 10, nivel: 100 },
+  lanzallamas_real: { ed: 'cuartel', n: 10, nivel: 100 },
+  carro_cuchillas: { ed: 'cuartel', n: 11, nivel: 150 },
+  muro_escudos: { ed: 'cuartel', n: 11, nivel: 150 },
+  trabuco_brasas: { ed: 'cuartel', n: 11, nivel: 150 },
+  paladin_abismo: { ed: 'cuartel', n: 12, nivel: 200 },
+  guerrero_abismo: { ed: 'cuartel', n: 12, nivel: 200 },
+  dragon_asedio: { ed: 'cuartel', n: 12, nivel: 200 }
 };
 // v8.00: tropas de suministro: Mercado + investigación
 var SUMINISTRO_REQ = { carretilla: { mercado: 2 }, carreta: { mercado: 5, inv: ['carretas_ref', 2] }, convoy: { mercado: 9, inv: ['logistica', 5] } };
@@ -1159,11 +1233,11 @@ var SUMINISTRO_REQ = { carretilla: { mercado: 2 }, carreta: { mercado: 5, inv: [
 var DESBLOQUEO = { azarPremium: { jugador: 10 }, temporada: { castillo: 5 }, equipoHeroe: { jugador: 8 } };
 // Orden de la lista del cuartel (de la tropa ligera a las máquinas de asedio)
 // v10.17 (dueño, como en su vídeo): entrenar pide también madera y piedra; cuanto más avanzada la tropa, más pide (el oro y la comida siguen en TROPAS)
-var COSTO_TROPA_EXTRA = { explorador: [10, 5], miliciano: [10, 5], espadachin: [20, 10], arquero: [30, 12], jinete: [35, 15], ballestero: [40, 20], guardian: [45, 30], caballeria: [50, 25], arquero_largo: [60, 30], caballeria_pesada: [100, 50], tirador_elite: [120, 60], balista: [140, 80], ariete: [180, 120], catapulta: [260, 160], torre_asedio: [450, 300] };
+var COSTO_TROPA_EXTRA = { explorador: [10, 5], miliciano: [10, 5], espadachin: [20, 10], arquero: [30, 12], jinete: [35, 15], ballestero: [40, 20], guardian: [45, 30], caballeria: [50, 25], arquero_largo: [60, 30], caballeria_pesada: [100, 50], tirador_elite: [120, 60], balista: [140, 80], ariete: [180, 120], catapulta: [260, 160], torre_asedio: [450, 300] , centinela_real: [300, 200], oraculo_carmesi: [300, 200], sombra_silenciosa: [300, 200], arqueras_alba: [300, 200], saetas_nocturnas: [350, 250], carro_hierro: [300, 200], torre_brecha: [300, 200], lanzallamas_real: [300, 200], carro_cuchillas: [500, 350], muro_escudos: [500, 350], trabuco_brasas: [500, 350], paladin_abismo: [900, 600], guerrero_abismo: [900, 600], dragon_asedio: [900, 600] };
 // v10.15 (dueño, como en su captura): habitantes que pide CADA tropa al entrenarla; cuanto más avanzada, más población
 // v10.20 (dueño, como en su 2.º vídeo): ★ 2 · ★★ 4 · ★★★ 8 · ★★★★ 16-24
-var POB_TROPA = { explorador: 1, miliciano: 2, arquero: 2, jinete: 2, espadachin: 4, ballestero: 4, guardian: 4, caballeria: 4, balista: 4, arquero_largo: 8, caballeria_pesada: 8, ariete: 8, catapulta: 8, torre_asedio: 8, tirador_elite: 16 };
-var TROPAS_ORDEN = ['explorador', 'jinete', 'miliciano', 'arquero', 'ballestero', 'arquero_largo', 'tirador_elite', 'carreta', 'caballeria', 'espadachin', 'guardian', 'balista', 'caballeria_pesada', 'ariete', 'catapulta', 'torre_asedio'];
+var POB_TROPA = { explorador: 1, miliciano: 2, arquero: 2, jinete: 2, espadachin: 4, ballestero: 4, guardian: 4, caballeria: 4, balista: 4, arquero_largo: 8, caballeria_pesada: 8, ariete: 8, catapulta: 8, torre_asedio: 8, tirador_elite: 16, centinela_real: 8, oraculo_carmesi: 8, sombra_silenciosa: 8, arqueras_alba: 8, saetas_nocturnas: 8, carro_hierro: 16, torre_brecha: 16, lanzallamas_real: 16, carro_cuchillas: 24, muro_escudos: 24, trabuco_brasas: 24, paladin_abismo: 32, guerrero_abismo: 32, dragon_asedio: 32 };
+var TROPAS_ORDEN = ['explorador', 'jinete', 'miliciano', 'arquero', 'ballestero', 'arquero_largo', 'tirador_elite', 'carreta', 'caballeria', 'espadachin', 'guardian', 'balista', 'caballeria_pesada', 'ariete', 'catapulta', 'torre_asedio', 'centinela_real', 'oraculo_carmesi', 'sombra_silenciosa', 'arqueras_alba', 'saetas_nocturnas', 'carro_hierro', 'torre_brecha', 'lanzallamas_real', 'carro_cuchillas', 'muro_escudos', 'trabuco_brasas', 'paladin_abismo', 'guerrero_abismo', 'dragon_asedio'];
 var INVOCAR = { tres: 10, heroe: 30 }; // precio en gemas
 // Armaduras: cada nivel (hasta 3) da +20% de vida y +10% de defensa (recibe menos daño)
 // La armadura se puede mejorar con oro y piedra, o comprar al momento con gemas (precio de cada nivel)

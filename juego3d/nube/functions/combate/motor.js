@@ -18,7 +18,23 @@ var COMBATE_KOC = {
   ariete:            { vida: 2337, ataque: 175,  rango: 100,  velocidad: 450 }, // v10.25: avanza bajo su techo hasta la muralla
   catapulta:         { vida: 523, ataque: 418, rango: 1500, velocidad: 100, distancia: true },
   torre_asedio:      { vida: 1530, ataque: 153,  rango: 1400, velocidad: 90, distancia: true },
-  carreta:           { vida: 250,  ataque: 0,    rango: 50,   velocidad: 300 }
+  carreta:           { vida: 250,  ataque: 0,    rango: 50,   velocidad: 300 },
+  /* v10.52 (dueño): especiales, más fuertes que las T4 */
+  centinela_real:    { vida: 2600, ataque: 130,  rango: 150,  velocidad: 225 },
+  oraculo_carmesi:   { vida: 330,  ataque: 1700, rango: 1200, velocidad: 250, distancia: true },
+  sombra_silenciosa: { vida: 700,  ataque: 1300, rango: 150,  velocidad: 900 },
+  arqueras_alba:     { vida: 520,  ataque: 1150, rango: 1400, velocidad: 260, distancia: true },
+  saetas_nocturnas:  { vida: 430,  ataque: 1450, rango: 1500, velocidad: 300, distancia: true },
+  /* v10.52: T5–T7 */
+  carro_hierro: { vida: 1500, ataque: 800, rango: 200, velocidad: 650 },
+  torre_brecha: { vida: 3200, ataque: 300, rango: 100, velocidad: 400 },
+  lanzallamas_real: { vida: 700, ataque: 1300, rango: 1000, velocidad: 250, distancia: true },
+  carro_cuchillas: { vida: 2300, ataque: 1200, rango: 200, velocidad: 700 },
+  muro_escudos: { vida: 4500, ataque: 400, rango: 150, velocidad: 220 },
+  trabuco_brasas: { vida: 1000, ataque: 1700, rango: 1500, velocidad: 120, distancia: true },
+  paladin_abismo: { vida: 6000, ataque: 2500, rango: 150, velocidad: 250 },
+  guerrero_abismo: { vida: 4500, ataque: 3000, rango: 200, velocidad: 800 },
+  dragon_asedio: { vida: 3000, ataque: 3500, rango: 1500, velocidad: 300, distancia: true }
 };
 
 var TROPAS = {
@@ -39,7 +55,23 @@ var TROPAS = {
   balista:    { costo: 120, comida: 40, tiempo: 480, vida: 180, dano: 55, alcance: 10, vel: 1.6, ritmo: 2.6, distancia: true, icono: '🎯' },
   ariete:     { costo: 150, comida: 30, tiempo: 600, vida: 600, dano: 40, alcance: 1.6, vel: 1.4, ritmo: 2.2, icono: '🪵' },
   catapulta:  { costo: 220, comida: 50, tiempo: 800, vida: 260, dano: 90, alcance: 12, vel: 1.2, ritmo: 3.4, distancia: true, icono: '☄️' },
-  torre_asedio: { costo: 400, comida: 100, tiempo: 1440, vida: 1400, dano: 25, alcance: 1.8, vel: 1.0, ritmo: 1.6, icono: '🗼' }
+  torre_asedio: { costo: 400, comida: 100, tiempo: 1440, vida: 1400, dano: 25, alcance: 1.8, vel: 1.0, ritmo: 1.6, icono: '🗼' },
+  /* v10.52 (dueño): tropas especiales */
+  centinela_real:    { costo: 300, comida: 120, tiempo: 1200, vida: 900, dano: 12, alcance: 1.4, vel: 2.4, ritmo: 1.2, icono: '⚜️', especial: true, lanzable: true },
+  oraculo_carmesi:   { costo: 300, comida: 120, tiempo: 1200, vida: 120, dano: 70, alcance: 9, vel: 3.0, ritmo: 1.3, distancia: true, icono: '🔥', especial: true, lanzable: true },
+  sombra_silenciosa: { costo: 300, comida: 120, tiempo: 1200, vida: 260, dano: 55, alcance: 1.4, vel: 6.0, ritmo: 0.8, icono: '🥷', especial: true, lanzable: true },
+  arqueras_alba:     { costo: 300, comida: 120, tiempo: 1200, vida: 180, dano: 45, alcance: 9.5, vel: 3.0, ritmo: 1.1, distancia: true, icono: '🌅', especial: true, lanzable: true },
+  saetas_nocturnas:  { costo: 350, comida: 150, tiempo: 1400, vida: 150, dano: 60, alcance: 10, vel: 3.2, ritmo: 1.2, distancia: true, icono: '🌙', especial: true, lanzable: true },
+  /* v10.52: T5–T7 */
+  carro_hierro: { costo: 500, comida: 150, tiempo: 1800, vida: 520, dano: 40, alcance: 1.7, vel: 5.0, ritmo: 1.0, icono: '🛞', lanzable: true },
+  torre_brecha: { costo: 500, comida: 150, tiempo: 1800, vida: 1500, dano: 30, alcance: 1.8, vel: 1.1, ritmo: 1.6, icono: '🏯', lanzable: true },
+  lanzallamas_real: { costo: 500, comida: 150, tiempo: 1800, vida: 240, dano: 60, alcance: 9, vel: 1.8, ritmo: 2.2, distancia: true, icono: '🔥', lanzable: true },
+  carro_cuchillas: { costo: 800, comida: 250, tiempo: 2400, vida: 700, dano: 55, alcance: 1.7, vel: 5.2, ritmo: 1.0, icono: '🗡️', lanzable: true },
+  muro_escudos: { costo: 800, comida: 250, tiempo: 2400, vida: 1300, dano: 20, alcance: 1.4, vel: 2.2, ritmo: 1.2, icono: '🧱', lanzable: true },
+  trabuco_brasas: { costo: 800, comida: 250, tiempo: 2400, vida: 320, dano: 100, alcance: 12, vel: 1.1, ritmo: 3.2, distancia: true, icono: '🌋', lanzable: true },
+  paladin_abismo: { costo: 1500, comida: 400, tiempo: 3600, vida: 1800, dano: 70, alcance: 1.5, vel: 2.6, ritmo: 1.1, icono: '⚔️', lanzable: true },
+  guerrero_abismo: { costo: 1500, comida: 400, tiempo: 3600, vida: 1200, dano: 85, alcance: 1.7, vel: 5.4, ritmo: 1.0, icono: '👹', lanzable: true },
+  dragon_asedio: { costo: 1500, comida: 400, tiempo: 3600, vida: 700, dano: 120, alcance: 11, vel: 2.0, ritmo: 2.4, distancia: true, icono: '🐉', lanzable: true }
 };
 
 var ultimaBatalla = null, FACTOR_DANO_KOC = 0.2; // v10.31 (dueño: «no hay técnica»): antes 0,07 y casi todas las batallas llegaban a la ronda 20 y ganaba el defensor aunque perdiera más; ahora se deciden en ~5-12 rondas y con el doble de tropas se gana
@@ -48,13 +80,13 @@ var ASEDIO_KOC = { ariete: 1, catapulta: 1, balista: 1, torre_asedio: 1 };
 
 var PERD_OFF = 0; // v10.10 (dueño): con la Defensa en OFF no pelea nadie y no muere ninguna tropa; solo te roban recursos (antes moría la mitad)
 
-var CLASE_KOC = { miliciano: 'inf', espadachin: 'inf', guardian: 'inf', explorador: 'cab', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'asedio', ariete: 'asedio', catapulta: 'asedio', torre_asedio: 'asedio' };
+var CLASE_KOC = { miliciano: 'inf', espadachin: 'inf', guardian: 'inf', explorador: 'cab', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'asedio', ariete: 'asedio', catapulta: 'asedio', torre_asedio: 'asedio', centinela_real: 'inf', oraculo_carmesi: 'dist', sombra_silenciosa: 'cab', arqueras_alba: 'dist', saetas_nocturnas: 'dist' , carro_hierro: 'cab', torre_brecha: 'asedio', lanzallamas_real: 'dist', carro_cuchillas: 'cab', muro_escudos: 'inf', trabuco_brasas: 'dist', paladin_abismo: 'inf', guerrero_abismo: 'cab', dragon_asedio: 'dist' };
 
 var GANA_A = { inf: 'cab', cab: 'dist', dist: 'inf' }, BONO_CONTRA = { inf: 3, cab: 1.5, dist: 1.5 }; /* la infantería necesita más: cada jinete vale mucho más que un soldado */
 
 function multContra(de, a) { var c1 = CLASE_KOC[de], c2 = CLASE_KOC[a]; if (!c1 || !c2) return 1; if (c1 === 'asedio' && c2 !== 'asedio' && de !== 'balista') return 0.5; /* v10.25: el asedio (ariete, catapulta, torre) es para murallas: contra tropas pega la mitad */ if (GANA_A[c1] === c2) return BONO_CONTRA[c1]; if (c2 === 'asedio' && c1 !== 'asedio') return 1.25; return 1; }
 
-var CAPA_KOC = { explorador: 1, miliciano: 1, espadachin: 2, guardian: 2, jinete: 3, caballeria: 3, caballeria_pesada: 3, arquero: 4, ballestero: 4, arquero_largo: 4, tirador_elite: 4, ariete: 5, balista: 5, catapulta: 5, torre_asedio: 5, carreta: 6, defensas: 7 };
+var CAPA_KOC = { explorador: 1, miliciano: 1, espadachin: 2, guardian: 2, jinete: 3, caballeria: 3, caballeria_pesada: 3, arquero: 4, ballestero: 4, arquero_largo: 4, tirador_elite: 4, ariete: 5, balista: 5, catapulta: 5, torre_asedio: 5, carreta: 6, defensas: 7, centinela_real: 2, sombra_silenciosa: 3, oraculo_carmesi: 4, arqueras_alba: 4, saetas_nocturnas: 4 , carro_hierro: 3, torre_brecha: 5, lanzallamas_real: 4, carro_cuchillas: 3, muro_escudos: 2, trabuco_brasas: 5, paladin_abismo: 2, guerrero_abismo: 3, dragon_asedio: 4 };
 
 function azarDe(sem) { var h = 2166136261; sem = String(sem || ''); for (var i = 0; i < sem.length; i++) { h ^= sem.charCodeAt(i); h = Math.imul(h, 16777619); } h >>>= 0;
     return function () { h = (h + 0x6D2B79F5) >>> 0; var t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -257,19 +289,21 @@ var TkCombate2 = (function (raiz) {
   };
   /* defensa (armadura) por tropa y penetración de armadura de quien dispara */
   var DEF = { explorador: 5, miliciano: 10, espadachin: 25, guardian: 40, jinete: 12, caballeria: 20, caballeria_pesada: 22,
-    arquero: 5, ballestero: 10, arquero_largo: 8, tirador_elite: 15, balista: 10, ariete: 45, catapulta: 10, torre_asedio: 40, carreta: 5, defensas: 30 };
+    arquero: 5, ballestero: 10, arquero_largo: 8, tirador_elite: 15, balista: 10, ariete: 45, catapulta: 10, torre_asedio: 40, carreta: 5, defensas: 30, centinela_real: 45, oraculo_carmesi: 5, sombra_silenciosa: 15, arqueras_alba: 10, saetas_nocturnas: 10, carro_hierro: 25, torre_brecha: 40, lanzallamas_real: 10, carro_cuchillas: 28, muro_escudos: 50, trabuco_brasas: 12, paladin_abismo: 45, guerrero_abismo: 30, dragon_asedio: 20 };
   var PEN = { balista: 0.5, catapulta: 0.5, tirador_elite: 0.35, ballestero: 0.25, ariete: 0.5 };
-  var CLASE = { miliciano: 'inf', espadachin: 'inf', guardian: 'inf', explorador: 'cab', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'asedio', ariete: 'asedio', catapulta: 'asedio', torre_asedio: 'asedio' };
-  var ASEDIO = { ariete: 1, catapulta: 1, balista: 1, torre_asedio: 1 };
+  var CLASE = { miliciano: 'inf', espadachin: 'inf', guardian: 'inf', explorador: 'cab', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'asedio', ariete: 'asedio', catapulta: 'asedio', torre_asedio: 'asedio', centinela_real: 'inf', oraculo_carmesi: 'dist', sombra_silenciosa: 'cab', arqueras_alba: 'dist', saetas_nocturnas: 'dist', carro_hierro: 'cab', torre_brecha: 'asedio', lanzallamas_real: 'dist', carro_cuchillas: 'cab', muro_escudos: 'inf', trabuco_brasas: 'dist', paladin_abismo: 'inf', guerrero_abismo: 'cab', dragon_asedio: 'dist' };
+  var ASEDIO = { ariete: 1, catapulta: 1, balista: 1, torre_asedio: 1, torre_brecha: 1, trabuco_brasas: 1 };
   /* auditoría: una ciudad defendida solo con arietes (2.337 de vida) no la ganaba nadie, ni en v1 ni en v2. Ariete y torre de asedio son máquinas
      de atacar: en defensa están aparcadas, sin techo ni empuje → 40 % de su vida */
   var MAQUINA = { ariete: 1, torre_asedio: 1 };
-  var CAPA = { explorador: 1, miliciano: 1, espadachin: 2, guardian: 2, jinete: 3, caballeria: 3, caballeria_pesada: 3, arquero: 4, ballestero: 4, arquero_largo: 4, tirador_elite: 4, ariete: 5, balista: 5, catapulta: 5, torre_asedio: 5, carreta: 6, defensas: 7 };
+  var CAPA = { explorador: 1, miliciano: 1, espadachin: 2, guardian: 2, jinete: 3, caballeria: 3, caballeria_pesada: 3, arquero: 4, ballestero: 4, arquero_largo: 4, tirador_elite: 4, ariete: 5, balista: 5, catapulta: 5, torre_asedio: 5, carreta: 6, defensas: 7, centinela_real: 2, sombra_silenciosa: 3, oraculo_carmesi: 4, arqueras_alba: 4, saetas_nocturnas: 4, carro_hierro: 3, torre_brecha: 5, lanzallamas_real: 4, carro_cuchillas: 3, muro_escudos: 2, trabuco_brasas: 5, paladin_abismo: 2, guerrero_abismo: 3, dragon_asedio: 4 };
   /* v10.48 (dueño): ESCUDO POR TIER, para los dos bandos. Todo el daño cae primero en las T1; mientras quede una T1 viva,
      las T2, T3 y T4 no tienen ni una baja. Solo lo que sobra pasa al Tier siguiente (dentro del Tier, por capas como antes).
      El alcance sigue decidiendo QUIÉN puede disparar y cuándo; el escudo decide A QUIÉN le cae el daño. */
   var TIER = { explorador: 1, miliciano: 1, jinete: 1, arquero: 1, espadachin: 2, caballeria: 2, ballestero: 2, balista: 2,
-    guardian: 3, caballeria_pesada: 3, arquero_largo: 3, ariete: 3, catapulta: 3, tirador_elite: 4, torre_asedio: 4, carreta: 1 };
+    guardian: 3, caballeria_pesada: 3, arquero_largo: 3, ariete: 3, catapulta: 3, tirador_elite: 4, torre_asedio: 4, carreta: 1,
+    centinela_real: 1, oraculo_carmesi: 2, sombra_silenciosa: 2, arqueras_alba: 2, saetas_nocturnas: 2,
+    carro_hierro: 5, torre_brecha: 5, lanzallamas_real: 5, carro_cuchillas: 6, muro_escudos: 6, trabuco_brasas: 6, paladin_abismo: 7, guerrero_abismo: 7, dragon_asedio: 7 }; /* v10.52: el Centinela Real es escudo (T1); las otras especiales, T2 */
   function porEscudo(p, q) { return ((TIER[p.tipo] || 1) - (TIER[q.tipo] || 1)) || ((CAPA[p.tipo] || 3) - (CAPA[q.tipo] || 3)); }
   /* precisión por enfrentamiento (piedra, papel, tijera): inf > cab > dist > inf */
   var GANA = { inf: 'cab', cab: 'dist', dist: 'inf' }, CONTRA = { inf: 3.2, cab: 1.9, dist: 1.8 }, PIERDE = 0.8;
