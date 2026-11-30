@@ -8038,7 +8038,10 @@
   // poder de las villas que no se ven (para que el Poder total no baje al cambiar de villa)
   function poderOtrasVillas() {
     var r = { tropas: 0, edificios: 0 }, v = estado.villas; if (!v || !v.lista) return r;
-    v.lista.forEach(function (e, i) { if (i !== v.activa && e.datos) { r.tropas += e.datos.pt || 0; r.edificios += e.datos.pe || 0; } });
+    v.lista.forEach(function (e, i) { if (i !== v.activa && e.datos) { var dd = e.datos, pt = 0, hay = false;
+      /* v10.49: con la tabla nueva se cuenta de nuevo por tropa (el «pt» guardado era con el poder viejo) */
+      ['tropas', 'reserva'].forEach(function (c) { var t = dd[c]; if (t && typeof t === 'object' && !Array.isArray(t)) { hay = true; Object.keys(t).forEach(function (k) { if (TROPAS[k]) pt += (+t[k] || 0) * poderUnidad(k); }); } });
+      r.tropas += hay ? pt : (dd.pt || 0); r.edificios += dd.pe || 0; } });
     return r;
   }
   function fotoVilla() {
@@ -8133,7 +8136,7 @@
   function bajasEnFoto(d, frac) {
     if (!d || d.tropasDefienden === false) return 0;
     var caen = 0;
-    ['tropas', 'reserva'].forEach(function (c) { var t = d[c] || {}; Object.keys(t).forEach(function (k) { var x = Math.floor((t[k] || 0) * frac); t[k] = (t[k] || 0) - x; caen += x; if (TROPAS[k]) d.pt = Math.max(0, (d.pt || 0) - x * Math.round(TROPAS[k].vida * 2 + TROPAS[k].dano * 25)); }); });
+    ['tropas', 'reserva'].forEach(function (c) { var t = d[c] || {}; Object.keys(t).forEach(function (k) { var x = Math.floor((t[k] || 0) * frac); t[k] = (t[k] || 0) - x; caen += x; if (TROPAS[k]) d.pt = Math.max(0, (d.pt || 0) - x * poderUnidad(k)); }); });
     return caen;
   }
   function htmlMisVillas() {
@@ -8306,7 +8309,7 @@
       var aqui = x.a === v.activa, d = !aqui && v.lista[x.a] ? v.lista[x.a].datos : null;
       if (!aqui && !d) return;
       if (x.tropas) {
-        Object.keys(x.tropas).forEach(function (k) { if (!TROPAS[k]) return; if (aqui) reserva()[k] = (reserva()[k] || 0) + x.tropas[k]; else { d.reserva = d.reserva || {}; d.reserva[k] = (d.reserva[k] || 0) + x.tropas[k]; d.pt = (d.pt || 0) + x.tropas[k] * Math.round(TROPAS[k].vida * 2 + TROPAS[k].dano * 25); } });
+        Object.keys(x.tropas).forEach(function (k) { if (!TROPAS[k]) return; if (aqui) reserva()[k] = (reserva()[k] || 0) + x.tropas[k]; else { d.reserva = d.reserva || {}; d.reserva[k] = (d.reserva[k] || 0) + x.tropas[k]; d.pt = (d.pt || 0) + x.tropas[k] * poderUnidad(k); } });
         if (x.heroe) { if (aqui) estado.heroeDefensor = x.heroe; else d.heroeDefensor = x.heroe; }
         if (aqui) consejoTemporal('⚔️ ' + L('Llegaron tropas destacadas: +', 'Stationed troops arrived: +') + formatoNumero(sumaObj(x.tropas)));
         return;
@@ -8716,7 +8719,7 @@
   }
   function htmlFichaTropa(t) {
     var d = TROPAS[t], na = nivelArmadura(t), contra = contraDe(t), falta = faltaTropa(t), r = TROPA_REQ[t] || {};
-    var est = TROPA_RANGO_ESTRELLAS[t] || 1, tier = Math.min(5, est + na), poder = Math.round(d.vida * 2 + d.dano * 25);
+    var est = TROPA_RANGO_ESTRELLAS[t] || 1, tier = Math.min(5, est + na), poder = poderUnidad(t, d);
     var h = '<div class="ficha-tropa cq-ficha"><div class="cq-atras-barra"><button class="cq-atras-cuadro" data-accion="det-volver" aria-label="' + L('Volver a las tropas', 'Back to troops') + '">‹</button><b>' + N(t) + '</b></div><div class="cq-retrato"><div class="cq-brillo"></div>' + fotoHTML(t, '<span class="cq-emoji">' + d.icono + '</span>') +
       '<button class="cq-volver" data-accion="det-volver" aria-label="Volver">◀</button><div class="cq-ret-arriba"><span class="cq-tier-g">' + ROMANO5[tier] + '</span><span class="cq-rol">' + rolTropa(t) + '</span></div>' +
       '<div class="cq-ret-abajo"><div><small>' + L('PODER DE TROPA', 'UNIT POWER') + '</small><b>' + formatoNumero(poder) + '</b></div><div class="cq-ret-tropas"><small>' + L('TROPAS', 'TROOPS') + '</small><b>' + formatoNumero(cuentaTipo(t)) + '</b></div></div></div>' +
@@ -12965,7 +12968,7 @@
   }
   function abrirPanelPoder() {
     var pt = 0, pe = 0;
-    tropas.forEach(function (u) { pt += Math.round(u.d.vida * 2 + u.d.dano * 25); });
+    tropas.forEach(function (u) { pt += poderUnidad(u.tipo, u.d); });
     slots.forEach(function (s) { if (s.edificio) pe += s.edificio.nivel * 450; });
     pe += estado.muralla * 600;
     var html = '<div class="carta"><p>' + T('poder_txt') + '</p><div class="stats">' +
@@ -13905,10 +13908,15 @@
     return partes.join(' · ') + (premio ? ' · ' + T('premio', { g: premio }) : '') + (n === OLEADAS.length && !estado.infinito ? ' — ' + T('ultima') : '');
   }
   // v7.79: desglose del poder (el perfil muestra las mismas partes que suman el total; el castillo cuenta desde el nivel 1)
+  /* v10.49 (dueño): PODER POR TIER, igual para todas las tropas del mismo Tier (tabla del dueño).
+     Básicas: miliciano y explorador 2, carreta 1 · T1 (jinete, arquero) 4 · T2 16 · T3 56 · T4 160. Los héroes siguen como antes. */
+  var PODER_TIER = { miliciano: 2, explorador: 2, carreta: 1, jinete: 4, arquero: 4, espadachin: 16, caballeria: 16, ballestero: 16, balista: 16,
+    guardian: 56, caballeria_pesada: 56, arquero_largo: 56, ariete: 56, catapulta: 56, tirador_elite: 160, torre_asedio: 160 };
+  function poderUnidad(k, d) { if (PODER_TIER[k] != null) return PODER_TIER[k]; d = d || TROPAS[k]; return d ? Math.round(d.vida * 2 + d.dano * 25) : 0; }
   function desglosePoder() {
     var d = { tropas: 0, edificios: 0, invest: 0, equipo: 0, oleadas: ((estado.oleada || 1) - 1) * 1000 };
-    tropas.forEach(function (u) { d.tropas += Math.round(u.d.vida * 2 + u.d.dano * 25); });
-    var rv = reserva(); for (var kr in rv) if (TROPAS[kr]) d.tropas += (rv[kr] || 0) * Math.round(TROPAS[kr].vida * 2 + TROPAS[kr].dano * 25);
+    tropas.forEach(function (u) { d.tropas += poderUnidad(u.tipo, u.d); });
+    var rv = reserva(); for (var kr in rv) if (TROPAS[kr]) d.tropas += (rv[kr] || 0) * poderUnidad(kr);
     slots.forEach(function (s) { if (s.edificio) d.edificios += s.edificio.nivel * 450; });
     d.edificios += (estado.muralla || 0) * 600 + (estado.castillo || 1) * 800;
     var ov = poderOtrasVillas(); d.tropas += ov.tropas; d.edificios += ov.edificios; // v7.82
