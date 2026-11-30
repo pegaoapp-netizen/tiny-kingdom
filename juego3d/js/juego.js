@@ -3499,7 +3499,7 @@
       '<p>👑 ' + T('al_lider') + ': ' + escaparHTML(al.liderNombre) + '</p>' +
       '<p class="nota"><b>' + T('al_miembros', { n: miembros.length }) + '</b></p>';
     miembros.forEach(function (m) {
-      h += '<div class="fila-miembro">' + (m.uid === al.lider ? '👑' : '🛡️') + '<b>' + escaparHTML(m.nombre) + '</b><span class="chip">⭐ ' + m.nivel + '</span><span class="chip">💪 ' + formatoNumero(m.poder) + '</span>' +
+      h += '<div class="fila-miembro">' + (m.uid === al.lider ? '👑' : '🛡️') + '<b>' + escaparHTML(m.nombre) + '</b><span class="chip">⭐ ' + m.nivel + '</span><span class="chip">💪 ' + formatoNumero(m.poder) + '</span>' + htmlConexion(m.actualizado) + /* v10.60 */
         (m.uid !== yoUid ? '<button class="comprar mini" data-accion="ref-enviar" data-uid="' + escaparHTML(m.uid) + '" data-nombre="' + escaparHTML(m.nombre) + '">' + T('ref_reforzar') + '</button>' : '') + '</div>';
     });
     return h + '</div>';
@@ -3650,6 +3650,17 @@
   function rangoAl(al, uid) { return uid === al.lider ? 'canciller' : ((al.rangos || {})[uid] || 'miembro'); }
   function nomRangoAl(r) { var q = RANGOS_AL[r] || RANGOS_AL.miembro; return q[0] + ' ' + L(q[1], q[2]); }
   function puedeDiploAl(al, uid) { var r = rangoAl(al, uid); return r === 'canciller' || r === 'vice'; }
+  /* v10.60 (dueño): ver quién de la alianza está conectado y cuántos días lleva sin entrar. El reino se publica cada 2 minutos
+     mientras el jugador tiene el juego abierto, así que «hace menos de 5 minutos» = conectado. */
+  function conectado(ms) { return ms && Date.now() - ms < 5 * 60000; }
+  function htmlConexion(ms) {
+    if (!ms) return '<span class="al-cx gris">—</span>';
+    if (conectado(ms)) return '<span class="al-cx si">🟢 ' + L('Conectado', 'Online') + '</span>';
+    var m = Math.floor((Date.now() - ms) / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24);
+    var t = d >= 1 ? (d === 1 ? L('1 día', '1 day') : L(d + ' días', d + ' days')) : h >= 1 ? h + ' h' : m + ' min';
+    return '<span class="al-cx ' + (d >= 3 ? 'rojo' : d >= 1 ? 'nar' : 'gris') + '">⚪ ' + L('Hace ', '') + t + L('', ' ago') + '</span>';
+  }
+  (function () { var st = document.createElement('style'); st.textContent = '.al-cx{font-size:11.5px;font-weight:700;white-space:nowrap}.al-cx.si{color:#6fe06a}.al-cx.gris{opacity:.75}.al-cx.nar{color:#ffb347}.al-cx.rojo{color:#ff6b55}.al-cxres{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;margin:4px 0 8px}'; document.head.appendChild(st); })();
   function hace(ms) { var d = Math.floor((Date.now() - ms) / 86400000); if (!ms) return '—'; if (d <= 0) return L('Hoy', 'Today'); if (d === 1) return L('Ayer', 'Yesterday'); return L('Hace ' + d + ' días', d + ' days ago'); }
   function nivelAlianza(p) { var n = 1, need = 500, resto = p; while (resto >= need && n < 50) { resto -= need; n++; need = Math.round(need * 1.35); } return { n: n, act: resto, need: need }; }
   // v7.17: estandarte de la alianza (cruz azul sobre blanco con tres escudos, como en los juegos de reinos) con la etiqueta
@@ -3689,10 +3700,12 @@
       h += '<div class="al-sub">' + [['miembros', 'Miembros', 'Members'], ['lider', 'Líder', 'Leader'], ['hazanas', 'Hazañas', 'Feats']].map(function (t) { return '<button data-accion="al-submi" data-t="' + t[0] + '" class="' + (alSubMi === t[0] ? 'activo' : '') + '">' + L(t[1], t[2]) + '</button>'; }).join('') + '</div>';
       if (alSubMi === 'miembros') {
         var porPag = 7, pags = Math.max(1, Math.ceil(mi.length / porPag)); alPag = Math.min(alPag, pags - 1);
+        var nCon = mi.filter(function (m) { return conectado(m.actualizado); }).length, nAus = mi.filter(function (m) { return m.actualizado && Date.now() - m.actualizado >= 3 * 86400000; }).length;
+        h += '<div class="al-cxres"><span>🟢 <b>' + nCon + '</b> ' + L('conectados ahora', 'online now') + '</span><span>⚪ <b>' + (mi.length - nCon) + '</b> ' + L('desconectados', 'offline') + '</span>' + (nAus ? '<span class="al-cx rojo">⚠️ <b>' + nAus + '</b> ' + L('llevan 3 días o más sin entrar', 'away 3+ days') + '</span>' : '') + '</div>'; /* v10.60 */
         h += '<div class="al-tabla"><div class="al-th"><span></span><span>' + L('Nombre / Puesto', 'Name / Rank') + '</span><span>' + L('Poder', 'Power') + '</span><span>' + L('Última conexión', 'Last seen') + '</span></div>' +
           mi.slice(alPag * porPag, alPag * porPag + porPag).map(function (m) {
             var rm = rangoAl(al, m.uid), yoCanc = al.lider === yoU && m.uid !== yoU;
-            return '<div class="al-tr"><span class="al-chk">' + RANGOS_AL[rm][0] + '</span><span><button class="al-nom" data-accion="al-perfil" data-uid="' + m.uid + '" data-n="' + escaparHTML(m.nombre) + '">' + escaparHTML(m.nombre) + '</button><small>' + L(RANGOS_AL[rm][1], RANGOS_AL[rm][2]) + (yoCanc ? ' <button class="al-dp" data-accion="al-rango-abrir" data-uid="' + m.uid + '">' + L('Cambiar', 'Change') + ' ›</button>' : '') + '</small></span><span>' + corto(m.poder || 0) + '</span><span>' + hace(m.actualizado) + '</span></div>' +
+            return '<div class="al-tr"><span class="al-chk">' + RANGOS_AL[rm][0] + '</span><span><button class="al-nom" data-accion="al-perfil" data-uid="' + m.uid + '" data-n="' + escaparHTML(m.nombre) + '">' + escaparHTML(m.nombre) + '</button><small>' + L(RANGOS_AL[rm][1], RANGOS_AL[rm][2]) + (yoCanc ? ' <button class="al-dp" data-accion="al-rango-abrir" data-uid="' + m.uid + '">' + L('Cambiar', 'Change') + ' ›</button>' : '') + '</small></span><span>' + corto(m.poder || 0) + '</span><span>' + htmlConexion(m.actualizado) + '</span></div>' + /* v10.60 */
               (yoCanc && alRangoAbierto === m.uid ? '<div class="al-diplo">' + ['vice', 'mariscal', 'oficial', 'miembro'].map(function (r) { return '<button class="al-dp' + (rm === r ? ' activo amiga' : '') + '" data-accion="al-rango" data-uid="' + m.uid + '" data-r="' + r + '">' + nomRangoAl(r) + '</button>'; }).join('') + '<button class="al-dp activo hostil" data-accion="al-ceder" data-uid="' + m.uid + '" data-n="' + escaparHTML(m.nombre) + '">👑 ' + L('Ceder cancillería', 'Hand over chancellery') + '</button><button class="al-dp hostil" data-accion="al-expulsar" data-uid="' + m.uid + '" data-n="' + escaparHTML(m.nombre) + '">🚪 ' + L('Expulsar', 'Remove') + '</button></div>' : '') +
               (!yoCanc && rangoAl(al, yoU) === 'vice' && m.uid !== yoU && m.uid !== al.lider ? '<div class="al-diplo"><button class="al-dp hostil" data-accion="al-expulsar" data-uid="' + m.uid + '" data-n="' + escaparHTML(m.nombre) + '">🚪 ' + L('Expulsar', 'Remove') + '</button></div>' : '');
           }).join('') + '</div>' +
