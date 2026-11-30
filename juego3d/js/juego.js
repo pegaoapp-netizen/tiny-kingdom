@@ -5547,7 +5547,7 @@
   function sortearInsignias(p) { if (!p || !p.insignias || p.insigs) return p; p = JSON.parse(JSON.stringify(p)); p.insigs = {};
     var lz = ESPECIALES.filter(function (k) { return tropasLanzadas.indexOf(k) >= 0; }); if (!lz.length) { delete p.insignias; return p; } /* hasta que salga alguna especial no hay insignias */
     for (var i = 0; i < p.insignias; i++) { var k = lz[Math.floor(Math.random() * lz.length)]; p.insigs[k] = (p.insigs[k] || 0) + 1; } return p; }
-  function itemsEspecial(p) { var it = []; if (p.reliquia) it.push({ ico: '🧩', n: p.reliquia, nom: N('frag_reliquia') }); Object.keys(p.insigs || {}).forEach(function (k) { it.push({ ico: '🎖️', n: p.insigs[k], nom: N('insig_' + k) }); }); return it; }
+  function itemsEspecial(p) { var it = []; if (p.reliquia) it.push({ ico: '🧩', n: p.reliquia, nom: N('frag_reliquia') }); Object.keys(p.cab || {}).forEach(function (k) { if (OBJETOS[k]) it.push({ ico: OBJETOS[k].icono, n: p.cab[k], nom: N(k) }); }); /* v10.64 */ Object.keys(p.insigs || {}).forEach(function (k) { it.push({ ico: '🎖️', n: p.insigs[k], nom: N('insig_' + k) }); }); return it; }
   function avisoEdificioTropa(tipo) { return faltaTropa(tipo) || ''; }
   // recursos que el almacén protege de los saqueos
   // v7.31: el almacén protege un PORCENTAJE de cada recurso: 5 % por nivel (nivel 16 = 80 %). Con varios almacenes cuenta el de más nivel.
@@ -7584,8 +7584,8 @@
   // para que haga falta entrenar mucho, acelerar y gastar. Es la única excepción a «las gemas no se regalan».
   var MIN_GEMAS_TORNEO = 30000, GEMAS_PODIO = [2000, 1200, 800];
   var PREMIOS_TORNEO = PREMIOS_TORNEO_SIN([
-    { hasta: 1, gemas: 500, oro: 200000, objeto: 'acel_15m', piezas: 3, mitico: true, botellas: 60, reliquia: 3000, insignias: 50 }, { hasta: 2, gemas: 300, oro: 120000, piezas: 2, mitico: true, botellas: 45, reliquia: 2000, insignias: 35 }, { hasta: 3, gemas: 200, oro: 80000, piezas: 2, mitico: true, botellas: 35, reliquia: 1500, insignias: 25 },
-    { hasta: 10, gemas: 100, oro: 40000, piezas: 1, botellas: 25, reliquia: 800, insignias: 12 }, { hasta: 50, gemas: 50, oro: 15000, piezas: 1, botellas: 15, reliquia: 300, insignias: 5 }, { hasta: 1e9, gemas: 20, oro: 5000, botellas: 5, reliquia: 100 } /* v10.52: + fragmentos de reliquia e insignias */
+    { hasta: 1, gemas: 500, oro: 200000, objeto: 'acel_15m', piezas: 3, mitico: true, botellas: 60, reliquia: 3000, insignias: 50, cab: { codice_255: 1, emb_estrella_10: 1, esc_luna_255: 5 } }, { hasta: 2, gemas: 300, oro: 120000, piezas: 2, mitico: true, botellas: 45, reliquia: 2000, insignias: 35, cab: { codice_250: 1, emb_corona_10: 1, esc_luna_255: 3 } }, { hasta: 3, gemas: 200, oro: 80000, piezas: 2, mitico: true, botellas: 35, reliquia: 1500, insignias: 25, cab: { emb_corona_5: 1, esc_luna_250: 3 } },
+    { hasta: 10, gemas: 100, oro: 40000, piezas: 1, botellas: 25, reliquia: 800, insignias: 12, cab: { esc_luna_245: 2 } }, { hasta: 50, gemas: 50, oro: 15000, piezas: 1, botellas: 15, reliquia: 300, insignias: 5, cab: { esc_luna_240: 1 } }, /* v10.64: + objetos de caballero */ { hasta: 1e9, gemas: 20, oro: 5000, botellas: 5, reliquia: 100 } /* v10.52: + fragmentos de reliquia e insignias */
   ]);
   GEMAS_PODIO.forEach(function (g, k) { if (PREMIOS_TORNEO[k]) PREMIOS_TORNEO[k].gemas = g; });
   function semanaActual() { return Math.floor((Date.now() / 86400000 + 3) / 7); } // la semana empieza el lunes
@@ -7681,7 +7681,7 @@
     var POR = 8, pags = Math.max(1, Math.ceil(lista.length / POR)); htmlTX.k = k; htmlTX.lista = lista; htmlTX.yo = yo; htmlTX.i = i; htmlTX.misP = misP;
     if (htmlTX.pag === undefined || htmlTX.pag >= pags || htmlTX.kAnt !== k) htmlTX.pag = i >= 0 ? Math.floor(i / POR) : 0; htmlTX.kAnt = k;
     var miPr = misP > 0 ? premioTX(i >= 0 ? i + 1 : 101) : null;
-    function txtPr(p) { return '🪙 ' + formatoNumero(p.oro) + (p.objeto && OBJETOS[p.objeto] ? ' · ' + OBJETOS[p.objeto].icono + ' ' + N(p.objeto) : '') + (p.piezas ? ' · 🛡️ ×' + p.piezas + ' ' + L('pieza mítica', 'mythic piece') : '') + (p.reliquia ? ' · 🧩 ' + formatoNumero(p.reliquia) : '') + (p.insignias ? ' · 🎖️ ×' + p.insignias : ''); } /* v10.52 */
+    function txtPr(p) { return '🪙 ' + formatoNumero(p.oro) + (p.objeto && OBJETOS[p.objeto] ? ' · ' + OBJETOS[p.objeto].icono + ' ' + N(p.objeto) : '') + (p.piezas ? ' · 🛡️ ×' + p.piezas + ' ' + L('pieza mítica', 'mythic piece') : '') + (p.reliquia ? ' · 🧩 ' + formatoNumero(p.reliquia) : '') + (p.insignias ? ' · 🎖️ ×' + p.insignias : '') + Object.keys(p.cab || {}).map(function (k) { return OBJETOS[k] ? ' · ' + OBJETOS[k].icono + ' ' + N(k) + ' ×' + p.cab[k] : ''; }).join(''); } /* v10.52 · v10.64 */
     htmlTX.premios = PREMIOS_TX.map(function (p, j) { var desde = j ? PREMIOS_TX[j - 1].hasta + 1 : 1; return '<div class="fila-miembro"><b>' + (p.hasta >= 1e9 ? L('Los demás', 'Everyone else') : desde === p.hasta ? '#' + desde : '#' + desde + ' – ' + p.hasta) + '</b><span class="chip">' + txtPr(p) + '</span></div>'; }).join('') + '<p class="nota">' + L('Necesitas al menos 1 punto. El premio llega solo cuando entras la semana siguiente.', 'You need at least 1 point. The prize arrives when you log in next week.') + '</p>';
     return '<div class="ev-cab"><div class="ev-ico">' + cfg.ico + '</div><div class="ev-dat"><b>' + L(cfg.es, cfg.en) + '</b><small>' + L(cfg.des[0], cfg.des[1]) + '</small><div class="ev-reloj"><span>' + L('Termina en', 'Ends in') + '</span><b>⏳ ' + fmtLargo(faltan) + '</b></div></div></div>' +
       '<button class="ev-ver" data-accion="tx-premios">🎁 ' + L('Ver premios', 'See prizes') + '</button>' +
@@ -7900,6 +7900,7 @@
         function premiosHTML(p, grande) {
           var h = (p.gemas ? '<span class="tq-pr tq-gem">' + IMG('r_gemas') + '<b>' + formatoNumero(p.gemas) + '</b><small>' + L('gemas', 'gems') + '</small></span>' : '') + '<span class="tq-pr">' + IMG('r_oro') + '<b>' + formatoNumero(p.oro || 0) + '</b><small>' + L('oro', 'gold') + '</small></span>';
           if (p.objeto && OBJETOS[p.objeto]) h += '<span class="tq-pr">' + (ICONOS_IMG && ICONOS_IMG[p.objeto] ? IMG(ICONOS_IMG[p.objeto]) : '<i>' + OBJETOS[p.objeto].icono + '</i>') + '<b>×1</b><small>' + escaparHTML(N(p.objeto)) + '</small></span>';
+          Object.keys(p.cab || {}).forEach(function (k) { if (OBJETOS[k]) h += '<span class="tq-pr"><i>' + OBJETOS[k].icono + '</i><b>×' + p.cab[k] + '</b><small>' + escaparHTML(N(k)) + '</small></span>'; }); /* v10.64 */
           if (p.piezas) h += '<span class="tq-pr">' + IMG('q_pechera_sol') + '<b>×' + p.piezas + '</b><small>' + L('Pieza de armadura mítica', 'Mythic armor piece') + '</small></span>';
           if (p.mitico) h += '<span class="tq-pr tq-mit">' + (grande ? '<span class="tq-heroes">' + ['leon', 'fenix', 'titan', 'aguila'].map(function (k) { return IMG('h_' + k, 'tq-h'); }).join('') + '</span>' : IMG('h_leon')) + '<b>×1</b><small>' + L('Héroe mítico', 'Mythic hero') + '</small></span>';
           return h;
@@ -9171,8 +9172,40 @@
   /* v10.63 (dueño, su tabla de caballeros): cada nivel del Salón de Caballeros deja subir 20 niveles (Salón 1 = Nv 20 … Salón 10 = Nv 200; desde el Salón 10 manda solo el tope de estrellas/Maestría).
      Sin Salón, hasta el Nv 10 para que los nuevos puedan empezar. Nunca le baja el nivel a nadie: si ya estaba por encima, se queda donde está. */
   function nivelSalon() { var sl = typeof slotSalon === 'function' ? slotSalon() : null, n = sl ? (sl.edificio.nivel || 1) : 0; if (n > (estado.salonNv || 0)) estado.salonNv = n; return Math.max(n, estado.salonNv || 0); }
-  function topeSalon() { var n = nivelSalon(); return n >= 10 ? Infinity : n ? 20 * n : 10; }
-  function topeNivel(id) { var e = estado.heroes[id], t = topeNivelEstrellas(id), ts = Math.min(t, topeSalon()); return Math.max(ts, Math.min(e.nivel || 1, t)); }
+  function topeSalon() { var n = nivelSalon(); return n >= 10 ? NIVEL_CAB_BASICO : n ? 20 * n : 10; } /* v10.64: con la EXP se llega como mucho al Nv 215 */
+  function topeNivel(id) { var e = estado.heroes[id], t = topeNivelEstrellas(id), ts = Math.min(t, topeSalon()); return Math.max(ts, Math.min(e.nivel || 1, t), e.topeObj || 0); } /* v10.64: lo que subió con escudos, códices o emblemas nunca se pierde */
+  /* v10.64: escudos, códices y emblemas */
+  function objCabSirve(e, k) { var o = OBJETOS[k] && OBJETOS[k].cab, n = (e && e.nivel) || 1; if (!o) return false; if (o.t === 'luna') return n < o.tope; if (o.t === 'codice') return n < o.a; return n >= NIVEL_CAB_EMBLEMA && n < NIVEL_CAB_MAX; }
+  function objCabUsables(id) { var e = estado.heroes[id]; return OBJ_CAB.filter(function (k) { return (estado.mochila[k] || 0) > 0 && objCabSirve(e, k); }); }
+  function usarObjCab(id, k) {
+    var e = estado.heroes[id]; if (!e || !((estado.mochila[k] || 0) > 0)) return;
+    if (!objCabSirve(e, k)) { sonar('error'); consejoTemporal(L('Ese objeto no sirve para el nivel de este caballero.', 'That item does not fit this knight\'s level.')); return; }
+    var o = OBJETOS[k].cab, antes = e.nivel || 1;
+    if (o.t === 'luna') e.nivel = antes + 1; else if (o.t === 'codice') e.nivel = o.a; else e.nivel = Math.min(NIVEL_CAB_MAX, antes + o.mas);
+    e.exp = 0; e.topeObj = Math.max(e.topeObj || 0, e.nivel); estado.mochila[k]--;
+    sonar('magia'); consejoTemporal(T('heroe_sube', { n: NH(id), v: e.nivel }));
+    ponerEquipo(); guardar(true); abrirSalonCaballeros(); abrirExpCaballero(id);
+  }
+  /* v10.64 (dueño): ventana «Experiencia» del +EXP: los libros y los objetos que sirven para el nivel de ESE caballero, cada uno con «Usar» */
+  function abrirExpCaballero(id) {
+    var v = $('cab-exp'); if (v) v.remove();
+    var e = estado.heroes[id]; if (!e) return;
+    var filas = [], puedeLibro = e.nivel < topeNivel(id);
+    ['libro_gra', 'libro_peq'].forEach(function (k) { if ((estado.mochila[k] || 0) > 0 && puedeLibro) filas.push([k, '+' + formatoNumero(OBJETOS[k].exp) + ' EXP']); });
+    objCabUsables(id).forEach(function (k) { filas.push([k, D(k)]); });
+    var tope = '';
+    if (!puedeLibro && e.nivel < NIVEL_CAB_BASICO && frenadoPorSalon(id)) tope = L('Sube el Salón de Caballeros para que los libros sigan sirviendo.', 'Upgrade the Knights Hall so books keep working.');
+    else if (e.nivel >= NIVEL_CAB_BASICO && e.nivel < NIVEL_CAB_EMBLEMA) tope = L('Desde el Nv 215 los libros ya no sirven: sigue con Escudos Lunares y Códices Reales.', 'From Lv 215 books no longer work: use Moon Shields and Royal Codices.');
+    else if (e.nivel >= NIVEL_CAB_EMBLEMA) tope = L('Desde el Nv 255 solo suben con Emblemas de Corona y Estelares.', 'From Lv 255 only Crown and Star Emblems work.');
+    var d = document.createElement('div'); d.id = 'cab-exp';
+    d.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>⭐ ' + L('Experiencia', 'Experience') + ' · ' + NH(id) + ' (' + T('nivel_corto') + ' ' + e.nivel + ')</b><button class="mc-x" data-ce="x">✕</button></div>' +
+      (tope ? '<p class="nota">' + tope + '</p>' : '') + '<div class="dg-lista">' +
+      (filas.length ? filas.map(function (q) { var k = q[0]; return '<div class="dg-pieza ce-fila"><span class="dg-ico ce-ico">' + OBJETOS[k].icono + '</span><span class="dg-txt"><b>' + N(k) + '</b><small>' + q[1] + '</small><em>' + L('Tienes: ', 'You have: ') + formatoNumero(estado.mochila[k] || 0) + '</em></span><button class="comprar azul ce-usar" data-ce="' + k + '">' + L('Usar', 'Use') + '</button></div>'; }).join('')
+        : '<p class="nota">' + L('No tienes nada que sirva para este caballero. Los Escudos Lunares, Códices Reales y Emblemas se ganan en el Torneo semanal, en los jefes de la Campaña (capítulo 3 en adelante) y en el Azar premium.', 'You have nothing for this knight. Moon Shields, Royal Codices and Emblems are won in the weekly Tournament, Campaign bosses (chapter 3+) and Premium Lucky.') + '</p>') + '</div></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (ev) { var b = ev.target.closest('[data-ce]'); if (!b) { if (ev.target === d) d.remove(); return; } var k = b.getAttribute('data-ce'); if (k === 'x') { d.remove(); return; }
+      if (OBJETOS[k] && OBJETOS[k].cab) usarObjCab(id, k); else { d.remove(); unLibroCaballero(id, k); abrirExpCaballero(id); } });
+  }
   function frenadoPorSalon(id) { var e = estado.heroes[id]; return !!e && topeSalon() < topeNivelEstrellas(id) && (e.nivel || 1) >= topeSalon(); } // v8.28: con la Ascensión completa el tope base es 200
   function htmlAscensionHeroe(id) {
     var e = estado.heroes[id]; if (!e || (e.estrellas || 1) < 5) return '';
@@ -11156,13 +11189,13 @@
   function abrirSalonCaballeros() {
     var mios = HEROES.filter(function (h) { return estado.heroes[h.id]; });
     var libros = librosQueTienes();
-    var tsN = topeSalon(), html = cabeceraSalon('caballeros') + '<p class="nota">' + L('Dale equipo y experiencia a tus caballeros para ganar más Poder.', 'Give your knights gear and experience to gain more Power.') + ' 🏰 ' + (tsN === Infinity ? L('Tu Salón ya no limita el nivel.', 'Your Hall no longer limits the level.') : L('Tu Salón deja subir hasta el Nv ', 'Your Hall allows up to Lv ') + '<b>' + tsN + '</b>.') + ' 📗 ' + L('Libros: ', 'Books: ') + '<b>' + libros + '</b></p>' +
+    var tsN = topeSalon(), html = cabeceraSalon('caballeros') + '<p class="nota">' + L('Dale equipo y experiencia a tus caballeros para ganar más Poder.', 'Give your knights gear and experience to gain more Power.') + ' 🏰 ' + L('Con libros, tu Salón deja subir hasta el Nv ', 'With books, your Hall allows up to Lv ') + '<b>' + tsN + '</b>.' + ' 📗 ' + L('Libros: ', 'Books: ') + '<b>' + libros + '</b></p>' +
       '<div class="salon-lista">' + (mios.length ? mios.map(function (h) {
         var e = estado.heroes[h.id], s = statsHeroe(h.id), need = expNivel(e.nivel), ex = Math.min(e.exp || 0, need), tope = topeNivel(h.id), lleno = e.nivel >= tope;
         return '<div class="salon-fila ' + h.rareza + '"><div class="salon-foto">' + fotoHTML('h_' + h.id, '🦸') + '</div><div class="salon-dat"><b>' + NH(h.id) + '</b>' +
           '<div class="salon-st"><span>' + T('nivel_corto') + ' ' + e.nivel + '</span><span>⚔ ' + formatoNumero(s.dano) + '</span><span>❤ ' + formatoNumero(s.vida) + '</span><span>🛡 ' + piezasDe(h.id).length + '/6</span></div>' +
-          '<div class="hf-barra salon-exp"><div style="width:' + (lleno ? 100 : Math.round(ex / need * 100)) + '%"></div><span>' + (lleno ? (frenadoPorSalon(h.id) ? '🏰 ' + L('Tope del Salón: Nv ', 'Hall cap: Lv ') + e.nivel : T('exp_llena')) : ex + ' / ' + need) + '</span></div></div>' +
-          '<div class="salon-bts">' + (lleno && frenadoPorSalon(h.id) ? '<button class="comprar mini dorado" disabled>🏰 ' + L('Salón', 'Hall') + '</button>' : lleno ? '<button class="comprar mini dorado" data-accion="heroe-ver" data-id="' + h.id + '">' + ((e.estrellas || 1) < 5 ? '⭐ ' + L('Estrella', 'Star') : (e.asc || 0) < ASC_HEROE.length ? '✨ ' + L('Ascender', 'Ascend') : '👑 ' + L('Maestría', 'Mastery')) + '</button>' : '<button class="comprar mini verde" data-accion="salon-exp" data-id="' + h.id + '"' + (!libros ? ' disabled' : '') + '>+EXP</button>') + '<button class="comprar mini naranja" data-accion="salon-equipar" data-id="' + h.id + '">' + L('Equipar', 'Equip') + '</button></div></div>';
+          '<div class="hf-barra salon-exp"><div style="width:' + (lleno ? 100 : Math.round(ex / need * 100)) + '%"></div><span>' + (lleno ? (e.nivel >= NIVEL_CAB_EMBLEMA ? '👑 ' + L('Sube con Emblemas', 'Use Emblems') : e.nivel >= NIVEL_CAB_BASICO ? '🌙 ' + L('Sube con Escudos Lunares', 'Use Moon Shields') : frenadoPorSalon(h.id) ? '🏰 ' + L('Tope del Salón: Nv ', 'Hall cap: Lv ') + e.nivel : T('exp_llena')) : ex + ' / ' + need) + '</span></div></div>' +
+          '<div class="salon-bts">' + (objCabUsables(h.id).length ? '<button class="comprar mini verde" data-accion="salon-exp" data-id="' + h.id + '">+EXP</button>' : lleno && frenadoPorSalon(h.id) ? '<button class="comprar mini dorado" disabled>🏰 ' + L('Salón', 'Hall') + '</button>' : lleno ? '<button class="comprar mini dorado" data-accion="heroe-ver" data-id="' + h.id + '">' + ((e.estrellas || 1) < 5 ? '⭐ ' + L('Estrella', 'Star') : (e.asc || 0) < ASC_HEROE.length ? '✨ ' + L('Ascender', 'Ascend') : '👑 ' + L('Maestría', 'Mastery')) + '</button>' : '<button class="comprar mini verde" data-accion="salon-exp" data-id="' + h.id + '">+EXP</button>') + '<button class="comprar mini naranja" data-accion="salon-equipar" data-id="' + h.id + '">' + L('Equipar', 'Equip') + '</button></div></div>';
       }).join('') : '<p class="nota">' + L('Todavía no tienes caballeros: recluta en la pestaña Héroes.', 'You have no knights yet: recruit in the Heroes tab.') + '</p>') + '</div>';
     var slS = slotSalon(); abrirPanel(N('salon') + (slS ? ' (' + L('Nvl.', 'Lvl.') + slS.edificio.nivel + ')' : ''), html, { tipo: 'salon' }); if (slS) ponerCafe();
   }
@@ -11622,10 +11655,10 @@
   setTimeout(avisarSoporteDueno, 25000); setInterval(avisarSoporteDueno, 120000);
   setTimeout(recibirRegalos, 8000);
   // +EXP: usa un libro (primero el grande) en ese caballero
-  function unLibroCaballero(id) {
+  function unLibroCaballero(id, cual) {
     var e = estado.heroes[id]; if (!e) return;
     if (e.nivel >= topeNivel(id)) { consejoTemporal(T('exp_llena')); return; }
-    var k = (estado.mochila.libro_gra || 0) > 0 ? 'libro_gra' : (estado.mochila.libro_peq || 0) > 0 ? 'libro_peq' : null;
+    var k = cual && (estado.mochila[cual] || 0) > 0 ? cual : (estado.mochila.libro_gra || 0) > 0 ? 'libro_gra' : (estado.mochila.libro_peq || 0) > 0 ? 'libro_peq' : null;
     if (!k) { consejoTemporal(T('sin_libros')); sonar('error'); return; }
     var antes = e.nivel; estado.mochila[k]--; darExp(id, OBJETOS[k].exp);
     sonar(e.nivel > antes ? 'listo' : 'magia'); consejoTemporal(e.nivel > antes ? T('heroe_sube', { n: NH(id), v: e.nivel }) : '+' + OBJETOS[k].exp + ' EXP · ' + NH(id));
@@ -11792,7 +11825,8 @@
     },
     // premios de la etapa (sin gemas: las gemas no se regalan)
     /* v9.46: materiales de forja como premio de la Campaña: Carmot siempre, Piedra de Templado de vez en cuando (más en las etapas altas y en los jefes) */
-    forja: function (n, jefe) { var l = premiosForja(n, jefe); l.forEach(function (q) { estado.mochila[q[0]] = (estado.mochila[q[0]] || 0) + q[1]; }); return l.map(function (q) { return { ico: OBJETOS[q[0]].icono, nom: N(q[0]), n: '×' + q[1] }; }); },
+    forja: function (n, jefe) { var l = premiosForja(n, jefe);
+      if (jefe && n >= 13) { l.push([n >= 25 ? 'esc_luna_245' : 'esc_luna_240', 1]); if (n >= 30 && Math.random() < 0.15) l.push(['emb_corona_5', 1]); } /* v10.64 (dueño): jefes del capítulo 3 en adelante dan objetos de caballero */ l.forEach(function (q) { estado.mochila[q[0]] = (estado.mochila[q[0]] || 0) + q[1]; }); return l.map(function (q) { return { ico: OBJETOS[q[0]].icono, nom: N(q[0]), n: '×' + q[1] }; }); },
     ganar: function (n, ids) {
       var items = [], expH = 30 + 12 * n, expR = 15 + 5 * n;
       ids.forEach(function (id) { if (estado.heroes[id]) darExp(id, expH); });
@@ -11944,6 +11978,7 @@
     if (p.objeto) estado.mochila[p.objeto] = (estado.mochila[p.objeto] || 0) + 1;
     if (p.botellas) estado.mochila.botella = (estado.mochila.botella || 0) + p.botellas; // v9.05: botellas de campaña
     if (p.reliquia) estado.mochila.frag_reliquia = (estado.mochila.frag_reliquia || 0) + p.reliquia; /* v10.52 */
+    if (p.cab) Object.keys(p.cab).forEach(function (k) { if (OBJETOS[k]) estado.mochila[k] = (estado.mochila[k] || 0) + p.cab[k]; }); /* v10.64 */
     if (p.insigs) Object.keys(p.insigs).forEach(function (k) { estado.mochila['insig_' + k] = (estado.mochila['insig_' + k] || 0) + p.insigs[k]; });
     // v8.19: las tropas de premio (torneos, cofres, misiones) van a tu reserva: nunca se pierden aunque estés en el Mundo o el cuartel esté lleno
     if (p.tropas) { var rv = reserva(), tx = []; Object.keys(p.tropas).forEach(function (t) { var q = Math.max(0, Math.floor(+p.tropas[t] || 0)); if (!q || !TROPAS[t]) return; rv[t] = (rv[t] || 0) + q; tx.push(formatoNumero(q) + ' ' + N(t)); }); if (tx.length) consejoTemporal('⚔️ ' + L('Tropas de premio en tu ejército: ', 'Prize troops added to your army: ') + tx.join(', ')); }
@@ -12073,7 +12108,7 @@
     '<rect x="27" y="27" width="10" height="12" rx="2" fill="#f2c45a" stroke="#6a4a10"/><circle cx="32" cy="33" r="2" fill="#3a2410"/></svg>';
   var PREMIOS_AZAR = [['bolsa_oro', 20], ['saco_comida', 18], ['saco_madera', 18], ['saco_piedra', 14], ['acel_5m', 14], ['acel_15m', 8], ['libro_peq', 6], ['cofre_madera', 6], ['acel_1h', 3], ['cofre_plata', 2], ['botella', 8], ['pob_1000', 3], ['tropa_x2', 1]]; /* v9.87 (dueño): un cofre puede traer botellas de campaña */
   var CANT_AZAR = { botella: 5 }, CANT_AZAR_PREM = { botella: 15 }; /* cuántas da ese cofre (los demás premios dan 1) */
-  var PREMIOS_AZAR_PREMIUM = [['caracola', 6], ['flor_coral', 3], ['estrella_mar', 2], ['acel_1h', 16], ['libro_peq', 16], ['cofre_plata', 14], ['oro_500k', 8], ['comida_500k', 8], ['madera_500k', 8], ['acel_2h5', 10], ['cofre_oro', 4], ['libro_gra', 4], ['acel_8h', 4], ['botella', 10], ['pob_1000', 6], ['pob_llena', 3], ['tropa_x2', 3]];
+  var PREMIOS_AZAR_PREMIUM = [['caracola', 6], ['flor_coral', 3], ['estrella_mar', 2], ['acel_1h', 16], ['libro_peq', 16], ['cofre_plata', 14], ['oro_500k', 8], ['comida_500k', 8], ['madera_500k', 8], ['acel_2h5', 10], ['cofre_oro', 4], ['libro_gra', 4], ['acel_8h', 4], ['botella', 10], ['pob_1000', 6], ['pob_llena', 3], ['tropa_x2', 3], ['esc_luna_240', 2], ['esc_luna_245', 1], ['emb_corona_5', 1]]; /* v10.64: objetos de caballero (raros) */
   var RAROS_AZAR = ['cofre_oro', 'libro_gra', 'acel_8h'];
   var modoAzar = 'normal', azarGrid = null, azarFant = null, azarGanaC = -1, azarOcupado = false; /* v9.90: lo que podías haber ganado y el cofre ganador */
   // v8.19: fichas gratis de cada día según tu nivel (Nv 1-9: 1 · Nv 10-19: 2 · Nv 20+: 3). Las gratis NO se acumulan: si no las usas hoy, se pierden.
@@ -12873,7 +12908,7 @@
     var o = OBJETOS[k] || {};
     if (/^cofre|^pack_/.test(k) || o.cofre || o.paquete || o.mejora || o.equipo) return 'cofres';
     if (o.segundos || o.acelera) return 'acelerar';
-    if (o.escudo || o.portal || o.tropas) return 'combate';
+    if (o.escudo || o.portal || o.tropas || o.cab) return 'combate'; /* v10.64: escudos lunares, códices y emblemas */
     if (o.da) return 'recursos';
     return 'varios';
   }
@@ -13154,6 +13189,7 @@
     var mo = estado.mochila || (estado.mochila = {});
     if ((mo.frag_reliquia || 0) < 100000) { mo.frag_reliquia = 100000; hubo = true; }
     ESPECIALES.forEach(function (k) { if ((mo['insig_' + k] || 0) < 5000) { mo['insig_' + k] = 5000; hubo = true; } });
+    OBJ_CAB.forEach(function (k) { if ((mo[k] || 0) < 50) { mo[k] = 50; hubo = true; } }); /* v10.64 (dueño): la cuenta del dueño tiene 50 de cada objeto de caballero para probarlos */
     if ((mo.cofre_dragon || 0) < 6) { mo.cofre_dragon = 6; hubo = true; }
     if (hubo) guardar(true);
     return hubo;
@@ -13772,7 +13808,7 @@
     else if (a === 'eq-guia') { sonar('click'); abrirGuiaEquipo(); }
     else if (a === 'sub-salon') { sonar('click'); abrirSalonCaballeros(); }
     else if (a === 'salon-pest') { sonar('click'); if (b.getAttribute('data-p') === 'cargos') abrirCargos(); else abrirSalonCaballeros(); } /* v9.76 */
-    else if (a === 'salon-exp') { sonar('click'); unLibroCaballero(b.getAttribute('data-id')); }
+    else if (a === 'salon-exp') { sonar('click'); abrirExpCaballero(b.getAttribute('data-id')); } /* v10.64: abre la ventana Experiencia */
     else if (a === 'salon-equipar') { sonar('click'); pestanaHeroe = 'equipo'; abrirPanelHeroe(b.getAttribute('data-id')); }
     else if (a === 'eq-dueno-set') { if (!esCuentaDueno()) return; var ids = b.getAttribute('data-id'); TIPOS_EQ.forEach(function (t) { if (!piezas().some(function (p) { return p.s === ids && p.t === t; })) { var np = darPieza(t, 'mitico'); if (np) np.s = ids; } }); sonar('magia'); guardar(true); abrirPanelHeroe(ids); }
     else if (a === 'eq-quitar-todo') { var idq = b.getAttribute('data-id'); marcarEqAntes(idq); piezasDe(idq).forEach(function (p) { p.h = null; }); sonar('click'); ponerEquipo(); guardar(true); abrirPanelHeroe(idq); }

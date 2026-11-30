@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.63';
+var VERSION_JUEGO = '10.64';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.63","2026-11-30","Caballeros con la tabla nueva: para subir de nivel hace falta 20 de EXP por nivel (Nv 10 → 200, Nv 100 → 2.000). En un cargo dan +1% por cada nivel y cobran un salario de 20 de oro por hora por nivel. El Salón de Caballeros marca el tope: Salón 1 = Nv 20, Salón 2 = Nv 40… Salón 10 = Nv 200 (sin Salón, hasta el Nv 10). A nadie se le baja el nivel.","Knights use the new table: 20 EXP per level to level up. In a post they give +1% per level and earn a salary of 20 gold per hour per level. The Knights Hall sets the cap: Hall 1 = Lv 20 … Hall 10 = Lv 200 (no Hall: Lv 10). Nobody loses levels."],
+var NOVEDADES_VER = [["10.64","2026-11-30","Caballeros más allá del Nv 215: con libros se llega hasta el Nv 215; después se sube con Escudos Lunares (+1 nivel), Códices Reales (de golpe al Nv 250 o 255) y, desde el Nv 255, con Emblemas de Corona y Estelares (+5 a +30 niveles, tope Nv 500). El botón +EXP abre la ventana Experiencia con lo que sirve para ese caballero. Se ganan en el Torneo semanal, en los jefes de la Campaña desde el capítulo 3 y en el Azar premium.","Knights beyond Lv 215: books reach Lv 215; then Moon Shields (+1 level), Royal Codices (straight to Lv 250 or 255) and, from Lv 255, Crown and Star Emblems (+5 to +30 levels, cap Lv 500). The +EXP button opens the Experience window. Won in the weekly Tournament, Campaign bosses from chapter 3 and Premium Lucky."],
+["10.63","2026-11-30","Caballeros con la tabla nueva: para subir de nivel hace falta 20 de EXP por nivel (Nv 10 → 200, Nv 100 → 2.000). En un cargo dan +1% por cada nivel y cobran un salario de 20 de oro por hora por nivel. El Salón de Caballeros marca el tope: Salón 1 = Nv 20, Salón 2 = Nv 40… Salón 10 = Nv 200 (sin Salón, hasta el Nv 10). A nadie se le baja el nivel.","Knights use the new table: 20 EXP per level to level up. In a post they give +1% per level and earn a salary of 20 gold per hour per level. The Knights Hall sets the cap: Hall 1 = Lv 20 … Hall 10 = Lv 200 (no Hall: Lv 10). Nobody loses levels."],
 ["10.62","2026-11-30","Cofre del Dragón Imperial: si el Set Dragón todavía no ha salido, ahora sale una ventana que lo explica (antes parecía que el botón no hacía nada).","Imperial Dragon Chest: if the Dragon Set is not out yet, a window now explains it (before, the button seemed to do nothing)."],["10.61","2026-11-30","Enviar recursos ya no se queda bloqueado: con las carretas nuevas de 4.500 dos carretas no llegaban al mínimo de 10.000 por viaje. Ahora el mínimo nunca pasa de lo que caben en tus carretas libres.","Sending resources no longer gets stuck: with the new 4,500 wagons, two wagons could not reach the 10,000 minimum per trip. Now the minimum is never more than your free wagons can carry."],
 ["10.60","2026-11-29","Alianza › Miembros: 🟢 Conectado para los que están jugando ahora, y cuánto tiempo lleva cada uno sin entrar (en naranja desde 1 día y en rojo desde 3 días). Arriba, cuántos hay conectados.","Alliance › Members: 🟢 Online for those playing now, and how long each member has been away (orange from 1 day, red from 3 days)."],
 ["10.59","2026-11-29","Seguridad del guardado: un reino con menos villas o mucha menos experiencia ya no puede guardarse encima del de la nube (le pasó a la cuenta del dueño). El reino del dueño se recuperó.","Save safety: a kingdom with fewer villages or much less experience can no longer overwrite the cloud one."],
@@ -1070,6 +1071,18 @@ var RETRATOS_IMG = {
   galeria: 'e_galeria', vigia: 'e_vigia', cabana: 'e_cabana', embajada: 'e_embajada',
   relevo: 'e_relevo', muralla: 'e_muralla'
 };
+/* v10.64 (dueño): OBJETOS PARA SUBIR CABALLEROS MÁS ALLÁ DEL NV 215 (nombres nuestros).
+   Escudo Lunar (Nv X): +1 nivel a un caballero por debajo del Nv X · Códice Real (Nv X): lo lleva de golpe al Nv X ·
+   Emblema de Corona / Emblema Estelar (+N): solo desde el Nv 255, suman N niveles (tope Nv 500). No se venden: torneo, jefes de campaña y Azar premium. */
+var NIVEL_CAB_BASICO = 215, NIVEL_CAB_EMBLEMA = 255, NIVEL_CAB_MAX = 500;
+(function () {
+  function poner(k, ico, cab, es, en, des, desEn) { OBJETOS[k] = { icono: ico, cab: cab }; NOMBRES[k] = { es: es, en: en, des_es: des, des_en: desEn }; }
+  [240, 245, 250, 255].forEach(function (n) { poner('esc_luna_' + n, '🌙', { t: 'luna', tope: n }, 'Escudo Lunar (Nv ' + n + ')', 'Moon Shield (Lv ' + n + ')', 'Sube 1 nivel a un caballero de Nv ' + (n - 1) + ' o menos.', 'Gives +1 level to a knight of Lv ' + (n - 1) + ' or lower.'); });
+  [250, 255].forEach(function (n) { poner('codice_' + n, '📕', { t: 'codice', a: n }, 'Códice Real (Nv ' + n + ')', 'Royal Codex (Lv ' + n + ')', 'Lleva de golpe al Nv ' + n + ' a un caballero de Nv ' + (n - 1) + ' o menos.', 'Takes a knight of Lv ' + (n - 1) + ' or lower straight to Lv ' + n + '.'); });
+  [5, 10, 15, 20].forEach(function (n) { poner('emb_corona_' + n, '👑', { t: 'emb', mas: n }, 'Emblema de Corona (+' + n + ')', 'Crown Emblem (+' + n + ')', 'Solo para caballeros de Nv 255 o más: +' + n + ' niveles.', 'Only for knights of Lv 255+: +' + n + ' levels.'); });
+  [5, 10, 15, 20, 25, 30].forEach(function (n) { poner('emb_estrella_' + n, '🌟', { t: 'emb', mas: n }, 'Emblema Estelar (+' + n + ')', 'Star Emblem (+' + n + ')', 'El más raro. Solo para caballeros de Nv 255 o más: +' + n + ' niveles.', 'The rarest. Only for knights of Lv 255+: +' + n + ' levels.'); });
+})();
+var OBJ_CAB = Object.keys(OBJETOS).filter(function (k) { return OBJETOS[k].cab; });
 // la ficha de la suerte del Azar
 var ICONO_FICHA = '<img class="ico-obj" src="iconos/ui/o_ficha.webp" alt="🪙" draggable="false">';
 Object.keys(ICONOS_IMG).forEach(function (k) {
