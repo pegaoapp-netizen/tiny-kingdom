@@ -4218,13 +4218,15 @@
   var REC_ALIADO = ['oro', 'comida', 'madera', 'piedra', 'hierro'];
   /* v8.52: MÍNIMO POR VIAJE: nada de mandar carretas casi vacías (entre tus villas y a aliados). Para cumplir un pedido de ayuda no hay mínimo. */
   var MIN_ENVIO = 10000;
-  function txtMinEnvio() { return L('El mínimo por viaje es ' + formatoNumero(MIN_ENVIO) + ' recursos en total.', 'The minimum per trip is ' + formatoNumero(MIN_ENVIO) + ' resources in total.'); }
+  /* v10.61: con las carretas de 4.500 (v10.51) dos carretas no llegan a 10.000 y no dejaba mandar nada: el mínimo nunca pasa de lo que caben en tus carretas libres */
+  function minEnvio(cap) { return Math.max(1, Math.min(MIN_ENVIO, Math.floor(cap || 0))); }
+  function txtMinEnvio(cap) { var m = cap == null ? MIN_ENVIO : minEnvio(cap); return L('El mínimo por viaje es ' + formatoNumero(m) + ' recursos en total.', 'The minimum per trip is ' + formatoNumero(m) + ' resources in total.'); }
   function mandarTransporte(b) {
     if (!trSel) return;
     var rec = { oro: 0, comida: 0, madera: 0, piedra: 0, hierro: 0 }, tot = 0;
     REC_ALIADO.forEach(function (r) { var nu = $('trn-' + r); var n = nu ? Math.max(0, Math.min(Math.floor(+nu.value || 0), +nu.max, cantRec(r), TOPE_ENVIO)) : 0; rec[r] = n; tot += n; });
     if (!tot) { $('tr-error').textContent = L('Elige cuánto quieres mandar.', 'Choose how much to send.'); sonar('error'); return; }
-    if (tot < MIN_ENVIO && !(trSel && trSel.pedido)) { $('tr-error').textContent = '📦 ' + txtMinEnvio(); sonar('error'); return; } /* v8.52 */
+    var capTr = capCarreta() * carretasLibres(); if (tot < minEnvio(capTr) && !(trSel && trSel.pedido)) { $('tr-error').textContent = '📦 ' + txtMinEnvio(capTr); sonar('error'); return; } /* v8.52 · v10.61 */
     var nc = carretasPara(tot); if (carretasLibres() < nc) { $('tr-error').textContent = T('car_faltan', { n: nc, l: carretasLibres() }); sonar('error'); return; }
     if (rec.hierro > cantRec('hierro')) return;
     var pago = {}; Object.keys(rec).forEach(function (r) { if (rec[r] && r !== 'hierro') pago[r] = rec[r]; }); if (!pagar(pago)) return; if (rec.hierro) quitarRec('hierro', rec.hierro);
@@ -8221,13 +8223,13 @@
   function libresVillaT() { var u = usoVillaT(), o = {}, libresEq = carretasLibres(); SUMINISTRO_ORDEN.forEach(function (t) { o[t] = Math.max(0, cuentaSum(t) - u[t]); });
     // si otras marchas (ataques, aliados) ocupan carretas, se descuentan empezando por las más grandes
     var eq = o.carretilla * SUMINISTRO.carretilla.carga + o.carreta + o.convoy * SUMINISTRO.convoy.carga, sobra = Math.floor(eq + 1e-6) - libresEq;
-    ['convoy', 'carreta', 'carretilla'].forEach(function (t) { while (sobra > 1e-6 && o[t] > 0) { o[t]--; sobra -= SUMINISTRO[t].carga; } });
+    ['convoy', 'carreta', 'carretilla'].forEach(function (t) { if (sobra > 1e-6 && o[t] > 0) { var k = Math.min(o[t], Math.max(1, Math.ceil((sobra - 1e-6) / SUMINISTRO[t].carga))); o[t] -= k; sobra -= k * SUMINISTRO[t].carga; } }); /* v10.61: de golpe, no de una en una (con miles de millones de carretas se colgaba) */
     return o; }
   function baseMercado() { return mercadoNivel() * 100000; }
   function maxCaravana() { var o = libresVillaT(); return baseMercado() + Object.keys(o).reduce(function (a, t) { return a + o[t] * CARGA_VILLA[t]; }, 0); }
   // qué carretas hacen falta para la parte que no cubre el Mercado (primero las grandes)
   function carretasParaVilla(tot) { var falta = Math.max(0, tot - baseMercado()), o = libresVillaT(), uso = { carretilla: 0, carreta: 0, convoy: 0 };
-    ['convoy', 'carreta', 'carretilla'].forEach(function (t) { while (falta > 0 && o[t] > 0) { o[t]--; uso[t]++; falta -= CARGA_VILLA[t]; } });
+    ['convoy', 'carreta', 'carretilla'].forEach(function (t) { if (falta > 0 && o[t] > 0) { var k = Math.min(o[t], Math.ceil(falta / CARGA_VILLA[t])); o[t] -= k; uso[t] += k; falta -= k * CARGA_VILLA[t]; } }); /* v10.61: de golpe (antes se colgaba con envíos grandes) */
     return falta > 0 ? null : uso; }
   function eqDeUso(u) { return u.carretilla * SUMINISTRO.carretilla.carga + u.carreta + u.convoy * SUMINISTRO.convoy.carga; }
   function velDeUso(u) { return u.convoy ? SUMINISTRO.convoy.vel : u.carreta ? SUMINISTRO.carreta.vel : u.carretilla ? SUMINISTRO.carretilla.vel : 1; }
@@ -8255,8 +8257,8 @@
       var tot = 0; REC_CARAVANA.forEach(function (r) { tot += envioSel.c[r] || 0; });
       var uso = carretasParaVilla(tot) || { carretilla: 0, carreta: 0, convoy: 0 }, seg = tot ? Math.round(segViaje(aqui, alla) * velDeUso(uso)) : 0, e = $('ev-resumen'), b = $('ev-enviar');
       var txtU = SUMINISTRO_ORDEN.filter(function (t) { return uso[t]; }).map(function (t) { return SUMINISTRO[t].icono + '×' + uso[t]; }).join(' ') || L('solo el Mercado', 'Market only');
-      if (e) e.innerHTML = tot && tot < MIN_ENVIO ? '⚠️ ' + txtMinEnvio() : tot ? '📦 ' + formatoNumero(tot) + ' · ' + txtU + ' · ⏱ ' + L('ida ', 'there ') + fmtTiempo(seg) + ' · ' + L('vuelta ', 'back ') + fmtTiempo(seg) : L('Mueve la barra (10M, 20M, 30M…), escribe la cantidad o toca Máx.', 'Slide the bar (10M, 20M, 30M…), type the amount or tap Max.');
-      if (b) b.disabled = !tot || tot < MIN_ENVIO || !hayMer; /* v8.52 */
+      if (e) e.innerHTML = tot && tot < minEnvio(max) ? '⚠️ ' + txtMinEnvio(max) : tot ? '📦 ' + formatoNumero(tot) + ' · ' + txtU + ' · ⏱ ' + L('ida ', 'there ') + fmtTiempo(seg) + ' · ' + L('vuelta ', 'back ') + fmtTiempo(seg) : L('Mueve la barra (10M, 20M, 30M…), escribe la cantidad o toca Máx.', 'Slide the bar (10M, 20M, 30M…), type the amount or tap Max.');
+      if (b) b.disabled = !tot || tot < minEnvio(max) || !hayMer; /* v8.52 · v10.61 */
     }
     document.querySelectorAll('#panel .ev-rango').forEach(function (inp) {
       inp.addEventListener('input', function () {
@@ -8284,7 +8286,7 @@
     var v = misVillas(), a = envioSel.a, rec = {}, tot = 0;
     if (!v.lista[a] || a === v.activa || !edificiosDe('mercado').length) { sonar('error'); return; }
     REC_CARAVANA.forEach(function (r) { var n = Math.min(envioSel.c[r] || 0, cantRec(r)); if (n > 0) { rec[r] = n; tot += n; } });
-    if (tot && tot < MIN_ENVIO) { consejoTemporal('📦 ' + txtMinEnvio()); sonar('error'); return; } /* v8.52 */
+    if (tot && tot < minEnvio(maxCaravana())) { consejoTemporal('📦 ' + txtMinEnvio(maxCaravana())); sonar('error'); return; } /* v8.52 · v10.61 */
     if (!tot || tot > maxCaravana()) { consejoTemporal(L('No tienes carretas libres para tanta carga.', 'Not enough free carts for that load.')); sonar('error'); return; }
     var uso = carretasParaVilla(tot); if (!uso) { consejoTemporal(L('No tienes carretas libres para tanta carga.', 'Not enough free carts for that load.')); sonar('error'); return; }
     var n = eqDeUso(uso), aqui = lugarVilla(v.activa), alla = lugarVilla(a), seg = Math.round(segViaje(aqui, alla) * velDeUso(uso)), ahora = Date.now();
