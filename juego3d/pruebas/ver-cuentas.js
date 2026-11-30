@@ -21,7 +21,15 @@ function f(t) { return t ? new Date(t).toLocaleString('es-ES', { timeZone: 'Amer
   console.log('\nOTRAS (' + b.length + '):'); b.forEach(r => console.log(linea(r)));
   const c = filas.find(r => String(r.nombre).toLowerCase() === 'cristhiant');
   if (c && c.a) { const x = Object.assign({}, c.a); delete x.espia; console.log('\nReino de CristhianT tal como está guardado:', JSON.stringify(x)); }
-  for (const nom of ['cristhiant', 'centinelareal']) { const r = filas.find(z => String(z.nombre).toLowerCase() === nom), j = r && J[r.uid];
+  for (const nom of ['centinelareal', 'maikelramirez55', 'guardiadelreino']) { const r = filas.find(z => String(z.nombre).toLowerCase() === nom), j = r && J[r.uid];
+    if (!j) { console.log('sin partida', nom); continue; }
+    console.log('== ' + r.nombre + ' · guardada ' + f(j.actualizado || j.fecha) + ' · campos: ' + Object.keys(j).join(' '));
+    try { const e = JSON.parse(j.partida || '{}'); const v = e.villas || {};
+      console.log('  versión ' + (e.version || e.ver || '?') + ' · castillo ' + e.castillo + ' · lugar ' + (e.lugar ? e.lugar.x + '-' + e.lugar.y : '?') + ' · villas.lista: ' + ((v.lista || []).length) + ' · activa ' + v.activa);
+      (v.lista || []).forEach(function (x, i) { const d = x && x.datos; console.log('    villa ' + (i + 1) + ': ' + (x && x.nombre || '') + ' en ' + (x && x.lugar ? x.lugar.x + '-' + x.lugar.y : '?') + ' · castillo ' + (d ? d.castillo : '(activa)') + ' · pt ' + (d ? d.pt : '-') + ' · pe ' + (d ? d.pe : '-')); });
+      const nt = Object.values(e.reserva || {}).reduce((a, b) => a + (+b || 0), 0); console.log('  tropas en reserva: ' + nt + ' · dueno ' + !!e.dueno);
+    } catch (er) { console.log('  partida ilegible', er.message); } }
+  for (const nom of []) { const r = filas.find(z => String(z.nombre).toLowerCase() === nom), j = r && J[r.uid];
     if (j && j.partida) { try { const e = JSON.parse(j.partida); console.log('Partida guardada de ' + r.nombre + ': lugar', JSON.stringify(e.lugar), '· villas', JSON.stringify(Object.entries(e.villas || {}).map(([k, v]) => [k, v && (v.lugar || { x: v.x, y: v.y })])), '· favoritos', JSON.stringify(e.favoritos || null).slice(0, 900)); } catch (er) { console.log('partida ilegible', er.message); } } }
   const otros = Object.keys(A).filter(k => k.includes('_')); if (otros.length) console.log('Otros documentos de aldeas (villas):', otros.length, otros.slice(0, 10).join(', '));
 })().catch(e => { console.error('Error:', e.message); process.exit(1); });
