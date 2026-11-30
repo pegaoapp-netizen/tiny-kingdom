@@ -5,6 +5,8 @@ on:
     inputs:
       nombre: { description: 'Nombre (o parte) del jugador', required: false, default: '' }
       horas: { description: 'Horas hacia atrás', required: false, default: '48' }
+      cuando: { description: 'Hora ISO (para restaurar)', required: false, default: '' }
+      hacer: { description: 'hacer = cambiar de verdad', required: false, default: '' }
       que: { description: 'ataques, soporte, ia, probar-ia o cuentas', required: false, default: 'ataques' }
 jobs:
   ver:
@@ -19,10 +21,13 @@ jobs:
           NOMBRE: ${{ github.event.inputs.nombre }}
           HORAS: ${{ github.event.inputs.horas }}
           QUE: ${{ github.event.inputs.que }}
+          CUANDO: ${{ github.event.inputs.cuando }}
+          HACER: ${{ github.event.inputs.hacer }}
         run: |
           printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json"
           cd juego3d/nube/functions && npm ci --omit=dev --silent && cd ../..
+          if [ "$QUE" = "restaurar" ]; then node pruebas/restaurar-cuenta.js "$NOMBRE" "$CUANDO" "$HACER"; exit 0; fi
           if [ "$QUE" = "pasado" ]; then node pruebas/ver-pasado.js "$NOMBRE"; exit 0; fi
           if [ "$QUE" = "cuentas" ]; then node pruebas/ver-cuentas.js; exit 0; fi
           if [ "$QUE" = "probar-ia" ]; then node pruebas/probar-ia.js; exit 0; fi
