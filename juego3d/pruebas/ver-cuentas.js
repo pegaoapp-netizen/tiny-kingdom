@@ -29,6 +29,13 @@ function f(t) { return t ? new Date(t).toLocaleString('es-ES', { timeZone: 'Amer
       (v.lista || []).forEach(function (x, i) { const d = x && x.datos; console.log('    villa ' + (i + 1) + ': ' + (x && x.nombre || '') + ' en ' + (x && x.lugar ? x.lugar.x + '-' + x.lugar.y : '?') + ' · castillo ' + (d ? d.castillo : '(activa)') + ' · pt ' + (d ? d.pt : '-') + ' · pe ' + (d ? d.pe : '-')); });
       const nt = Object.values(e.reserva || {}).reduce((a, b) => a + (+b || 0), 0); console.log('  tropas en reserva: ' + nt + ' · dueno ' + !!e.dueno);
     } catch (er) { console.log('  partida ilegible', er.message); } }
+  for (const nom of ['centinelareal', 'maikelramirez55']) { const r = filas.find(z => String(z.nombre).toLowerCase() === nom); if (!r) continue;
+    const d = await db.collection('respaldos').doc(r.uid).get();
+    if (!d.exists) { console.log('RESPALDO ' + r.nombre + ': no hay'); continue; }
+    const x = d.data(); let e = {}; try { e = JSON.parse(x.partida); } catch (er) {}
+    const v = e.villas || {}; const nt = Object.values(e.reserva || {}).reduce((a, b) => a + (+b || 0), 0);
+    console.log('RESPALDO ' + r.nombre + ': del ' + new Date(x.actualizado).toLocaleString('es-ES', { timeZone: 'America/New_York' }) + ' · progreso ' + x.progreso + ' · castillo ' + e.castillo + ' · lugar ' + (e.lugar ? e.lugar.x + '-' + e.lugar.y : '?') + ' · villas ' + ((v.lista || []).length) + ' · xp ' + e.xp + ' · tropas reserva ' + nt + ' · héroes ' + Object.keys(e.heroes || {}).length);
+  }
   for (const nom of []) { const r = filas.find(z => String(z.nombre).toLowerCase() === nom), j = r && J[r.uid];
     if (j && j.partida) { try { const e = JSON.parse(j.partida); console.log('Partida guardada de ' + r.nombre + ': lugar', JSON.stringify(e.lugar), '· villas', JSON.stringify(Object.entries(e.villas || {}).map(([k, v]) => [k, v && (v.lugar || { x: v.x, y: v.y })])), '· favoritos', JSON.stringify(e.favoritos || null).slice(0, 900)); } catch (er) { console.log('partida ilegible', er.message); } } }
   const otros = Object.keys(A).filter(k => k.includes('_')); if (otros.length) console.log('Otros documentos de aldeas (villas):', otros.length, otros.slice(0, 10).join(', '));
