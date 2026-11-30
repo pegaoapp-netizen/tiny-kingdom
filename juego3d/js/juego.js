@@ -13108,8 +13108,25 @@
   // El dueño lo tiene todo: edificios, castillo y muralla al nivel máximo, investigación, armaduras,
   // armas, todos los héroes al tope y muchas tropas de cada tipo. Solo sube cosas: nunca quita nada.
   var TROPAS_DUENO = 25;
+  /* v10.53 (dueño): la cuenta del dueño lo tiene TODO, también lo nuevo: 3 Sets Dragón Imperial completos, un juego completo de cada héroe
+     (todo al nivel máximo), y Fragmentos de Reliquia e Insignias de sobra para las tropas especiales. Solo la cuenta del dueño (no el regalo «al máximo»). */
+  function duenoTodoEquipo() {
+    if (!esCuentaDueno()) return false;
+    var hubo = false, pz = piezas();
+    function cuenta(set, t) { return pz.filter(function (p) { return p.s === set && p.t === t; }).length; }
+    function poner(set, t, cuantas) { while (cuenta(set, t) < cuantas) { var np = darPieza(t, 'mitico'); if (!np) break; np.s = set; np.n = EQ_NIVEL_MAX; hubo = true; } }
+    TIPOS_EQ.forEach(function (t) { if (SET_DRAGON.piezas[t]) poner('dragon', t, 3); Object.keys(ARMADURA_HEROE).forEach(function (h) { poner(h, t, 1); }); });
+    pz.forEach(function (p) { if ((p.s === 'dragon' || ARMADURA_HEROE[p.s]) && (p.n || 1) < EQ_NIVEL_MAX) { p.n = EQ_NIVEL_MAX; hubo = true; } });
+    var mo = estado.mochila || (estado.mochila = {});
+    if ((mo.frag_reliquia || 0) < 100000) { mo.frag_reliquia = 100000; hubo = true; }
+    ESPECIALES.forEach(function (k) { if ((mo['insig_' + k] || 0) < 5000) { mo['insig_' + k] = 5000; hubo = true; } });
+    if ((mo.cofre_dragon || 0) < 6) { mo.cofre_dragon = 6; hubo = true; }
+    if (hubo) guardar(true);
+    return hubo;
+  }
   function todoAlMaximo(callado) {
     if (!estado.dueno) return;
+    duenoTodoEquipo(); /* v10.53 */
     if (oleadaActiva) { if (!callado) { consejoTemporal(T('todo_max_oleada')); sonar('error'); } return; }
     // al entrar solo se hace si falta algo (rehacer cientos de tropas tarda unos segundos)
     if (callado && (estado.castillo || 1) >= CASTILLO_MAX && (estado.muralla || 0) >= NIVEL_MAX && !slots.some(function (s) { return s.obra || (s.edificio && s.edificio.nivel < NIVEL_MAX) || (!s.edificio && !cerrada(s)); }) &&
