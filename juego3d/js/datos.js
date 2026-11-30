@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.55';
+var VERSION_JUEGO = '10.56';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.55","2026-11-29","Retratos nuevos: Saetas Nocturnas, Carro de Hierro, Torre de Brecha y Lanzallamas Real.","New portraits: Night Darts, Iron Chariot, Breach Tower and Royal Flamethrower."],
+var NOVEDADES_VER = [["10.56","2026-11-29","Retratos nuevos: Carro de Cuchillas, Muro de Escudos, Trabuco de Brasas y Paladín del Abismo.","New portraits: Blade Chariot, Shield Wall, Ember Trebuchet and Abyss Paladin."],
+["10.55","2026-11-29","Retratos nuevos: Saetas Nocturnas, Carro de Hierro, Torre de Brecha y Lanzallamas Real.","New portraits: Night Darts, Iron Chariot, Breach Tower and Royal Flamethrower."],
 ["10.54","2026-11-29","Retratos nuevos de 4 tropas especiales: Centinela Real, Oráculo Carmesí, Sombra Silenciosa y Arqueras del Alba.","New portraits for 4 special troops."],
 ["10.53","2026-11-29","La cuenta del dueño tiene todo lo nuevo: 3 Sets Dragón Imperial completos, un juego completo de cada héroe al nivel máximo, y Fragmentos de Reliquia e Insignias para las tropas especiales.","The owner account gets everything new: 3 full Imperial Dragon Sets, a full set for every hero at max level, and Relic Fragments and Insignias for special troops."],
 ["10.52","2026-11-29","Tropas nuevas preparadas: 5 especiales (Centinela Real, Oráculo Carmesí, Sombra Silenciosa, Arqueras del Alba y Saetas Nocturnas) y 9 de T5, T6 y T7. Salen poco a poco: te llegará un correo cuando se abra cada una. Las especiales piden Insignias y Fragmentos de Reliquia, que se ganan en los torneos.","New troops are ready: 5 special troops and 9 of T5, T6 and T7. They will be released little by little: you will get a mail when each one opens. Special troops need Insignias and Relic Fragments, won in tournaments."],
@@ -1055,6 +1056,7 @@ var RETRATOS_IMG = {
   carreta: 't_carreta', jinete: 't_jinete', caballeria_pesada: 't_caballeria_pesada', balista: 't_balista', ariete: 't_ariete', catapulta: 't_catapulta', torre_asedio: 't_torre_asedio',
   centinela_real: 't_centinela_real', oraculo_carmesi: 't_oraculo_carmesi', sombra_silenciosa: 't_sombra_silenciosa', arqueras_alba: 't_arqueras_alba', // v10.54: retratos del dueño (tropas especiales)
   saetas_nocturnas: 't_saetas_nocturnas', carro_hierro: 't_carro_hierro', torre_brecha: 't_torre_brecha', lanzallamas_real: 't_lanzallamas_real', // v10.55
+  carro_cuchillas: 't_carro_cuchillas', muro_escudos: 't_muro_escudos', trabuco_brasas: 't_trabuco_brasas', paladin_abismo: 't_paladin_abismo', // v10.56
   granja: 'e_granja', aserradero: 'e_aserradero', mina: 'e_mina', cantera: 'e_cantera',
   cuartel: 'e_cuartel', torre: 'e_torre', academia: 'e_academia', enfermeria: 'e_enfermeria',
   almacen: 'e_almacen', mercado: 'e_mercado', herreria: 'e_herreria', establo: 'e_establo',
