@@ -36,6 +36,12 @@ var TkCombate2 = (function (raiz) {
      de atacar: en defensa están aparcadas, sin techo ni empuje → 40 % de su vida */
   var MAQUINA = { ariete: 1, torre_asedio: 1 };
   var CAPA = { explorador: 1, miliciano: 1, espadachin: 2, guardian: 2, jinete: 3, caballeria: 3, caballeria_pesada: 3, arquero: 4, ballestero: 4, arquero_largo: 4, tirador_elite: 4, ariete: 5, balista: 5, catapulta: 5, torre_asedio: 5, carreta: 6, defensas: 7 };
+  /* v10.48 (dueño): ESCUDO POR TIER, para los dos bandos. Todo el daño cae primero en las T1; mientras quede una T1 viva,
+     las T2, T3 y T4 no tienen ni una baja. Solo lo que sobra pasa al Tier siguiente (dentro del Tier, por capas como antes).
+     El alcance sigue decidiendo QUIÉN puede disparar y cuándo; el escudo decide A QUIÉN le cae el daño. */
+  var TIER = { explorador: 1, miliciano: 1, jinete: 1, arquero: 1, espadachin: 2, caballeria: 2, ballestero: 2, balista: 2,
+    guardian: 3, caballeria_pesada: 3, arquero_largo: 3, ariete: 3, catapulta: 3, tirador_elite: 4, torre_asedio: 4, carreta: 1 };
+  function porEscudo(p, q) { return ((TIER[p.tipo] || 1) - (TIER[q.tipo] || 1)) || ((CAPA[p.tipo] || 3) - (CAPA[q.tipo] || 3)); }
   /* precisión por enfrentamiento (piedra, papel, tijera): inf > cab > dist > inf */
   var GANA = { inf: 'cab', cab: 'dist', dist: 'inf' }, CONTRA = { inf: 3.2, cab: 1.9, dist: 1.8 }, PIERDE = 0.8;
   function precision(de, a) {
@@ -108,7 +114,8 @@ var TkCombate2 = (function (raiz) {
         var obj = enemigos.filter(function (e) { return e.tipo !== 'defensas' && e.n > 0.5; });
         if (d.a === 'dist') { var ds = obj.filter(function (e) { return e.dist; }); if (ds.length) obj = ds; }
         if (d.a === 'fuerte' || d.a === 'grupos') obj = obj.sort(function (x, y) { return y.n * y.atk - x.n * x.atk; }).slice(0, d.a === 'fuerte' ? 1 : 4);
-        obj.forEach(function (e) { var m = Math.min(e.n, tot / obj.length / Math.max(1, e.vida)); e.n -= m; matas[lado].heroe = (matas[lado].heroe || 0) + m; }); }
+        obj = enemigos.filter(function (e) { return e.tipo !== 'defensas' && e.n > 0.5; }).sort(porEscudo); /* v10.48: el escudo por Tier manda también aquí */
+        obj.forEach(function (e) { if (!(tot > 1e-9)) return; var m = Math.min(e.n, tot / Math.max(1, e.vida)); e.n -= m; tot -= m * Math.max(1, e.vida); matas[lado].heroe = (matas[lado].heroe || 0) + m; }); }
     }
     function vivos(g) { return g.filter(function (x) { return x.n > 0.5; }); }
     function cerca(g, lista) { var m = null, dm = 1e18; lista.forEach(function (e) { var dd = Math.abs(e.pos - g.pos); if (dd < dm) { dm = dd; m = e; } }); return m; }
@@ -139,9 +146,11 @@ var TkCombate2 = (function (raiz) {
     function aplicar(gs) {
       var pie = puertaEnPie();
       var pend = gs.map(function (x) {
-        var l = x.enemigos.filter(function (e) { return e.n > 0.5 && Math.abs(e.pos - x.posAt) <= x.rangoAt + 1e-6; }).sort(function (p, q) {
-          if (x.tipoAt === 'ariete') { if (p.tipo === 'defensas') return -1; if (q.tipo === 'defensas') return 1; }
-          if (p === x.obj) return -1; if (q === x.obj) return 1; return (CAPA[p.tipo] || 3) - (CAPA[q.tipo] || 3); });
+        /* v10.48: escudo por Tier: las tropas enemigas, todas, de T1 a T4; la muralla (defensas) solo si está a su alcance:
+           el ariete la golpea primero, los demás después de las tropas */
+        var tr = x.enemigos.filter(function (e) { return e.n > 0.5 && e.tipo !== 'defensas'; }).sort(porEscudo);
+        var mu = x.enemigos.filter(function (e) { return e.n > 0.5 && e.tipo === 'defensas' && Math.abs(e.pos - x.posAt) <= x.rangoAt + 1e-6; });
+        var l = x.tipoAt === 'ariete' ? mu.concat(tr) : tr.concat(mu);
         return { x: x, l: l, i: 0, dmg: x.dano };
       });
       for (var vuelta = 0; vuelta < 40; vuelta++) {
