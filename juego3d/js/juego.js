@@ -8172,7 +8172,7 @@
   function cantRec(r) { return r === 'hierro' ? Math.floor(estado.hierro || 0) : Math.floor(cantidad(r)); }
   function quitarRec(r, n) { if (estado.oroInfinito && r !== 'hierro') return; if (r === 'hierro') estado.hierro = Math.max(0, (estado.hierro || 0) - n); else estado[claveRecurso(r)] = cantidad(r) - n; }
   // v7.89: entre tus villas: el Mercado da una base de 100.000 por nivel y cada carreta suma su carga
-  var CARGA_VILLA = { carretilla: 5000, carreta: 25000, convoy: 100000 };
+  var CARGA_VILLA = { carretilla: 1800, carreta: 4500, convoy: 6500 }; /* v10.51: tabla del dueño (antes 5.000 / 25.000 / 100.000) */
   function usoVillaT() { var u = { carretilla: 0, carreta: 0, convoy: 0 }, ahora = Date.now(); carretas().viajes.forEach(function (v) { if (v.tipo === 'villa' && v.usoT && v.vuelve > ahora) for (var k in u) u[k] += v.usoT[k] || 0; }); return u; }
   function libresVillaT() { var u = usoVillaT(), o = {}, libresEq = carretasLibres(); SUMINISTRO_ORDEN.forEach(function (t) { o[t] = Math.max(0, cuentaSum(t) - u[t]); });
     // si otras marchas (ataques, aliados) ocupan carretas, se descuentan empezando por las más grandes
