@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.57';
+var VERSION_JUEGO = '10.58';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.57","2026-11-29","Retratos nuevos: Guerrero del Abismo y Dragón de Asedio. Ya tienen retrato las 14 tropas nuevas.","New portraits: Abyss Warrior and Siege Dragon. All 14 new troops now have a portrait."],
+var NOVEDADES_VER = [["10.58","2026-11-29","Cada villa tiene su castillo: Villa 2 el castillo pirata, Villa 3 uno chico, Villa 4 uno mediano y Villa 5 uno grande. Sale en el correo que avisa cuando se abre la villa.","Each village has its own castle (pirate, small, medium and large). It shows in the mail when the village opens."],
+["10.57","2026-11-29","Retratos nuevos: Guerrero del Abismo y Dragón de Asedio. Ya tienen retrato las 14 tropas nuevas.","New portraits: Abyss Warrior and Siege Dragon. All 14 new troops now have a portrait."],
 ["10.56","2026-11-29","Retratos nuevos: Carro de Cuchillas, Muro de Escudos, Trabuco de Brasas y Paladín del Abismo.","New portraits: Blade Chariot, Shield Wall, Ember Trebuchet and Abyss Paladin."],
 ["10.55","2026-11-29","Retratos nuevos: Saetas Nocturnas, Carro de Hierro, Torre de Brecha y Lanzallamas Real.","New portraits: Night Darts, Iron Chariot, Breach Tower and Royal Flamethrower."],
 ["10.54","2026-11-29","Retratos nuevos de 4 tropas especiales: Centinela Real, Oráculo Carmesí, Sombra Silenciosa y Arqueras del Alba.","New portraits for 4 special troops."],
