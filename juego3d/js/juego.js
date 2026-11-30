@@ -8693,7 +8693,8 @@
   }
   // ---------- FICHA DE TROPA dentro del cuartel: datos, Entrenar y Relevar ----------
   var tropaDetalle = null, pestDetalle = 'entrenar', cantDetalle = 1;
-  var CARGA_TROPA = { explorador: 40, miliciano: 30, espadachin: 20, guardian: 25, arquero: 20, jinete: 50, caballeria: 40, caballeria_pesada: 35, balista: 40, ariete: 0, catapulta: 10, torre_asedio: 0 };
+  /* v10.50: carga de la tabla del dueño */
+  var CARGA_TROPA = { explorador: 40, miliciano: 50, jinete: 50, arquero: 50, espadachin: 40, caballeria: 40, balista: 40, ballestero: 40, guardian: 30, caballeria_pesada: 30, arquero_largo: 30, ariete: 30, catapulta: 30, torre_asedio: 200, tirador_elite: 20 };
   var FAMILIA = { explorador: 'inf', miliciano: 'inf', espadachin: 'inf', guardian: 'inf', arquero: 'dist', ballestero: 'dist', arquero_largo: 'dist', tirador_elite: 'dist', balista: 'dist', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', ariete: 'ase', catapulta: 'ase', torre_asedio: 'ase' };
   function contraDe(t) {
     var f = FAMILIA[t];
@@ -13130,8 +13131,10 @@
   function capacidadDe(r) { var c = 0; slots.forEach(function (sl) { if (sl.edificio && esCampo(sl.edificio.tipo) && EDIFICIOS[sl.edificio.tipo].recurso === r) c += capacidadCampo(sl); }); return Math.round(c); }
   function oroImpuestoHora() { return Math.round(IMPUESTO.oro * (impuestoPct() / 30) * (1 + bono('impuestos')) * 3600 / IMPUESTO.cada); }
   // v7.00: MANTENIMIENTO: TODAS tus tropas comen cada hora (las del mapa y las guardadas), más las grandes y las de asedio
-  var COMIDA_HORA_TROPA = { explorador: 1, miliciano: 2, espadachin: 3, arquero: 4, ballestero: 5, arquero_largo: 7, tirador_elite: 12, guardian: 4, jinete: 5, caballeria: 6, caballeria_pesada: 15, balista: 30, ariete: 40, catapulta: 60, torre_asedio: 80 };
-  function comidaTropasHora() { return Object.keys(COMIDA_HORA_TROPA).reduce(function (a, k) { return a + cuentaTipo(k) * COMIDA_HORA_TROPA[k]; }, 0); }
+  /* v10.50: mantenimiento (comida por hora) de la tabla del dueño; las carretas también comen */
+  var COMIDA_HORA_TROPA = { explorador: 1, miliciano: 4, jinete: 4, arquero: 4, espadachin: 8, caballeria: 8, balista: 8, ballestero: 8, guardian: 16, caballeria_pesada: 16, arquero_largo: 16, ariete: 16, catapulta: 16, torre_asedio: 16, tirador_elite: 24 };
+  var COMIDA_HORA_SUM = { carretilla: 4, carreta: 8, convoy: 48 }, PODER_SUM = { carretilla: 1, carreta: 1, convoy: 1 };
+  function comidaTropasHora() { return Object.keys(COMIDA_HORA_TROPA).reduce(function (a, k) { return a + cuentaTipo(k) * COMIDA_HORA_TROPA[k]; }, 0) + SUMINISTRO_ORDEN.reduce(function (a, t) { return a + cuentaSum(t) * (COMIDA_HORA_SUM[t] || 0); }, 0); }
   function abrirPanelRecursos() {
     var l = miLugar(), cl = celdaDe(l.x, l.y), nom = hayCuenta() ? Cuentas.nombrePublico() : T('tu_reino');
     var capT = ['comida', 'madera', 'piedra', 'oro'].reduce(function (a, r) { return a + capacidadDe(r); }, 0);
@@ -13910,13 +13913,15 @@
   // v7.79: desglose del poder (el perfil muestra las mismas partes que suman el total; el castillo cuenta desde el nivel 1)
   /* v10.49 (dueño): PODER POR TIER, igual para todas las tropas del mismo Tier (tabla del dueño).
      Básicas: miliciano y explorador 2, carreta 1 · T1 (jinete, arquero) 4 · T2 16 · T3 56 · T4 160. Los héroes siguen como antes. */
-  var PODER_TIER = { miliciano: 2, explorador: 2, carreta: 1, jinete: 4, arquero: 4, espadachin: 16, caballeria: 16, ballestero: 16, balista: 16,
-    guardian: 56, caballeria_pesada: 56, arquero_largo: 56, ariete: 56, catapulta: 56, tirador_elite: 160, torre_asedio: 160 };
+  /* v10.50: poder de la tabla del dueño (tropa por tropa) */
+  var PODER_TIER = { explorador: 2, miliciano: 4, jinete: 4, arquero: 4, espadachin: 16, caballeria: 16, ballestero: 16, balista: 16,
+    guardian: 24, caballeria_pesada: 24, arquero_largo: 24, ariete: 24, catapulta: 24, torre_asedio: 46, tirador_elite: 72 };
   function poderUnidad(k, d) { if (PODER_TIER[k] != null) return PODER_TIER[k]; d = d || TROPAS[k]; return d ? Math.round(d.vida * 2 + d.dano * 25) : 0; }
   function desglosePoder() {
     var d = { tropas: 0, edificios: 0, invest: 0, equipo: 0, oleadas: ((estado.oleada || 1) - 1) * 1000 };
     tropas.forEach(function (u) { d.tropas += poderUnidad(u.tipo, u.d); });
     var rv = reserva(); for (var kr in rv) if (TROPAS[kr]) d.tropas += (rv[kr] || 0) * poderUnidad(kr);
+    SUMINISTRO_ORDEN.forEach(function (t) { d.tropas += cuentaSum(t) * (PODER_SUM[t] || 0); }); /* v10.50: cada carreta da 1 de poder */
     slots.forEach(function (s) { if (s.edificio) d.edificios += s.edificio.nivel * 450; });
     d.edificios += (estado.muralla || 0) * 600 + (estado.castillo || 1) * 800;
     var ov = poderOtrasVillas(); d.tropas += ov.tropas; d.edificios += ov.edificios; // v7.82
