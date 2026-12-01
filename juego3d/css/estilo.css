@@ -2609,3 +2609,9 @@ html body button.falta-gema { filter: grayscale(.55) brightness(.85); }
 #panel .cab-tit { margin: 12px 0 4px; font-size: 16px; }
 #panel .cab-cand { opacity: .95; border-style: dashed; }
 #panel .salon-bts .rojo { background: linear-gradient(#c0392b, #8e1f14); color: #fff; }
+
+/* v10.69: equipo del caballero */
+#panel .cab-eq-cab { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
+#panel .cab-eq-cab .salon-foto { width: 56px; height: 56px; }
+#panel .cab-eq-cab small { display: block; opacity: .85; }
+#panel .salon-bts { flex-wrap: wrap; }
