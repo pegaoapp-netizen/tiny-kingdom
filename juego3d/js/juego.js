@@ -3282,8 +3282,7 @@
     if (enCamino.length) { var finM = Math.max.apply(null, enCamino.map(function (m) { return m.llega; })); return '🏇 ' + L('Tienes ' + enCamino.length + (enCamino.length > 1 ? ' marchas en camino' : ' marcha en camino') + '. Podrás mudarte cuando lleguen, en ' + fmtTiempo((finM - Date.now()) / 1000) + ' (o retíralas en Marchas).', 'You have ' + enCamino.length + ' march(es) on the way. You can move when they arrive, in ' + fmtTiempo((finM - Date.now()) / 1000) + ' (or recall them in Marches).'); }
     // antes de que llegue el ataque sí puedes huir; cuando ya empezó la batalla, no
     if (entrantes.some(function (r) { return r.llega <= Date.now() && r.llega > Date.now() - 600000 && !r.resuelto && !r.cancelado; })) return T('tel_batalla'); /* v10.29: un ataque pegado más de 10 min ya no te deja sin poder mudarte para siempre */
-    var espera = (estado.ultimoPortal || 0) + 24 * 3600 * 1000 - Date.now();
-    if (espera > 0 && !estado.dueno) return T('tel_espera24', { t: fmtTiempo(espera / 1000) });
+    /* v10.87 (dueño): ya no hay espera de 24 h entre portales: puedes mudarte cada vez que tengas un portal */
     return '';
   }
   function teletransportar(x, y, tipo) {
