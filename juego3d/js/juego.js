@@ -11371,7 +11371,7 @@
       mios.map(function (e) { var otro = cargoDeCab(e.id), act = c[cargo] === e.id, oc = cabOcupadoEn(e.id);
         if (oc) return '<button class="dg-pieza cab-ocupado" disabled><span class="dg-ico cg-foto">' + fotoCab(e) + '</span><span class="dg-txt"><b>' + escaparHTML(e.nom) + '</b><small>🔒 ' + L('Ocupado en ', 'Busy in ') + escaparHTML(oc) + '</small></span></button>';
         return '<button class="dg-pieza' + (act ? ' activo' : '') + '" data-cg="' + e.id + '"><span class="dg-ico cg-foto">' + fotoCab(e) + '</span><span class="dg-txt"><b>' + escaparHTML(e.nom) + (act ? ' ✅' : '') + '</b><small>' + txtNivelCab(e) + (otro && otro !== cargo ? ' · ' + L('ya es ', 'already ') + L(cargoX(otro).es[0], cargoX(otro).en[0]) : '') + '</small><em>+' + Math.round(bonoCargoDe(e.id) * 100) + '% ' + L(x.es[1], x.en[1]).toLowerCase() + ' · 🪙 ' + formatoNumero(salarioCaballero(e.id)) + '/h</em></span></button>'; }).join('') +
-      (mios.length ? '' : '<p class="nota">' + L('Todavía no tienes caballeros en esta villa: contrátalos en el Salón.', 'No knights in this village yet: hire them in the Hall.') + '</p>') + '</div></div>';
+      (mios.length ? '' : '<p class="nota">' + L('Todavía no tienes caballeros en esta villa: contrátalos en el Salón.', 'No knights in this village yet: hire them in the Hall.') + '</p>') + '</div><button class="comprar ce-cerrar" data-cg="x">✕ ' + L('Cerrar', 'Close') + '</button></div>'; /* v10.76: siempre se puede salir */
     document.body.appendChild(d);
     d.addEventListener('click', function (ev) { var b = ev.target.closest('[data-cg]'); if (!b) { if (ev.target === d) d.remove(); return; } var q = b.getAttribute('data-cg'); if (q === 'x') { d.remove(); return; } d.remove(); ponerCargo(cargo, q); });
   }
