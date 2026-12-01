@@ -1686,6 +1686,7 @@ body.mg-abierto #btn-vista, body.mg-abierto #btn-menu-mas, body.mg-abierto #barr
 #marcha .mc-cab b { font-family: var(--to-letra, Georgia), serif; font-size: 24px; color: #f6dc8a; text-shadow: 0 2px 3px #000; }
 #marcha .mc-cab small { flex: 1; min-width: 0; color: #d8c8a8; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #marcha .mc-x { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #a8782a; background: linear-gradient(#5a3d26, #2a1c12); color: #ffe9a8; font-weight: 900; cursor: pointer; }
+#marcha .mc-cab [data-mc="cerrar"] { display: inline-flex !important; align-items: center; justify-content: center; flex: 0 0 40px; width: 40px; height: 40px; align-self: center; font-size: 18px; } /* v10.87: la Marcha ocupa toda la pantalla y no se puede cerrar tocando fuera: su ✕ siempre se ve */
 #marcha .mc-heroe { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; background: rgba(20,12,7,.6); border: 1px solid #6a4a22; color: #f3e6c8; text-align: left; width: 100%; }
 #marcha .mc-heroe.opcion { cursor: pointer; } #marcha .mc-heroe.opcion.activo { outline: 2px solid #ffd36a; }
 #marcha .mc-heroe.mitico { border-color: #e0302a; } #marcha .mc-heroe.legendario { border-color: #e0a020; }
