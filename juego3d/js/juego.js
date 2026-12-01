@@ -10722,7 +10722,7 @@
         '<p class="fc-aviso">' + (tt <= 0 ? L('Elige al menos una tropa.', 'Choose at least one troop.') : p > 1.3 ? T('at_facil') : p > 0.85 ? T('at_parejo') : T('at_dificil')) + '</p>';
       var otra = marchas.filter(function (m) { return !m.resuelto && m.llega > Date.now(); })[0];
       if (otra) h += '<p class="fc-aviso">🏇 ' + L('Ya tienes una marcha hacia ' + escaparHTML(otra.defensorNombre) + '. Si sales ahora, esa se cancela y tus tropas cambian de destino.', 'You already have a march to ' + escaparHTML(otra.defensorNombre) + '. If you set out now, it is cancelled and your troops change destination.') + '</p>';
-      h += '<div class="mc-botones"><button class="comprar azul" data-mc="guardar">💾 ' + L('Guardar', 'Save') + '</button><button class="comprar rojo" data-mc="marchar"' + (tt <= 0 ? ' disabled' : '') + '>⚔️ ' + L('Marcha', 'March') + '</button></div>';
+      h += '<p id="mc-aviso" class="mc-rojo"></p><div class="mc-botones"><button class="comprar azul" data-mc="guardar">💾 ' + L('Guardar', 'Save') + '</button><button class="comprar rojo" data-mc="marchar"' + (tt <= 0 ? ' disabled' : '') + '>⚔️ ' + L('Marcha', 'March') + '</button></div>';
       return h;
     }
     function htmlEscoger() {
@@ -10837,13 +10837,17 @@
       else if (q === 'pot') usarPotenciador(b.dataset.k); // v8.18
       else if (q === 'carro-max') { var libM = libresVillaT(); estado.carrosAtaque = estado.carrosAtaque || {}; estado.carrosAtaque[b.dataset.t] = libM[b.dataset.t] || 0; }
       else if (q === 'marchar') {
-        if (total() <= 0) { consejoTemporal(L('Elige al menos una tropa.', 'Choose at least one troop.')); sonar('error'); return; }
-        var f = fuerza(); b.disabled = true;
-        // v7.18: varias marchas a la vez según el Punto de reunión (antes la nueva cancelaba la anterior)
-        if (totalMarchando() >= maxMarchas()) { b.disabled = false; consejoTemporal(avisoMarchasLlenas()); sonar('error'); return; }
-        if (total() > capMarcha()) { b.disabled = false; consejoTemporal(L('Te pasaste del límite de la marcha.', 'Over the march limit.')); sonar('error'); return; }
-        estado.ultimaMarcha = { heroe: sel.heroe, extra: extrasValidos(), tropas: JSON.parse(JSON.stringify(sel.tropas)) }; /* v10.27: con sus comandantes */
-        cerrar(); realizarAtaque(a, f, carrosElegidos()); guardar(); return; /* v8.66: las carretas que elegiste */
+        /* v10.79 (dueño: «le doy a Marchar y no hace nada»): el aviso sale DENTRO de la ventana (el cartel de arriba quedaba detrás) y, si algo falla, también se dice */
+        var avisoM = function (t) { var pa = d.querySelector('#mc-aviso'); if (pa) { pa.textContent = '⚠️ ' + t; pa.scrollIntoView && pa.scrollIntoView({ block: 'nearest' }); } consejoTemporal(t); sonar('error'); };
+        try {
+          if (total() <= 0) { avisoM(L('Elige al menos una tropa.', 'Choose at least one troop.')); return; }
+          var f = fuerza(); b.disabled = true;
+          // v7.18: varias marchas a la vez según el Punto de reunión (antes la nueva cancelaba la anterior)
+          if (totalMarchando() >= maxMarchas()) { b.disabled = false; avisoM(avisoMarchasLlenas()); return; }
+          if (total() > capMarcha()) { b.disabled = false; avisoM(L('Te pasaste del límite de la marcha: llevas ', 'Over the march limit: you have ') + formatoNumero(total()) + ' / ' + formatoNumero(capMarcha()) + '.'); return; }
+          estado.ultimaMarcha = { heroe: sel.heroe, extra: extrasValidos(), tropas: JSON.parse(JSON.stringify(sel.tropas)) }; /* v10.27: con sus comandantes */
+          cerrar(); realizarAtaque(a, f, carrosElegidos()); guardar(); return; /* v8.66: las carretas que elegiste */
+        } catch (errM) { b.disabled = false; avisoM(L('No se pudo mandar la marcha: ', 'Could not send the march: ') + String((errM && errM.message) || errM).slice(0, 120)); try { console.error(errM); } catch (x) {} return; }
       }
       pintar();
     });
