@@ -9179,7 +9179,7 @@
   function topeSalon() { var n = nivelSalon(); return n >= 10 ? NIVEL_CAB_BASICO : n ? 20 * n : 10; } /* v10.64: con la EXP se llega como mucho al Nv 215 */
   function topeNivel(id) { var e = estado.heroes[id]; return Math.max(topeNivelEstrellas(id), Math.min(e.topeObj || 0, NIVEL_CAB_EMBLEMA)); } /* v10.68: los HÉROES vuelven a su tope de estrellas, Ascensión y Maestría (el Salón es de los caballeros) */
   /* v10.64: escudos, códices y emblemas */
-  function objCabSirve(e, k) { var o = OBJETOS[k] && OBJETOS[k].cab, n = (e && e.nivel) || 1; if (!o) return false; if (o.t === 'luna') return n < o.tope; if (o.t === 'codice') return n < o.a; return n >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < Math.min(ESTELAR_MAX, o.tope || 0); } /* v10.73: el emblema sirve hasta su número */
+  function objCabSirve(e, k) { var o = OBJETOS[k] && OBJETOS[k].cab, n = (e && e.nivel) || 1; if (!o) return false; if (o.t === 'luna') return n < o.tope; if (o.t === 'codice') return n < o.a; if (o.t === 'salto') return n >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < Math.min(ESTELAR_MAX, o.a); return n >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < Math.min(ESTELAR_MAX, o.tope || 0); } /* v10.74: + sellos */ /* v10.73: el emblema sirve hasta su número */
   /* v10.65: los que pasaron del Nv 255 (Maestría vieja o emblemas de la v10.64) se quedan en Nv 255 con su nivel estelar; nadie pierde fuerza */
   function migrarEstelar(e) { if (e && (e.nivel || 1) > NIVEL_CAB_EMBLEMA) { e.estN = Math.min(ESTELAR_MAX, Math.max(e.estN || 0, Math.ceil((e.nivel - NIVEL_CAB_EMBLEMA) / 2))); e.nivel = NIVEL_CAB_EMBLEMA; e.exp = 0; e.topeObj = NIVEL_CAB_EMBLEMA; } if (e && (e.topeObj || 0) > NIVEL_CAB_EMBLEMA) e.topeObj = NIVEL_CAB_EMBLEMA; return e; }
   function txtNivelCab(e) { return e.estN ? '🌟 ' + e.estN : T('nivel_corto') + ' ' + e.nivel; } /* v10.71 (dueño): con nivel estelar ya no dice «Nv 255», solo la estrella y su nivel */
@@ -9269,7 +9269,8 @@
     var e = cab(id); if (!e || !((estado.mochila[k] || 0) > 0)) return;
     if (!objCabSirve(e, k)) { sonar('error'); consejoTemporal(L('Ese objeto no sirve para el nivel de este caballero.', 'That item does not fit this knight\'s level.')); return; }
     var o = OBJETOS[k].cab, antes = e.nivel || 1, msg;
-    if (o.t === 'emb') { /* v10.73: +1 nivel estelar */
+    if (o.t === 'salto') { e.estN = Math.min(ESTELAR_MAX, o.a); e.ptsE = 0; msg = '🌠 ' + e.nom + ' · ' + L('Nivel estelar ', 'Star level ') + e.estN; } /* v10.74: de golpe */
+    else if (o.t === 'emb') { /* v10.73: +1 nivel estelar */
       e.estN = Math.min(ESTELAR_MAX, (e.estN || 0) + 1); e.ptsE = 0;
       msg = '🌟 ' + e.nom + ' · ' + L('Nivel estelar ', 'Star level ') + e.estN;
     } else { if (o.t === 'luna') e.nivel = antes + 1; else e.nivel = o.a; e.exp = 0; e.topeObj = Math.max(e.topeObj || 0, e.nivel); msg = '⬆️ ' + e.nom + ' · ' + T('nivel_corto') + ' ' + e.nivel; }
