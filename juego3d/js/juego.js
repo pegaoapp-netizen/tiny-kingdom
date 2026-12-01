@@ -4103,17 +4103,16 @@
   // v6.97: paso 2 «Seleccionar caballero»: tus héroes con nivel, ataque, vida y experiencia; eliges uno y Reforzar
   function abrirRefuerzoCaballero() {
     if (!refSel) return;
-    var mios = HEROES.filter(function (h) { return estado.heroes[h.id]; });
-    if (refHeroe && !estado.heroes[refHeroe]) refHeroe = null;
+    /* v10.78 (dueño): el refuerzo lo lleva un CABALLERO libre (los de más poder primero) */
+    var mios = idsCabs().map(function (k) { return cab(k); }).sort(function (a, b) { return poderCab(b.id) - poderCab(a.id); });
+    if (refHeroe && idsCabs().indexOf(refHeroe) < 0) refHeroe = null;
     if (!refHeroe && mios.length) refHeroe = mios[0].id;
     var h = '<div class="rf-hoja"><button class="volver-mini" data-accion="ref-volver">‹ ' + L('Escoger tropas', 'Choose troops') + '</button><div class="rf-lista">' + (mios.length ? mios.map(function (hr) {
-      var e = estado.heroes[hr.id], st = statsHeroe(hr.id), need = expNivel(e.nivel), ex = Math.min(e.exp || 0, need), sel = refHeroe === hr.id;
-      return '<div class="rf-fila rf-heroe' + (sel ? ' sel' : '') + '"><button class="rf-radio" data-accion="ref-heroe" data-id="' + hr.id + '" aria-label="' + NH(hr.id) + '"><i></i></button>' +
-        '<button class="rf-foto ' + hr.rareza + '" data-accion="heroe-ver" data-id="' + hr.id + '">' + fotoHTML('h_' + hr.id, '🦸') + '<i class="rf-i">i</i></button>' +
-        '<div class="rf-dat" data-accion="ref-heroe" data-id="' + hr.id + '"><b class="rf-hnom">' + NH(hr.id) + '</b><div class="rf-hst"><span>Lv ' + e.nivel + '</span><span>⚔️ ' + formatoNumero(st.dano) + '</span><span>❤️ ' + formatoNumero(st.vida) + '</span></div>' +
-        '<div class="rf-exp"><i style="width:' + Math.round(ex / need * 100) + '%"></i><span>' + formatoNumero(ex) + '/' + formatoNumero(need) + '</span></div></div>' +
-        '<button class="rf-masexp" data-accion="heroe-ver" data-id="' + hr.id + '">+EXP</button></div>';
-    }).join('') : '<p class="iv-vacio">' + L('No tienes héroes: tus tropas irán solas.', 'You have no heroes: your troops will go alone.') + '</p>') + '</div><p class="nota aviso-rojo" id="ref-error"></p>' +
+      var e = hr, st = statsHeroe(hr.id), sel = refHeroe === hr.id;
+      return '<div class="rf-fila rf-heroe' + (sel ? ' sel' : '') + '"><button class="rf-radio" data-accion="ref-heroe" data-id="' + hr.id + '" aria-label="' + escaparHTML(e.nom) + '"><i></i></button>' +
+        '<span class="rf-foto">' + fotoCab(e) + '</span>' +
+        '<div class="rf-dat" data-accion="ref-heroe" data-id="' + hr.id + '"><b class="rf-hnom">' + escaparHTML(e.nom) + '</b><div class="rf-hst"><span>' + txtNivelCab(e) + '</span><span>💪 ' + formatoNumero(poderCab(hr.id)) + '</span><span>⚔️ ' + formatoNumero(st.dano) + '</span><span>❤️ ' + formatoNumero(st.vida) + '</span></div></div></div>';
+    }).join('') : '<p class="iv-vacio">' + L('No tienes caballeros libres aquí: tus tropas irán solas.', 'No free knights here: your troops will go alone.') + '</p>') + '</div><p class="nota aviso-rojo" id="ref-error"></p>' +
       '<div class="rf-pie"><div class="rf-cap"><span>🪖 ' + formatoNumero(totalTropasDe(refSel.t)) + '</span></div><button class="comprar azul rf-sig" data-accion="ref-mandar">' + T('ref_reforzar') + '</button></div></div>';
     abrirPanel(L('Seleccionar caballero', 'Select knight'), h, { tipo: 'refuerzo' });
   }
@@ -4144,7 +4143,7 @@
     delete b.dataset.embOk;
     b.disabled = true;
     var docR = { de: Cuentas.usuario().uid, deNombre: Cuentas.nombrePublico(), para: uid, paraNombre: String(nombre).slice(0, 30), tropas: t, alianza: estado.alianza, fecha: Date.now(), devuelto: false };
-    if (refHeroe && estado.heroes[refHeroe]) docR.heroe = String(NH(refHeroe)).slice(0, 30); // v6.97: el caballero que lleva el refuerzo
+    if (refHeroe && cab(refHeroe)) docR.heroe = String(NC(refHeroe)).slice(0, 30); /* v10.78: el caballero que lleva el refuerzo */ // v6.97: el caballero que lleva el refuerzo
     Cuentas.enviarRefuerzo(docR)
       .then(function () {
         // las tropas salen de tu reino (primero las que están guardadas en el cuartel)
@@ -8313,14 +8312,14 @@
     if (dest !== undefined) destSel.a = dest;
     destSel.a = otraVillaPorDefecto(destSel.a);
     var tipos = Object.keys(TROPAS).filter(function (k) { return k !== 'heroe' && libresParaMarcha(k) > 0; });
-    var fuera = heroesFuera(), mios = Object.keys(estado.heroes || {}).filter(function (k) { return HEROE[k] && !fuera[k]; });
+    var fuera = heroesFuera(), mios = idsCabs().filter(function (k) { return !fuera[k]; }); /* v10.78: caballeros libres */
     var h = '<div class="carta"><b>⚔️ ' + L('Destacar tropas desde ', 'Station troops from ') + escaparHTML(nombreVilla(v.activa)) + '</b>' + botonesDestino(destSel.a, 'dt-dest') +
       '<p class="nota">' + L('Las tropas se mudan para siempre: al llegar forman parte del ejército de esa villa (para atacar o defender desde allí).', 'Troops move for good: on arrival they join that village\'s army (to attack or defend from there).') + '</p>';
     if (tipos.length) h += '<div class="dt-rapidos"><button class="comprar mini" data-dt="todas">' + L('Todas', 'All') + '</button><button class="comprar mini" data-dt="mitad">50%</button><button class="comprar mini" data-dt="ninguna">' + L('Ninguna', 'None') + '</button></div>';
     h += tipos.length ? tipos.map(function (k) { var mx = libresParaMarcha(k), val = Math.min(destSel.t[k] || 0, mx);
       return '<div class="dt-fila"><div class="dt-top"><span class="dt-foto">' + fotoHTML(k, TROPAS[k].icono) + '</span><span class="ev-r"><b>' + N(k) + '</b><small>' + L('Libres: ', 'Free: ') + formatoNumero(mx) + '</small></span><input type="number" inputmode="numeric" class="campo dt-num" data-k="' + k + '" min="0" max="' + mx + '" value="' + val + '"></div><input type="range" class="dt-rango" data-k="' + k + '" min="0" max="' + mx + '" step="1" value="' + val + '"></div>'; }).join('') : '<p class="iv-vacio">' + L('No tienes tropas libres en esta villa.', 'You have no free troops in this village.') + '</p>';
-    h += '<div class="ev-desl"><span class="ev-r">🦸 ' + L('Héroe (opcional)', 'Hero (optional)') + '</span><select class="campo" id="dt-heroe"><option value="">' + L('Ninguno', 'None') + '</option>' + mios.map(function (k) { return '<option value="' + k + '"' + (destSel.h === k ? ' selected' : '') + '>' + escaparHTML(NH(k)) + ' (' + L('Nv ', 'Lv ') + nivelHeroe(k) + ')</option>'; }).join('') + '</select></div>' +
-      '<p class="nota">' + L('El héroe queda como Héroe Defensor de la villa de destino.', 'The hero becomes the Defender Hero of the destination village.') + '</p>';
+    h += '<div class="ev-desl"><span class="ev-r">🛡️ ' + L('Caballero (opcional)', 'Knight (optional)') + '</span><select class="campo" id="dt-heroe"><option value="">' + L('Ninguno', 'None') + '</option>' + mios.map(function (k) { return '<option value="' + k + '"' + (destSel.h === k ? ' selected' : '') + '>' + escaparHTML(NH(k)) + ' (' + txtNivelCab(cab(k)) + ' · 💪 ' + formatoNumero(poderCab(k)) + ')</option>'; }).join('') + '</select></div>' +
+      '<p class="nota">' + L('Si el cargo de Comandante de la villa de destino está libre, el caballero se queda allí como Comandante (defiende esa villa).', 'If the destination village\'s Commander post is free, the knight stays there as Commander (defends that village).') + '</p>';
     h += '<p class="nota" id="dt-resumen"></p><button class="comprar verde boton-oleada-grande" data-accion="dt-enviar" id="dt-enviar">⚔️ ' + L('Destacar', 'Station') + '</button></div>';
     abrirPanel('⚔️ ' + L('Destacar Tropas', 'Station Troops'), h, { tipo: 'destacar' });
     var alla = lugarVilla(destSel.a);
@@ -8341,11 +8340,11 @@
     var v = misVillas(), a = destSel.a, t = {}, tot = 0;
     if (!v.lista[a] || a === v.activa) { sonar('error'); return; }
     Object.keys(destSel.t).forEach(function (k) { var n = Math.min(destSel.t[k] || 0, libresParaMarcha(k)); if (n > 0) { t[k] = n; tot += n; } });
-    var hz = destSel.h && estado.heroes[destSel.h] && !heroesFuera()[destSel.h] ? destSel.h : '';
+    var hz = destSel.h && cabLibreAqui(destSel.h) && !heroesFuera()[destSel.h] ? destSel.h : '';
     if (!tot && !hz) { sonar('error'); return; }
     var seg = tiempoDestacar(lugarVilla(a));
     Object.keys(t).forEach(function (k) { quitarDeCasa(k, t[k]); });
-    if (hz && estado.heroeDefensor === hz) estado.heroeDefensor = null;
+    if (hz) { var cgA = cargos(); Object.keys(cgA).forEach(function (k) { if (cgA[k] === hz) delete cgA[k]; }); } /* v10.78: deja su cargo de aquí */
     estado.envios = (estado.envios || []).concat([{ a: a, tropas: t, heroe: hz || null, llega: Date.now() + seg * 1000 }]);
     destSel.t = {}; destSel.h = ''; sonar('cuerno');
     consejoTemporal('⚔️ ' + formatoNumero(tot) + ' ' + L('tropas van a ', 'troops heading to ') + nombreVilla(a) + ' · ⏱ ' + fmtTiempo(seg));
@@ -8360,7 +8359,8 @@
       if (!aqui && !d) return;
       if (x.tropas) {
         Object.keys(x.tropas).forEach(function (k) { if (!TROPAS[k]) return; if (aqui) reserva()[k] = (reserva()[k] || 0) + x.tropas[k]; else { d.reserva = d.reserva || {}; d.reserva[k] = (d.reserva[k] || 0) + x.tropas[k]; d.pt = (d.pt || 0) + x.tropas[k] * poderUnidad(k); } });
-        if (x.heroe) { if (aqui) estado.heroeDefensor = x.heroe; else d.heroeDefensor = x.heroe; }
+        if (x.heroe && esCab(x.heroe)) { var cgD = aqui ? cargos() : (d.cargosCab = d.cargosCab || {}), yaTiene = Object.keys(cgD).some(function (k) { return cgD[k] === x.heroe; }); if (!cgD.comandante && !yaTiene && !cabOcupadoEn(x.heroe)) cgD.comandante = x.heroe; } /* v10.78: llega como Comandante si está libre */
+        else if (x.heroe) { if (aqui) estado.heroeDefensor = x.heroe; else d.heroeDefensor = x.heroe; }
         if (aqui) consejoTemporal('⚔️ ' + L('Llegaron tropas destacadas: +', 'Stationed troops arrived: +') + formatoNumero(sumaObj(x.tropas)));
         return;
       }
@@ -8401,6 +8401,7 @@
     marchasActivas().forEach(function (m) { var mt = (estado.marchaTropas || {})[m.id] || {}; if (mt.heroe) f[mt.heroe] = 1; (mt.extra || []).forEach(function (x) { if (x) f[x] = 1; }); }); /* v10.27: los comandantes también están fuera */
     marchasPVE.forEach(function (m) { if (m.heroe) f[m.heroe] = 1; });
     guarniciones().forEach(function (q) { if (q.g.heroe) f[q.g.heroe] = 1; }); (estado.regresos || []).forEach(function (v) { if (v.heroe && v.llega > Date.now()) f[v.heroe] = 1; }); // v8.13
+    (estado.envios || []).forEach(function (x) { if (x.heroe && x.llega > Date.now()) f[x.heroe] = 1; }); /* v10.78: el que va en un destacamento */
     return f;
   }
   function heroeDefensor() { var h = estado.heroeDefensor; return h && estado.heroes && estado.heroes[h] && HEROE[h] && !heroesFuera()[h] ? h : null; }
