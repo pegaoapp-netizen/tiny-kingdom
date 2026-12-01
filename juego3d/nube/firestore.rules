@@ -448,7 +448,8 @@ service cloud.firestore {
         && (!('duenos' in request.resource.data) || (request.resource.data.duenos is list && request.resource.data.duenos.size() <= 5))
         && request.resource.data.uids is list && request.resource.data.uids.size() <= 10
         && request.resource.data.nombres is list && request.resource.data.nombres.size() <= 10 && request.resource.data.fecha is int;
-      allow write: if esDueno() && id != 'socios' && request.resource.data.keys().hasOnly(['lanzados', 'armaduras', 'tropas', 'villas', 'fecha'])
+      allow write: if esDueno() && id != 'socios' && request.resource.data.keys().hasOnly(['lanzados', 'armaduras', 'tropas', 'villas', 'cab', 'fecha'])
+        && (!('cab' in request.resource.data) || (request.resource.data.cab is map && request.resource.data.cab.size() <= 40)) // v10.66: fecha de salida de cada objeto de caballero
         && (!('tropas' in request.resource.data) || (request.resource.data.tropas is list && request.resource.data.tropas.size() <= 40)) // v10.52: tropas nuevas lanzadas
         && (!('villas' in request.resource.data) || (request.resource.data.villas is list && request.resource.data.villas.size() <= 4)) // v10.52: villas 2–5 lanzadas
         && request.resource.data.lanzados is list && request.resource.data.lanzados.size() <= 30 && request.resource.data.fecha is int

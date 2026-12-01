@@ -418,7 +418,7 @@ var Cuentas = (function () {
     // v8.40: héroes lanzados (los decide el dueño)
     leerConfigHeroes: function () { return db.collection('config').doc('heroes').get().then(function (d) { return d.exists ? (d.data().lanzados || null) : null; }); },
     leerConfigJuego: function () { return db.collection('config').doc('heroes').get().then(function (d) { return d.exists ? d.data() : null; }); }, /* v8.41 */
-    guardarConfigHeroes: function (l, arm, tr, vi) { var o = { lanzados: (l || []).slice(0, 30).map(String), fecha: Date.now() }; if (Array.isArray(arm)) o.armaduras = arm.slice(0, 40).map(String); if (Array.isArray(tr)) o.tropas = tr.slice(0, 40).map(String); if (Array.isArray(vi)) o.villas = vi.slice(0, 4).map(Number); /* v10.52 */ return db.collection('config').doc('heroes').set(o); },
+    guardarConfigHeroes: function (l, arm, tr, vi, cab) { var o = { lanzados: (l || []).slice(0, 30).map(String), fecha: Date.now() }; if (Array.isArray(arm)) o.armaduras = arm.slice(0, 40).map(String); if (Array.isArray(tr)) o.tropas = tr.slice(0, 40).map(String); if (Array.isArray(vi)) o.villas = vi.slice(0, 4).map(Number); /* v10.52 */ if (cab && typeof cab === 'object') { o.cab = {}; Object.keys(cab).slice(0, 40).forEach(function (k) { var v = Math.round(+cab[k]); if (v > 0) o.cab[String(k)] = v; }); } /* v10.66: fechas de los objetos de caballero */ return db.collection('config').doc('heroes').set(o); },
     premioSoporteListo: function (id) { return db.collection('soporte').doc(id).update({ premioListo: Date.now() }); }, // v8.23
     borrarSoporte: function (id) { return db.collection('soporte').doc(id).delete(); },
     regalosRecibidos: function () {

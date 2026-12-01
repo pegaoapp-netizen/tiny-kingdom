@@ -2594,3 +2594,13 @@ html body button.falta-gema { filter: grayscale(.55) brightness(.85); }
 #cab-exp .ce-ico { font-size: 38px; flex-basis: 48px; height: 48px; }
 #cab-exp .dg-txt { flex: 1; min-width: 0; }
 #cab-exp .ce-usar { flex: 0 0 auto; min-width: 74px; min-height: 42px; }
+
+/* v10.66: fechas de los objetos de caballero (panel del dueño) */
+.lz-cab { display: flex; flex-direction: column; gap: 6px; }
+.lz-cab-todos { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 800; }
+.lz-cab-f { display: grid; grid-template-columns: 32px 1fr auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 6px 8px; border-radius: 10px; background: #0003; }
+.lz-cab-i { grid-row: 1 / 3; font-size: 26px; text-align: center; }
+.lz-cab-f b { font-size: 13px; }
+.lz-cab-f small { grid-column: 3; grid-row: 1; font-size: 11px; opacity: .85; text-align: right; }
+.lz-cab-f input, .lz-cab-todos input { font-size: 15px; padding: 4px 6px; border-radius: 8px; border: 1px solid #c9860f; background: #1b1108; color: #f3e3c3; }
+.lz-cab-f input { grid-column: 2 / 4; grid-row: 2; justify-self: start; }
