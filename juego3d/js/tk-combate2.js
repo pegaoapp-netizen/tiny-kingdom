@@ -185,7 +185,7 @@ var TkCombate2 = (function (raiz) {
       if (r === 1) { iniA = false; iniD = true; }
       var gA = [], gD = [];
       if (iniA) { disparar(va, vd, gA); aplicar(gA); disparar(vivos(D), va, gD); aplicar(gD); }
-      else if (iniD) { disparar(vd, va, gD); aplicar(gD); disparar(vivos(A), vd, gA); aplicar(gA); }
+      else if (iniD && r === 1) { disparar(vd, va, gD); disparar(va, vd, gA); aplicar(gD); aplicar(gA); } /* v10.82 (dueño): en la ronda 1 dispara primero el defensor, pero los atacantes que estaban a tiro disparan igual aunque caigan en esa descarga */ else if (iniD) { disparar(vd, va, gD); aplicar(gD); disparar(vivos(A), vd, gA); aplicar(gA); }
       else { disparar(va, vd, gA); disparar(vd, va, gD); aplicar(gA.concat(gD)); }
       if (defG && !brecha && defG.n <= 50) { brecha = r; evR.push({ t: 'brecha' }); D.forEach(function (g) { if (g.tipo !== 'defensas') g.vida /= muro; }); }
       /* retirada: al final de la ronda, si el atacante ya perdió su umbral y el defensor sigue en pie, se va con los que le quedan */

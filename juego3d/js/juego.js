@@ -2117,7 +2117,7 @@
         }
       }
       if (iniA) { disparar(va, vd, gA); aplicar(gA); disparar(vivos(D), va, gD); aplicar(gD); }
-      else if (iniD) { disparar(vd, va, gD); aplicar(gD); disparar(vivos(A), vd, gA); aplicar(gA); }
+      else if (iniD && r === 1) { disparar(vd, va, gD); disparar(va, vd, gA); aplicar(gD); aplicar(gA); } /* v10.82 (dueño): en la ronda 1 dispara primero el defensor, pero los atacantes que estaban a tiro disparan igual aunque caigan en esa descarga */ else if (iniD) { disparar(vd, va, gD); aplicar(gD); disparar(vivos(A), vd, gA); aplicar(gA); }
       else { disparar(va, vd, gA); disparar(vd, va, gD); aplicar(gA.concat(gD)); }
       if (defG && !brecha && defG.n <= 50) { brecha = r; evR.push({ t: 'brecha' }); D.forEach(function (g) { if (g.tipo !== 'defensas') g.vida /= muro; }); } /* v10.26: cayó la puerta; v10.31 (dueño): con la brecha los defensores pierden el bono de vida de la muralla */
       if (registro) registro.push(fotoRonda(r));
@@ -9194,7 +9194,7 @@
   var NOMBRES_CAB = ['Rodrigo', 'Gonzalo', 'Bernardo', 'Esteban', 'Mateo', 'Álvaro', 'Hugo', 'Elías', 'Bruno', 'Marco', 'Leonel', 'Darío', 'Iván', 'Sancho', 'Fermín', 'Ramiro', 'Tomás', 'Julián', 'Adrián', 'Nicolás'];
   var APODOS_CAB = [['el Valiente', 'the Brave'], ['de Hierro', 'of Iron'], ['el Justo', 'the Just'], ['del Río', 'of the River'], ['el Firme', 'the Steadfast'], ['Rompescudos', 'Shieldbreaker'], ['de la Torre', 'of the Tower'], ['el Sabio', 'the Wise'], ['el Leal', 'the Loyal'], ['del Valle', 'of the Vale'], ['el Rojo', 'the Red'], ['Corazón de Roble', 'Oakheart']];
   var RETRATOS_CAB = ['t_caballeria', 't_caballeria_pesada', 't_guardian', 't_centinela_real'];
-  function cabs() { if (!estado.caballeros) estado.caballeros = []; if (!estado.cabMig) migrarCaballeros(); if (!estado.cabUnidos) unirCaballeros(); if (!estado.eqMig && estado.caballeros.length) migrarEquipoCab(); if (!estado.cabMultMig) migrarMultCab(); return estado.caballeros; }
+  function cabs() { if (!estado.caballeros) estado.caballeros = []; if (!estado.cabMig) migrarCaballeros(); if (!estado.cabUnidos) unirCaballeros(); if (!estado.eqMig2 && estado.caballeros.length) { migrarEquipoCab(); estado.eqMig2 = 1; } /* v10.82: otra vez, ahora que los caballeros son de todas las villas (las piezas de héroes que se quedaron sin pasar) */ if (!estado.cabMultMig) migrarMultCab(); return estado.caballeros; }
   /* v10.72 (dueño): «los mismos caballeros salen en todos los salones». Se juntan los que estaban guardados en cada villa (una sola vez, sin perder ninguno) */
   function unirCaballeros() {
     if (!estado.villas || !estado.villas.lista) return; estado.cabUnidos = 1; var l = estado.caballeros, ya = {}; l.forEach(function (c) { ya[c.id] = 1; });
