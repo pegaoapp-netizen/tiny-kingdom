@@ -2615,3 +2615,12 @@ html body button.falta-gema { filter: grayscale(.55) brightness(.85); }
 #panel .cab-eq-cab .salon-foto { width: 56px; height: 56px; }
 #panel .cab-eq-cab small { display: block; opacity: .85; }
 #panel .salon-bts { flex-wrap: wrap; }
+
+/* v10.70 (dueño: «se queda tapado para salir»): en la ventana Experiencia la cabecera con la ✕ queda fija y solo se mueve la lista */
+#cab-exp .dg-ventana { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); overflow: hidden; }
+#cab-exp .dg-ventana > .mc-cab, #cab-exp .dg-ventana > .nota { flex: 0 0 auto; }
+#cab-exp .dg-ventana > .mc-cab { flex-wrap: nowrap; padding-bottom: 6px; border-bottom: 1px solid #c9860f55; }
+#cab-exp .dg-ventana > .mc-cab b { flex: 1; min-width: 0; }
+#cab-exp .mc-x { flex: 0 0 44px; width: 44px; height: 44px; font-size: 20px; border-radius: 50%; border: 2px solid #a8782a; background: linear-gradient(#5a3d26, #2a1c12); color: #ffe9a8; font-weight: 900; }
+#cab-exp .dg-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#cab-exp .ce-cerrar { flex: 0 0 auto; margin-top: 8px; width: 100%; min-height: 44px; }
