@@ -13518,6 +13518,17 @@
   /* v9.64 (dueño): las cuentas del equipo (dueño y socios fundadores) NUNCA se pueden espiar */
   function esProtegidoUid(uid) { return !!uid && (esSocioUid(uid) || SOCIOS.duenos.indexOf(String(uid)) >= 0); }
   function cuentaDelEquipo() { return esCuentaDueno() || esCuentaSocio(); }
+  /* v10.86 (dueño): las cuentas de sus SOCIOS reciben lo mismo que la del dueño para subir caballeros y héroes
+     (50 de cada objeto de caballero, medallas doradas y guías, 500 tomos y 1.000 medallas propias por héroe). Nunca gemas. */
+  function regaloSocio() {
+    if (!hayCuenta() || !esCuentaSocio() || esCuentaDueno()) return;
+    var mo = estado.mochila || (estado.mochila = {}), hubo = false;
+    OBJ_CAB.concat(OBJ_HEROE).forEach(function (k) { if ((mo[k] || 0) < 50) { mo[k] = 50; hubo = true; } });
+    if ((mo.libro_gra || 0) < 500) { mo.libro_gra = 500; hubo = true; }
+    Object.keys(estado.heroes || {}).forEach(function (k) { var e = estado.heroes[k]; if (e && (e.frag || 0) < 1000) { e.frag = 1000; hubo = true; } });
+    if (hubo) { guardar(true); consejoTemporal('👑 ' + L('Cuenta del equipo: tienes objetos para subir caballeros y héroes.', 'Team account: you have items to level knights and heroes.')); }
+  }
+  setTimeout(function () { try { cargarSocios(regaloSocio); } catch (e) {} }, 9000); setInterval(function () { try { if (!SOCIOS.uids.length) cargarSocios(regaloSocio); else regaloSocio(); } catch (e) {} }, 120000); /* la lista de socios se lee al entrar */
   setTimeout(cargarSocios, 6000); setTimeout(cargarSocios, 20000); setInterval(cargarSocios, 300000); /* v9.65: también a los 20 s (por si la cuenta tarda en entrar) */
   function esSocioUid(uid) { return !!uid && SOCIOS.uids.indexOf(String(uid)) >= 0; }
   function esCuentaSocio() { return !!(window.Cuentas && Cuentas.usuario() && esSocioUid(Cuentas.usuario().uid)); }
