@@ -7585,8 +7585,8 @@
   // para que haga falta entrenar mucho, acelerar y gastar. Es la única excepción a «las gemas no se regalan».
   var MIN_GEMAS_TORNEO = 30000, GEMAS_PODIO = [2000, 1200, 800];
   var PREMIOS_TORNEO = PREMIOS_TORNEO_SIN([
-    { hasta: 1, gemas: 500, oro: 200000, objeto: 'acel_15m', piezas: 3, mitico: true, botellas: 60, reliquia: 3000, insignias: 50, cab: { codice_255: 1, emb_estrella_10: 1, esc_luna_255: 5, sello_30: 1 } }, { hasta: 2, gemas: 300, oro: 120000, piezas: 2, mitico: true, botellas: 45, reliquia: 2000, insignias: 35, cab: { codice_250: 1, emb_corona_10: 1, esc_luna_255: 3, sello_20: 1 } }, { hasta: 3, gemas: 200, oro: 80000, piezas: 2, mitico: true, botellas: 35, reliquia: 1500, insignias: 25, cab: { emb_corona_5: 1, esc_luna_250: 3, sello_10: 1 } },
-    { hasta: 10, gemas: 100, oro: 40000, piezas: 1, botellas: 25, reliquia: 800, insignias: 12, cab: { esc_luna_245: 2 } }, { hasta: 50, gemas: 50, oro: 15000, piezas: 1, botellas: 15, reliquia: 300, insignias: 5, cab: { esc_luna_240: 1 } }, /* v10.64: + objetos de caballero · v10.75 (dueño): Sellos Estelares solo en el podio (1.º 🌟30, 2.º 🌟20, 3.º 🌟10) */ { hasta: 1e9, gemas: 20, oro: 5000, botellas: 5, reliquia: 100 } /* v10.52: + fragmentos de reliquia e insignias */
+    { hasta: 1, gemas: 500, oro: 200000, objeto: 'acel_15m', piezas: 3, mitico: true, botellas: 60, reliquia: 3000, insignias: 50, cab: { codice_255: 1, emb_estrella_10: 1, esc_luna_255: 5, sello_30: 1, medalla_dorada: 20, guia_tormenta: 1, guia_trono: 1 } }, { hasta: 2, gemas: 300, oro: 120000, piezas: 2, mitico: true, botellas: 45, reliquia: 2000, insignias: 35, cab: { codice_250: 1, emb_corona_10: 1, esc_luna_255: 3, sello_20: 1, medalla_dorada: 15, guia_tormenta: 1 } }, { hasta: 3, gemas: 200, oro: 80000, piezas: 2, mitico: true, botellas: 35, reliquia: 1500, insignias: 25, cab: { emb_corona_5: 1, esc_luna_250: 3, sello_10: 1, medalla_dorada: 10, guia_ocaso: 1 } },
+    { hasta: 10, gemas: 100, oro: 40000, piezas: 1, botellas: 25, reliquia: 800, insignias: 12, cab: { esc_luna_245: 2, medalla_dorada: 5, guia_alba: 1 } }, { hasta: 50, gemas: 50, oro: 15000, piezas: 1, botellas: 15, reliquia: 300, insignias: 5, cab: { esc_luna_240: 1, medalla_dorada: 2 } }, /* v10.64: + objetos de caballero · v10.75 (dueño): Sellos Estelares solo en el podio (1.º 🌟30, 2.º 🌟20, 3.º 🌟10) */ { hasta: 1e9, gemas: 20, oro: 5000, botellas: 5, reliquia: 100 } /* v10.52: + fragmentos de reliquia e insignias */
   ]);
   GEMAS_PODIO.forEach(function (g, k) { if (PREMIOS_TORNEO[k]) PREMIOS_TORNEO[k].gemas = g; });
   function semanaActual() { return Math.floor((Date.now() / 86400000 + 3) / 7); } // la semana empieza el lunes
@@ -9174,7 +9174,13 @@
   // v7.31: después de las 5 ascensiones (nivel 100) viene la MAESTRÍA: 10 pasos de +10 niveles cada uno, hasta el nivel 200
   var MAESTRIA_MAX = 30; // v8.28: tope normal = Nv 200 + 10 por cada nivel de Maestría (máximo 30 niveles: Nv 500). Antes no tenía techo y Sir Sol llegó a Nv 4440 // v7.87: después del nivel 100 la Maestría sigue sin techo (+10 niveles cada paso)
   function costoMaestria(k) { return { estrella_mar: k + 1, caracola: 2 * (k + 1) }; }
-  function topeNivelEstrellas(id) { var e = estado.heroes[id]; var t = Math.min(HEROE_NIVEL_MAX, (e.estrellas || 1) * 10); if ((e.estrellas || 1) >= 5) t += 10 * Math.min(ASC_HEROE.length, e.asc || 0); if ((e.asc || 0) >= ASC_HEROE.length) t += 100 + 10 * Math.min(MAESTRIA_MAX, e.maes || 0); return t; }
+  /* v10.84 (dueño): TOPES CON GUÍAS. Estrellas hasta el Nv 50; luego cada guía sube el tope: 80 (Alba), 100 (Ocaso), 125 y 150 (Tormenta ×1 y ×2), y de 25 en 25 hasta 500 (Trono).
+     A cada héroe que ya tenía Ascensión o Maestría se le dan las guías que le tocan, para que nadie pierda su tope. */
+  var TOPES_GUIA = [80, 100, 125, 150]; for (var tg = 175; tg <= 500; tg += 25) TOPES_GUIA.push(tg);
+  function pasoGuia(g) { if (g === 0) return { k: 'guia_alba', n: 1 }; if (g === 1) return { k: 'guia_ocaso', n: 1 }; if (g === 2) return { k: 'guia_tormenta', n: 1 }; if (g === 3) return { k: 'guia_tormenta', n: 2 }; return { k: 'guia_trono', n: g - 3 }; } /* lo que pide para pasar del tope g al siguiente */
+  function migrarGuias(e, id) { if (e.guiaMig) return; e.guiaMig = 1; var viejo = topeNivelViejo(id); if ((e.estrellas || 1) >= 5 && viejo > 50) { var g = 0; while (g < TOPES_GUIA.length && TOPES_GUIA[g] < viejo) g++; e.guias = Math.max(e.guias || 0, Math.min(TOPES_GUIA.length, g + 1)); } }
+  function topeNivelEstrellas(id) { var e = estado.heroes[id]; if (!e) return 1; migrarGuias(e, id); var t = Math.min(HEROE_NIVEL_MAX, (e.estrellas || 1) * 10); if ((e.estrellas || 1) >= 5 && (e.guias || 0) > 0) t = TOPES_GUIA[Math.min(TOPES_GUIA.length, e.guias) - 1]; return t; }
+  function topeNivelViejo(id) { var e = estado.heroes[id]; var t = Math.min(HEROE_NIVEL_MAX, (e.estrellas || 1) * 10); if ((e.estrellas || 1) >= 5) t += 10 * Math.min(ASC_HEROE.length, e.asc || 0); if ((e.asc || 0) >= ASC_HEROE.length) t += 100 + 10 * Math.min(MAESTRIA_MAX, e.maes || 0); return t; }
   /* v10.63 (dueño, su tabla de caballeros): cada nivel del Salón de Caballeros deja subir 20 niveles (Salón 1 = Nv 20 … Salón 10 = Nv 200; desde el Salón 10 manda solo el tope de estrellas/Maestría).
      Sin Salón, hasta el Nv 10 para que los nuevos puedan empezar. Nunca le baja el nivel a nadie: si ya estaba por encima, se queda donde está. */
   function nivelSalon() { var sl = typeof slotSalon === 'function' ? slotSalon() : null, n = sl ? (sl.edificio.nivel || 1) : 0; if (n > (estado.salonNv || 0)) estado.salonNv = n; return Math.max(n, estado.salonNv || 0); }
@@ -9321,7 +9327,35 @@
       if (OBJETOS[k] && OBJETOS[k].cab) usarObjCab(id, k); else { d.remove(); unLibroCaballero(id, k); abrirExpCaballero(id); } });
   }
   function frenadoPorSalon(id) { var e = cab(id); return !!e && (e.nivel || 1) < NIVEL_CAB_BASICO && (e.nivel || 1) >= topeCab(e); }
-  function htmlAscensionHeroe(id) {
+  function htmlAscensionHeroe(id) { return htmlGuiaHeroe(id); } /* v10.84: la Ascensión y la Maestría se cambian por las guías */
+  function htmlGuiaHeroe(id) {
+    var e = estado.heroes[id]; if (!e) return '';
+    if ((e.estrellas || 1) < 5) return '<div class="hi-hab"><div class="hi-hab-c"><b>📙 ' + L('Guías', 'Guides') + '</b></div><p>' + L('Con 5 estrellas y en el Nv 50 podrás usar guías para subir su tope.', 'With 5 stars and at Lv 50 you can use guides to raise its cap.') + '</p></div>';
+    var g = Math.min(TOPES_GUIA.length, e.guias || 0), tope = topeNivelEstrellas(id);
+    if (g >= TOPES_GUIA.length) return '<div class="hi-hab"><div class="hi-hab-c"><b>📗 ' + L('Guías', 'Guides') + '</b></div><p>' + L('Tope máximo: Nv 500.', 'Max cap: Lv 500.') + '</p></div>';
+    var q = pasoGuia(g), tiene = (estado.mochila && estado.mochila[q.k]) || 0, okN = e.nivel >= tope, ok = okN && tiene >= q.n;
+    return '<div class="hi-hab"><div class="hi-hab-c"><b>' + OBJETOS[q.k].icono + ' ' + L('Subir el tope', 'Raise the cap') + ': ' + tope + ' → ' + TOPES_GUIA[g] + '</b></div>' +
+      '<ul class="kb-req"><li class="' + (okN ? 'ok' : 'falta') + '">' + (okN ? '✓ ' : '✗ ') + L('Nivel ', 'Level ') + tope + ' (' + L('tiene ', 'has ') + e.nivel + ')</li><li class="' + (tiene >= q.n ? 'ok' : 'falta') + '">' + (tiene >= q.n ? '✓ ' : '✗ ') + OBJETOS[q.k].icono + ' ' + N(q.k) + ' ×' + q.n + ' (' + L('tienes ', 'you have ') + tiene + ')</li></ul>' +
+      '<button class="comprar dorado" data-accion="heroe-guia" data-id="' + id + '"' + (ok ? '' : ' disabled') + '>' + OBJETOS[q.k].icono + ' ' + L('Usar guía', 'Use guide') + '</button></div>';
+  }
+  function usarGuiaHeroe(id) {
+    var e = estado.heroes[id]; if (!e || (e.estrellas || 1) < 5) return;
+    var g = Math.min(TOPES_GUIA.length, e.guias || 0); if (g >= TOPES_GUIA.length) return;
+    var q = pasoGuia(g), tope = topeNivelEstrellas(id);
+    if (e.nivel < tope) { consejoTemporal(L('Primero llévalo al Nv ', 'First take it to Lv ') + tope); sonar('error'); return; }
+    if (((estado.mochila || {})[q.k] || 0) < q.n) { consejoTemporal(L('Te falta: ', 'You need: ') + N(q.k) + ' ×' + q.n); sonar('error'); return; }
+    estado.mochila[q.k] -= q.n; e.guias = g + 1; sonar('magia'); consejoTemporal('✨ ' + NH(id) + ' · ' + L('nuevo tope: Nv ', 'new cap: Lv ') + TOPES_GUIA[g]);
+    guardar(true); abrirPanelHeroe(id);
+  }
+  function usarMedallasHeroe(id, que) {
+    var e = estado.heroes[id]; if (!e) return; var antes = e.nivel, usadas = 0;
+    if (que === 'dorada') { while ((estado.mochila.medalla_dorada || 0) > 0 && e.nivel < topeNivel(id)) { estado.mochila.medalla_dorada--; usadas++; darExp(id, OBJETOS.medalla_dorada.expH); } }
+    else { var n10 = Math.min(10, e.frag || 0); if (n10 >= 10 && e.nivel < topeNivel(id)) { e.frag -= n10; usadas = n10; darExp(id, 1000 * n10); } }
+    if (!usadas) { consejoTemporal(e.nivel >= topeNivel(id) ? L('Llegó a su tope: usa una guía.', 'Cap reached: use a guide.') : L('No tienes medallas para usar.', 'No medals to use.')); sonar('error'); return; }
+    sonar(e.nivel > antes ? 'listo' : 'magia'); consejoTemporal(e.nivel > antes ? T('heroe_sube', { n: NH(id), v: e.nivel }) : '+' + formatoNumero(usadas * (que === 'dorada' ? 10000 : 1000)) + ' EXP · ' + NH(id));
+    ponerEquipo(); guardar(true); abrirPanelHeroe(id);
+  }
+  function htmlAscensionHeroeViejo(id) {
     var e = estado.heroes[id]; if (!e || (e.estrellas || 1) < 5) return '';
     var k = e.asc || 0, tope = topeNivel(id);
     if (k >= ASC_HEROE.length) return htmlMaestriaHeroe(id);
@@ -9375,7 +9409,7 @@
   function fragParaEstrella(id) { var e = estado.heroes[id]; return e.estrellas >= 5 ? 0 : HEROE_FRAGMENTOS[e.estrellas - 1]; }
   function heroeMejorable(id) {
     var e = estado.heroes[id]; if (!e) return false;
-    return (e.nivel < topeNivel(id) && (puedePagar(costoMejorarHeroe(id)) || librosQueTienes() > 0)) || (e.estrellas < 5 && e.frag >= fragParaEstrella(id));
+    return (e.nivel < topeNivel(id) && (((estado.mochila || {}).medalla_dorada || 0) > 0 || (e.frag || 0) >= 10)) || (e.estrellas < 5 && e.frag >= fragParaEstrella(id)); /* v10.84: con medallas */
   }
   // Pone en el reino a los héroes del equipo (guardados en el castillo) y quita los que ya no están
   function ponerEquipo() {
@@ -9974,8 +10008,9 @@
       html += '<div class="hi-hab"><p>' + L('Héroe ' + T('rareza_' + h.rareza).toLowerCase() + ' de la clase ' + T('clase_' + h.clase) + '. ', 'A ' + T('rareza_' + h.rareza).toLowerCase() + ' ' + T('clase_' + h.clase) + ' hero. ') + D('h_' + id) + '</p><p>' + hb.des + '</p></div>';
     } else if (e) {
       var libros = librosQueTienes(), nf2 = e.estrellas >= 5 ? 0 : fragParaEstrella(id);
-      html += '<div class="hi-hab"><div class="hi-hab-c"><b>' + L('Subir de nivel', 'Level up') + ' (' + L('Niv. ', 'Lv. ') + e.nivel + ' / ' + tope + ')</b></div><p>' + L('Usa libros de experiencia: ', 'Use experience books: ') + '📗 ' + ((estado.mochila && estado.mochila.libro_peq) || 0) + ' · 📘 ' + ((estado.mochila && estado.mochila.libro_gra) || 0) + '</p>' +
-        (e.nivel < tope ? '<button class="iv-boton" data-accion="heroe-libros" data-id="' + id + '"' + (libros ? '' : ' disabled') + '>' + L('Usar libros', 'Use books') + ' ×' + libros + '</button>' : '<p>' + L('Llegó a su nivel máximo: elévalo para seguir subiendo.', 'Max level reached: raise it to keep going.') + '</p>') + '</div>' +
+      var mdo = (estado.mochila && estado.mochila.medalla_dorada) || 0, mpr = e.frag || 0; /* v10.84: los héroes suben con medallas (los libros son de los caballeros) */
+      html += '<div class="hi-hab"><div class="hi-hab-c"><b>' + L('Subir de nivel', 'Level up') + ' (' + L('Niv. ', 'Lv. ') + e.nivel + ' / ' + tope + ')</b></div><p>🥇 ' + L('Medallas Doradas: ', 'Golden Medals: ') + formatoNumero(mdo) + ' (+10.000 EXP) · 🏅 ' + L('Sus medallas: ', 'Their medals: ') + formatoNumero(mpr) + ' (+1.000 EXP)</p>' +
+        (e.nivel < tope ? '<div class="hf-fila"><button class="iv-boton" data-accion="heroe-medallas" data-que="dorada" data-id="' + id + '"' + (mdo ? '' : ' disabled') + '>🥇 ' + L('Usar Doradas', 'Use Golden') + '</button><button class="iv-boton" data-accion="heroe-medallas" data-que="propias" data-id="' + id + '"' + (mpr >= 10 ? '' : ' disabled') + '>🏅 ' + L('Usar 10 suyas', 'Use 10 own') + '</button></div>' : '<p>' + L('Llegó a su tope: usa una guía (abajo) para seguir subiendo.', 'Cap reached: use a guide (below) to keep going.') + '</p>') + '</div>' +
         '<div class="hi-hab"><div class="hi-hab-c"><b>' + L('Estrellas', 'Stars') + ' ' + '★'.repeat(e.estrellas) + '</b></div>' + (nf2 ? '<div class="hi-barra"><i style="width:' + Math.min(100, Math.round(e.frag / nf2 * 100)) + '%"></i><span>🧩 ' + e.frag + ' / ' + nf2 + '</span></div>' : '<p>' + T('estrellas_max') + '</p>') + '</div>';
       html += htmlAscensionHeroe(id); // v7.14
     } else {
@@ -11984,6 +12019,7 @@
     // premios de la etapa (sin gemas: las gemas no se regalan)
     /* v9.46: materiales de forja como premio de la Campaña: Carmot siempre, Piedra de Templado de vez en cuando (más en las etapas altas y en los jefes) */
     forja: function (n, jefe) { var l = premiosForja(n, jefe);
+      if (jefe) l.push(['medalla_dorada', n >= 13 ? 2 : 1]); /* v10.84: los jefes de Campaña dan Medallas Doradas */
       if (jefe && n >= 13) { l.push([n >= 25 ? 'esc_luna_245' : 'esc_luna_240', 1]); if (n >= 30 && Math.random() < 0.15) l.push(['emb_corona_5', 1]); l = l.filter(function (q) { return objCabLanzado(q[0]); }); } /* v10.64 (dueño): jefes del capítulo 3 en adelante dan objetos de caballero */ l.forEach(function (q) { estado.mochila[q[0]] = (estado.mochila[q[0]] || 0) + q[1]; }); return l.map(function (q) { return { ico: OBJETOS[q[0]].icono, nom: N(q[0]), n: '×' + q[1] }; }); },
     ganar: function (n, ids) {
       var items = [], expH = 30 + 12 * n, expR = 15 + 5 * n;
@@ -12266,7 +12302,7 @@
     '<rect x="27" y="27" width="10" height="12" rx="2" fill="#f2c45a" stroke="#6a4a10"/><circle cx="32" cy="33" r="2" fill="#3a2410"/></svg>';
   var PREMIOS_AZAR = [['bolsa_oro', 20], ['saco_comida', 18], ['saco_madera', 18], ['saco_piedra', 14], ['acel_5m', 14], ['acel_15m', 8], ['libro_peq', 6], ['cofre_madera', 6], ['acel_1h', 3], ['cofre_plata', 2], ['botella', 8], ['pob_1000', 3], ['tropa_x2', 1]]; /* v9.87 (dueño): un cofre puede traer botellas de campaña */
   var CANT_AZAR = { botella: 5 }, CANT_AZAR_PREM = { botella: 15 }; /* cuántas da ese cofre (los demás premios dan 1) */
-  var PREMIOS_AZAR_PREMIUM = [['caracola', 6], ['flor_coral', 3], ['estrella_mar', 2], ['acel_1h', 16], ['libro_peq', 16], ['cofre_plata', 14], ['oro_500k', 8], ['comida_500k', 8], ['madera_500k', 8], ['acel_2h5', 10], ['cofre_oro', 4], ['libro_gra', 4], ['acel_8h', 4], ['botella', 10], ['pob_1000', 6], ['pob_llena', 3], ['tropa_x2', 3], ['esc_luna_240', 2], ['esc_luna_245', 1], ['emb_corona_5', 1]]; /* v10.64: objetos de caballero (raros) */
+  var PREMIOS_AZAR_PREMIUM = [['caracola', 6], ['flor_coral', 3], ['estrella_mar', 2], ['acel_1h', 16], ['libro_peq', 16], ['cofre_plata', 14], ['oro_500k', 8], ['comida_500k', 8], ['madera_500k', 8], ['acel_2h5', 10], ['cofre_oro', 4], ['libro_gra', 4], ['acel_8h', 4], ['botella', 10], ['pob_1000', 6], ['pob_llena', 3], ['tropa_x2', 3], ['esc_luna_240', 2], ['esc_luna_245', 1], ['emb_corona_5', 1], ['medalla_dorada', 5], ['guia_alba', 1]]; /* v10.84 */ /* v10.64: objetos de caballero (raros) */
   var RAROS_AZAR = ['cofre_oro', 'libro_gra', 'acel_8h'];
   var modoAzar = 'normal', azarGrid = null, azarFant = null, azarGanaC = -1, azarOcupado = false; /* v9.90: lo que podías haber ganado y el cofre ganador */
   // v8.19: fichas gratis de cada día según tu nivel (Nv 1-9: 1 · Nv 10-19: 2 · Nv 20+: 3). Las gratis NO se acumulan: si no las usas hoy, se pierden.
@@ -13347,7 +13383,7 @@
     var mo = estado.mochila || (estado.mochila = {});
     if ((mo.frag_reliquia || 0) < 100000) { mo.frag_reliquia = 100000; hubo = true; }
     ESPECIALES.forEach(function (k) { if ((mo['insig_' + k] || 0) < 5000) { mo['insig_' + k] = 5000; hubo = true; } });
-    OBJ_CAB.forEach(function (k) { if ((mo[k] || 0) < 50) { mo[k] = 50; hubo = true; } }); /* v10.64 (dueño): la cuenta del dueño tiene 50 de cada objeto de caballero para probarlos */
+    OBJ_CAB.concat(OBJ_HEROE).forEach(function (k) { if ((mo[k] || 0) < 50) { mo[k] = 50; hubo = true; } }); /* v10.84: + medallas doradas y guías */ /* v10.64 (dueño): la cuenta del dueño tiene 50 de cada objeto de caballero para probarlos */
     if ((mo.cofre_dragon || 0) < 6) { mo.cofre_dragon = 6; hubo = true; }
     if (hubo) guardar(true);
     return hubo;
@@ -13956,6 +13992,8 @@
     else if (a === 'heroe-estrella') subirEstrellaHeroe(b.getAttribute('data-id'));
     else if (a === 'heroe-elevar') { sonar('click'); abrirElevar(b.getAttribute('data-id')); }
     else if (a === 'heroe-libros') usarLibrosHeroe(b.getAttribute('data-id'));
+    else if (a === 'heroe-medallas') usarMedallasHeroe(b.getAttribute('data-id'), b.getAttribute('data-que')); /* v10.84 */
+    else if (a === 'heroe-guia') usarGuiaHeroe(b.getAttribute('data-id')); /* v10.84 */
     else if (a === 'guerra-tab') { sonar('click'); guerra.tab = b.getAttribute('data-t'); abrirPanelGuerra(); }
     else if (a === 'guerra-recargar') { sonar('click'); cargarGuerra(true); }
     else if (a === 'heroe-vecino') irHeroeVecino(b.getAttribute('data-id'), +b.getAttribute('data-paso'));

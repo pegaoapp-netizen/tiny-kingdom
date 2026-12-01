@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.83';
+var VERSION_JUEGO = '10.84';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.83","2026-11-30","Héroes con 3 habilidades que se suben con sus medallas: ⚔️ Marcha (liderazgo, nivel 1 a 6: el Tier de su escuadrón propio), 💥 Combate (su habilidad de siempre, nivel 1 a 5) y 👑 Pasiva de reino (nivel 0 a 10: +2 % por nivel para todo tu reino según su clase: más ataque, más vida, defensas más fuertes o más comida). Cada nivel se abre al llegar a cierto nivel del héroe.","Heroes now have 3 skills upgraded with their medals: ⚔️ March (leadership, levels 1–6: the tier of their own squad), 💥 Combat (their usual skill, levels 1–5) and 👑 Realm passive (levels 0–10: +2% per level for your whole realm by class: more attack, more health, stronger defenses or more food). Each level unlocks at a hero level."],
+var NOVEDADES_VER = [["10.84","2026-11-30","Héroes: ahora suben de nivel con 🥇 Medallas Doradas (+10.000 EXP, sirven para cualquier héroe) y con sus propias medallas (+1.000 EXP cada una). Para pasar los topes se usan guías: Guía del Alba (50 → 80), Guía del Ocaso (80 → 100), Guía de la Tormenta (100 → 125 → 150) y Guía del Trono (de 25 en 25 hasta el 500). Nadie pierde su tope de antes. Se ganan en el Torneo, en los jefes de la Campaña y en el Azar premium.","Heroes now level up with 🥇 Golden Medals (+10,000 EXP, any hero) and their own medals (+1,000 EXP each). Caps are passed with guides: Dawn Guide (50 → 80), Dusk Guide (80 → 100), Storm Guide (100 → 125 → 150) and Throne Guide (every 25 up to 500). Nobody loses their old cap. Won in the Tournament, Campaign bosses and Premium Lucky."],
+["10.83","2026-11-30","Héroes con 3 habilidades que se suben con sus medallas: ⚔️ Marcha (liderazgo, nivel 1 a 6: el Tier de su escuadrón propio), 💥 Combate (su habilidad de siempre, nivel 1 a 5) y 👑 Pasiva de reino (nivel 0 a 10: +2 % por nivel para todo tu reino según su clase: más ataque, más vida, defensas más fuertes o más comida). Cada nivel se abre al llegar a cierto nivel del héroe.","Heroes now have 3 skills upgraded with their medals: ⚔️ March (leadership, levels 1–6: the tier of their own squad), 💥 Combat (their usual skill, levels 1–5) and 👑 Realm passive (levels 0–10: +2% per level for your whole realm by class: more attack, more health, stronger defenses or more food). Each level unlocks at a hero level."],
 ["10.82","2026-11-30","Combate: en la ronda 1 el defensor sigue disparando primero, pero tus tropas que ya estaban a tiro disparan igual aunque caigan en esa descarga. Así, contra un ejército enorme, el defensor también pierde tropas (antes podía quedar con 0 muertos). Y las piezas de equipo que se habían quedado en los héroes pasan a su caballero.","Combat: in round 1 the defender still fires first, but your troops already in range fire anyway even if they fall in that volley. So against a huge army the defender also loses troops (before it could end with 0 dead). Gear pieces left on heroes move to their knight."],
 ["10.81","2026-11-30","Cofre de equipo: ahora siempre trae una pieza de equipo rara (a veces legendaria) para tus caballeros. Antes muchas veces daba solo 20.000 de oro.","Gear chest: now always holds a rare gear piece (sometimes legendary) for your knights. Before it often gave only 20,000 gold."],
 ["10.80","2026-11-30","Seguridad: los caballeros ya solo miran tus villas, nunca crean ni tocan la lista de villas mientras el juego carga.","Safety: knights only read your villages; they never create or touch the village list while the game loads."],
@@ -1111,6 +1112,15 @@ function puntosNivelEstelar(k) { return 5 * Math.ceil(Math.max(1, k) / 10); }
   for (var nS = 5; nS <= 125; nS += 5) poner('sello_' + nS, '🌠', { t: 'salto', a: nS }, 'Sello Estelar (🌟' + nS + ')', 'Star Seal (🌟' + nS + ')', 'Lleva de golpe al nivel 🌟' + nS + ' a un caballero de Nv 255 que tenga menos.', 'Takes a Lv 255 knight below 🌟' + nS + ' straight to 🌟' + nS + '.');
 })();
 var OBJ_CAB = Object.keys(OBJETOS).filter(function (k) { return OBJETOS[k].cab; });
+/* v10.84 (dueño): HÉROES — Medalla Dorada (EXP para cualquier héroe) y 4 guías para pasar los topes de nivel (nombres nuestros) */
+OBJETOS.medalla_dorada = { icono: '🥇', expH: 10000 };
+NOMBRES.medalla_dorada = { es: 'Medalla Dorada', en: 'Golden Medal', des_es: 'Da 10.000 de experiencia a cualquier héroe. Se usa en la ficha del héroe.', des_en: 'Gives 10,000 experience to any hero. Used in the hero card.' };
+[['guia_alba', '📙', 'Guía del Alba', 'Dawn Guide', 'Deja pasar a un héroe del Nv 50 al Nv 80.', 'Lets a hero go from Lv 50 to Lv 80.'],
+ ['guia_ocaso', '📕', 'Guía del Ocaso', 'Dusk Guide', 'Deja pasar a un héroe del Nv 80 al Nv 100.', 'Lets a hero go from Lv 80 to Lv 100.'],
+ ['guia_tormenta', '📘', 'Guía de la Tormenta', 'Storm Guide', 'Deja pasar a un héroe del Nv 100 al 125 (1 guía) y del 125 al 150 (2 guías).', 'Lets a hero go from Lv 100 to 125 (1 guide) and 125 to 150 (2 guides).'],
+ ['guia_trono', '📗', 'Guía del Trono', 'Throne Guide', 'Desde el Nv 150 sube el tope de un héroe de 25 en 25 (hasta el Nv 500).', 'From Lv 150 raises a hero cap by 25 each time (up to Lv 500).']].forEach(function (g) {
+  OBJETOS[g[0]] = { icono: g[1], guia: true }; NOMBRES[g[0]] = { es: g[2], en: g[3], des_es: g[4], des_en: g[5] }; });
+var OBJ_HEROE = ['medalla_dorada', 'guia_alba', 'guia_ocaso', 'guia_tormenta', 'guia_trono'];
 // la ficha de la suerte del Azar
 var ICONO_FICHA = '<img class="ico-obj" src="iconos/ui/o_ficha.webp" alt="🪙" draggable="false">';
 Object.keys(ICONOS_IMG).forEach(function (k) {
