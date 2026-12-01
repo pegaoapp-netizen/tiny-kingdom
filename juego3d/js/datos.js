@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '10.80';
+var VERSION_JUEGO = '10.81';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["10.80","2026-11-30","Seguridad: los caballeros ya solo miran tus villas, nunca crean ni tocan la lista de villas mientras el juego carga.","Safety: knights only read your villages; they never create or touch the village list while the game loads."],
+var NOVEDADES_VER = [["10.81","2026-11-30","Cofre de equipo: ahora siempre trae una pieza de equipo rara (a veces legendaria) para tus caballeros. Antes muchas veces daba solo 20.000 de oro.","Gear chest: now always holds a rare gear piece (sometimes legendary) for your knights. Before it often gave only 20,000 gold."],
+["10.80","2026-11-30","Seguridad: los caballeros ya solo miran tus villas, nunca crean ni tocan la lista de villas mientras el juego carga.","Safety: knights only read your villages; they never create or touch the village list while the game loads."],
 ["10.79","2026-11-30","Marcha: si el botón Marchar no puede mandar la marcha (marchas llenas, te pasaste del límite de tropas u otro problema), ahora el aviso sale dentro de la misma ventana, encima del botón, en vez de quedar escondido.","March: if the March button cannot send the march (marches full, over the troop limit or another problem), the warning now shows inside the same window, above the button, instead of being hidden."],
 ["10.78","2026-11-30","Refuerzos y Destacar ahora con caballeros. Al reforzar a un aliado eliges un caballero libre (los de más poder primero). Al destacar tropas a otra villa puedes mandar un caballero: si allí el cargo de Comandante está libre, se queda como Comandante y defiende esa villa.","Reinforcements and Station now use knights. When reinforcing an ally you pick a free knight (most powerful first). When stationing troops to another village you can send a knight: if that village’s Commander post is free, he stays there as Commander and defends it."],
 ["10.77","2026-11-30","Caballeros: en el Salón salen primero los de más poder y se ve el poder de cada uno (💪). Los caballeros contratados son más fuertes en todo (ataque, vida, marcha y cargo) que los que vinieron de los héroes, y cada caballero nuevo que contrates sale un 15 % más fuerte que el mejor que ya existía.","Knights: the Hall shows the most powerful first, with each one’s power (💪). Hired knights are stronger in everything (attack, health, march and post) than those that came from heroes, and every new knight you hire comes out 15% stronger than the best one before."],
@@ -635,7 +636,7 @@ var NOMBRES = {
   cofre_mejora4: { es: 'Cofre de mejora IV', en: 'Upgrade chest IV', des_es: '1 pieza legendaria, 2 raras y 500 Amatistas rúnicas.', des_en: '1 legendary, 2 rare pieces and 500 Runic amethysts.' },
   libro_peq:    { es: 'Libro de experiencia', en: 'Experience book', des_es: 'Da 300 de experiencia a un héroe. Úsalo en el panel del héroe.', des_en: 'Gives a hero 300 experience. Use it in the hero panel.' },
   libro_gra:    { es: 'Tomo de experiencia', en: 'Experience tome', des_es: 'Da 1500 de experiencia a un héroe. Úsalo en el panel del héroe.', des_en: 'Gives a hero 1500 experience. Use it in the hero panel.' },
-  cofre_equipo: { es: 'Cofre de equipo', en: 'Gear chest', des_es: 'Trae una pieza de equipo rara o legendaria para tus héroes.', des_en: 'Holds a rare or legendary gear piece for your heroes.' },
+  cofre_equipo: { es: 'Cofre de equipo', en: 'Gear chest', des_es: 'Trae una pieza de equipo rara o legendaria para tus caballeros.', des_en: 'Holds a rare or legendary gear piece for your knights.' },
   portal_azar:  { es: 'Portal al azar', en: 'Random portal', des_es: 'Mueve tu reino a un lugar libre al azar del mapa del mundo.', des_en: 'Moves your kingdom to a random free spot on the world map.' },
   portal_elegir: { es: 'Portal elegido', en: 'Chosen portal', des_es: 'Mueve tu reino a la casilla libre que elijas en el mapa del mundo.', des_en: 'Moves your kingdom to the free tile you choose on the world map.' },
   acel_1m:      { es: 'Acelerador 1 min',  en: 'Speed-up 1 min',  des_es: 'Quita 1 minuto a una obra, entrenamiento o investigación.', des_en: 'Takes 1 minute off a building, training or research.' },

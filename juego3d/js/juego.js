@@ -12887,7 +12887,7 @@
     else if (o.tropas && villaActiva()) { var ntV = 0, rPV = reservaPrincipal(); Object.keys(o.tropas).forEach(function (t) { rPV[t] = (rPV[t] || 0) + o.tropas[t]; ntV += o.tropas[t]; }); msg = '⚔️ +' + formatoNumero(ntV) + ' ' + L('tropas a tu Villa Principal', 'troops to your Main Village'); } /* v9.98 */
     else if (o.tropas) { var nt = 0; Object.keys(o.tropas).forEach(function (t) { for (var q = 0; q < o.tropas[t]; q++) { if (tropasOcupadas() >= capacidad()) break; crearTropa(t, puertaCuartel()); nt++; } }); if (!nt) { consejoTemporal(T('sin_espacio')); sonar('error'); return; } estado.mochila[k]--; sonar('cuerno'); consejoTemporal(L('¡Llegaron ' + nt + ' reclutas!', nt + ' recruits arrived!')); actualizarHUD(); guardar(true); reabrirPanel(); return; }
     else if (o.galeon) { estado.mochila[k]--; var gObj = {}; Object.keys(GALEON).forEach(function (q) { estado.mochila[q] = (estado.mochila[q] || 0) + GALEON[q]; gObj[q] = GALEON[q]; }); var gpz = piezaDeSet(SETS_RULETA[Math.floor(Math.random() * SETS_RULETA.length)]); guardar(true); reabrirPanel(); mostrarRecompensas(N(k), premioAItems({ objetos: gObj, piezas: gpz ? [gpz] : [] })); return; } // v8.02
-    else if (o.equipo) { estado.mochila[k]--; if (Math.random() >= 0.3) { darPremio({ oro: 20000 }); guardar(true); reabrirPanel(); mostrarRecompensas(N(k), premioAItems({ oro: 20000 })); return; } /* v8.28: 30 % pieza, 70 % oro */ var pz1 = darPieza(null, Math.random() < 0.2 ? 'legendario' : 'raro'); guardar(true); reabrirPanel(); mostrarRecompensas(N(k), premioAItems({ piezas: [pz1] })); return; }
+    else if (o.equipo) { estado.mochila[k]--; /* v10.81 (dueño: «esto está mal»): SIEMPRE trae una pieza (antes 70 % de las veces daba 20.000 de oro) */ var pz1 = darPieza(null, Math.random() < 0.2 ? 'legendario' : 'raro'); guardar(true); reabrirPanel(); mostrarRecompensas(N(k), premioAItems({ piezas: [pz1] })); return; }
     else if (o.cofre) {
       premio = {};
       Object.keys(o.cofre).forEach(function (r) { var a = o.cofre[r]; premio[r] = a[0] + Math.floor(Math.random() * (a[1] - a[0] + 1)); });
@@ -12944,7 +12944,7 @@
       if (o.mejora) o.mejora.forEach(function (r) { pzs.push(darPieza(null, r)); });
       if (o.extra) Object.keys(o.extra).forEach(function (q) { objs[q] = (objs[q] || 0) + o.extra[q]; }); // v7.97
       if (o.galeon) { Object.keys(GALEON).forEach(function (q) { objs[q] = (objs[q] || 0) + GALEON[q]; }); var gpm = piezaDeSet(SETS_RULETA[Math.floor(Math.random() * SETS_RULETA.length)]); if (gpm) pzs.push(gpm); } // v8.02
-      if (o.equipo) { if (Math.random() < 0.3) pzs.push(darPieza(null, Math.random() < 0.2 ? 'legendario' : 'raro')); else tot.oro = (tot.oro || 0) + 20000; } // v8.28: 30 % pieza (el oro se suma abajo con lo demás)
+      if (o.equipo) pzs.push(darPieza(null, Math.random() < 0.2 ? 'legendario' : 'raro')); /* v10.81: siempre una pieza */
       if (TROPAS_COFRE[k]) { var tq = TROPAS_COFRE[k][Math.floor(Math.random() * TROPAS_COFRE[k].length)]; tot.tropas = tot.tropas || {}; tot.tropas[tq[0]] = (tot.tropas[tq[0]] || 0) + tq[1]; }
       (EXTRA_COFRE[k] || []).forEach(function (e) { if (Math.random() >= e[2]) return; if (e[0] === 'pieza') pzs.push(darPieza(null, e[1])); else objs[e[0]] = (objs[e[0]] || 0) + e[1]; });
     }
@@ -12972,7 +12972,7 @@
     if (o.mejora) o.mejora.forEach(function (r) { l.push(['🧰', L('Pieza de equipo ', 'Equipment piece ') + T('eq_r_' + r), '×1']); });
     if (o.extra) Object.keys(o.extra).forEach(function (q) { l.push([OBJETOS[q].icono, N(q), '×' + o.extra[q]]); });
     if (o.fichasPack) { if (o.fichasPack.azar) l.push([window.ICONO_FICHA || '🪙', L('Fichas de Azar', 'Lucky tokens'), '×' + o.fichasPack.azar]); if (o.fichasPack.ruleta) l.push(['🎡', L('Fichas de Ruleta', 'Wheel tokens'), '×' + o.fichasPack.ruleta]); } /* v9.48: los cofres de fichas también dicen qué traen */
-    if (o.equipo) l.push(['🧰', L('30 %: pieza de equipo rara (a veces legendaria) · 70 %: 20.000 de oro', '30%: rare gear piece (sometimes legendary) · 70%: 20,000 gold'), '×1']);
+    if (o.equipo) l.push(['🧰', L('1 pieza de equipo rara (a veces legendaria) para tus caballeros', '1 rare gear piece (sometimes legendary) for your knights'), '×1']);
     if (TROPAS_COFRE[k]) l.push(['⚔️', L('Tropas: ', 'Troops: ') + TROPAS_COFRE[k].map(function (x) { return x[1] + ' ' + N(x[0]); }).join(L(' o ', ' or ')), L('siempre una', 'always one')]);
     (EXTRA_COFRE[k] || []).forEach(function (e) { var pr = Math.round(e[2] * 100) + '%'; if (e[0] === 'pieza') l.push([EQ.pechera.icono, L('Armadura o arma ', 'Armor or weapon ') + nomRarezaEq(e[1]), L('a veces ', 'sometimes ') + pr]); else if (OBJETOS[e[0]]) l.push([OBJETOS[e[0]].icono, N(e[0]) + (e[1] > 1 ? ' ×' + e[1] : ''), L('a veces ', 'sometimes ') + pr]); });
     if (o.da) Object.keys(o.da).forEach(function (r) { l.push([ICONO_RECURSO[r], T('r_' + r), formatoNumero(o.da[r])]); });
