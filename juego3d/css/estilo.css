@@ -2604,3 +2604,8 @@ html body button.falta-gema { filter: grayscale(.55) brightness(.85); }
 .lz-cab-f small { grid-column: 3; grid-row: 1; font-size: 11px; opacity: .85; text-align: right; }
 .lz-cab-f input, .lz-cab-todos input { font-size: 15px; padding: 4px 6px; border-radius: 8px; border: 1px solid #c9860f; background: #1b1108; color: #f3e3c3; }
 .lz-cab-f input { grid-column: 2 / 4; grid-row: 2; justify-self: start; }
+
+/* v10.68: caballeros aparte (Salón) */
+#panel .cab-tit { margin: 12px 0 4px; font-size: 16px; }
+#panel .cab-cand { opacity: .95; border-style: dashed; }
+#panel .salon-bts .rojo { background: linear-gradient(#c0392b, #8e1f14); color: #fff; }

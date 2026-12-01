@@ -8070,7 +8070,7 @@
   //  v7.82: VARIAS VILLAS (1 principal + hasta 4): una nueva cada 5 niveles del Castillo Principal.
   //  La villa activa vive en el estado de siempre; las otras se guardan como «foto» en estado.villas.lista[i].datos.
   // =====================================================================
-  var VILLA_CLAVES = ['monedas', 'comida', 'madera', 'piedra', 'hierro', 'vidaCastillo', 'edificios', 'obras', 'guardados', 'tropas', 'heridos', 'muralla', 'barricadas', 'castillo', 'obraCastillo', 'obraMuralla', 'invocadas', 'colaEntreno', 'reserva', 'pobRegalo', 'pobGastada', 'tropasDefienden', 'heroeDefensor', 'lugar', 'comidaResto'];
+  var VILLA_CLAVES = ['monedas', 'comida', 'madera', 'piedra', 'hierro', 'vidaCastillo', 'edificios', 'obras', 'guardados', 'tropas', 'heridos', 'muralla', 'barricadas', 'castillo', 'obraCastillo', 'obraMuralla', 'invocadas', 'colaEntreno', 'reserva', 'pobRegalo', 'pobGastada', 'tropasDefienden', 'heroeDefensor', 'lugar', 'comidaResto', 'caballeros', 'cargosCab', 'candCab', 'salonNv'];
   var VILLA_COSTO = 10000, cambiandoVilla = false;
   function misVillas() { if (!estado.villas || !estado.villas.lista) estado.villas = { activa: 0, lista: [{ nombre: '' }] }; return estado.villas; }
   function villaActiva() { return (estado.villas && estado.villas.activa) || 0; }
@@ -9173,49 +9173,106 @@
      Sin Salón, hasta el Nv 10 para que los nuevos puedan empezar. Nunca le baja el nivel a nadie: si ya estaba por encima, se queda donde está. */
   function nivelSalon() { var sl = typeof slotSalon === 'function' ? slotSalon() : null, n = sl ? (sl.edificio.nivel || 1) : 0; if (n > (estado.salonNv || 0)) estado.salonNv = n; return Math.max(n, estado.salonNv || 0); }
   function topeSalon() { var n = nivelSalon(); return n >= 10 ? NIVEL_CAB_BASICO : n ? 20 * n : 10; } /* v10.64: con la EXP se llega como mucho al Nv 215 */
-  function topeNivel(id) { var e = estado.heroes[id], t = topeNivelEstrellas(id), ts = Math.min(t, topeSalon()); return Math.min(NIVEL_CAB_EMBLEMA, Math.max(ts, Math.min(e.nivel || 1, t), e.topeObj || 0)); } /* v10.65: tope 255 (después, nivel estelar) */ /* v10.64: lo que subió con escudos, códices o emblemas nunca se pierde */
+  function topeNivel(id) { var e = estado.heroes[id]; return Math.max(topeNivelEstrellas(id), Math.min(e.topeObj || 0, NIVEL_CAB_EMBLEMA)); } /* v10.68: los HÉROES vuelven a su tope de estrellas, Ascensión y Maestría (el Salón es de los caballeros) */
   /* v10.64: escudos, códices y emblemas */
   function objCabSirve(e, k) { var o = OBJETOS[k] && OBJETOS[k].cab, n = (e && e.nivel) || 1; if (!o) return false; if (o.t === 'luna') return n < o.tope; if (o.t === 'codice') return n < o.a; return n >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < ESTELAR_MAX; }
   /* v10.65: los que pasaron del Nv 255 (Maestría vieja o emblemas de la v10.64) se quedan en Nv 255 con su nivel estelar; nadie pierde fuerza */
   function migrarEstelar(e) { if (e && (e.nivel || 1) > NIVEL_CAB_EMBLEMA) { e.estN = Math.min(ESTELAR_MAX, Math.max(e.estN || 0, Math.ceil((e.nivel - NIVEL_CAB_EMBLEMA) / 2))); e.nivel = NIVEL_CAB_EMBLEMA; e.exp = 0; e.topeObj = NIVEL_CAB_EMBLEMA; } if (e && (e.topeObj || 0) > NIVEL_CAB_EMBLEMA) e.topeObj = NIVEL_CAB_EMBLEMA; return e; }
   function txtNivelCab(e) { return T('nivel_corto') + ' ' + e.nivel + (e.estN ? ' 🌟' + e.estN : ''); }
-  function objCabUsables(id) { var e = estado.heroes[id]; return OBJ_CAB.filter(function (k) { return (estado.mochila[k] || 0) > 0 && objCabSirve(e, k); }); }
+  /* ==================================================================
+     v10.68 (dueño): CABALLEROS APARTE DE LOS HÉROES.
+     Los caballeros viven en el Salón de Caballeros de CADA villa (estado.caballeros va con la villa), se contratan con oro,
+     ocupan los 4 cargos de la villa y suben con libros, Escudos Lunares, Códices Reales, Emblemas y el nivel estelar 🌟.
+     Los héroes son de toda la cuenta: Campaña y Fortaleza. Cada jugador recibe un caballero por cada héroe que tenía, con su nivel y su 🌟.
+     ================================================================== */
+  var NOMBRES_CAB = ['Rodrigo', 'Gonzalo', 'Bernardo', 'Esteban', 'Mateo', 'Álvaro', 'Hugo', 'Elías', 'Bruno', 'Marco', 'Leonel', 'Darío', 'Iván', 'Sancho', 'Fermín', 'Ramiro', 'Tomás', 'Julián', 'Adrián', 'Nicolás'];
+  var APODOS_CAB = [['el Valiente', 'the Brave'], ['de Hierro', 'of Iron'], ['el Justo', 'the Just'], ['del Río', 'of the River'], ['el Firme', 'the Steadfast'], ['Rompescudos', 'Shieldbreaker'], ['de la Torre', 'of the Tower'], ['el Sabio', 'the Wise'], ['el Leal', 'the Loyal'], ['del Valle', 'of the Vale'], ['el Rojo', 'the Red'], ['Corazón de Roble', 'Oakheart']];
+  var RETRATOS_CAB = ['t_caballeria', 't_caballeria_pesada', 't_guardian', 't_centinela_real'];
+  function cabs() { if (!estado.caballeros) estado.caballeros = []; if (!estado.cabMig) migrarCaballeros(); return estado.caballeros; }
+  function cab(id) { var l = estado.caballeros || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+  function NC(id) { var c = cab(id); return c ? c.nom : '?'; }
+  function fotoRet(k) { return /^t_/.test(k || '') ? '<img src="iconos/ui/' + k + '.webp" alt="">' : fotoHTML(k, '🛡️'); } /* retratos de tropa para los contratados */
+  function fotoCab(c) { return fotoRet(c.ret || 't_caballeria'); }
+  function expCab(n) { return 20 * Math.max(1, n); } /* tabla del dueño: 20 × nivel */
+  function topeCab(c) { return Math.min(NIVEL_CAB_EMBLEMA, Math.max(topeSalon(), c.topeObj || 0)); }
+  function darExpCab(c, cant) { if (!c) return 0; c.exp = (c.exp || 0) + cant; var t = topeCab(c), n = 0; while (c.nivel < t && c.exp >= expCab(c.nivel)) { c.exp -= expCab(c.nivel); c.nivel++; n++; } if (c.nivel >= t) c.exp = Math.min(c.exp, expCab(c.nivel)); return n; }
+  function maxCabs() { return nivelSalon(); } /* 1 caballero por cada nivel del Salón */
+  function migrarCaballeros() {
+    estado.cabMig = 1; var l = estado.caballeros || (estado.caballeros = []), viejos = estado.cargos || {}, mapa = {};
+    HEROES.forEach(function (h) { var e = estado.heroes && estado.heroes[h.id]; if (!e) return; migrarEstelar(e);
+      var c = { id: 'cb_' + h.id, nom: NH(h.id), ret: 'h_' + h.id, nivel: Math.min(NIVEL_CAB_EMBLEMA, e.nivel || 1), exp: 0, estN: e.estN || 0, ptsE: e.ptsE || 0 }; c.topeObj = c.nivel; l.push(c); mapa[h.id] = c.id; });
+    var cg = estado.cargosCab || (estado.cargosCab = {}), pasa = { capataz: 'obras', alquimista: 'tesorero', instructor: 'comandante', mariscal: 'comandante' };
+    Object.keys(viejos).forEach(function (k) { var nk = pasa[k], cid = mapa[viejos[k]]; if (nk && cid && !cg[nk] && !Object.keys(cg).some(function (q) { return cg[q] === cid; })) cg[nk] = cid; });
+  }
+  function candidatosCab() {
+    var c = estado.candCab, hoy = hoyTexto();
+    if (!c || c.dia !== hoy || !Array.isArray(c.l)) {
+      var top = Math.max(1, Math.min(topeSalon(), 5 * Math.max(1, nivelSalon()))), l = [];
+      for (var i = 0; i < 3; i++) { var a = APODOS_CAB[Math.floor(Math.random() * APODOS_CAB.length)], nv = 1 + Math.floor(Math.random() * top);
+        l.push({ nom: 'Sir ' + NOMBRES_CAB[Math.floor(Math.random() * NOMBRES_CAB.length)] + ' ' + L(a[0], a[1]), nivel: nv, ret: RETRATOS_CAB[Math.floor(Math.random() * RETRATOS_CAB.length)] }); }
+      estado.candCab = c = { dia: hoy, l: l };
+    }
+    return c.l;
+  }
+  function costoCab(nv) { return 5000 + 1000 * nv; }
+  function contratarCab(i) {
+    var l = candidatosCab(), q = l[i]; if (!q) return;
+    if (!slotSalon()) { consejoTemporal('🛡️ ' + L('Primero construye el Salón de Caballeros.', 'Build the Knights Hall first.')); sonar('error'); return; }
+    if (cabs().length >= maxCabs()) { consejoTemporal('🏰 ' + L('Tu Salón está lleno: súbelo de nivel o despide a un caballero.', 'Your Hall is full: upgrade it or dismiss a knight.')); sonar('error'); return; }
+    if (!pagar({ oro: costoCab(q.nivel) })) return;
+    var c = { id: 'cb_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), nom: q.nom, ret: q.ret, nivel: q.nivel, exp: 0, estN: 0, ptsE: 0 }; c.topeObj = Math.min(c.nivel, topeSalon());
+    cabs().push(c); l.splice(i, 1); sonar('cuerno'); consejoTemporal('🛡️ ' + c.nom + L(' se une a tu villa.', ' joins your village.')); guardar(true); abrirSalonCaballeros();
+  }
+  var despidiendo = '';
+  function despedirCab(id) {
+    if (despidiendo !== id) { despidiendo = id; consejoTemporal('⚠️ ' + L('Toca «Despedir» otra vez para despedir a ', 'Tap «Dismiss» again to dismiss ') + NC(id)); abrirSalonCaballeros(); return; }
+    despidiendo = ''; var cg = cargos(); Object.keys(cg).forEach(function (k) { if (cg[k] === id) delete cg[k]; });
+    estado.caballeros = cabs().filter(function (c) { return c.id !== id; }); sonar('click'); guardar(true); abrirSalonCaballeros();
+  }
+  function objCabUsables(id) { var e = cab(id); return e ? OBJ_CAB.filter(function (k) { return (estado.mochila[k] || 0) > 0 && objCabSirve(e, k); }) : []; }
   function usarObjCab(id, k) {
-    var e = estado.heroes[id]; if (!e || !((estado.mochila[k] || 0) > 0)) return;
+    var e = cab(id); if (!e || !((estado.mochila[k] || 0) > 0)) return;
     if (!objCabSirve(e, k)) { sonar('error'); consejoTemporal(L('Ese objeto no sirve para el nivel de este caballero.', 'That item does not fit this knight\'s level.')); return; }
-    var o = OBJETOS[k].cab, antes = e.nivel || 1;
-    var msg;
-    if (o.t === 'emb') { /* v10.65: puntos de nivel estelar */
+    var o = OBJETOS[k].cab, antes = e.nivel || 1, msg;
+    if (o.t === 'emb') {
       var est0 = e.estN || 0; e.ptsE = (e.ptsE || 0) + o.mas;
       while ((e.estN || 0) < ESTELAR_MAX && e.ptsE >= puntosNivelEstelar((e.estN || 0) + 1)) { e.ptsE -= puntosNivelEstelar((e.estN || 0) + 1); e.estN = (e.estN || 0) + 1; }
       if ((e.estN || 0) >= ESTELAR_MAX) e.ptsE = 0;
-      msg = e.estN > est0 ? '🌟 ' + NH(id) + ' · ' + L('Nivel estelar ', 'Star level ') + e.estN : '🌟 +' + o.mas + ' ' + L('puntos estelares', 'star points') + ' (' + e.ptsE + '/' + puntosNivelEstelar((e.estN || 0) + 1) + ')';
-    } else { if (o.t === 'luna') e.nivel = antes + 1; else e.nivel = o.a; e.exp = 0; e.topeObj = Math.max(e.topeObj || 0, e.nivel); msg = T('heroe_sube', { n: NH(id), v: e.nivel }); }
-    estado.mochila[k]--;
-    sonar('magia'); consejoTemporal(msg);
-    ponerEquipo(); guardar(true); abrirSalonCaballeros(); abrirExpCaballero(id);
+      msg = e.estN > est0 ? '🌟 ' + e.nom + ' · ' + L('Nivel estelar ', 'Star level ') + e.estN : '🌟 +' + o.mas + ' ' + L('puntos estelares', 'star points') + ' (' + e.ptsE + '/' + puntosNivelEstelar((e.estN || 0) + 1) + ')';
+    } else { if (o.t === 'luna') e.nivel = antes + 1; else e.nivel = o.a; e.exp = 0; e.topeObj = Math.max(e.topeObj || 0, e.nivel); msg = '⬆️ ' + e.nom + ' · ' + T('nivel_corto') + ' ' + e.nivel; }
+    estado.mochila[k]--; sonar('magia'); consejoTemporal(msg);
+    guardar(true); abrirSalonCaballeros(); abrirExpCaballero(id);
   }
-  /* v10.64 (dueño): ventana «Experiencia» del +EXP: los libros y los objetos que sirven para el nivel de ESE caballero, cada uno con «Usar» */
+  function unLibroCaballero(id, cual) {
+    var e = cab(id); if (!e) return;
+    if (e.nivel >= topeCab(e)) { consejoTemporal(T('exp_llena')); return; }
+    var k = cual && (estado.mochila[cual] || 0) > 0 ? cual : (estado.mochila.libro_gra || 0) > 0 ? 'libro_gra' : (estado.mochila.libro_peq || 0) > 0 ? 'libro_peq' : null;
+    if (!k) { consejoTemporal(T('sin_libros')); sonar('error'); return; }
+    var antes = e.nivel; estado.mochila[k]--; darExpCab(e, OBJETOS[k].exp);
+    sonar(e.nivel > antes ? 'listo' : 'magia'); consejoTemporal(e.nivel > antes ? '⬆️ ' + e.nom + ' · ' + T('nivel_corto') + ' ' + e.nivel : '+' + OBJETOS[k].exp + ' EXP · ' + e.nom);
+    guardar(true); abrirSalonCaballeros();
+  }
+  /* ventana «Experiencia» del +EXP del caballero */
   function abrirExpCaballero(id) {
     var v = $('cab-exp'); if (v) v.remove();
-    var e = migrarEstelar(estado.heroes[id]); if (!e) return;
-    var filas = [], puedeLibro = e.nivel < topeNivel(id);
+    var e = cab(id); if (!e) return;
+    var filas = [], puedeLibro = e.nivel < topeCab(e);
     ['libro_gra', 'libro_peq'].forEach(function (k) { if ((estado.mochila[k] || 0) > 0 && puedeLibro) filas.push([k, '+' + formatoNumero(OBJETOS[k].exp) + ' EXP']); });
     objCabUsables(id).forEach(function (k) { filas.push([k, D(k)]); });
     var tope = '';
     if (!puedeLibro && e.nivel < NIVEL_CAB_BASICO && frenadoPorSalon(id)) tope = L('Sube el Salón de Caballeros para que los libros sigan sirviendo.', 'Upgrade the Knights Hall so books keep working.');
     else if (e.nivel >= NIVEL_CAB_BASICO && e.nivel < NIVEL_CAB_EMBLEMA) tope = L('Desde el Nv 215 los libros ya no sirven: sigue con Escudos Lunares y Códices Reales.', 'From Lv 215 books no longer work: use Moon Shields and Royal Codices.');
-    else if (e.nivel >= NIVEL_CAB_EMBLEMA) tope = (e.estN || 0) >= ESTELAR_MAX ? '🌟 ' + L('¡Nivel estelar máximo (125)!', 'Max star level (125)!') : '🌟 ' + L('Nivel estelar ', 'Star level ') + '<b>' + (e.estN || 0) + ' / ' + ESTELAR_MAX + '</b> · ' + L('puntos para el siguiente: ', 'points to next: ') + '<b>' + (e.ptsE || 0) + ' / ' + puntosNivelEstelar((e.estN || 0) + 1) + '</b><br>' + L('Los Emblemas de Corona y Estelares dan puntos. Cada nivel estelar pide más puntos y sube ataque, vida y Poder.', 'Crown and Star Emblems give points. Each star level needs more points and raises attack, health and Power.');
+    else if (e.nivel >= NIVEL_CAB_EMBLEMA) tope = (e.estN || 0) >= ESTELAR_MAX ? '🌟 ' + L('¡Nivel estelar máximo (125)!', 'Max star level (125)!') : '🌟 ' + L('Nivel estelar ', 'Star level ') + '<b>' + (e.estN || 0) + ' / ' + ESTELAR_MAX + '</b> · ' + L('puntos para el siguiente: ', 'points to next: ') + '<b>' + (e.ptsE || 0) + ' / ' + puntosNivelEstelar((e.estN || 0) + 1) + '</b><br>' + L('Los Emblemas de Corona y Estelares dan puntos. Cada nivel estelar pide más puntos y sube su fuerza.', 'Crown and Star Emblems give points. Each star level needs more points and raises its strength.');
     var d = document.createElement('div'); d.id = 'cab-exp';
-    d.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>⭐ ' + L('Experiencia', 'Experience') + ' · ' + NH(id) + ' (' + txtNivelCab(e) + ')</b><button class="mc-x" data-ce="x">✕</button></div>' +
+    d.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>⭐ ' + L('Experiencia', 'Experience') + ' · ' + escaparHTML(e.nom) + ' (' + txtNivelCab(e) + ')</b><button class="mc-x" data-ce="x">✕</button></div>' +
       (tope ? '<p class="nota">' + tope + '</p>' : '') + '<div class="dg-lista">' +
       (filas.length ? filas.map(function (q) { var k = q[0]; return '<div class="dg-pieza ce-fila"><span class="dg-ico ce-ico">' + OBJETOS[k].icono + '</span><span class="dg-txt"><b>' + N(k) + '</b><small>' + q[1] + '</small><em>' + L('Tienes: ', 'You have: ') + formatoNumero(estado.mochila[k] || 0) + '</em></span><button class="comprar azul ce-usar" data-ce="' + k + '">' + L('Usar', 'Use') + '</button></div>'; }).join('')
-        : '<p class="nota">' + L('No tienes nada que sirva para este caballero. Los Escudos Lunares, Códices Reales y Emblemas se ganan en el Torneo semanal, en los jefes de la Campaña (capítulo 3 en adelante) y en el Azar premium.', 'You have nothing for this knight. Moon Shields, Royal Codices and Emblems are won in the weekly Tournament, Campaign bosses (chapter 3+) and Premium Lucky.') + '</p>') + '</div></div>';
+        : '<p class="nota">' + L('No tienes nada que sirva para este caballero. Los libros se ganan jugando; los Escudos Lunares, Códices Reales y Emblemas, en el Torneo semanal, los jefes de la Campaña (capítulo 3 en adelante) y el Azar premium.', 'You have nothing for this knight. Books are won by playing; Moon Shields, Royal Codices and Emblems in the weekly Tournament, Campaign bosses (chapter 3+) and Premium Lucky.') + '</p>') + '</div></div>';
     document.body.appendChild(d);
     d.addEventListener('click', function (ev) { var b = ev.target.closest('[data-ce]'); if (!b) { if (ev.target === d) d.remove(); return; } var k = b.getAttribute('data-ce'); if (k === 'x') { d.remove(); return; }
       if (OBJETOS[k] && OBJETOS[k].cab) usarObjCab(id, k); else { d.remove(); unLibroCaballero(id, k); abrirExpCaballero(id); } });
   }
-  function frenadoPorSalon(id) { var e = estado.heroes[id]; return !!e && (e.nivel || 1) < NIVEL_CAB_BASICO && topeSalon() < topeNivelEstrellas(id) && (e.nivel || 1) >= topeSalon(); } /* v10.66: desde el Nv 215 ya no manda el Salón */ // v8.28: con la Ascensión completa el tope base es 200
+  function frenadoPorSalon(id) { var e = cab(id); return !!e && (e.nivel || 1) < NIVEL_CAB_BASICO && (e.nivel || 1) >= topeCab(e); }
   function htmlAscensionHeroe(id) {
     var e = estado.heroes[id]; if (!e || (e.estrellas || 1) < 5) return '';
     var k = e.asc || 0, tope = topeNivel(id);
@@ -9776,7 +9833,7 @@
     ponerEquipo(); guardar(true); abrirPanelHeroe(id);
   }
   // ---------- EXPERIENCIA DEL HÉROE ----------
-  function expNivel(n) { return 20 * Math.max(1, n); } /* v10.63 (dueño, su tabla): 20 × nivel (antes 50 × n^1,35) */
+  function expNivel(n) { return Math.round(50 * Math.pow(n, 1.35)); } /* v10.68: la EXP de los héroes vuelve a la de antes; la tabla del dueño (20 × nivel) es de los caballeros: expCab */
   // suma experiencia y sube de nivel solo mientras no llegue al tope de sus estrellas
   function darExp(id, cant) {
     var e = estado.heroes[id]; if (!e) return 0;
@@ -9859,7 +9916,6 @@
   function abrirElevar(id) {
     var h = HEROE[id], e = estado.heroes[id]; if (!e) return;
     var v = $('elevar-heroe'); if (v) v.remove();
-    if ((e.estrellas || 1) >= 5) { abrirExpCaballero(id); return; } /* v10.66 (dueño): con 5★, Elevar abre la ventana Experiencia (escudos, códices y emblemas → nivel estelar) */
     var d = document.createElement('div'); d.id = 'elevar-heroe';
     var max = e.estrellas >= 5, nf = max ? 0 : fragParaEstrella(id), okF = !max && e.frag >= nf, tope = topeNivel(id), okN = e.nivel >= tope, nuevoTope = Math.min(HEROE_NIVEL_MAX, (e.estrellas + 1) * 10), ok = okF && okN;
     d.innerHTML = '<div class="el-caja"><button class="el-x" data-el="x">✕</button><h3>' + L('Eleva a tu héroe', 'Raise your hero') + '</h3>' +
@@ -10191,7 +10247,7 @@
     if (am && (estado.amatista || 0) < am && !estado.gemasInfinitas) { consejoTemporal('🔮 ' + L('Te faltan ' + formatoNumero(am - (estado.amatista || 0)) + ' de Amatista rúnica. Se gana en torneos, cofres de mejora III/IV, la Ruleta y combates de nivel alto.', 'You need ' + formatoNumero(am - (estado.amatista || 0)) + ' more Runic amethyst. Win it in tournaments, upgrade chests III/IV, the Wheel and high-level battles.')); sonar('error'); return; }
     if (!pagar(costoInvestigacion(sig))) return;
     if (am && !estado.gemasInfinitas) estado.amatista -= am; // v7.97
-    estado.investigando = { id: id, nivel: sig, t: 0, total: tiempoInvestigacion(sig), ultimo: Date.now() };
+    estado.investigando = { id: id, nivel: sig, t: 0, total: Math.max(1, Math.round(tiempoInvestigacion(sig) / (1 + bonoCargo('ciencia')))), ultimo: Date.now() }; /* v10.68: Sabio Mayor */
     sonar('martillo');
     guardar(true);
     reabrirPanel();
@@ -11210,39 +11266,48 @@
     return tb.replace('data-p="' + cual + '"', 'data-p="' + cual + '" data-act="1"').replace(/<button class="" data-accion="salon-pest" data-p="(\w+)" data-act="1"/, '<button class="activo" data-accion="salon-pest" data-p="$1"');
   }
   function abrirSalonCaballeros() {
-    var mios = HEROES.filter(function (h) { return estado.heroes[h.id]; });
-    var libros = librosQueTienes();
-    var tsN = topeSalon(), html = cabeceraSalon('caballeros') + '<p class="nota">' + L('Dale equipo y experiencia a tus caballeros para ganar más Poder.', 'Give your knights gear and experience to gain more Power.') + ' 🏰 ' + L('Con libros, tu Salón deja subir hasta el Nv ', 'With books, your Hall allows up to Lv ') + '<b>' + tsN + '</b>.' + ' 📗 ' + L('Libros: ', 'Books: ') + '<b>' + libros + '</b></p>' +
-      '<div class="salon-lista">' + (mios.length ? mios.map(function (h) {
-        var e = migrarEstelar(estado.heroes[h.id]), s = statsHeroe(h.id), need = expNivel(e.nivel), ex = Math.min(e.exp || 0, need), tope = topeNivel(h.id), lleno = e.nivel >= tope;
-        return '<div class="salon-fila ' + h.rareza + '"><div class="salon-foto">' + fotoHTML('h_' + h.id, '🦸') + '</div><div class="salon-dat"><b>' + NH(h.id) + '</b>' +
-          '<div class="salon-st"><span>' + txtNivelCab(e) + '</span><span>⚔ ' + formatoNumero(s.dano) + '</span><span>❤ ' + formatoNumero(s.vida) + '</span><span>🛡 ' + piezasDe(h.id).length + '/6</span></div>' +
-          '<div class="hf-barra salon-exp"><div style="width:' + (lleno && e.nivel >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < ESTELAR_MAX ? Math.round((e.ptsE || 0) / puntosNivelEstelar((e.estN || 0) + 1) * 100) : lleno ? 100 : Math.round(ex / need * 100)) + '%"></div><span>' + (lleno ? (e.nivel >= NIVEL_CAB_EMBLEMA ? ((e.estN || 0) >= ESTELAR_MAX ? '🌟 ' + L('Estelar máximo', 'Max star') : '🌟 ' + (e.ptsE || 0) + ' / ' + puntosNivelEstelar((e.estN || 0) + 1) + ' ' + L('puntos', 'points')) : e.nivel >= NIVEL_CAB_BASICO ? '🌙 ' + L('Sube con Escudos Lunares', 'Use Moon Shields') : frenadoPorSalon(h.id) ? '🏰 ' + L('Tope del Salón: Nv ', 'Hall cap: Lv ') + e.nivel : T('exp_llena')) : ex + ' / ' + need) + '</span></div></div>' +
-          '<div class="salon-bts">' + (objCabUsables(h.id).length ? '<button class="comprar mini verde" data-accion="salon-exp" data-id="' + h.id + '">+EXP</button>' : lleno && frenadoPorSalon(h.id) ? '<button class="comprar mini dorado" disabled>🏰 ' + L('Salón', 'Hall') + '</button>' : lleno ? '<button class="comprar mini dorado" data-accion="heroe-ver" data-id="' + h.id + '">' + ((e.estrellas || 1) < 5 ? '⭐ ' + L('Estrella', 'Star') : (e.asc || 0) < ASC_HEROE.length ? '✨ ' + L('Ascender', 'Ascend') : '👑 ' + L('Maestría', 'Mastery')) + '</button>' : '<button class="comprar mini verde" data-accion="salon-exp" data-id="' + h.id + '">+EXP</button>') + '<button class="comprar mini naranja" data-accion="salon-equipar" data-id="' + h.id + '">' + L('Equipar', 'Equip') + '</button></div></div>';
-      }).join('') : '<p class="nota">' + L('Todavía no tienes caballeros: recluta en la pestaña Héroes.', 'You have no knights yet: recruit in the Heroes tab.') + '</p>') + '</div>';
-    var slS = slotSalon(); abrirPanel(N('salon') + (slS ? ' (' + L('Nvl.', 'Lvl.') + slS.edificio.nivel + ')' : ''), html, { tipo: 'salon' }); if (slS) ponerCafe();
+    var mios = cabs(), libros = librosQueTienes(), sl = slotSalon(), max = maxCabs(), tsN = topeSalon();
+    var html = cabeceraSalon('caballeros') + '<p class="nota">🛡️ ' + L('Los caballeros son de esta villa: ocupan sus cargos y suben con libros, escudos y emblemas. Los héroes están en la Fortaleza y la Campaña.', 'Knights belong to this village: they hold its posts and level up with books, shields and emblems. Heroes are in the Fortress and the Campaign.') + '</p>' +
+      '<p class="nota">👥 ' + L('Caballeros: ', 'Knights: ') + '<b>' + mios.length + ' / ' + max + '</b> · 🏰 ' + L('con libros hasta el Nv ', 'with books up to Lv ') + '<b>' + tsN + '</b> · 📗 ' + L('Libros: ', 'Books: ') + '<b>' + libros + '</b></p>' +
+      '<div class="salon-lista">' + (mios.length ? mios.map(function (e) {
+        var need = expCab(e.nivel), ex = Math.min(e.exp || 0, need), tope = topeCab(e), lleno = e.nivel >= tope, cg = cargoDeCab(e.id);
+        var barra = lleno ? (e.nivel >= NIVEL_CAB_EMBLEMA ? ((e.estN || 0) >= ESTELAR_MAX ? '🌟 ' + L('Estelar máximo', 'Max star') : '🌟 ' + (e.ptsE || 0) + ' / ' + puntosNivelEstelar((e.estN || 0) + 1) + ' ' + L('puntos', 'points')) : e.nivel >= NIVEL_CAB_BASICO ? '🌙 ' + L('Sube con Escudos Lunares', 'Use Moon Shields') : '🏰 ' + L('Tope del Salón: Nv ', 'Hall cap: Lv ') + e.nivel) : ex + ' / ' + need;
+        var ancho = lleno && e.nivel >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < ESTELAR_MAX ? Math.round((e.ptsE || 0) / puntosNivelEstelar((e.estN || 0) + 1) * 100) : lleno ? 100 : Math.round(ex / need * 100);
+        return '<div class="salon-fila"><div class="salon-foto">' + fotoCab(e) + '</div><div class="salon-dat"><b>' + escaparHTML(e.nom) + '</b>' +
+          '<div class="salon-st"><span>' + txtNivelCab(e) + '</span><span>' + (cg ? cargoX(cg).ico + ' ' + L(cargoX(cg).es[0], cargoX(cg).en[0]) : L('Libre', 'Free')) + '</span><span>+' + Math.round(bonoCargoDe(e.id) * 100) + '%</span></div>' +
+          '<div class="hf-barra salon-exp"><div style="width:' + ancho + '%"></div><span>' + barra + '</span></div></div>' +
+          '<div class="salon-bts"><button class="comprar mini verde" data-accion="salon-exp" data-id="' + e.id + '">+EXP</button><button class="comprar mini rojo" data-accion="cab-despedir" data-id="' + e.id + '">' + (despidiendo === e.id ? L('¿Seguro?', 'Sure?') : L('Despedir', 'Dismiss')) + '</button></div></div>';
+      }).join('') : '<p class="nota">' + L('Todavía no tienes caballeros en esta villa: contrata uno abajo.', 'No knights in this village yet: hire one below.') + '</p>') + '</div>' +
+      '<h3 class="cab-tit">🪙 ' + L('Contratar caballeros', 'Hire knights') + '</h3>' +
+      (!sl ? '<p class="nota aviso-rojo">' + L('Construye el Salón de Caballeros para contratar.', 'Build the Knights Hall to hire.') + '</p>' : mios.length >= max ? '<p class="nota">' + L('Tu Salón está lleno. Cada nivel del Salón deja tener 1 caballero más.', 'Your Hall is full. Each Hall level allows 1 more knight.') + '</p>' : '') +
+      '<div class="salon-lista">' + candidatosCab().map(function (q, i) {
+        return '<div class="salon-fila cab-cand"><div class="salon-foto">' + fotoRet(q.ret) + '</div><div class="salon-dat"><b>' + escaparHTML(q.nom) + '</b><div class="salon-st"><span>' + T('nivel_corto') + ' ' + q.nivel + '</span><span>🪙 ' + formatoNumero(costoCab(q.nivel)) + '</span></div></div>' +
+          '<div class="salon-bts"><button class="comprar mini dorado" data-accion="cab-contratar" data-i="' + i + '"' + (!sl || mios.length >= max ? ' disabled' : '') + '>' + L('Contratar', 'Hire') + '</button></div></div>';
+      }).join('') + '</div><p class="nota">' + L('Cada día llegan caballeros nuevos para contratar.', 'New knights arrive every day.') + '</p>';
+    abrirPanel(N('salon') + (sl ? ' (' + L('Nvl.', 'Lvl.') + sl.edificio.nivel + ')' : ''), html, { tipo: 'salon' }); if (sl) ponerCafe();
   }
   // ==================================================================
   //  v6.80: CARGOS DE CABALLEROS · FELICIDAD · VIP · EVENTO DE FIN DE SEMANA · LOGROS · PERFIL
   // ==================================================================
   // ---------- cargos: un caballero en cada puesto da un bonus que crece con su nivel y estrellas ----------
+  /* v10.68 (dueño): 4 cargos por villa con nombres nuestros, ocupados por CABALLEROS de esa villa */
   var CARGOS = [
-    { id: 'capataz', ico: '🔨', es: ['Capataz', 'Obras más rápidas'], en: ['Foreman', 'Faster construction'], bonos: ['obras'] },
-    { id: 'alquimista', ico: '⚗️', es: ['Alquimista', 'Más comida, madera y piedra'], en: ['Alchemist', 'More food, wood and stone'], bonos: ['cosecha', 'lenadores', 'canteros'] },
-    { id: 'instructor', ico: '🎯', es: ['Instructor', 'Entrenamiento más rápido'], en: ['Drillmaster', 'Faster training'], bonos: ['entreno'] },
-    { id: 'mariscal', ico: '⚔️', es: ['Mariscal', 'Más daño de tus tropas'], en: ['Marshal', 'More troop damage'], bonos: ['espadas', 'flechas'] }
+    { id: 'obras', ico: '🔨', es: ['Maestro de Obras', 'Construcción más rápida'], en: ['Master Builder', 'Faster construction'], bonos: ['obras'] },
+    { id: 'sabio', ico: '📜', es: ['Sabio Mayor', 'Investigación más rápida'], en: ['High Scholar', 'Faster research'], bonos: ['ciencia'] },
+    { id: 'tesorero', ico: '💰', es: ['Tesorero Real', 'Más comida, madera, piedra y oro'], en: ['Royal Treasurer', 'More food, wood, stone and gold'], bonos: ['cosecha', 'lenadores', 'canteros', 'impuestos'] },
+    { id: 'comandante', ico: '⚔️', es: ['Comandante', 'Entrena más rápido y defiende mejor'], en: ['Commander', 'Faster training, better defense'], bonos: ['entreno', 'escudos'] }
   ];
-  function cargos() { if (!estado.cargos) estado.cargos = {}; return estado.cargos; }
-  // v7.14: como en juegos clásicos, el caballero con cargo gana experiencia cada hora (10 por nivel del castillo)
-  setInterval(function () { if (enMenu || !estado.heroes) return; var c = cargos(); Object.keys(c).forEach(function (k) { if (c[k] && estado.heroes[c[k]]) darExp(c[k], 10 * (estado.castillo || 1) / 60); }); }, 60000);
-  function bonoCargoDe(heroeId) { var e = heroeId && estado.heroes[heroeId]; return e ? (e.nivel || 1) / 100 : 0; } /* v10.63 (dueño, su tabla): +1% por cada nivel del caballero (Nv 100 = +100%) */
-  /* v10.63 (dueño, su tabla): SALARIO: cada caballero con cargo cobra 20 de oro por hora por cada nivel */
-  function salarioCaballero(heroeId) { var e = heroeId && estado.heroes[heroeId]; return e ? 20 * (e.nivel || 1) : 0; }
-  function salariosHora() { var c = cargos(), t = 0, vistos = {}; Object.keys(c).forEach(function (k) { var h = c[k]; if (h && estado.heroes[h] && !vistos[h]) { vistos[h] = 1; t += salarioCaballero(h); } }); return t; } // v7.87: hasta +60% con héroes de nivel alto
-  function cargoDeHeroe(heroeId) { var c = cargos(); for (var k in c) if (c[k] === heroeId) return k; return ''; }
+  function cargos() { cabs(); if (!estado.cargosCab) estado.cargosCab = {}; return estado.cargosCab; }
+  // el caballero con cargo gana experiencia cada hora (10 por nivel del castillo)
+  setInterval(function () { if (enMenu || !estado.caballeros) return; var c = cargos(); Object.keys(c).forEach(function (k) { var x = cab(c[k]); if (x) darExpCab(x, 10 * (estado.castillo || 1) / 60); }); }, 60000);
+  function bonoCargoDe(id) { var e = id && cab(id); return e ? ((e.nivel || 1) + 2 * (e.estN || 0)) / 100 : 0; } /* +1% por nivel (cada 🌟 cuenta como 2) */
+  /* SALARIO: cada caballero con cargo cobra 20 de oro por hora por cada nivel */
+  function salarioCaballero(id) { var e = id && cab(id); return e ? 20 * (e.nivel || 1) : 0; }
+  function salariosHora() { var c = cargos(), t = 0, vistos = {}; Object.keys(c).forEach(function (k) { var h = c[k]; if (h && cab(h) && !vistos[h]) { vistos[h] = 1; t += salarioCaballero(h); } }); return t; }
+  function cargoDeCab(id) { var c = cargos(); for (var k in c) if (c[k] === id) return k; return ''; }
+  function bonoCargo(id) { var b = 0, c = cargos(); CARGOS.forEach(function (x) { if (x.bonos.indexOf(id) >= 0 && c[x.id] && cab(c[x.id])) b += bonoCargoDe(c[x.id]); }); return b; }
   function bonoExtra(id) {
-    var b = 0, c = cargos();
-    CARGOS.forEach(function (x) { if (x.bonos.indexOf(id) >= 0 && c[x.id] && estado.heroes[c[x.id]]) b += bonoCargoDe(c[x.id]); });
+    var b = bonoCargo(id);
     if (id === 'obras' || id === 'cosecha' || id === 'lenadores' || id === 'canteros' || id === 'impuestos') b += vipProd();
     if (id === 'espadas' || id === 'escudos') b += vipCombate();
     if (id === 'espadas') b += 0.02 * bonifAl('ataque'); // v7.99: bonificaciones de alianza
@@ -11251,36 +11316,32 @@
     return b;
   }
   function abrirCargos() {
-    var c = cargos(), mios = HEROES.filter(function (h) { return estado.heroes[h.id]; });
-    var html = cabeceraSalon('cargos') + '<p class="nota">' + L('Pon un caballero en cada cargo. Da +1% por cada nivel y cobra 20 de oro por hora por cada nivel. Un caballero solo puede tener un cargo.', 'Put a knight in each post. +1% per level; salary 20 gold per hour per level. Each knight can hold one post.') + (salariosHora() ? ' <b>🪙 ' + L('Salarios: ', 'Salaries: ') + formatoNumero(salariosHora()) + '/h</b>' : '') + '</p><div class="cg-lista">' +
+    var c = cargos();
+    var html = cabeceraSalon('cargos') + '<p class="nota">' + L('Pon un caballero de esta villa en cada cargo. Da +1% por cada nivel y cobra 20 de oro por hora por cada nivel. Un caballero solo puede tener un cargo.', 'Put a knight of this village in each post. +1% per level; salary 20 gold per hour per level. Each knight can hold one post.') + (salariosHora() ? ' <b>🪙 ' + L('Salarios: ', 'Salaries: ') + formatoNumero(salariosHora()) + '/h</b>' : '') + '</p><div class="cg-lista">' +
       CARGOS.map(function (x) {
-        var hid = c[x.id] && estado.heroes[c[x.id]] ? c[x.id] : '', pct = Math.round(bonoCargoDe(hid) * 100);
-        var opciones = '<option value="">' + L('— Vacío —', '— Empty —') + '</option>' + mios.map(function (h) {
-          var otro = cargoDeHeroe(h.id), e = estado.heroes[h.id];
-          return '<option value="' + h.id + '"' + (h.id === hid ? ' selected' : '') + '>' + NH(h.id) + ' · ' + T('nivel_corto') + ' ' + e.nivel + ' · ' + (e.estrellas || 1) + '★' + (otro && otro !== x.id ? ' (' + L('ya es ', 'already ') + L(cargoX(otro).es[0], cargoX(otro).en[0]) + ')' : '') + '</option>';
-        }).join('');
+        var hid = c[x.id] && cab(c[x.id]) ? c[x.id] : '', e = hid ? cab(hid) : null, pct = Math.round(bonoCargoDe(hid) * 100);
         return '<div class="carta cg-fila"><div class="cg-ico">' + x.ico + '</div><div class="cg-dat"><b>' + L(x.es[0], x.en[0]) + '</b><small>' + L(x.es[1], x.en[1]) + (hid ? ': <b class="cg-pct">+' + pct + '%</b> · 🪙 ' + L('Salario ', 'Salary ') + formatoNumero(salarioCaballero(hid)) + '/h' : '') + '</small>' +
-          '<button class="cg-elegir" data-accion="cg-elegir" data-cargo="' + x.id + '">' + (hid ? '<span class="cg-foto">' + fotoHTML('h_' + hid, '🦸') + '</span><span><b>' + NH(hid) + '</b><small>' + T('nivel_corto') + ' ' + estado.heroes[hid].nivel + ' · ' + (estado.heroes[hid].estrellas || 1) + '★</small></span>' : '<span class="cg-foto vacio">＋</span><span><b>' + L('Elegir caballero', 'Pick a knight') + '</b><small>' + L('Vacío', 'Empty') + '</small></span>') + '<i>▾</i></button></div></div>'; // v7.87
+          '<button class="cg-elegir" data-accion="cg-elegir" data-cargo="' + x.id + '">' + (e ? '<span class="cg-foto">' + fotoCab(e) + '</span><span><b>' + escaparHTML(e.nom) + '</b><small>' + txtNivelCab(e) + '</small></span>' : '<span class="cg-foto vacio">＋</span><span><b>' + L('Elegir caballero', 'Pick a knight') + '</b><small>' + L('Vacío', 'Empty') + '</small></span>') + '<i>▾</i></button></div></div>';
       }).join('') + '</div>';
     abrirPanel(L('Cargos de caballeros', 'Knight posts'), html, { tipo: 'cargos' });
   }
   function elegirCargo(cargo) {
     var v = $('cg-pick'); if (v) v.remove();
-    var x = cargoX(cargo), c = cargos(), mios = HEROES.filter(function (h) { return estado.heroes[h.id]; }).sort(function (a, b) { return bonoCargoDe(b.id) - bonoCargoDe(a.id); });
+    var x = cargoX(cargo), c = cargos(), mios = cabs().slice().sort(function (a, b) { return bonoCargoDe(b.id) - bonoCargoDe(a.id); });
     var d = document.createElement('div'); d.id = 'cg-pick';
     d.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>' + x.ico + ' ' + L(x.es[0], x.en[0]) + '</b><small>' + L(x.es[1], x.en[1]) + '</small><button class="mc-x" data-cg="x">✕</button></div><div class="dg-lista">' +
       '<button class="dg-pieza" data-cg=""><span class="dg-ico">🚫</span><span class="dg-txt"><b>' + L('Dejar vacío', 'Leave empty') + '</b></span></button>' +
-      mios.map(function (h) { var e = estado.heroes[h.id], otro = cargoDeHeroe(h.id), act = c[cargo] === h.id;
-        return '<button class="dg-pieza' + (act ? ' activo' : '') + '" data-cg="' + h.id + '"><span class="dg-ico cg-foto">' + fotoHTML('h_' + h.id, '🦸') + '</span><span class="dg-txt"><b>' + NH(h.id) + (act ? ' ✅' : '') + '</b><small>' + T('nivel_corto') + ' ' + e.nivel + ' · ' + (e.estrellas || 1) + '★' + (otro && otro !== cargo ? ' · ' + L('ya es ', 'already ') + L(cargoX(otro).es[0], cargoX(otro).en[0]) : '') + '</small><em>+' + Math.round(bonoCargoDe(h.id) * 100) + '% ' + L(x.es[1], x.en[1]).toLowerCase() + ' · 🪙 ' + formatoNumero(salarioCaballero(h.id)) + '/h</em></span></button>'; }).join('') +
-      (mios.length ? '' : '<p class="nota">' + L('Todavía no tienes caballeros.', 'You have no knights yet.') + '</p>') + '</div></div>';
+      mios.map(function (e) { var otro = cargoDeCab(e.id), act = c[cargo] === e.id;
+        return '<button class="dg-pieza' + (act ? ' activo' : '') + '" data-cg="' + e.id + '"><span class="dg-ico cg-foto">' + fotoCab(e) + '</span><span class="dg-txt"><b>' + escaparHTML(e.nom) + (act ? ' ✅' : '') + '</b><small>' + txtNivelCab(e) + (otro && otro !== cargo ? ' · ' + L('ya es ', 'already ') + L(cargoX(otro).es[0], cargoX(otro).en[0]) : '') + '</small><em>+' + Math.round(bonoCargoDe(e.id) * 100) + '% ' + L(x.es[1], x.en[1]).toLowerCase() + ' · 🪙 ' + formatoNumero(salarioCaballero(e.id)) + '/h</em></span></button>'; }).join('') +
+      (mios.length ? '' : '<p class="nota">' + L('Todavía no tienes caballeros en esta villa: contrátalos en el Salón.', 'No knights in this village yet: hire them in the Hall.') + '</p>') + '</div></div>';
     document.body.appendChild(d);
     d.addEventListener('click', function (ev) { var b = ev.target.closest('[data-cg]'); if (!b) { if (ev.target === d) d.remove(); return; } var q = b.getAttribute('data-cg'); if (q === 'x') { d.remove(); return; } d.remove(); ponerCargo(cargo, q); });
   }
   function cargoX(id) { return CARGOS.filter(function (x) { return x.id === id; })[0]; }
-  function ponerCargo(cargo, heroeId) {
+  function ponerCargo(cargo, id) {
     var c = cargos();
-    if (heroeId) Object.keys(c).forEach(function (k) { if (c[k] === heroeId) delete c[k]; });
-    if (heroeId) c[cargo] = heroeId; else delete c[cargo];
+    if (id) Object.keys(c).forEach(function (k) { if (c[k] === id) delete c[k]; });
+    if (id) c[cargo] = id; else delete c[cargo];
     sonar('listo'); guardar(true); abrirCargos();
   }
   /* v10.66: fechas de los objetos de caballero en el panel del dueño (el día empieza a las 00:00 de tu hora) */
@@ -11421,7 +11482,7 @@
       cuerpo = '<div class="carta">' + fila(L('Reino', 'Kingdom'), escaparHTML(ciudad) + ' (' + lg.x + ', ' + lg.y + ')') + fila(L('Castillo', 'Castle'), L('Nivel ', 'Level ') + (estado.castillo || 1)) +
           fila(L('Alianza', 'Alliance'), estado.alianza ? escaparHTML(estado.alianza) : L('Sin alianza', 'No alliance')) + fila(L('Oleada', 'Wave'), estado.oleada) + '</div>' +
         '<div class="carta">' + fila(caraFelicidad() + ' ' + L('Felicidad', 'Happiness'), felicidad() + '%') + '<p class="nota">' + L('Con impuestos de más de 30% la gente se pone triste y los campos producen menos (ahora: ', 'With taxes above 30% people get unhappy and fields produce less (now: ') + Math.round(factorFelicidad() * 100) + '%). ' + L('Cámbialo en el Castillo.', 'Change it in the Castle.') + '</p></div>' +
-        '<div class="carta"><h3>' + L('Cargos', 'Posts') + '</h3>' + CARGOS.map(function (x) { var h = c[x.id] && estado.heroes[c[x.id]] ? c[x.id] : ''; return fila(x.ico + ' ' + L(x.es[0], x.en[0]), h ? NH(h) + ' +' + Math.round(bonoCargoDe(h) * 100) + '%' : L('Vacío', 'Empty')); }).join('') +
+        '<div class="carta"><h3>' + L('Cargos', 'Posts') + '</h3>' + CARGOS.map(function (x) { var h = c[x.id] && cab(c[x.id]) ? c[x.id] : ''; return fila(x.ico + ' ' + L(x.es[0], x.en[0]), h ? escaparHTML(NC(h)) + ' +' + Math.round(bonoCargoDe(h) * 100) + '%' : L('Vacío', 'Empty')); }).join('') +
           '<button class="comprar mini" data-accion="pf-cargos">' + L('Cambiar cargos', 'Change posts') + '</button></div>';
     } else {
       cuerpo = '<div class="lg-lista">' + LOGROS.map(function (lg) {
@@ -11683,15 +11744,6 @@
   setTimeout(avisarSoporteDueno, 25000); setInterval(avisarSoporteDueno, 120000);
   setTimeout(recibirRegalos, 8000);
   // +EXP: usa un libro (primero el grande) en ese caballero
-  function unLibroCaballero(id, cual) {
-    var e = estado.heroes[id]; if (!e) return;
-    if (e.nivel >= topeNivel(id)) { consejoTemporal(T('exp_llena')); return; }
-    var k = cual && (estado.mochila[cual] || 0) > 0 ? cual : (estado.mochila.libro_gra || 0) > 0 ? 'libro_gra' : (estado.mochila.libro_peq || 0) > 0 ? 'libro_peq' : null;
-    if (!k) { consejoTemporal(T('sin_libros')); sonar('error'); return; }
-    var antes = e.nivel; estado.mochila[k]--; darExp(id, OBJETOS[k].exp);
-    sonar(e.nivel > antes ? 'listo' : 'magia'); consejoTemporal(e.nivel > antes ? T('heroe_sube', { n: NH(id), v: e.nivel }) : '+' + OBJETOS[k].exp + ' EXP · ' + NH(id));
-    ponerEquipo(); guardar(true); abrirSalonCaballeros();
-  }
   // guía del equipo, con palabras propias
   function abrirGuiaEquipo() {
     var v = $('eq-guia'); if (v) v.remove();
@@ -13837,6 +13889,8 @@
     else if (a === 'sub-salon') { sonar('click'); abrirSalonCaballeros(); }
     else if (a === 'salon-pest') { sonar('click'); if (b.getAttribute('data-p') === 'cargos') abrirCargos(); else abrirSalonCaballeros(); } /* v9.76 */
     else if (a === 'salon-exp') { sonar('click'); abrirExpCaballero(b.getAttribute('data-id')); } /* v10.64: abre la ventana Experiencia */
+    else if (a === 'cab-contratar') { sonar('click'); contratarCab(+b.getAttribute('data-i')); } /* v10.68 */
+    else if (a === 'cab-despedir') { despedirCab(b.getAttribute('data-id')); } /* v10.68 */
     else if (a === 'salon-equipar') { sonar('click'); pestanaHeroe = 'equipo'; abrirPanelHeroe(b.getAttribute('data-id')); }
     else if (a === 'eq-dueno-set') { if (!esCuentaDueno()) return; var ids = b.getAttribute('data-id'); TIPOS_EQ.forEach(function (t) { if (!piezas().some(function (p) { return p.s === ids && p.t === t; })) { var np = darPieza(t, 'mitico'); if (np) np.s = ids; } }); sonar('magia'); guardar(true); abrirPanelHeroe(ids); }
     else if (a === 'eq-quitar-todo') { var idq = b.getAttribute('data-id'); marcarEqAntes(idq); piezasDe(idq).forEach(function (p) { p.h = null; }); sonar('click'); ponerEquipo(); guardar(true); abrirPanelHeroe(idq); }
