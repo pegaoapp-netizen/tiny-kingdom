@@ -31,7 +31,7 @@
     '#mundo-mapa::after { background: radial-gradient(ellipse 80% 70% at 50% 50%, transparent 70%, rgba(7, 11, 22, .28) 90%, rgba(7, 11, 22, .55) 100%) !important; }',
     'body.en-mundo #juego canvas, #mundo canvas { filter: brightness(1.15) saturate(1.12); }',
     '#juego canvas { filter: saturate(1.12) contrast(1.04); }',
-    '#panel .panel-cab .cerrar, #panel-cerrar, #ac-cerrar, #eq-cerrar, #eq-guia-x, [data-el="x"], #fc-x, #fc-x2, #lupa-cerrar, [data-mc="cerrar"], #oi-x, [data-pj="cerrar"] { display: none !important; }',
+    /* v10.89 (dueño): todas las ventanas vuelven a tener su ✕ para salir (antes se escondía y solo se cerraban tocando fuera) */
     '#panel .panel-cab #panel-gemas { margin-left: auto !important; margin-right: 0 !important; }',
     'body.tema-oscuro #panel.cafe { position: fixed !important; top: 0 !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: auto !important; max-width: none !important; max-height: none !important; min-height: 0 !important; height: 100dvh !important; margin: 0 !important; border-radius: 0 !important; transform: none !important; z-index: 90 !important; padding-top: max(8px, env(safe-area-inset-top)) !important; padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important; box-sizing: border-box !important; overflow-y: auto !important; }',
     'body.tema-oscuro #panel.cafe .ve-icono { cursor: pointer; }',
@@ -61,6 +61,17 @@
     while (e && e !== document.body) { var cs = getComputedStyle(e); if ((cs.position === 'fixed' || cs.position === 'absolute') && e.offsetWidth < innerWidth * 0.98) return e; e = e.parentElement; }
     return null;
   }
+  /* v10.89 (dueño): tocar una ventanita que está ENCIMA (Experiencia del caballero, elegir cargo, uso en masa…) no es «tocar fuera»:
+     antes cerraba la ventana de abajo y te sacaba a la ciudad */
+  var BARRAS = '#abajo, #tk-arriba, #lateral, #cajon-lateral, #menu-grande, #btn-menu-mas, #juego, #mundo, #chat, #consejo';
+  function deBody(e) { while (e && e.parentElement && e.parentElement !== document.body) e = e.parentElement; return e && e.parentElement === document.body ? e : null; }
+  function encima(t, c) {
+    var e = deBody(t), cb = deBody(c); if (!e || !cb || e === cb || e.contains(c)) return false;
+    if (e.matches && e.matches(BARRAS)) return false;
+    var cs = getComputedStyle(e); if (cs.position !== 'fixed' && cs.position !== 'absolute') return false;
+    var z1 = parseInt(cs.zIndex, 10) || 0, z0 = parseInt(getComputedStyle(cb).zIndex, 10) || 0;
+    return z1 > z0 || (z1 === z0 && !!(cb.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING));
+  }
   function abierta(c) { if (!c || c.classList.contains('oculto')) return false; var r = c.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(c).visibility !== 'hidden'; }
   document.addEventListener('pointerdown', function (ev) {
     var t = ev.target;
@@ -69,7 +80,7 @@
       document.querySelectorAll(sel).forEach(function (b) {
         var c = tarjetaDe(b);
         if (b.id === 'panel-cerrar' && t.closest && t.closest('#abajo, #tk-arriba, #lateral, #cajon-lateral, #menu-grande, #btn-menu-mas')) return; // esos botones ya cambian o cierran la ventana
-        if (abierta(c) && !c.contains(t)) setTimeout(function () { if (abierta(c)) b.click(); }, 0);
+        if (abierta(c) && !c.contains(t) && !encima(t, c)) setTimeout(function () { if (abierta(c)) b.click(); }, 0);
       });
     });
   }, true);

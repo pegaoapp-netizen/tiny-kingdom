@@ -12928,7 +12928,11 @@
     }
     if (o.especial) { abrirInfoObjeto(k); return; } // v6.93: se gasta solo al mejorar; aquí se explica
     if (o.efecto) { usarEfecto(k, o); return; } // v7.14: objetos nuevos de la tienda
-    if (o.exp || o.pergamino) { var hh = (estado.equipo || []).filter(function (x) { return estado.heroes[x]; })[0] || Object.keys(estado.heroes || {})[0]; consejoTemporal(T('libro_en_heroe')); if (hh) abrirPanelHeroe(hh); return; }
+    /* v10.89 (dueño): los objetos de caballero (libros, Escudos Lunares, Códices, Emblemas, Sellos) ya no se gastan en el Inventario sin hacer nada:
+       te llevan al Salón de Caballeros (con «‹ Volver» al Inventario). Las Medallas Doradas y las Guías, a la ficha del héroe. */
+    if (k === 'botella' || k === 'insignia_camp') { abrirInfoObjeto(k, true); return; } /* v10.89: se gastan solas en la Campaña / la Torre: aquí solo se explican (antes se perdía una) */
+    if (o.cab || (o.exp && !o.pergamino)) { abrirSalonCaballeros(); consejoTemporal(o.icono + ' ' + L('Toca «+EXP» en el caballero que quieras subir.', 'Tap «+EXP» on the knight you want to level up.')); return; }
+    if (o.expH || o.guia || o.pergamino) { var hh = (estado.equipo || []).filter(function (x) { return estado.heroes[x]; })[0] || Object.keys(estado.heroes || {})[0]; if (!hh) { consejoTemporal(L('Primero consigue un héroe.', 'Get a hero first.')); sonar('error'); return; } abrirPanelHeroe(hh); consejoTemporal(o.icono + ' ' + L('Úsalo aquí, en la ficha del héroe.', 'Use it here, on the hero card.')); return; }
     if (o.segundos) { abrirUsarAcelerador(k); return; }
     if (o.portal === 'elegir') { abrirPortalElegir(); return; }
     if (o.portal === 'azar') { if (portalAlAzar()) { cerrarPanel(); abrirMundo(); } return; }
@@ -13098,13 +13102,13 @@
     var l = contenidoObjeto(k);
     return '<div class="oi-lista">' + l.map(function (x) { return '<div class="oi-fila"><span class="oi-ic">' + x[0] + '</span><b>' + x[1] + '</b><span class="oi-n">' + x[2] + '</span></div>'; }).join('') + '</div>';
   }
-  function abrirInfoObjeto(k) {
+  function abrirInfoObjeto(k, sinUsar) {
     var v = $('obj-info'); if (v) v.remove();
     var it = TIENDA.filter(function (x) { return x.id === k; })[0], tiene = (estado.mochila && estado.mochila[k]) || 0;
     var d = document.createElement('div'); d.id = 'obj-info';
     d.innerHTML = '<div class="oi-caja"><div class="oi-cab"><span class="oi-grande">' + OBJETOS[k].icono + '</span><div><b>' + N(k) + '</b><small>' + L('Tienes: ', 'Owned: ') + tiene + '</small></div><button class="mc-x" id="oi-x">✕</button></div>' +
       '<p class="oi-desc">' + D(k) + '</p><h4>' + (esCofre(k) ? L('Qué trae', 'What is inside') : L('Qué hace', 'What it does')) + '</h4>' + htmlContenido(k) +
-      '<div class="oi-botones">' + (it ? '<button class="comprar verde" id="oi-comprar"><span class="ico gema"></span>' + it.gemas + ' · ' + L('Comprar', 'Buy') + '</button>' : '') + (tiene ? '<button class="comprar naranja" id="oi-usar">' + L('Usar', 'Use') + '</button>' : '') + '</div></div>';
+      '<div class="oi-botones">' + (it ? '<button class="comprar verde" id="oi-comprar"><span class="ico gema"></span>' + it.gemas + ' · ' + L('Comprar', 'Buy') + '</button>' : '') + (tiene && !sinUsar ? '<button class="comprar naranja" id="oi-usar">' + L('Usar', 'Use') + '</button>' : '') + '</div></div>';
     document.body.appendChild(d);
     $('oi-x').addEventListener('click', function () { sonar('click'); d.remove(); });
     d.addEventListener('click', function (ev) { if (ev.target === d) d.remove(); });
