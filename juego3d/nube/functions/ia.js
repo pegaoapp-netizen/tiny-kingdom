@@ -55,12 +55,12 @@ async function gemini(sistema, texto, json) {
     });
     const j = await r.json().catch(() => ({}));
     if (r.status === 404) { ultimo = 'modelo ' + m + ' no existe'; continue; }
-    if (!r.ok) throw new HttpsError('unavailable', 'Gemini: ' + ((j.error && j.error.message) || r.status).toString().slice(0, 200));
+    if (!r.ok) { console.error('Gemini ' + m + ' respondió ' + r.status + ': ' + JSON.stringify(j.error || j).slice(0, 400)); throw new HttpsError('unavailable', 'Gemini: ' + ((j.error && j.error.message) || r.status).toString().slice(0, 200)); } /* v10.67: que el error quede en el registro */
     modeloBueno = m;
     const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
     return parts.map((p) => p.text || '').join('').trim();
   }
-  throw new HttpsError('unavailable', 'Gemini: ' + ultimo);
+  console.error('Gemini: ' + ultimo); throw new HttpsError('unavailable', 'Gemini: ' + ultimo);
 }
 
 async function gastar(uid, modo) {
@@ -75,7 +75,7 @@ async function gastar(uid, modo) {
 
 exports.soporteIA = onCall({ secrets: [GEMINI_KEY], region: 'us-central1', timeoutSeconds: 30 }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
-  if (!clave() || clave() === 'pendiente') throw new HttpsError('failed-precondition', 'Falta la clave de Gemini');
+  if (!clave() || clave() === 'pendiente') { console.error('Falta la clave de Gemini'); throw new HttpsError('failed-precondition', 'Falta la clave de Gemini'); }
   const d = req.data || {}, modo = d.modo === 'traducir' ? 'traducir' : 'soporte';
   if (!(await gastar(req.auth.uid, modo))) throw new HttpsError('resource-exhausted', 'Tope del día');
   if (modo === 'traducir') {
