@@ -9182,7 +9182,7 @@
   function objCabSirve(e, k) { var o = OBJETOS[k] && OBJETOS[k].cab, n = (e && e.nivel) || 1; if (!o) return false; if (o.t === 'luna') return n < o.tope; if (o.t === 'codice') return n < o.a; return n >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < ESTELAR_MAX; }
   /* v10.65: los que pasaron del Nv 255 (Maestría vieja o emblemas de la v10.64) se quedan en Nv 255 con su nivel estelar; nadie pierde fuerza */
   function migrarEstelar(e) { if (e && (e.nivel || 1) > NIVEL_CAB_EMBLEMA) { e.estN = Math.min(ESTELAR_MAX, Math.max(e.estN || 0, Math.ceil((e.nivel - NIVEL_CAB_EMBLEMA) / 2))); e.nivel = NIVEL_CAB_EMBLEMA; e.exp = 0; e.topeObj = NIVEL_CAB_EMBLEMA; } if (e && (e.topeObj || 0) > NIVEL_CAB_EMBLEMA) e.topeObj = NIVEL_CAB_EMBLEMA; return e; }
-  function txtNivelCab(e) { return T('nivel_corto') + ' ' + e.nivel + (e.estN ? ' 🌟' + e.estN : ''); }
+  function txtNivelCab(e) { return e.estN ? '🌟 ' + e.estN : T('nivel_corto') + ' ' + e.nivel; } /* v10.71 (dueño): con nivel estelar ya no dice «Nv 255», solo la estrella y su nivel */
   /* ==================================================================
      v10.68 (dueño): CABALLEROS APARTE DE LOS HÉROES.
      Los caballeros viven en el Salón de Caballeros de CADA villa (estado.caballeros va con la villa), se contratan con oro,
