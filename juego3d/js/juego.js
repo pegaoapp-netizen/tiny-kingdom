@@ -9197,14 +9197,15 @@
   function cabs() { if (!estado.caballeros) estado.caballeros = []; if (!estado.cabMig) migrarCaballeros(); if (!estado.cabUnidos) unirCaballeros(); if (!estado.eqMig && estado.caballeros.length) migrarEquipoCab(); if (!estado.cabMultMig) migrarMultCab(); return estado.caballeros; }
   /* v10.72 (dueño): «los mismos caballeros salen en todos los salones». Se juntan los que estaban guardados en cada villa (una sola vez, sin perder ninguno) */
   function unirCaballeros() {
-    estado.cabUnidos = 1; var l = estado.caballeros, ya = {}; l.forEach(function (c) { ya[c.id] = 1; });
-    (misVillas().lista || []).forEach(function (v) { var d = v && v.datos; if (!d) return; (d.caballeros || []).forEach(function (c) { if (c && c.id && !ya[c.id]) { ya[c.id] = 1; l.push(c); } }); delete d.caballeros; delete d.candCab; });
+    if (!estado.villas || !estado.villas.lista) return; estado.cabUnidos = 1; var l = estado.caballeros, ya = {}; l.forEach(function (c) { ya[c.id] = 1; });
+    if (!estado.villas || !estado.villas.lista) return; /* v10.80: nunca crea villas (solo mira las que hay) */
+    (estado.villas.lista || []).forEach(function (v) { var d = v && v.datos; if (!d) return; (d.caballeros || []).forEach(function (c) { if (c && c.id && !ya[c.id]) { ya[c.id] = 1; l.push(c); } }); delete d.caballeros; delete d.candCab; });
   }
   /* en qué otra villa está ocupado (con cargo); '' si está libre aquí */
-  function cabOcupadoEn(id) { var v = misVillas(), en = ''; (v.lista || []).forEach(function (x, i) { if (en || i === v.activa || !x || !x.datos) return; var cg = x.datos.cargosCab || {}; Object.keys(cg).forEach(function (k) { if (cg[k] === id) en = nombreVilla(i); }); }); return en; }
+  function cabOcupadoEn(id) { var v = estado.villas || { lista: [] }, en = ''; (v.lista || []).forEach(function (x, i) { if (en || i === v.activa || !x || !x.datos) return; var cg = x.datos.cargosCab || {}; Object.keys(cg).forEach(function (k) { if (cg[k] === id) en = nombreVilla(i); }); }); return en; }
   function cabLibreAqui(id) { return !!cab(id) && !cabOcupadoEn(id); }
   function hayCabSalon() { return !!slotSalon(); } /* sin Salón en esta villa no se usan caballeros */
-  function salonMaxNv() { var n = nivelSalon(); (misVillas().lista || []).forEach(function (x) { if (x && x.datos && +x.datos.salonNv > n) n = +x.datos.salonNv; }); return n; }
+  function salonMaxNv() { var n = nivelSalon(); ((estado.villas || {}).lista || []).forEach(function (x) { if (x && x.datos && +x.datos.salonNv > n) n = +x.datos.salonNv; }); return n; }
   function cab(id) { var l = estado.caballeros || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function NC(id) { var c = cab(id); return c ? c.nom : '?'; }
   /* v10.69 (dueño): los CABALLEROS llevan las marchas y el equipo. Sus ids empiezan por «cb_». */
@@ -9271,7 +9272,7 @@
   var despidiendo = '';
   function despedirCab(id) {
     if (despidiendo !== id) { despidiendo = id; consejoTemporal('⚠️ ' + L('Toca «Despedir» otra vez para despedir a ', 'Tap «Dismiss» again to dismiss ') + NC(id)); abrirSalonCaballeros(); return; }
-    despidiendo = ''; piezasDe(id).forEach(function (p) { p.h = null; }); (misVillas().lista || []).forEach(function (x) { var c2 = x && x.datos && x.datos.cargosCab; if (c2) Object.keys(c2).forEach(function (k) { if (c2[k] === id) delete c2[k]; }); }); var cg = cargos(); Object.keys(cg).forEach(function (k) { if (cg[k] === id) delete cg[k]; });
+    despidiendo = ''; piezasDe(id).forEach(function (p) { p.h = null; }); ((estado.villas || {}).lista || []).forEach(function (x) { var c2 = x && x.datos && x.datos.cargosCab; if (c2) Object.keys(c2).forEach(function (k) { if (c2[k] === id) delete c2[k]; }); }); var cg = cargos(); Object.keys(cg).forEach(function (k) { if (cg[k] === id) delete cg[k]; });
     estado.caballeros = cabs().filter(function (c) { return c.id !== id; }); sonar('click'); guardar(true); abrirSalonCaballeros();
   }
   function objCabUsables(id) { var e = cab(id); if (!e) return []; var l = OBJ_CAB.filter(function (k) { return (estado.mochila[k] || 0) > 0 && objCabSirve(e, k); });
