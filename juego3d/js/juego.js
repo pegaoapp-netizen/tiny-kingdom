@@ -9179,7 +9179,7 @@
   function topeSalon() { var n = nivelSalon(); return n >= 10 ? NIVEL_CAB_BASICO : n ? 20 * n : 10; } /* v10.64: con la EXP se llega como mucho al Nv 215 */
   function topeNivel(id) { var e = estado.heroes[id]; return Math.max(topeNivelEstrellas(id), Math.min(e.topeObj || 0, NIVEL_CAB_EMBLEMA)); } /* v10.68: los HÉROES vuelven a su tope de estrellas, Ascensión y Maestría (el Salón es de los caballeros) */
   /* v10.64: escudos, códices y emblemas */
-  function objCabSirve(e, k) { var o = OBJETOS[k] && OBJETOS[k].cab, n = (e && e.nivel) || 1; if (!o) return false; if (o.t === 'luna') return n < o.tope; if (o.t === 'codice') return n < o.a; return n >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < ESTELAR_MAX; }
+  function objCabSirve(e, k) { var o = OBJETOS[k] && OBJETOS[k].cab, n = (e && e.nivel) || 1; if (!o) return false; if (o.t === 'luna') return n < o.tope; if (o.t === 'codice') return n < o.a; return n >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < Math.min(ESTELAR_MAX, o.tope || 0); } /* v10.73: el emblema sirve hasta su número */
   /* v10.65: los que pasaron del Nv 255 (Maestría vieja o emblemas de la v10.64) se quedan en Nv 255 con su nivel estelar; nadie pierde fuerza */
   function migrarEstelar(e) { if (e && (e.nivel || 1) > NIVEL_CAB_EMBLEMA) { e.estN = Math.min(ESTELAR_MAX, Math.max(e.estN || 0, Math.ceil((e.nivel - NIVEL_CAB_EMBLEMA) / 2))); e.nivel = NIVEL_CAB_EMBLEMA; e.exp = 0; e.topeObj = NIVEL_CAB_EMBLEMA; } if (e && (e.topeObj || 0) > NIVEL_CAB_EMBLEMA) e.topeObj = NIVEL_CAB_EMBLEMA; return e; }
   function txtNivelCab(e) { return e.estN ? '🌟 ' + e.estN : T('nivel_corto') + ' ' + e.nivel; } /* v10.71 (dueño): con nivel estelar ya no dice «Nv 255», solo la estrella y su nivel */
@@ -9261,16 +9261,17 @@
     despidiendo = ''; piezasDe(id).forEach(function (p) { p.h = null; }); (misVillas().lista || []).forEach(function (x) { var c2 = x && x.datos && x.datos.cargosCab; if (c2) Object.keys(c2).forEach(function (k) { if (c2[k] === id) delete c2[k]; }); }); var cg = cargos(); Object.keys(cg).forEach(function (k) { if (cg[k] === id) delete cg[k]; });
     estado.caballeros = cabs().filter(function (c) { return c.id !== id; }); sonar('click'); guardar(true); abrirSalonCaballeros();
   }
-  function objCabUsables(id) { var e = cab(id); return e ? OBJ_CAB.filter(function (k) { return (estado.mochila[k] || 0) > 0 && objCabSirve(e, k); }) : []; }
+  function objCabUsables(id) { var e = cab(id); if (!e) return []; var l = OBJ_CAB.filter(function (k) { return (estado.mochila[k] || 0) > 0 && objCabSirve(e, k); });
+    /* v10.73: de cada familia de emblemas solo sale el siguiente que toca (el de número más bajo que todavía sirve) */
+    var mejor = {}; l.forEach(function (k) { var o = OBJETOS[k].cab; if (o.t !== 'emb') return; var f = k.replace(/_\d+$/, ''); if (!mejor[f] || o.tope < OBJETOS[mejor[f]].cab.tope) mejor[f] = k; });
+    return l.filter(function (k) { return OBJETOS[k].cab.t !== 'emb' || mejor[k.replace(/_\d+$/, '')] === k; }); }
   function usarObjCab(id, k) {
     var e = cab(id); if (!e || !((estado.mochila[k] || 0) > 0)) return;
     if (!objCabSirve(e, k)) { sonar('error'); consejoTemporal(L('Ese objeto no sirve para el nivel de este caballero.', 'That item does not fit this knight\'s level.')); return; }
     var o = OBJETOS[k].cab, antes = e.nivel || 1, msg;
-    if (o.t === 'emb') {
-      var est0 = e.estN || 0; e.ptsE = (e.ptsE || 0) + o.mas;
-      while ((e.estN || 0) < ESTELAR_MAX && e.ptsE >= puntosNivelEstelar((e.estN || 0) + 1)) { e.ptsE -= puntosNivelEstelar((e.estN || 0) + 1); e.estN = (e.estN || 0) + 1; }
-      if ((e.estN || 0) >= ESTELAR_MAX) e.ptsE = 0;
-      msg = e.estN > est0 ? '🌟 ' + e.nom + ' · ' + L('Nivel estelar ', 'Star level ') + e.estN : '🌟 +' + o.mas + ' ' + L('puntos estelares', 'star points') + ' (' + e.ptsE + '/' + puntosNivelEstelar((e.estN || 0) + 1) + ')';
+    if (o.t === 'emb') { /* v10.73: +1 nivel estelar */
+      e.estN = Math.min(ESTELAR_MAX, (e.estN || 0) + 1); e.ptsE = 0;
+      msg = '🌟 ' + e.nom + ' · ' + L('Nivel estelar ', 'Star level ') + e.estN;
     } else { if (o.t === 'luna') e.nivel = antes + 1; else e.nivel = o.a; e.exp = 0; e.topeObj = Math.max(e.topeObj || 0, e.nivel); msg = '⬆️ ' + e.nom + ' · ' + T('nivel_corto') + ' ' + e.nivel; }
     estado.mochila[k]--; sonar('magia'); consejoTemporal(msg);
     guardar(true); abrirSalonCaballeros(); abrirExpCaballero(id);
@@ -9294,7 +9295,7 @@
     var tope = '';
     if (!puedeLibro && e.nivel < NIVEL_CAB_BASICO && frenadoPorSalon(id)) tope = L('Sube el Salón de Caballeros para que los libros sigan sirviendo.', 'Upgrade the Knights Hall so books keep working.');
     else if (e.nivel >= NIVEL_CAB_BASICO && e.nivel < NIVEL_CAB_EMBLEMA) tope = L('Desde el Nv 215 los libros ya no sirven: sigue con Escudos Lunares y Códices Reales.', 'From Lv 215 books no longer work: use Moon Shields and Royal Codices.');
-    else if (e.nivel >= NIVEL_CAB_EMBLEMA) tope = (e.estN || 0) >= ESTELAR_MAX ? '🌟 ' + L('¡Nivel estelar máximo (125)!', 'Max star level (125)!') : '🌟 ' + L('Nivel estelar ', 'Star level ') + '<b>' + (e.estN || 0) + ' / ' + ESTELAR_MAX + '</b> · ' + L('puntos para el siguiente: ', 'points to next: ') + '<b>' + (e.ptsE || 0) + ' / ' + puntosNivelEstelar((e.estN || 0) + 1) + '</b><br>' + L('Los Emblemas de Corona y Estelares dan puntos. Cada nivel estelar pide más puntos y sube su fuerza.', 'Crown and Star Emblems give points. Each star level needs more points and raises its strength.');
+    else if (e.nivel >= NIVEL_CAB_EMBLEMA) tope = (e.estN || 0) >= ESTELAR_MAX ? '🌟 ' + L('¡Nivel estelar máximo (125)!', 'Max star level (125)!') : '🌟 ' + L('Nivel estelar ', 'Star level ') + '<b>' + (e.estN || 0) + ' / ' + ESTELAR_MAX + '</b><br>' + L('Cada emblema sube 1 nivel y solo sirve hasta su número: el (🌟5) hasta el 5, luego el (🌟10) hasta el 10, y así. Aquí salen solo los que le sirven ahora.', 'Each emblem raises 1 level and only works up to its number: (🌟5) up to 5, then (🌟10) up to 10, and so on. Only the ones that work now are shown.');
     var d = document.createElement('div'); d.id = 'cab-exp';
     d.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>⭐ ' + L('Experiencia', 'Experience') + ' · ' + escaparHTML(e.nom) + ' (' + txtNivelCab(e) + ')</b><button class="mc-x" data-ce="x">✕</button></div>' +
       (tope ? '<p class="nota">' + tope + '</p>' : '') + '<div class="dg-lista">' +
@@ -11305,8 +11306,8 @@
       '<p class="nota">👥 ' + L('Caballeros: ', 'Knights: ') + '<b>' + mios.length + ' / ' + max + '</b> · 🏰 ' + L('con libros hasta el Nv ', 'with books up to Lv ') + '<b>' + tsN + '</b> · 📗 ' + L('Libros: ', 'Books: ') + '<b>' + libros + '</b></p>' +
       '<div class="salon-lista">' + (mios.length ? mios.map(function (e) {
         var need = expCab(e.nivel), ex = Math.min(e.exp || 0, need), tope = topeCab(e), lleno = e.nivel >= tope, cg = cargoDeCab(e.id);
-        var barra = lleno ? (e.nivel >= NIVEL_CAB_EMBLEMA ? ((e.estN || 0) >= ESTELAR_MAX ? '🌟 ' + L('Estelar máximo', 'Max star') : '🌟 ' + (e.ptsE || 0) + ' / ' + puntosNivelEstelar((e.estN || 0) + 1) + ' ' + L('puntos', 'points')) : e.nivel >= NIVEL_CAB_BASICO ? '🌙 ' + L('Sube con Escudos Lunares', 'Use Moon Shields') : '🏰 ' + L('Tope del Salón: Nv ', 'Hall cap: Lv ') + e.nivel) : ex + ' / ' + need;
-        var ancho = lleno && e.nivel >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < ESTELAR_MAX ? Math.round((e.ptsE || 0) / puntosNivelEstelar((e.estN || 0) + 1) * 100) : lleno ? 100 : Math.round(ex / need * 100);
+        var barra = lleno ? (e.nivel >= NIVEL_CAB_EMBLEMA ? ((e.estN || 0) >= ESTELAR_MAX ? '🌟 ' + L('Estelar máximo', 'Max star') : '🌟 ' + (e.estN || 0) + ' / ' + ESTELAR_MAX) : e.nivel >= NIVEL_CAB_BASICO ? '🌙 ' + L('Sube con Escudos Lunares', 'Use Moon Shields') : '🏰 ' + L('Tope del Salón: Nv ', 'Hall cap: Lv ') + e.nivel) : ex + ' / ' + need;
+        var ancho = lleno && e.nivel >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < ESTELAR_MAX ? Math.round((e.estN || 0) / ESTELAR_MAX * 100) : lleno ? 100 : Math.round(ex / need * 100);
         return '<div class="salon-fila"><div class="salon-foto">' + fotoCab(e) + '</div><div class="salon-dat"><b>' + escaparHTML(e.nom) + '</b>' +
           '<div class="salon-st"><span>' + txtNivelCab(e) + '</span><span>' + (cg ? cargoX(cg).ico + ' ' + L(cargoX(cg).es[0], cargoX(cg).en[0]) : cabOcupadoEn(e.id) ? '🔒 ' + escaparHTML(cabOcupadoEn(e.id)) : L('Libre', 'Free')) + '</span><span>+' + Math.round(bonoCargoDe(e.id) * 100) + '%</span></div>' +
           '<div class="hf-barra salon-exp"><div style="width:' + ancho + '%"></div><span>' + barra + '</span></div></div>' +
