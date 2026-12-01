@@ -9847,39 +9847,60 @@
     return '<button class="comprar" data-accion="' + accion + '" data-id="' + id + '"' + (ok ? '' : ' disabled') + '>' + T('mejorar') +
       ' <span class="costo-r' + ((estado.mochila.pergamino || 0) >= c.perg ? '' : ' no') + '">📜' + c.perg + '</span>' + htmlCosto({ oro: c.oro }) + '</button>';
   }
+  /* ==================================================================
+     v10.83 (dueño): LAS 3 HABILIDADES DEL HÉROE, que se suben con SUS MEDALLAS (e.frag) y se abren con su nivel.
+       ⚔️ Marcha (liderazgo) 1–6: el Tier de su escuadrón propio (T1–T6) para las marchas del Mapa.
+       💥 Combate 1–5: su habilidad de siempre (Grito de guerra, Rayo…).
+       👑 Pasiva de reino 0–10: bono para TODO el reino según su clase (+2 % por nivel).
+     ================================================================== */
+  var MAR_MAX = 6, PAS_MAX = 10;
+  var PASIVA_CLASE = {
+    infanteria: { ico: '🗡️', bono: 'espadas', es: ['Furia del Reino', 'Todas tus tropas pegan más'], en: ['Realm Fury', 'All your troops hit harder'] },
+    guardian:   { ico: '🛡️', bono: 'escudos', es: ['Muralla Viva', 'Todas tus tropas aguantan más'], en: ['Living Wall', 'All your troops last longer'] },
+    arquero:    { ico: '🎯', bono: 'flechas', es: ['Ojo de Halcón', 'Tus torres y defensas pegan más'], en: ['Hawk Eye', 'Your towers and defenses hit harder'] },
+    magia:      { ico: '🌾', bono: 'cosecha', es: ['Bendición de la Tierra', 'Más comida en todas tus villas'], en: ['Blessing of the Land', 'More food in all your villages'] }
+  };
+  function nivelMar(id) { var e = estado.heroes[id]; return e ? Math.max(1, Math.min(MAR_MAX, e.mar || Math.min(5, e.estrellas || 1))) : 1; } /* empieza donde estaba el «Marchar» de antes */
+  function nivelPas(id) { var e = estado.heroes[id]; return e ? Math.max(0, Math.min(PAS_MAX, e.pas || 0)) : 0; }
+  /* medallas y nivel del héroe que pide cada subida */
+  function reqHab(que, L) {
+    if (que === 'mar') return { med: 20 * L, nv: 20 * L };
+    if (que === 'hab') return { med: 15 * L, nv: 15 * L };
+    return { med: 10 * (L + 1), nv: 10 * (L + 1) };
+  }
+  function bonoPasivasHeroes(idBono) { var b = 0; Object.keys(estado.heroes || {}).forEach(function (k) { var h = HEROE[k], pc = h && PASIVA_CLASE[h.clase]; if (pc && pc.bono === idBono) b += 0.02 * nivelPas(k); }); return b; }
+  function tarjetaHab(id, que, ico, nombre, tipo, lv, max, des, filasA, filasB) {
+    var e = estado.heroes[id], q = lv < max ? reqHab(que, lv) : null, med = e ? (e.frag || 0) : 0, nv = e ? (e.nivel || 1) : 0;
+    var html = '<div class="hv-carta"><div class="hv-cab"><span class="hv-ico">' + ico + '</span><div><b>' + nombre + '</b><span class="hv-tipo">' + tipo + ' · ' + T('nivel_corto') + ' ' + lv + ' / ' + max + '</span></div></div>' +
+      '<div class="nota">' + des + '</div>' + (filasA ? tablaPrevia(filasA, filasB) : '');
+    if (!e) return html + '</div>';
+    if (!q) return html + '<p class="nota"><b>' + T('nivel_max') + '</b></p></div>';
+    var okN = nv >= q.nv, okM = med >= q.med;
+    html += '<p class="nota hv-req"><span class="' + (okN ? 'ok' : 'falta') + '">' + (okN ? '✓' : '✗') + ' ' + L('Héroe Nv ', 'Hero Lv ') + q.nv + '</span> · <span class="' + (okM ? 'ok' : 'falta') + '">' + (okM ? '✓' : '✗') + ' 🏅 ' + formatoNumero(q.med) + ' ' + L('medallas', 'medals') + '</span></p>';
+    return html + '<button class="comprar" data-accion="hab3-subir" data-que="' + que + '" data-id="' + id + '"' + (okN && okM ? '' : ' disabled') + '>' + T('mejorar') + ' · 🏅 ' + formatoNumero(q.med) + '</button></div>';
+  }
   function htmlHabilidades(id) {
-    var h = HEROE[id], e = estado.heroes[id], hb = HB(h.hab), L = nivelHab(id), tope = topeHab(id);
-    var ahora = valoresHab(h.hab, L).filas.concat([[T('hv_recarga'), recargaHab(id, L) + ' s']]);
-    var luego = L < HAB_MAX ? valoresHab(h.hab, L + 1).filas.concat([[T('hv_recarga'), recargaHab(id, L + 1) + ' s']]) : null;
-    var html = '<div class="hv-carta"><div class="hv-cab"><span class="hv-ico">' + HABILIDADES[h.hab].icono + '</span><div><b>' + HABILIDADES[h.hab][estado.idioma] + '</b><span class="hv-tipo">' + T('hv_poder') + ' · ' + T('nivel_corto') + ' ' + L + ' / ' + HAB_MAX + '</span></div></div>' +
-      '<div class="nota">' + hb.des + '</div>' + tablaPrevia(ahora, luego);
-    if (!e) html += '';
-    else if (L >= HAB_MAX) html += '<p class="nota"><b>' + T('nivel_max') + '</b></p>';
-    else if (L >= tope) html += '<p class="nota aviso-rojo">' + T('hv_necesita', { n: L + 1 }) + '</p>';
-    else html += botonCostoHab(costoHab(L), 'hab-subir', id);
-    html += '</div>';
-    var t = TALENTOS[h.clase], tl = nivelTal(id), tt = topeTal(id);
-    html += '<div class="hv-carta' + (tt ? '' : ' cerrado') + '"><div class="hv-cab"><span class="hv-ico">' + t.icono + '</span><div><b>' + T('tal_' + h.clase) + '</b><span class="hv-tipo">' + T('hv_talento') + ' · ' + T('nivel_corto') + ' ' + tl + ' / 4</span></div></div>' +
-      '<div class="nota">' + T('tal_' + h.clase + '_txt') + '</div>' + tablaPrevia(filasTalento(h.clase, tl), tl < 4 ? filasTalento(h.clase, tl + 1) : null);
-    if (!e) html += '';
-    else if (tl >= 4) html += '<p class="nota"><b>' + T('nivel_max') + '</b></p>';
-    else if (tl >= tt) html += '<p class="nota aviso-rojo">' + T('hv_necesita', { n: tl + 2 }) + '</p>';
-    else html += botonCostoHab(costoTal(tl), 'tal-subir', id);
-    html += '</div><p class="nota">📜 ' + T('pergaminos_tienes', { n: estado.mochila.pergamino || 0 }) + '</p>';
+    var h = HEROE[id], e = estado.heroes[id], hb = HB(h.hab), Lh = nivelHab(id), Lm = nivelMar(id), Lp = nivelPas(id), pc = PASIVA_CLASE[h.clase] || PASIVA_CLASE.infanteria;
+    var html = '<p class="nota">🏅 ' + L('Medallas de ', 'Medals of ') + NH(id) + ': <b>' + formatoNumero(e ? (e.frag || 0) : 0) + '</b> · ' + L('se ganan en la Campaña, los torneos y el Reclutamiento.', 'won in the Campaign, tournaments and Recruiting.') + '</p>';
+    var filasM = function (L2) { return [[L('Tropas de Héroe', 'Hero Troops'), 'T' + L2], [L('Tamaño del escuadrón', 'Squad size'), formatoNumero(500 * L2 * L2)]]; };
+    html += tarjetaHab(id, 'mar', '⚔️', L('Marcha', 'March'), L('Liderazgo', 'Leadership'), Lm, MAR_MAX, L('Su escuadrón propio de Tropas de Héroe. Irá con tu caballero en las marchas del Mapa y se recupera solo (muy pronto).', 'Their own squad of Hero Troops. It will go with your knight on World marches and heals by itself (coming soon).'), filasM(Lm), Lm < MAR_MAX ? filasM(Lm + 1) : null);
+    var ahora = valoresHab(h.hab, Lh).filas.concat([[T('hv_recarga'), recargaHab(id, Lh) + ' s']]);
+    var luego = Lh < HAB_MAX ? valoresHab(h.hab, Lh + 1).filas.concat([[T('hv_recarga'), recargaHab(id, Lh + 1) + ' s']]) : null;
+    html += tarjetaHab(id, 'hab', HABILIDADES[h.hab].icono, HABILIDADES[h.hab][estado.idioma], L('Combate', 'Combat'), Lh, HAB_MAX, hb.des, ahora, luego);
+    var filasP = function (L2) { return [[L(pc.es[1], pc.en[1]), '+' + (2 * L2) + '%']]; };
+    html += tarjetaHab(id, 'pas', pc.ico, L(pc.es[0], pc.en[0]), L('Pasiva de reino', 'Realm passive'), Lp, PAS_MAX, L('Mientras tengas a este héroe, todo tu reino gana este bono.', 'While you have this hero, your whole realm gets this bonus.'), filasP(Lp), Lp < PAS_MAX ? filasP(Lp + 1) : null);
     return html;
   }
-  function subirHab(id, talento) {
+  function subirHab3(id, que) {
     var e = estado.heroes[id]; if (!e) return;
-    var L = talento ? nivelTal(id) : nivelHab(id), tope = talento ? topeTal(id) : topeHab(id);
-    if (L >= tope) return;
-    var c = talento ? costoTal(L) : costoHab(L);
-    if ((estado.mochila.pergamino || 0) < c.perg) { consejoTemporal(T('sin_pergaminos')); sonar('error'); return; }
-    if (!pagar({ oro: c.oro })) return;
-    estado.mochila.pergamino -= c.perg;
-    if (talento) e.tal = L + 1; else e.hab = L + 1;
-    sonar('magia');
-    consejoTemporal(T('hab_sube', { h: talento ? T('tal_' + HEROE[id].clase) : HABILIDADES[HEROE[id].hab][estado.idioma], n: L + 1 }));
-    ponerEquipo(); guardar(true); abrirPanelHeroe(id);
+    var lv = que === 'mar' ? nivelMar(id) : que === 'hab' ? nivelHab(id) : nivelPas(id), max = que === 'mar' ? MAR_MAX : que === 'hab' ? HAB_MAX : PAS_MAX;
+    if (lv >= max) return; var q = reqHab(que, lv);
+    if ((e.nivel || 1) < q.nv) { consejoTemporal(L('El héroe necesita Nv ', 'The hero needs Lv ') + q.nv); sonar('error'); return; }
+    if ((e.frag || 0) < q.med) { consejoTemporal('🏅 ' + L('Te faltan medallas de ', 'You need more medals of ') + NH(id)); sonar('error'); return; }
+    e.frag -= q.med;
+    if (que === 'mar') e.mar = lv + 1; else if (que === 'hab') e.hab = lv + 1; else e.pas = lv + 1;
+    sonar('magia'); consejoTemporal('✨ ' + NH(id) + ' · ' + (que === 'mar' ? L('Marcha', 'March') : que === 'hab' ? HABILIDADES[HEROE[id].hab][estado.idioma] : L((PASIVA_CLASE[HEROE[id].clase] || PASIVA_CLASE.infanteria).es[0], (PASIVA_CLASE[HEROE[id].clase] || PASIVA_CLASE.infanteria).en[0])) + ' ' + T('nivel_corto') + ' ' + (lv + 1));
+    guardar(true); abrirPanelHeroe(id);
   }
   // ---------- EXPERIENCIA DEL HÉROE ----------
   function expNivel(n) { return Math.round(50 * Math.pow(n, 1.35)); } /* v10.68: la EXP de los héroes vuelve a la de antes; la tabla del dueño (20 × nivel) es de los caballeros: expCab */
@@ -9946,8 +9967,8 @@
     if (pestanaHeroe === 'hab') {
       var nh = nivelHab(id), th = topeHab(id), nt = nivelTal(id);
       html += '<div class="hi-hab"><div class="hi-hab-c"><b>' + hb.nombre + ' (' + L('Niv. ', 'Lv. ') + nh + ')</b>' + (e && nh < th ? '<button class="hi-sube" data-accion="heroe-tab" data-tab="atrib" data-id="' + id + '">⬆</button>' : '') + '</div><p>' + hb.des + '</p><small>⏱ ' + T('cada_s', { s: recargaHab(id) }) + '</small></div>' +
-        '<div class="hi-hab"><div class="hi-hab-c"><b>' + L('Marchar', 'March') + ' (' + L('Niv. ', 'Lv. ') + (e ? Math.min(5, e.estrellas) : 1) + ')</b></div><p>' + L('Lidera marchas con tropas de ' + (e ? Math.min(5, e.estrellas) : 1) + ' categoría' + ((e && e.estrellas > 1) ? 's' : '') + '.', 'Leads marches with up to tier ' + (e ? Math.min(5, e.estrellas) : 1) + ' troops.') + '</p></div>' +
-        '<div class="hi-hab' + (nt ? '' : ' apagada') + '"><div class="hi-hab-c"><b>' + L('Talento', 'Talent') + ' (' + L('Niv. ', 'Lv. ') + nt + ')</b></div><p>' + (nt ? L('Mejora a las tropas de su clase en cada batalla.', 'Boosts troops of its class in every battle.') : L('Se abre con 2 estrellas.', 'Unlocks at 2 stars.')) + '</p></div>' +
+        '<div class="hi-hab"><div class="hi-hab-c"><b>' + L('Marcha', 'March') + ' (' + L('Niv. ', 'Lv. ') + nivelMar(id) + ')</b></div><p>' + L('Su escuadrón propio: Tropas de Héroe T' + nivelMar(id) + '. Súbelo en Habilidades con sus medallas.', 'Own squad: Tier ' + nivelMar(id) + ' Hero Troops. Upgrade it in Skills with their medals.') + '</p></div>' +
+        (function () { var pcR = PASIVA_CLASE[h.clase] || PASIVA_CLASE.infanteria, np = nivelPas(id); return '<div class="hi-hab' + (np ? '' : ' apagada') + '"><div class="hi-hab-c"><b>' + pcR.ico + ' ' + L(pcR.es[0], pcR.en[0]) + ' (' + L('Niv. ', 'Lv. ') + np + ')</b></div><p>' + L(pcR.es[1], pcR.en[1]) + ': +' + (2 * np) + '% ' + L('para todo tu reino.', 'for your whole realm.') + '</p></div>'; })() + /* v10.83: Pasiva de reino (antes Talento) */
         htmlHabilidades(id);
     } else if (pestanaHeroe === 'leyenda') {
       html += '<div class="hi-hab"><p>' + L('Héroe ' + T('rareza_' + h.rareza).toLowerCase() + ' de la clase ' + T('clase_' + h.clase) + '. ', 'A ' + T('rareza_' + h.rareza).toLowerCase() + ' ' + T('clase_' + h.clase) + ' hero. ') + D('h_' + id) + '</p><p>' + hb.des + '</p></div>';
@@ -11291,7 +11312,7 @@
         return '<div class="fo-card ' + h.rareza + '"><button class="fo-foto" data-accion="heroe-ver" data-id="' + h.id + '">' + fotoHTML('h_' + h.id, '🦸') + '<i class="fo-i">i</i><span class="fo-nom">' + NH(h.id) + '</span></button>' +
           '<div class="fo-nv"><i>' + e.nivel + '</i><div class="hi-barra"><i style="width:' + Math.round(ex / need * 100) + '%"></i></div><b>+</b></div>' +
           '<div class="fo-st"><span>⚔️ ' + formatoNumero(st.dano) + '</span><span>❤️ ' + formatoNumero(st.vida) + '</span><span>★ ' + e.estrellas + '</span></div>' +
-          '<div class="fo-hab"><span>' + hb.nombre + '</span><span>' + L('Marchar', 'March') + '</span><span class="' + (nivelTal(h.id) ? '' : 'off') + '">' + L('Talento', 'Talent') + '</span></div>' +
+          '<div class="fo-hab"><span>' + hb.nombre + '</span><span>' + L('Marchar', 'March') + '</span><span class="' + (nivelPas(h.id) ? '' : 'off') + '">' + L('Pasiva', 'Passive') + '</span></div>' +
           '<button class="fo-explorar" data-accion="fortaleza-explorar" data-id="' + h.id + '"' + (quedan > 0 ? '' : ' disabled') + '>' + L('Explorar', 'Explore') + '</button><small class="fo-veces">' + L('Veces: ', 'Times: ') + quedan + '/' + EXPLORAR_DIA + '</small></div>';
       }).join('') : '<p class="iv-vacio">' + L('Todavía no tienes héroes. Recluta uno en la pestaña Héroes.', 'You have no heroes yet. Recruit one in the Heroes tab.') + '</p>') + '</div>';
     abrirPanel(L('Fortaleza', 'Fortress'), html, { tipo: 'fortaleza' }); $('panel').classList.add('iv-panel', 'fo-panel');
@@ -11367,6 +11388,7 @@
     if (id === 'espadas') b += 0.02 * bonifAl('ataque'); // v7.99: bonificaciones de alianza
     if (id === 'obras') b += 0.02 * bonifAl('obras');
     b += bonoTalento(id); // v7.79
+    b += bonoPasivasHeroes(id); /* v10.83: pasivas de reino de los héroes */
     return b;
   }
   function abrirCargos() {
@@ -13938,7 +13960,7 @@
     else if (a === 'guerra-recargar') { sonar('click'); cargarGuerra(true); }
     else if (a === 'heroe-vecino') irHeroeVecino(b.getAttribute('data-id'), +b.getAttribute('data-paso'));
     else if (a === 'heroe-tab') { pestanaHeroe = b.getAttribute('data-tab'); sonar('click'); abrirPanelHeroe(b.getAttribute('data-id')); }
-    else if (a === 'hab-subir') subirHab(b.getAttribute('data-id'), false);
+    else if (a === 'hab3-subir') subirHab3(b.getAttribute('data-id'), b.getAttribute('data-que')); /* v10.83 */
     else if (a === 'eq-hueco') abrirHueco(b.getAttribute('data-id'), b.getAttribute('data-t'));
     else if (a === 'eq-rapido') { marcarEqAntes(b.getAttribute('data-id')); equiparRapido(b.getAttribute('data-id')); }
     else if (a === 'eq-guia') { sonar('click'); abrirGuiaEquipo(); }
@@ -13951,7 +13973,6 @@
     else if (a === 'salon-equipar') { sonar('click'); pestanaHeroe = 'equipo'; abrirPanelHeroe(b.getAttribute('data-id')); }
     else if (a === 'eq-dueno-set') { if (!esCuentaDueno()) return; var ids = b.getAttribute('data-id'); TIPOS_EQ.forEach(function (t) { if (!piezas().some(function (p) { return p.s === ids && p.t === t; })) { var np = darPieza(t, 'mitico'); if (np) np.s = ids; } }); sonar('magia'); guardar(true); abrirPanelHeroe(ids); }
     else if (a === 'eq-quitar-todo') { var idq = b.getAttribute('data-id'); marcarEqAntes(idq); piezasDe(idq).forEach(function (p) { p.h = null; }); sonar('click'); ponerEquipo(); guardar(true); abrirPanelHeroe(idq); }
-    else if (a === 'tal-subir') subirHab(b.getAttribute('data-id'), true);
     else if (a === 'heroe-obtener') abrirPanelObtener(b.getAttribute('data-id'));
     else if (a === 'ob-ir') irDesdeObtener(b.getAttribute('data-a'));
     else if (a === 'ob-oferta') ofertaFragmentos(b.getAttribute('data-id'));
