@@ -8401,6 +8401,7 @@
     marchasPVE.forEach(function (m) { if (m.heroe) f[m.heroe] = 1; });
     guarniciones().forEach(function (q) { if (q.g.heroe) f[q.g.heroe] = 1; }); (estado.regresos || []).forEach(function (v) { if (v.heroe && v.llega > Date.now()) f[v.heroe] = 1; }); // v8.13
     (estado.envios || []).forEach(function (x) { if (x.heroe && x.llega > Date.now()) f[x.heroe] = 1; }); /* v10.78: el que va en un destacamento */
+    if (window.TkHeroes2) TkHeroes2.fuera(f); /* heroes-v2: los que el servidor tiene en marcha o expedición */
     return f;
   }
   function heroeDefensor() { var h = estado.heroeDefensor; return h && estado.heroes && estado.heroes[h] && HEROE[h] && !heroesFuera()[h] ? h : null; }
@@ -9199,7 +9200,7 @@
   var NOMBRES_CAB = ['Rodrigo', 'Gonzalo', 'Bernardo', 'Esteban', 'Mateo', 'Álvaro', 'Hugo', 'Elías', 'Bruno', 'Marco', 'Leonel', 'Darío', 'Iván', 'Sancho', 'Fermín', 'Ramiro', 'Tomás', 'Julián', 'Adrián', 'Nicolás'];
   var APODOS_CAB = [['el Valiente', 'the Brave'], ['de Hierro', 'of Iron'], ['el Justo', 'the Just'], ['del Río', 'of the River'], ['el Firme', 'the Steadfast'], ['Rompescudos', 'Shieldbreaker'], ['de la Torre', 'of the Tower'], ['el Sabio', 'the Wise'], ['el Leal', 'the Loyal'], ['del Valle', 'of the Vale'], ['el Rojo', 'the Red'], ['Corazón de Roble', 'Oakheart']];
   var RETRATOS_CAB = ['t_caballeria', 't_caballeria_pesada', 't_guardian', 't_centinela_real'];
-  function cabs() { if (!estado.caballeros) estado.caballeros = []; if (!estado.cabMig) migrarCaballeros(); if (!estado.cabUnidos) unirCaballeros(); if (!estado.eqMig2 && estado.caballeros.length) { migrarEquipoCab(); estado.eqMig2 = 1; } /* v10.82: otra vez, ahora que los caballeros son de todas las villas (las piezas de héroes que se quedaron sin pasar) */ if (!estado.cabMultMig) migrarMultCab(); return estado.caballeros; }
+  function cabs() { if (!estado.caballeros) estado.caballeros = []; if (!estado.cabMig) migrarCaballeros(); if (!estado.cabUnidos) unirCaballeros(); if (!estado.eqMig2 && estado.caballeros.length) { migrarEquipoCab(); estado.eqMig2 = 1; } /* v10.82: otra vez, ahora que los caballeros son de todas las villas (las piezas de héroes que se quedaron sin pasar) */ if (!estado.cabMultMig) migrarMultCab(); if (!estado.h2SinArm) { estado.h2SinArm = 1; piezas().forEach(function (p) { if (p && p.h && !esCab(p.h)) p.h = cab('cb_' + p.h) ? 'cb_' + p.h : null; }); } /* heroes-v2: las piezas que aún llevaba un héroe pasan a su caballero o vuelven al inventario */ return estado.caballeros; }
   /* v10.72 (dueño): «los mismos caballeros salen en todos los salones». Se juntan los que estaban guardados en cada villa (una sola vez, sin perder ninguno) */
   function unirCaballeros() {
     if (!estado.villas || !estado.villas.lista) return; estado.cabUnidos = 1; var l = estado.caballeros, ya = {}; l.forEach(function (c) { ya[c.id] = 1; });
@@ -9614,7 +9615,7 @@
     return r.join(' ');
   }
   function puntosPieza(p) { return MULT_RAREZA_EQ[p.r] * (1 + 0.12 * (p.n - 1)) * multSalidaArmadura(p.s); } /* v8.45 */
-  function piezasDe(id) { return piezas().filter(function (p) { return p.h === id; }); }
+  function piezasDe(id) { if (!esCab(id)) return []; /* heroes-v2 (dueño): las armaduras son solo de los caballeros; los héroes nunca suman piezas */ return piezas().filter(function (p) { return p.h === id; }); }
   function bonosEquipo(id) {
     var b = { dano: 0, danoP: 0, vida: 0, def: 0, vel: 0, recarga: 0 };
     piezasDe(id).forEach(function (p) { for (var k in b) b[k] += valorPieza(p, k); });
@@ -9723,13 +9724,14 @@
   }
   function equiparPieza(id, i) {
     var p = piezas().filter(function (x) { return x.i === i; })[0]; if (!p) return;
+    if (!esCab(id)) { consejoTemporal(L('Las armaduras son solo para los caballeros (Salón de Caballeros).', 'Armor is for knights only (Knights Hall).')); sonar('error'); return false; } /* heroes-v2 */
     if (!puedeLlevar(id, p)) { consejoTemporal(L('Esta armadura es de ' + T_CLASE(HEROE[p.s].clase) + ': solo la llevan esos héroes.', 'This armor is for ' + T_CLASE(HEROE[p.s].clase) + ' heroes only.')); sonar('error'); return false; } /* v10.47 */
     if (nivelHeroe(id) < nivelPide(p)) { consejoTemporal(L('Nivel del héroe Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + ': súbelo de nivel primero.', 'Hero level Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + ': level up first.')); sonar('error'); return false; }
     piezasDe(id).forEach(function (x) { if (x.t === p.t) x.h = null; });
     p.h = id; sonar('martillo');
   }
   function equiparRapido(id) {
-    var puso = 0;
+    var puso = 0; if (!esCab(id)) { consejoTemporal(L('Las armaduras son solo para los caballeros.', 'Armor is for knights only.')); sonar('error'); return; } /* heroes-v2 */
     TIPOS_EQ.forEach(function (t) {
       var actual = piezasDe(id).filter(function (p) { return p.t === t; })[0];
       var mejor = piezas().filter(function (p) { return p.t === t && !p.h && (!p.s || p.s === id); }).sort(function (a, b) { return puntosPieza(b) - puntosPieza(a); })[0];
@@ -9989,6 +9991,7 @@
   function abrirPanelHeroe(id) {
     if (esCab(id)) { abrirEquipoCab(id); return; } /* v10.69: el equipo del caballero */
     if (pestanaHeroe !== 'equipo' && ['hab', 'atrib', 'leyenda'].indexOf(pestanaHeroe) < 0) pestanaHeroe = 'hab';
+    if (pestanaHeroe === 'equipo') pestanaHeroe = 'hab'; /* heroes-v2: los héroes no llevan armaduras */
     if (pestanaHeroe !== 'equipo') return abrirFichaHeroe(id);
     return abrirPanelHeroeViejo(id);
   }
@@ -10000,7 +10003,7 @@
       '<div class="hi-dat"><div class="hi-nom">' + NH(id) + '</div><div class="hi-num"><span>⚔️ ' + formatoNumero(st.dano) + '</span><span>❤️ ' + formatoNumero(st.vida) + '</span><span>🎯 ' + st.alcance + '</span><span>✚ ' + st.cura + '/s</span></div>' +
       '<div class="hi-pod"><span>' + L('Poder: ', 'Power: ') + '<b>' + formatoNumero(Math.round(valorHeroe(id))) + '</b></span><span>' + L('Estrellas: ', 'Stars: ') + '<b>' + '★'.repeat(e ? e.estrellas : 0) + '</b></span></div>' +
       '<div class="hi-barra"><i style="width:' + (lleno && e.nivel >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < ESTELAR_MAX ? Math.round((e.ptsE || 0) / puntosNivelEstelar((e.estN || 0) + 1) * 100) : lleno ? 100 : Math.round(ex / need * 100)) + '%"></i><span>' + (!e ? L('Bloqueado', 'Locked') : lleno && e.nivel >= NIVEL_CAB_EMBLEMA ? '🌟 ' + (e.estN || 0) + ((e.estN || 0) >= ESTELAR_MAX ? ' · ' + L('Máx', 'Max') : ' · ' + (e.ptsE || 0) + '/' + puntosNivelEstelar((e.estN || 0) + 1)) : lleno ? L('Máx', 'Max') : ex + ' / ' + need) + '</span></div></div>' + /* v10.66: nivel estelar */
-      '<div class="hi-bts">' + (e ? '<button data-accion="heroe-equipo" data-id="' + id + '">' + (enEq ? L('Retirar', 'Withdraw') : L('Asignar', 'Assign')) + '</button><button class="dorado" data-accion="heroe-elevar" data-id="' + id + '">' + L('Elevar', 'Raise') + '</button><button data-accion="heroe-tab" data-tab="equipo" data-id="' + id + '">' + L('Equipo', 'Gear') + '</button>'
+      '<div class="hi-bts">' + (e ? '<button data-accion="heroe-equipo" data-id="' + id + '">' + (enEq ? L('Retirar', 'Withdraw') : L('Asignar', 'Assign')) + '</button><button class="dorado" data-accion="heroe-elevar" data-id="' + id + '">' + L('Elevar', 'Raise') + '</button><button data-accion="sub-fortaleza">🏯 ' + L('Fortaleza', 'Fortress') + '</button>' /* heroes-v2: los héroes ya no llevan armadura (Equipo es de los caballeros) */
         : '<button data-accion="heroe-obtener" data-id="' + id + '">' + L('Conseguir', 'Get') + '</button>') + '</div></div>' +
       '<div class="hi-tabs">' + [['hab', L('Habilidad', 'Skill')], ['atrib', L('Destino', 'Destiny')], ['leyenda', L('Leyenda', 'Legend')]].map(function (p) { return '<button data-accion="heroe-tab" data-tab="' + p[0] + '" data-id="' + id + '" class="' + (pestanaHeroe === p[0] ? 'activo' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
     if (pestanaHeroe === 'hab') {
@@ -10053,7 +10056,7 @@
         '<div class="hf-barra"><div style="width:' + Math.round(ex / need * 100) + '%"></div><span>' + (e.nivel >= tope ? (e.estrellas >= 5 ? L('Asciende para seguir subiendo', 'Ascend to keep leveling') : T('exp_llena')) : ex + ' / ' + need + ' EXP') + '</span></div>';
     } else html += '<p class="nota">' + T('bloqueado') + '</p>';
     html += '</div></div>' +
-      '<div class="subtabs hf-tabs">' + [['atrib', T('hv_atributos')], ['hab', T('hv_habilidades')], ['equipo', T('hv_equipo')]].map(function (p) { return '<button data-accion="heroe-tab" data-tab="' + p[0] + '" data-id="' + id + '" class="' + (pestanaHeroe === p[0] ? 'activo' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
+      '<div class="subtabs hf-tabs">' + [['atrib', T('hv_atributos')], ['hab', T('hv_habilidades')], ['equipo', T('hv_equipo')]].filter(function (p) { return p[0] !== 'equipo' || esCab(id); }).map(function (p) { return '<button data-accion="heroe-tab" data-tab="' + p[0] + '" data-id="' + id + '" class="' + (pestanaHeroe === p[0] ? 'activo' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
     if (pestanaHeroe === 'equipo') { html += htmlEquipo(id); abrirPanel(NH(id), html, { tipo: 'heroe', id: id }); var vRet = $('visor-heroe'); if (vRet && RETRATOS_IMG['h_' + id]) { vRet.innerHTML = '<img class="hf-retrato" src="iconos/ui/' + RETRATOS_IMG['h_' + id] + '.webp" alt="' + NH(id) + '" draggable="false">'; return; } var nv1 = e ? e.nivel : 1; visorModelo($('visor-heroe'), 'h:' + id + ':' + M.tierHeroe(nv1) + ':' + M.etapaArmadura(nv1) + ':' + M.tieneGLB(id), function () { return M.heroe(h, nv1); }); return; }
     if (pestanaHeroe === 'hab') { html += htmlHabilidades(id); abrirPanel(NH(id), html, { tipo: 'heroe', id: id }); var nv0 = e ? e.nivel : 1; visorModelo($('visor-heroe'), 'h:' + id + ':' + M.tierHeroe(nv0) + ':' + M.etapaArmadura(nv0) + ':' + M.tieneGLB(id), function () { return M.heroe(h, nv0); }); return; }
     html += '<div class="hf-stats"><span>❤ ' + s.vida + '</span><span>⚔ ' + s.dano + '</span><span>🎯 ' + s.alcance + '</span><span>✚ ' + s.cura + '/s</span></div>' +
@@ -10710,7 +10713,7 @@
     var viejo = $('marcha'); if (viejo) viejo.remove();
     // v8.05: empieza en 0 y sin héroe; solo se rellena con una formación que TÚ guardaste (💾) o al marchar desde el Punto de reunión
     var f0 = formacionUnaVez || (estado.formacion && estado.formacion.guardada ? estado.formacion : {}); formacionUnaVez = null;
-    var sel = { heroe: f0.heroe && liderOk(f0.heroe) ? f0.heroe : null, tropas: {}, extra: [] };
+    var sel = { heroe: f0.heroe && liderOk(f0.heroe) ? f0.heroe : null, tropas: {}, extra: [], h2: Array.isArray(f0.h2) ? f0.h2.slice(0, 3) : [] }; /* heroes-v2: héroes estrategas */
     /* v10.27: hasta 2 COMANDANTES además del héroe principal. Cada uno suma la mitad de su mando a la marcha, aporta parte de sus bonos y usa su habilidad en la batalla */
     (f0.extra || []).forEach(function (h) { if (h && liderOk(h) && h !== sel.heroe && sel.extra.indexOf(h) < 0 && sel.extra.length < 2) sel.extra.push(h); });
     var eligiendo = null;
@@ -10721,7 +10724,7 @@
     document.body.appendChild(d);
     function total() { var t = 0; for (var k in sel.tropas) t += sel.tropas[k] || 0; return t; }
     function fuerza() { var f = valorHeroe(sel.heroe); extrasValidos().forEach(function (h) { f += valorHeroe(h) * 0.5; }); /* v10.27 */ for (var k in sel.tropas) if (sel.tropas[k] > 0) f += valorUnidadTipo(k) * sel.tropas[k]; return Math.round(f); }
-    function guardarFormacion() { estado.formacion = { heroe: sel.heroe, extra: extrasValidos(), tropas: JSON.parse(JSON.stringify(sel.tropas)), guardada: true }; guardar(true); sonar('moneda'); consejoTemporal('💾 ' + L('Formación guardada.', 'Formation saved.')); }
+    function guardarFormacion() { estado.formacion = { heroe: sel.heroe, extra: extrasValidos(), tropas: JSON.parse(JSON.stringify(sel.tropas)), guardada: true, h2: (sel.h2 || []).slice(0, 3) }; guardar(true); sonar('moneda'); consejoTemporal('💾 ' + L('Formación guardada.', 'Formation saved.')); }
     function retrato(id) { return '<div class="mc-foto">' + fotoHTML('h_' + id, '🛡️') + '</div>'; }
     // v7.19: el héroe más fuerte primero, con su ataque y su bono de ataque a la vista
     function fuerzaHeroe(id) { var st = statsHeroe(id), mh = multiplicadoresHeroe(id); return (st.dano + st.vida / 5) * (1 + mh.atk / 100); }
@@ -10773,6 +10776,7 @@
         var escS = sel.heroeH ? escuadronHeroe(sel.heroeH) : null;
         h += '<div class="mc-sec"><b>🦸 ' + L('Héroe con su escuadrón', 'Hero with their squad') + '</b></div><select class="campo" id="mc-heroeH"><option value="">' + L('Sin héroe', 'No hero') + '</option>' + misH.map(function (k) { var es = escuadronHeroe(k); return '<option value="' + k + '"' + (sel.heroeH === k ? ' selected' : '') + '>' + escaparHTML(NH(k)) + ' · ' + L('Nv ', 'Lv ') + estado.heroes[k].nivel + ' · T' + es.tier + ' ×' + formatoNumero(es.n) + '</option>'; }).join('') + '</select>' +
           (escS ? '<p class="nota">⚔️ ' + L('Lleva ', 'Brings ') + formatoNumero(escS.n) + ' ' + N(escS.tipo) + ' (T' + escS.tier + ') + ' + L('su habilidad', 'their skill') + ' ' + (HABILIDADES[HEROE[sel.heroeH].hab] ? HABILIDADES[HEROE[sel.heroeH].hab].icono : '') + '. ' + L('No salen de tu ejército y vuelven solas.', 'They do not leave your army and heal by themselves.') + '</p>' : ''); }
+      if (!a.pve && !a.bot && window.TkHeroes2 && TkHeroes2.disponible()) h += TkHeroes2.htmlMarcha(sel); /* heroes-v2 */
       return h + '<p id="mc-aviso" class="mc-rojo"></p><div class="mc-botones"><button class="comprar azul" data-mc="guardar">💾 ' + L('Guardar formación', 'Save formation') + '</button><button class="comprar naranja" data-mc="marchar"' + (tt <= 0 ? ' disabled' : '') + '>⚔️ ' + L('Marchar', 'March') + '</button></div>';
     }
     function htmlMarcha() {
@@ -10904,6 +10908,8 @@
       else if (q === 'guardar') { guardarFormacion(); return; }
       else if (q === 'siguiente') { if (total() <= 0) { $('mc-aviso').textContent = L('Elige al menos una tropa.', 'Choose at least one troop.'); sonar('error'); return; } vista = 'recursos'; }
       else if (q === 'pot') usarPotenciador(b.dataset.k); // v8.18
+      else if (q === 'h2' && window.TkHeroes2) TkHeroes2.alternar(sel, b.dataset.id); /* heroes-v2 */
+      else if (q === 'h2form' && window.TkHeroes2) TkHeroes2.usarFormacion(sel, b.dataset.id); /* heroes-v2 */
       else if (q === 'carro-max') { var libM = libresVillaT(); estado.carrosAtaque = estado.carrosAtaque || {}; estado.carrosAtaque[b.dataset.t] = libM[b.dataset.t] || 0; }
       else if (q === 'marchar') {
         /* v10.79 (dueño: «le doy a Marchar y no hace nada»): el aviso sale DENTRO de la ventana (el cartel de arriba quedaba detrás) y, si algo falla, también se dice */
@@ -10914,7 +10920,7 @@
           // v7.18: varias marchas a la vez según el Punto de reunión (antes la nueva cancelaba la anterior)
           if (totalMarchando() >= maxMarchas()) { b.disabled = false; avisoM(avisoMarchasLlenas()); return; }
           if (total() > capMarcha()) { b.disabled = false; avisoM(L('Te pasaste del límite de la marcha: llevas ', 'Over the march limit: you have ') + formatoNumero(total()) + ' / ' + formatoNumero(capMarcha()) + '.'); return; }
-          estado.ultimaMarcha = { heroe: sel.heroe, extra: extrasValidos(), tropas: JSON.parse(JSON.stringify(sel.tropas)), heroeH: (!a.pve && !a.bot && sel.heroeH) || null }; /* v10.27: con sus comandantes · v10.85: y el héroe con su escuadrón */
+          estado.ultimaMarcha = { heroe: sel.heroe, extra: extrasValidos(), tropas: JSON.parse(JSON.stringify(sel.tropas)), heroeH: (!a.pve && !a.bot && sel.heroeH) || null, h2: (!a.pve && !a.bot && window.TkHeroes2 && TkHeroes2.disponible() ? TkHeroes2.validos(sel) : []) }; /* v10.27: con sus comandantes · v10.85: y el héroe con su escuadrón · heroes-v2: y los héroes estrategas */
           cerrar(); realizarAtaque(a, f, carrosElegidos()); guardar(); return; /* v8.66: las carretas que elegiste */
         } catch (errM) { b.disabled = false; avisoM(L('No se pudo mandar la marcha: ', 'Could not send the march: ') + String((errM && errM.message) || errM).slice(0, 120)); try { console.error(errM); } catch (x) {} return; }
       }
@@ -10927,7 +10933,7 @@
   function cancelarMarcha(m, callado) {
     if (!m || m.resuelto) return;
     m.resuelto = true; m.cancelado = true;
-    Cuentas.resolverAtaque(m.id, { cancelado: true, resuelto: true, gano: false, bajas: 0, defensa: 0, botin: { oro: 0, comida: 0, madera: 0, piedra: 0 } }).catch(function () {});
+    Cuentas.resolverAtaque(m.id, { cancelado: true, resuelto: true, gano: false, bajas: 0, defensa: 0, botin: { oro: 0, comida: 0, madera: 0, piedra: 0 } }).then(function () { if (window.TkHeroes2) TkHeroes2.alCancelar(m.id); /* heroes-v2 */ }).catch(function () {});
     if (!callado) { consejoTemporal('🏇 ' + L('Marcha cancelada: tus tropas vuelven a casa.', 'March cancelled: your troops head home.')); sonar('magia'); }
     actualizarAlertas();
   }
@@ -11067,7 +11073,7 @@
     sonar('cuerno');
     Cuentas.atacar(doc).catch(function () { if (doc.retA == null) throw 0; delete doc.retA; return Cuentas.atacar(doc); /* rama combate-v2: reglas viejas sin retA */ }).catch(function () { doc = docSin; return Cuentas.atacar(doc); }).then(function (ref) {
       doc.id = ref.id; marchas.push(doc);
-      estado.marchaTropas = estado.marchaTropas || {}; estado.marchaTropas[ref.id] = JSON.parse(JSON.stringify(estado.ultimaMarcha || { tropas: miComposicion(), heroe: liderActual() })); estado.marchaTropas[ref.id].dur = viaje; // v7.51: duración base del viaje (los aceleradores de la ida no acortan la vuelta)
+      estado.marchaTropas = estado.marchaTropas || {}; estado.marchaTropas[ref.id] = JSON.parse(JSON.stringify(estado.ultimaMarcha || { tropas: miComposicion(), heroe: liderActual() })); if (window.TkHeroes2 && estado.ultimaMarcha && (estado.ultimaMarcha.h2 || []).length) TkHeroes2.alMarchar(ref.id, estado.ultimaMarcha.h2); /* heroes-v2: el servidor aparta a los héroes para esta marcha */ estado.marchaTropas[ref.id].dur = viaje; // v7.51: duración base del viaje (los aceleradores de la ida no acortan la vuelta)
       estado.destinos = estado.destinos || {}; estado.destinos[ref.id] = { x: a.x, y: a.y };
       if (nCarretas) { var cv = carretas(), ahoraC = Date.now(); cv.viajes.push({ usoT: usoC || undefined, id: 'va' + ref.id, tipo: 'ataque', de: miLugar(), a: { x: a.x, y: a.y }, sale: ahoraC, llega: ahoraC + viaje, vuelve: ahoraC + 2 * viaje, recursos: null, n: nCarretas, nombre: String(a.nombre || '') }); }
       estado.escudoHasta = 0; estado.burbujaHasta = 0; // atacar quita tu protección (y la burbuja)
@@ -11152,7 +11158,7 @@
         var hJ = (((estado.marchaTropas || {})[r.id] || estado.ultimaMarcha || {}).heroe); if (r.juez === 'servidor' && r.gano && hJ && estado.heroes && estado.heroes[hJ]) darExp(hJ, Math.min(1500, Math.round(20 + 4 * (r.rondas || 0) + (r.muertosD || 0) / 20))); }
       if (ub) { if (ub.perdidas) herid = ub.perdidas.heridos; tropasAt = ub.sim.atk; tropasDe = ub.sim.def; envi = 0; defD = { ini: 0, perd: 0 }; for (var kA in ub.sim.atk) envi += ub.sim.atk[kA].ini; for (var kD in ub.sim.def) { if (kD === 'defensas') continue; defD.ini += ub.sim.def[kD].ini; defD.perd += ub.sim.def[kD].perdidos; } ub.enCorreo = true; }
       nuevoCorreo('guerras', L('Ataque a ' + r.defensorNombre + ': ', 'Attack on ' + r.defensorNombre + ': ') + (r.gano ? L('victoria', 'victory') : r.resultado === 'retirada' ? L('retirada', 'retreat') : r.resultado === 'empate' ? L('empate', 'draw') : L('derrota', 'defeat')), Cuentas.nombrePublico(), htmlInformeBatalla({ gano: r.gano, fecha: r.llega, lugar: destM, informe: r.informe || null, numero: r.id || null, heroeInfo: { A: infoHeroeInforme(r.heroeA) } /* v10.38 */, botin: r.gano ? r.botin : null,
-        rondas: ub ? ub.sim.rondas : (r.rondas || 0), liq: liqM, registro: r.registro || null, matasA: r.matasA, matasD: r.matasD, brecha: r.brecha, crits: r.crits, formA: r.formA, formD: r.formD, habA: r.habA, habD: r.habD, habsA: r.habsA, habsD: r.habsD, yoSoy: 'A', vuelta: r.gano && destM && r.botin && ['oro', 'comida', 'madera', 'piedra'].some(function (k) { return r.botin[k] > 0; }) ? viajeV : 0, /* v10.32: sin botín no se anuncia que llega */
+        rondas: ub ? ub.sim.rondas : (r.rondas || 0), liq: liqM, heroes2: r.heroes2 || null, registro: r.registro || null, matasA: r.matasA, matasD: r.matasD, brecha: r.brecha, crits: r.crits, formA: r.formA, formD: r.formD, habA: r.habA, habD: r.habD, habsA: r.habsA, habsD: r.habsD, yoSoy: 'A', vuelta: r.gano && destM && r.botin && ['oro', 'comida', 'madera', 'piedra'].some(function (k) { return r.botin[k] > 0; }) ? viajeV : 0, /* v10.32: sin botín no se anuncia que llega */
         hecho: r.hecho, recibido: r.recibido, usadas: r.usadas, factores: r.factores, mhA: r.bonA || null, mhD: r.bonD || null, heroesA: r.heroesA || null, torresRotas: r.torresRotas || 0, resultado: r.resultado || null, motivo: r.motivo || null, topes: r.topes || null, defInfo: r.defInfo || null, /* v10.37 */ /* rama combate-v2 */
         atacante: { nombre: Cuentas.nombrePublico() + ' (' + L('Tú', 'You') + ')', heroe: um.heroe, poder: r.fuerza, lucharon: envi, muertos: caidas - herid, heridos: herid, revivir: herid, sobreviven: Math.max(0, envi - caidas), tropas: tropasAt },
         defensor: { nombre: r.defensorNombre, heroeNombre: r.heroeD || null, poder: r.defensa || 0, lucharon: defD ? defD.ini : null, sobreviven: defD ? defD.ini - defD.perd : null, muertos: defD ? defD.perd : null, heridos: null, revivir: null, tropas: tropasDe }, mejoras: { at: misMejoras() } }), r.gano ? { objeto: 'libro_peq' } : null /* v10.25: sin gemas (las gemas no se regalan, salvo en el torneo semanal) */, { informe: true, inf: r.informe && r.id ? r.id : null });
@@ -11288,6 +11294,7 @@
           ultimaBatalla.aplicada = true; ultimaBatalla.perdidas = aplicarPerdidasRondas(ladoMio, true); yaAplicadas = true; pdR = ultimaBatalla.perdidas;
           var sdD = r.juez === 'servidor' ? (r.torresRotas > 0 ? { perdidos: +r.torresRotas, caen: Math.round(((defensasFijas() || {}).t || 0) * r.torresRotas / 100) } : null) : ultimaBatalla.sim.def && ultimaBatalla.sim.def.defensas; if (sdD && sdD.perdidos > 0) { estado.fdPct = Math.max(0, pctDefensas() * (1 - sdD.perdidos / 100)); html += '<p class="nota aviso-rojo">🏹 ' + L('Te tumbaron ', 'They destroyed ') + (sdD.caen || 0) + L(' torres. Repáralas en la Muralla.', ' towers. Repair them at the Wall.') + '</p>'; } // v8.35
           if (ultimaBatalla.perdidas.muertos + ultimaBatalla.perdidas.heridos > 0) html += '<p class="nota">💀 ' + formatoNumero(ultimaBatalla.perdidas.muertos) + ' · 🏥 ' + formatoNumero(ultimaBatalla.perdidas.heridos) + '</p>'; } } catch (e) {}
+        if (window.TkHeroes2 && r.heroes2) html += TkHeroes2.htmlInforme(r, 'D'); /* heroes-v2 */
         html += '<p class="nota">' + new Date(r.fecha).toLocaleString() + '</p></div>';
         nuevoCorreo('guerras', L(r.atacanteNombre + ' te atacó: ', r.atacanteNombre + ' attacked you: ') + (r.gano ? L('perdiste', 'you lost') : L('resististe', 'you held')), r.atacanteNombre, htmlCoordAtacante(r) + htmlInformeBatalla({ defInfo: r.defInfo || null, /* v10.39 */ gano: !r.gano, fecha: r.llega, informe: r.informe || null, numero: r.id || null, heroeInfo: { D: infoHeroeInforme(heroeDefensor()) } /* v10.38 */, rondas: r.rondas || 0, registro: r.registro || null, matasA: r.matasA, matasD: r.matasD, brecha: r.brecha, crits: r.crits, formA: r.formA, formD: r.formD, habA: r.habA, habD: r.habD, habsA: r.habsA, habsD: r.habsD, yoSoy: 'D', resultado: r.resultado || null, motivo: r.motivo || null, topes: r.topes || null, heroesA: r.heroesA || null, torresRotas: r.torresRotas || 0, hecho: r.hecho, recibido: r.recibido, usadas: r.usadas, factores: r.factores, mhA: r.bonA || null, mhD: r.bonD || null, botin: r.gano && typeof real !== 'undefined' ? real : null, /* v10.32 */
           atacante: (function () { var t = {}, n = 0; Object.keys(r.tropasA || {}).forEach(function (k) { var q = +r.tropasA[k] || 0; n += q; t[k] = { ini: q, perdidos: r.perdA && r.perdA[k] != null ? Math.min(q, Math.max(0, Math.round(+r.perdA[k] || 0))) : Math.round(q * (r.bajas || 0)) }; }); return { nombre: r.atacanteNombre, heroe: r.heroeA && HEROE[r.heroeA] ? r.heroeA : null, /* v10.32: tipo por tipo (perdA del servidor) */ poder: r.fuerza || 0, lucharon: n || null, sobreviven: null, muertos: null, heridos: null, revivir: null, tropas: n ? t : undefined }; })(), // v8.31: ves con qué tropas te atacaron
@@ -11355,7 +11362,8 @@
   // v6.69: FORTALEZA: asigna héroes para mejorar tu villa; cada héroe puede Explorar 4 veces al día
   var EXPLORAR_DIA = 4;
   function exploracionesHoy(id) { var x = estado.explora || (estado.explora = {}); if (x.dia !== hoyTexto()) { estado.explora = x = { dia: hoyTexto() }; } return EXPLORAR_DIA - (x[id] || 0); }
-  function abrirFortaleza() {
+  function abrirFortaleza(vieja) {
+    if (!vieja && window.TkHeroes2 && TkHeroes2.disponible()) { TkHeroes2.abrir(); return; } /* heroes-v2: la Fortaleza nueva (si el servidor la tiene encendida para ti) */
     var mios = HEROES.filter(function (h) { return estado.heroes[h.id]; });
     var html = subtabsHeroes('fortaleza') + '<div class="fo-cab"><span class="fo-libro">📖</span><p>' + L('¡Asigna héroes para conseguir mejoras para tu villa! Mándalos a Explorar y vuelven con experiencia, fragmentos y recursos. Cada héroe puede explorar 4 veces al día.', 'Assign heroes to get upgrades for your village! Send them to Explore and they return with experience, fragments and resources. Each hero can explore 4 times a day.') + '</p></div>' +
       '<div class="fo-grid">' + (mios.length ? mios.map(function (h) {
@@ -11434,6 +11442,7 @@
   function bonoCargo(id) { if (!hayCabSalon()) return 0; var b = 0, c = cargos(); CARGOS.forEach(function (x) { if (x.bonos.indexOf(id) >= 0 && c[x.id] && cabLibreAqui(c[x.id])) b += bonoCargoDe(c[x.id]); }); return b; }
   function bonoExtra(id) {
     var b = bonoCargo(id);
+    if (window.TkHeroes2) b += TkHeroes2.bonoEco(id); /* heroes-v2: héroes de economía que gobiernan esta ciudad (con tope) */
     if (id === 'obras' || id === 'cosecha' || id === 'lenadores' || id === 'canteros' || id === 'impuestos') b += vipProd();
     if (id === 'espadas' || id === 'escudos') b += vipCombate();
     if (id === 'espadas') b += 0.02 * bonifAl('ataque'); // v7.99: bonificaciones de alianza
@@ -11980,6 +11989,23 @@
     ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || window.__tkCampanaAbierta); }
   };
   // v8.27: puente con la Campaña en batalla (js/tk-campana.js)
+  /* heroes-v2 (rama mejora-heroes-v2): puente para la Fortaleza de héroes nueva (js/tk-heroes2.js). Solo da acceso a lo que ya existe en el juego. */
+  window.__tkH2 = {
+    L: L, sonar: sonar, consejo: consejoTemporal, num: formatoNumero, tiempo: fmtTiempo, esc: escaparHTML,
+    foto: function (id) { return fotoHTML('h_' + id, '🦸'); }, nombre: function (id) { return HEROE[id] ? NH(id) : id; }, tiene: function (id) { return !!(estado.heroes && estado.heroes[id] && HEROE[id]); },
+    hab: function (k) { var h = HABILIDADES[k]; return h ? { ico: h.icono, nom: L(h.es, h.en), des: L(h.des_es, h.des_en) } : null; },
+    abrir: function (t, h) { abrirPanel(t, h, { tipo: 'fortaleza2' }); $('panel').classList.add('iv-panel', 'fo-panel', 'h2-panel'); },
+    abierto: function () { return !!(panelActual && panelActual.tipo === 'fortaleza2' && !$('panel').classList.contains('oculto')); },
+    tabs: function () { return subtabsHeroes('fortaleza'); }, ficha3D: function (id) { pestanaHeroe = 'atrib'; abrirPanelHeroe(id); }, fortalezaVieja: function () { abrirFortaleza(true); },
+    villa: villaActiva, nombreVilla: nombreVilla,
+    listo: function () { return !!(window.Cuentas && Cuentas.usuario && Cuentas.usuario() && Cuentas.nubeLeida && Cuentas.nubeLeida() && !cambiandoVilla); },
+    hechos: function () { return estado.h2Hechos || (estado.h2Hechos = []); },
+    recurso: function (r, n) { sumarRecurso(r, n); }, objeto: function (k, n) { if (!OBJETOS[k]) return false; estado.mochila[k] = (estado.mochila[k] || 0) + n; return true; },
+    nomObj: function (k) { return OBJETOS[k] ? N(k) : k; }, icoObj: function (k) { return OBJETOS[k] ? OBJETOS[k].icono : '🎁'; }, icoRec: function (r) { return ICONO_RECURSO[r] || ''; }, nomRec: function (r) { return T('r_' + r); },
+    pieza: function (t, r) { return darPieza(t, r); }, nomPieza: function (t) { return T('eq_' + t); },
+    guardarNube: function () { guardar(false); return window.Cuentas && Cuentas.guardarYa ? Cuentas.guardarYa().then(function () { return !(Cuentas.errorGuardar && Cuentas.errorGuardar()); }) : Promise.resolve(false); },
+    recompensas: function (t, items) { mostrarRecompensas(t, items); }, hud: function () { actualizarHUD(); }
+  };
   window.__tkCamp = {
     L: L, sonar: sonar, consejo: consejoTemporal,
     etapa: function () { return estado.oleada || 1; },
@@ -13659,7 +13685,7 @@
   function infoHeroeInforme(id) { if (!id || !HEROE[id] || !estado.heroes || !estado.heroes[id]) return null; var m = multiplicadoresHeroe(id); return { id: id, nombre: NH(id), nivel: nivelHeroe(id), set: m.set || 0 }; }
   function htmlInformeBatalla(o) {
     /* v10.32 (auditoría): informe nuevo para el teléfono con los datos del motor (tk-informe-batalla.js); el de antes queda para las batallas sin registro */
-    if (window.TkInforme && TkInforme.completo && o.registro && o.registro.length) { try { [o.atacante, o.defensor].forEach(function (x) { if (x && !x.heroeNombre && x.heroe && HEROE[x.heroe]) x.heroeNombre = NH(x.heroe); }); if (o.atacante && Array.isArray(o.heroesA)) o.atacante.comandantes = o.heroesA.filter(function (h) { return HEROE[h]; }).map(function (h) { return NH(h); }); /* v10.33: comandantes del atacante */ return TkInforme.completo(o, AYUDA_INFORME); } catch (eI) { try { console.warn('Informe nuevo:', eI); } catch (x) {} } }
+    if (window.TkInforme && TkInforme.completo && o.registro && o.registro.length) { try { [o.atacante, o.defensor].forEach(function (x) { if (x && !x.heroeNombre && x.heroe && HEROE[x.heroe]) x.heroeNombre = NH(x.heroe); }); if (o.atacante && Array.isArray(o.heroesA)) o.atacante.comandantes = o.heroesA.filter(function (h) { return HEROE[h]; }).map(function (h) { return NH(h); }); /* v10.33: comandantes del atacante */ return TkInforme.completo(o, AYUDA_INFORME) + (window.TkHeroes2 && o.heroes2 ? TkHeroes2.htmlInforme(o) : ''); /* heroes-v2 */ } catch (eI) { try { console.warn('Informe nuevo:', eI); } catch (x) {} } }
     function lado(x, titulo, cls) {
       var hz = x.heroe && HEROE[x.heroe] ? '<div class="ib-heroe"><div class="mc-foto chica">' + fotoHTML('h_' + x.heroe, '🦸') + '</div><b>' + NH(x.heroe) + '</b>' + (x.dragon6 || (estado.heroes && estado.heroes[x.heroe] && piezasDragonDe(x.heroe) >= 6) ? etiquetaDragon(6) : '') + '</div>' : '<div class="ib-heroe"><div class="mc-foto chica">❔</div><b>' + L('Sin héroe', 'No hero') + '</b></div>';
       // v8.05: sin «?»: lo que falta se calcula con lo que sí hay (tropa por tropa, o lucharon − sobrevivieron); los heridos son el 30% de las bajas, como en el lado del atacante
@@ -13684,6 +13710,7 @@
       '<div class="ib-lados">' + lado(o.atacante, L('Atacantes', 'Attackers'), 'at') + lado(o.defensor, L('Defensores', 'Defenders'), 'de') + '</div>' +
       '<h4 class="ib-tit">' + L('Mejoras', 'Bonuses') + '</h4><div class="ib-mej">' + filasMej.map(function (q) { var a = (mej.at || {})[q[2]], d = (mej.de || {})[q[2]]; return '<span>' + (a === undefined ? '?' : '+' + Math.round(a * 100) + '%') + '</span><b>' + q[0] + ' ' + q[1] + '</b><span>' + (d === undefined ? '?' : '+' + Math.round(d * 100) + '%') + '</span>'; }).join('') + '</div>' +
       (window.TkInforme && o.registro ? TkInforme.html(o) : '') + /* v10.26: registro por ronda, gráfica y bajas por tropa */
+      (window.TkHeroes2 && o.heroes2 ? TkHeroes2.htmlInforme(o) : '') + /* heroes-v2 */
       '<p class="nota">' + new Date(o.fecha || Date.now()).toLocaleString() + (o.lugar ? ' · X ' + o.lugar.x + ' · Y ' + o.lugar.y : '') + '</p></div>';
   }
   function misMejoras() { return { ataque: bono('espadas'), vida: bono('escudos'), vel: 0, carga: bono('carga'), limite: 0 }; }
@@ -15662,7 +15689,7 @@
     if (!hayCuenta() || !id) return;
     Cuentas.leerAtaque(id).then(function (d) {
       if (!d || !d.resuelto) { consejoTemporal(L('Esa batalla aún no terminó.', 'That battle has not finished yet.')); return; }
-      var o = { gano: !!d.gano, fecha: d.llega || d.resueltoEn, rondas: d.rondas || 0, registro: d.registro || null, informe: d.informe || null, numero: id, tercero: true, yoSoy: 'A', resultado: d.resultado || null, motivo: d.motivo || null,
+      var o = { gano: !!d.gano, fecha: d.llega || d.resueltoEn, rondas: d.rondas || 0, heroes2: d.heroes2 || null, registro: d.registro || null, informe: d.informe || null, numero: id, tercero: true, yoSoy: 'A', resultado: d.resultado || null, motivo: d.motivo || null,
         matasA: d.matasA, matasD: d.matasD, brecha: d.brecha, crits: d.crits, formA: d.formA, formD: d.formD, habA: d.habA, habD: d.habD, habsA: d.habsA, habsD: d.habsD, topes: d.topes || null, heroesA: d.heroesA || null, torresRotas: d.torresRotas || 0, hecho: d.hecho, recibido: d.recibido, usadas: d.usadas, factores: d.factores, mhA: d.bonA || null, mhD: d.bonD || null,
         botin: d.gano ? d.botin || null : null, atacante: { nombre: d.atacanteNombre || '?', heroe: d.heroeA || null }, defensor: { nombre: d.defensorNombre || '?' } };
       abrirPanel('📜 ' + L('Informe Nº ', 'Report No. ') + String(id).slice(-6).toUpperCase(), '<div class="co-cuerpo">' + htmlInformeBatalla(o) + '</div>', { tipo: 'informe-chat' });

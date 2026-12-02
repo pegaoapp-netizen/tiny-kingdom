@@ -1,0 +1,187 @@
+/* Brother Kingdom · HÉROES v2 EN EL SERVIDOR (rama mejora-heroes-v2, dic 2026)
+ * La ficha heroes2/{uid} SOLO la escribe el servidor (las reglas de la nube no dejan a ningún teléfono escribirla: cae en el «resto denegado»).
+ * Guarda: nivel y experiencia de cada héroe, en qué está ocupado (marcha, expedición, recuperación), quién defiende y gobierna cada ciudad,
+ * las marchas con héroes, las expediciones, los premios por entregar, el historial y las formaciones guardadas.
+ * Todo se hace en transacciones: un héroe no puede estar en dos sitios, un premio se cobra una sola vez y un cliente trucado no cambia nada.
+ *
+ * Premios: el servidor los decide y los deja en «pend». El teléfono los aplica a la partida, guarda su id en estado.h2Hechos y después
+ * llama a «confirmar». Si se cierra el juego en medio, el premio no se pierde (sigue en pend) ni se da dos veces (su id ya está en h2Hechos).
+ */
+'use strict';
+const D = require('./datos.js');
+
+const COL = 'heroes2';
+const CORREOS_DUENO = ['maikelr@jugador.tinykingdom.app', 'maikelramirez55@jugador.tinykingdom.app'];
+const SYNC_MS = 10 * 60000, HIST = 20, MAX_FORM = 5, MARCHA_EXTRA = 30 * 60000, VIEJO = 3 * 86400000;
+
+class Fallo extends Error { constructor(codigo, msg) { super(msg); this.codigo = codigo; } }
+function no(msg) { throw new Fallo('failed-precondition', msg); }
+function ids(l, max) { if (!Array.isArray(l)) return []; const o = []; l.slice(0, 10).forEach(function (x) { x = String(x || ''); if (/^[a-z0-9_]{2,20}$/.test(x) && o.indexOf(x) < 0) o.push(x); }); return o.slice(0, max); }
+function villaDe(v) { v = Math.floor(+v || 0); return String(Math.max(0, Math.min(4, v))); }
+function nuevaFicha(ahora) { return { v: 1, creado: ahora, t: ahora, sync: 0, h: {}, oc: {}, def: {}, gob: {}, marchas: {}, exps: {}, pend: {}, hist: [], form: {} }; }
+function hist(f, ahora, tipo, txt) { f.hist = (f.hist || []).concat([{ t: ahora, tipo: tipo, txt: String(txt).slice(0, 140) }]).slice(-HIST); }
+
+/* ¿está fuera de casa? (marcha o expedición en curso). Los que se recuperan están en casa: defienden y gobiernan. */
+function fuera(f, id, ahora) { const o = f.oc && f.oc[id]; return !!(o && o.hasta > ahora && (o.q === 'marcha' || o.q === 'exp')); }
+function ocupado(f, id, ahora) { const o = f.oc && f.oc[id]; return !!(o && o.hasta > ahora); }
+function estadoDe(f, id, ahora) {
+  const o = f.oc && f.oc[id];
+  if (o && o.hasta > ahora) { if (o.q === 'exp') return 'explorando'; if (o.q === 'rec') return 'recuperandose'; if (o.q === 'marcha') { const m = (f.marchas || {})[o.ref]; return m && m.llega > ahora ? 'marchando' : 'combatiendo'; } }
+  if (Object.keys(f.def || {}).some(function (v) { return (f.def[v] || []).indexOf(id) >= 0; })) return 'defendiendo';
+  if (Object.keys(f.gob || {}).some(function (v) { return (f.gob[v] || []).indexOf(id) >= 0; })) return 'gobernando';
+  return 'disponible';
+}
+function limpiar(f, ahora) {
+  Object.keys(f.oc || {}).forEach(function (k) { if (!(f.oc[k].hasta > ahora)) delete f.oc[k]; });
+  Object.keys(f.marchas || {}).forEach(function (k) { if (!(f.marchas[k].llega > ahora - VIEJO)) delete f.marchas[k]; });
+}
+function lista(f, l) { return l.filter(function (id) { return f.h[id]; }).map(function (id) { return { id: id, nv: D.nivelOk(f.h[id].nv) }; }); }
+
+/* config/heroes2: { activo, ajustes, exped (lista de expediciones lanzadas) } · config/heroes: { lanzados } · config/socios: { uids, duenos } */
+async function leerConfig(t, db) {
+  const [c2, ch, cs] = await Promise.all([t.get(db.collection('config').doc('heroes2')), t.get(db.collection('config').doc('heroes')), t.get(db.collection('config').doc('socios'))]);
+  const x2 = c2.exists ? c2.data() : {}, xh = ch.exists ? ch.data() : {}, xs = cs.exists ? cs.data() : {};
+  return { activo: !!x2.activo, A: D.aj(x2.ajustes), exped: Array.isArray(x2.exped) && x2.exped.length ? x2.exped.map(String) : Object.keys(D.EXPED).slice(0, 2),
+    lanzados: Array.isArray(xh.lanzados) ? xh.lanzados.map(String) : [], probadores: [].concat(xs.uids || [], xs.duenos || []).map(String), duenos: (xs.duenos || []).map(String) };
+}
+function esDueno(cfg, uid, correo) { return CORREOS_DUENO.indexOf(String(correo || '').toLowerCase()) >= 0 || cfg.duenos.indexOf(uid) >= 0; }
+function puedeUsar(cfg, uid, correo) { return cfg.activo || esDueno(cfg, uid, correo) || cfg.probadores.indexOf(uid) >= 0; }
+function lanzado(cfg, id, dueno) { return !!D.H[id] && (dueno || cfg.lanzados.indexOf(id) >= 0); }
+
+/* Los héroes que tiene el jugador salen de su partida (reclutados con gemas o ganados). Del teléfono solo se acepta QUE los tiene,
+   nunca su nivel: el nivel inicial se copia UNA vez (con tope) y desde entonces solo sube aquí, con batallas y expediciones. */
+function sincronizar(f, partidaTxt, cfg, dueno, ahora) {
+  let e = null; try { e = JSON.parse(String(partidaTxt || '')); } catch (x) { e = null; }
+  const suyos = e && e.heroes && typeof e.heroes === 'object' ? e.heroes : {};
+  Object.keys(D.H).forEach(function (id) {
+    const tiene = !!suyos[id] || dueno;
+    if (tiene && !f.h[id] && lanzado(cfg, id, dueno)) { const nv0 = suyos[id] ? D.nivelOk(Math.ceil((+suyos[id].nivel || 1) * 0.6), cfg.A) : 1; f.h[id] = { nv: nv0, exp: 0, desde: ahora }; hist(f, ahora, 'nuevo', id); }
+  });
+  f.sync = ahora;
+}
+
+function vista(f, cfg, uid, dueno, ahora) {
+  const A = cfg.A;
+  const heroes = Object.keys(f.h).filter(function (id) { return D.H[id]; }).map(function (id) { const x = f.h[id], o = (f.oc || {})[id];
+    return { id: id, nv: x.nv, exp: x.exp, sig: x.nv >= A.nivelMax ? 0 : D.expNivel(x.nv), estado: estadoDe(f, id, ahora), hasta: o && o.hasta > ahora ? o.hasta : 0, poder: D.poderHeroe(id, x.nv, A), lanzado: lanzado(cfg, id, dueno) }; });
+  const exps = Object.keys(f.exps || {}).map(function (k) { const x = f.exps[k]; return { id: k, c: x.c, h: x.h, ini: x.ini, fin: x.fin }; }).sort(function (a, b) { return a.fin - b.fin; });
+  return { v: 1, ahora: ahora, activo: cfg.activo, dueno: dueno, ajustes: A, exped: cfg.exped, heroes: heroes, def: f.def || {}, gob: f.gob || {}, exps: exps, pend: f.pend || {}, hist: f.hist || [], form: f.form || {},
+    marchas: Object.keys(f.marchas || {}).filter(function (k) { return f.marchas[k].llega > ahora - 3600000; }).map(function (k) { return { id: k, h: f.marchas[k].h, llega: f.marchas[k].llega }; }) };
+}
+
+/* Una acción del jugador. Devuelve la vista nueva. «correo» viene del token (no lo elige el teléfono). */
+async function accion(db, uid, correo, datos, ahora) {
+  datos = datos || {}; const q = String(datos.accion || 'estado');
+  const ref = db.collection(COL).doc(uid);
+  return db.runTransaction(async function (t) {
+    const cfg = await leerConfig(t, db), dueno = esDueno(cfg, uid, correo);
+    if (!puedeUsar(cfg, uid, correo)) return { v: 1, apagado: true };
+    const d = await t.get(ref); const f = d.exists ? d.data() : nuevaFicha(ahora); ['h', 'oc', 'def', 'gob', 'marchas', 'exps', 'pend', 'form'].forEach(function (k) { if (!f[k] || typeof f[k] !== 'object') f[k] = {}; });
+    let ataque = null;
+    if ((q === 'marchar' || q === 'liberar') && /^[A-Za-z0-9_-]{6,40}$/.test(String(datos.ataque || ''))) { const da = await t.get(db.collection('ataques').doc(String(datos.ataque))); ataque = da.exists ? da.data() : null; }
+    if (q === 'estado' || !f.sync || ahora - f.sync > SYNC_MS) { const dj = await t.get(db.collection('jugadores').doc(uid)); sincronizar(f, dj.exists ? dj.data().partida : '', cfg, dueno, ahora); }
+    limpiar(f, ahora); const A = cfg.A; f.pr = dueno || cfg.probadores.indexOf(uid) >= 0; /* probador: el juez le aplica los héroes aunque el sistema esté apagado para los demás */
+    if (q === 'estado') { /* solo lee y sincroniza */ }
+    else if (q === 'marchar') {
+      const id = String(datos.ataque || ''), hs = ids(datos.heroes, A.maxAtaque).filter(function (x) { return f.h[x] && lanzado(cfg, x, dueno); });
+      if (!ataque || ataque.atacante !== uid) no('Esa marcha no es tuya.');
+      if (ataque.resuelto || ataque.cancelado || !(+ataque.llega > ahora)) no('Esa marcha ya llegó o se canceló.');
+      if (f.marchas[id]) no('Esa marcha ya lleva héroes.');
+      if (!hs.length) no('Elige al menos un héroe.');
+      hs.forEach(function (x) { if (ocupado(f, x, ahora)) no(D.H[x] ? 'Ese héroe está ocupado.' : 'Héroe no válido.'); });
+      f.marchas[id] = { h: hs, llega: +ataque.llega, t: ahora };
+      hs.forEach(function (x) { f.oc[x] = { q: 'marcha', ref: id, hasta: +ataque.llega + MARCHA_EXTRA }; });
+      hist(f, ahora, 'marcha', hs.join(',') + ' → ' + String(ataque.defensorNombre || '').slice(0, 30));
+    }
+    else if (q === 'liberar') { /* la marcha se canceló (o no existe): los héroes vuelven */
+      const id = String(datos.ataque || ''); if (ataque && !ataque.cancelado && ataque.atacante === uid && !ataque.resuelto) no('Esa marcha sigue en camino.');
+      Object.keys(f.oc).forEach(function (x) { if (f.oc[x].q === 'marcha' && f.oc[x].ref === id) delete f.oc[x]; }); delete f.marchas[id];
+    }
+    else if (q === 'defender' || q === 'gobernar') {
+      const v = villaDe(datos.villa), campo = q === 'defender' ? 'def' : 'gob', max = q === 'defender' ? A.maxDefensa : A.maxGobierno;
+      const hs = ids(datos.heroes, max).filter(function (x) { return f.h[x] && lanzado(cfg, x, dueno); });
+      if (q === 'gobernar') hs.forEach(function (x) { if (D.H[x].esp !== 'economia') no('Solo los héroes de economía gobiernan una ciudad.'); });
+      hs.forEach(function (x) {
+        ['def', 'gob'].forEach(function (c) { Object.keys(f[c]).forEach(function (w) { if ((c !== campo || w !== v) && (f[c][w] || []).indexOf(x) >= 0) no('Ese héroe ya tiene otro puesto en una ciudad: quítalo primero.'); }); }); });
+      if (hs.length) f[campo][v] = hs; else delete f[campo][v];
+    }
+    else if (q === 'explorar') {
+      const c = String(datos.cual || ''), e = D.EXPED[c], hs = ids(datos.heroes, e ? e.max : 0).filter(function (x) { return f.h[x] && lanzado(cfg, x, dueno); });
+      if (!e || cfg.exped.indexOf(c) < 0) no('Esa expedición no está disponible.');
+      if (Object.keys(f.exps).length >= A.maxExpediciones) no('Ya tienes el máximo de expediciones en curso.');
+      if (!hs.length) no('Elige al menos un héroe.');
+      hs.forEach(function (x) { if (ocupado(f, x, ahora)) no('Ese héroe está ocupado.'); if (f.h[x].nv < e.nvMin) no('Nivel mínimo ' + e.nvMin + ' para esta expedición.'); });
+      const l = lista(f, hs), id = 'x' + ahora.toString(36) + Math.floor(Math.random() * 1e6).toString(36), fin = ahora + D.minutosExp(c, l, A) * 60000;
+      f.exps[id] = { c: c, h: hs, nv: l.map(function (x) { return x.nv; }), ini: ahora, fin: fin };
+      hs.forEach(function (x) { f.oc[x] = { q: 'exp', ref: id, hasta: fin }; });
+      hist(f, ahora, 'exp', c + ' · ' + hs.join(','));
+    }
+    else if (q === 'cobrar') {
+      const id = String(datos.id || ''), x = f.exps[id];
+      if (!x) no('Esa expedición ya se cobró.');
+      if (x.fin > ahora) no('La expedición todavía no ha vuelto.');
+      const l = x.h.map(function (h, i) { return { id: h, nv: (x.nv || [])[i] || 1 }; }), p = D.premioExp(x.c, l, id, A);
+      const subio = []; Object.keys(p.exp).forEach(function (h) { if (f.h[h] && D.darExp(f.h[h], p.exp[h], A)) subio.push(h); });
+      f.pend[id] = { tipo: 'exp', c: x.c, rec: p.rec, obj: p.obj, pieza: p.pieza, exp: p.exp, subio: subio, t: ahora };
+      delete f.exps[id]; x.h.forEach(function (h) { if (f.oc[h] && f.oc[h].ref === id) delete f.oc[h]; });
+      hist(f, ahora, 'premio', x.c);
+    }
+    else if (q === 'confirmar') { (Array.isArray(datos.ids) ? datos.ids : []).slice(0, 20).map(String).filter(function (s) { return /^[A-Za-z0-9_-]{2,40}$/.test(s); }).forEach(function (k) { delete f.pend[k]; }); }
+    else if (q === 'formacion') {
+      const nom = String(datos.nombre || '').replace(/[^\wáéíóúñÁÉÍÓÚÑ \-]/g, '').trim().slice(0, 20);
+      if (!nom) no('Ponle un nombre a la formación.');
+      if (datos.borrar) delete f.form[nom];
+      else { if (!f.form[nom] && Object.keys(f.form).length >= MAX_FORM) no('Como mucho ' + MAX_FORM + ' formaciones.');
+        const fo = String(datos.form || 'equilibrada'); f.form[nom] = { h: ids(datos.heroes, A.maxAtaque).filter(function (x) { return f.h[x]; }), form: ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio'].indexOf(fo) >= 0 ? fo : 'equilibrada', tropas: tropasLimpias(datos.tropas), t: ahora }; }
+    }
+    else if (q === 'dueno') {
+      if (!dueno) throw new Fallo('permission-denied', 'Solo el dueño.');
+      const c2 = {}; if (typeof datos.activo === 'boolean') c2.activo = datos.activo;
+      if (datos.ajustes && typeof datos.ajustes === 'object') c2.ajustes = D.aj(datos.ajustes);
+      if (Array.isArray(datos.exped)) c2.exped = datos.exped.map(String).filter(function (k) { return D.EXPED[k]; });
+      c2.fecha = ahora; t.set(db.collection('config').doc('heroes2'), c2, { merge: true });
+      if ('activo' in c2) cfg.activo = c2.activo; if (c2.exped) cfg.exped = c2.exped; if (c2.ajustes) cfg.A = c2.ajustes;
+    }
+    else throw new Fallo('invalid-argument', 'Acción desconocida.');
+    f.t = ahora; t.set(ref, f);
+    return vista(f, cfg, uid, dueno, ahora);
+  });
+}
+function tropasLimpias(t) { const o = {}; Object.keys(t || {}).slice(0, 30).forEach(function (k) { const n = Math.floor(+t[k]); if (/^[a-z_]{2,24}$/.test(k) && n > 0 && n < 1e12) o[k] = n; }); return o; }
+
+/* ===== PARA EL JUEZ DE LAS BATALLAS (combate/resolver.js) =====
+   Lee, DENTRO de su transacción, las fichas de los dos jugadores y devuelve los grupos de héroes de cada lado (o null). */
+async function leerParaBatalla(t, db, a, ahora) {
+  const cfg = await leerConfig(t, db);
+  const rA = db.collection(COL).doc(String(a.atacante)), rD = db.collection(COL).doc(String(a.defensor));
+  const [dA, dD] = await Promise.all([t.get(rA), t.get(rD)]);
+  const usa = function (uid, f) { return cfg.activo || cfg.probadores.indexOf(String(uid)) >= 0 || !!(f && f.pr); };
+  const fA = dA.exists ? dA.data() : null, fD = dD.exists ? dD.data() : null;
+  let gA = null, gD = null, hA = [], hD = [];
+  if (fA && usa(a.atacante, fA) && fA.marchas && fA.marchas[a.id]) { hA = fA.marchas[a.id].h.filter(function (x) { return fA.h && fA.h[x]; }); if (hA.length) gA = D.bonosGrupo(lista(fA, hA), 'A', cfg.A); }
+  if (fD && usa(a.defensor, fD)) { hD = ((fD.def || {})['0'] || []).filter(function (x) { return fD.h && fD.h[x] && !fuera(fD, x, ahora); }); if (hD.length) gD = D.bonosGrupo(lista(fD, hD), 'D', cfg.A); }
+  return { cfg: cfg, rA: rA, rD: rD, fA: fA, fD: fD, gA: gA, gD: gD, hA: hA, hD: hD };
+}
+/* después de la batalla: experiencia para los que pelearon, recuperación del atacante y la marcha se borra. Devuelve lo que ganó cada uno. */
+function despuesDeBatalla(t, h2, a, res, ahora, valorDe) {
+  const A = h2.cfg.A, out = { A: {}, D: {} }, gano = !!res.gano;
+  const vencidoPorA = valorDe(res.perdD || {}), vencidoPorD = valorDe(res.perdA || {});
+  if (h2.fA && h2.fA.marchas && h2.fA.marchas[a.id]) {
+    const f = h2.fA, rec = (gano ? A.recGana : A.recPierde) * 60000;
+    h2.hA.forEach(function (x) { const g = D.expBatalla(vencidoPorA, gano, A); out.A[x] = { exp: g, sube: D.darExp(f.h[x], g, A) }; f.oc[x] = { q: 'rec', ref: a.id, hasta: ahora + rec }; });
+    (f.marchas[a.id].h || []).forEach(function (x) { if (f.oc[x] && f.oc[x].q === 'marcha' && f.oc[x].ref === a.id) f.oc[x] = { q: 'rec', ref: a.id, hasta: ahora + rec }; });
+    delete f.marchas[a.id]; hist(f, ahora, 'batalla', (gano ? 'victoria' : res.resultado || 'derrota') + ' · ' + String(a.defensorNombre || '').slice(0, 30)); f.t = ahora; t.set(h2.rA, f);
+  }
+  if (h2.fD && h2.hD.length) {
+    const f = h2.fD;
+    h2.hD.forEach(function (x) { const g = D.expBatalla(vencidoPorD, !gano, A); out.D[x] = { exp: g, sube: D.darExp(f.h[x], g, A) }; });
+    hist(f, ahora, 'defensa', (gano ? 'derrota' : 'defendida') + ' · ' + String(a.atacanteNombre || '').slice(0, 30)); f.t = ahora; t.set(h2.rD, f);
+  }
+  return out;
+}
+function informe(h2, exp) {
+  function lado(g, hs) { return g ? { heroes: g.det.map(function (d) { return { id: d.id, nv: d.nv, esp: d.esp, peso: d.peso, aporta: d.aporta, hab: d.hab }; }), sin: g.sin, cls: g.cls, muro: g.muro, topado: g.topado } : (hs.length ? { heroes: [], cls: null } : null); }
+  return { v: 1, A: lado(h2.gA, h2.hA), D: lado(h2.gD, h2.hD), exp: exp || null };
+}
+
+module.exports = { accion: accion, leerParaBatalla: leerParaBatalla, despuesDeBatalla: despuesDeBatalla, informe: informe, estadoDe: estadoDe, Fallo: Fallo, COL: COL, _sincronizar: sincronizar };
