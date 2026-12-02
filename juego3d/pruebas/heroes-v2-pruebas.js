@@ -39,8 +39,9 @@ function ataque(extra) { return Object.assign({ atacante: 'A', atacanteNombre: '
     var v = await H2.accion(db, 'Z', DUENO, { accion: 'estado' }, AHORA); assert.strictEqual(v.heroes.length, Object.keys(D.H).length); });
   await prueba('marchar: solo con una marcha propia en camino; el mismo héroe no va a dos marchas ni a una expedición', async function () {
     var db = base({ ataques: { m1aaaa: ataque(), m2aaaa: ataque(), ajenoo: ataque({ atacante: 'B' }) } });
-    await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA);
+    await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA); await H2.accion(db, 'A', 'a@x', { accion: 'asignar', villa: 0, heroes: ['sol', 'brisa', 'roble'] }, AHORA);
     await falla(H2.accion(db, 'A', 'a@x', { accion: 'marchar', ataque: 'ajenoo', heroes: ['sol'] }, AHORA), 'marcha ajena');
+    await falla(H2.accion(db, 'A', 'a@x', { accion: 'marchar', ataque: 'm1aaaa', heroes: ['luna'] }, AHORA), 'luna no está en la Fortaleza de la ciudad');
     var v = await H2.accion(db, 'A', 'a@x', { accion: 'marchar', ataque: 'm1aaaa', heroes: ['sol', 'brisa', 'trueno', 'sol'] }, AHORA);
     assert.deepStrictEqual(db.datos.heroes2.A.marchas.m1aaaa.h, ['sol', 'brisa'], 'trueno (no lanzado) y el repetido fuera');
     assert.strictEqual(v.heroes.filter(function (h) { return h.id === 'sol'; })[0].estado, 'marchando');
@@ -52,7 +53,7 @@ function ataque(extra) { return Object.assign({ atacante: 'A', atacanteNombre: '
   await prueba('juez: los héroes del atacante suben su daño de verdad (menos bajas propias) y salen en el informe con lo que aportaron', async function () {
     var con = base({ ataques: { b1aaaa: ataque() }, aldeas: { B: { defensa: 1e6, espia: { tropas: { espadachin: 50000, arquero: 20000 } } } } });
     var sin = base({ ataques: { b1aaaa: ataque() }, aldeas: { B: { defensa: 1e6, espia: { tropas: { espadachin: 50000, arquero: 20000 } } } } });
-    await H2.accion(con, 'A', 'a@x', { accion: 'estado' }, AHORA); await H2.accion(con, 'A', 'a@x', { accion: 'marchar', ataque: 'b1aaaa', heroes: ['sol', 'brisa'] }, AHORA);
+    await H2.accion(con, 'A', 'a@x', { accion: 'estado' }, AHORA); await H2.accion(con, 'A', 'a@x', { accion: 'asignar', villa: 0, heroes: ['sol', 'brisa'] }, AHORA); await H2.accion(con, 'A', 'a@x', { accion: 'marchar', ataque: 'b1aaaa', heroes: ['sol', 'brisa'] }, AHORA);
     await Juez.resolverEnTransaccion(con, 'b1aaaa', AHORA + 70000, null); await Juez.resolverEnTransaccion(sin, 'b1aaaa', AHORA + 70000, null);
     var rc = con.datos.ataques.b1aaaa, rs = sin.datos.ataques.b1aaaa;
     assert.ok(rc.heroes2 && rc.heroes2.A.heroes.length === 2, 'informe con héroes'); assert.ok(!rs.heroes2, 'sin héroes no hay sección');
@@ -62,16 +63,18 @@ function ataque(extra) { return Object.assign({ atacante: 'A', atacanteNombre: '
     assert.ok(rc.heroes2.exp.A.sol.exp > 0, 'gana experiencia'); assert.ok(f.h.sol.exp > 0 || f.h.sol.nv > 30); });
   await prueba('juez: los defensores de la ciudad aplican su vida; uno que está explorando no defiende', async function () {
     function prep(explora) { var db = base({ ataques: { d1aaaa: ataque({ atacante: 'N', atacanteNombre: 'Nico' }) }, aldeas: { B: { defensa: 1e6, espia: { tropas: { espadachin: 50000, arquero: 20000 } } } } }); return db; }
-    var db = prep(); await H2.accion(db, 'B', 'b@x', { accion: 'estado' }, AHORA); await H2.accion(db, 'B', 'b@x', { accion: 'defender', villa: 0, heroes: ['roble', 'sol'] }, AHORA);
+    var db = prep(); await H2.accion(db, 'B', 'b@x', { accion: 'estado' }, AHORA); await H2.accion(db, 'B', 'b@x', { accion: 'asignar', villa: 0, heroes: ['roble', 'sol'] }, AHORA);
     await Juez.resolverEnTransaccion(db, 'd1aaaa', AHORA + 70000, null); var r = db.datos.ataques.d1aaaa;
     assert.ok(r.heroes2 && r.heroes2.D.heroes.length === 2 && r.heroes2.D.cls.inf.vida > 0, 'defienden');
     assert.ok(r.heroes2.D.sin.indexOf('muro_hierro') >= 0, 'sinergia infantería + defensa');
-    var db2 = prep(); await H2.accion(db2, 'B', 'b@x', { accion: 'estado' }, AHORA); await H2.accion(db2, 'B', 'b@x', { accion: 'defender', villa: 0, heroes: ['roble', 'sol'] }, AHORA);
+    var db2 = prep(); await H2.accion(db2, 'B', 'b@x', { accion: 'estado' }, AHORA); await H2.accion(db2, 'B', 'b@x', { accion: 'asignar', villa: 0, heroes: ['roble', 'sol'] }, AHORA);
     await H2.accion(db2, 'B', 'b@x', { accion: 'explorar', cual: 'bosque', heroes: ['roble'] }, AHORA);
     await Juez.resolverEnTransaccion(db2, 'd1aaaa', AHORA + 70000, null); var r2 = db2.datos.ataques.d1aaaa;
     assert.deepStrictEqual(r2.heroes2.D.heroes.map(function (h) { return h.id; }), ['sol'], 'roble está fuera'); });
   await prueba('expediciones: nivel mínimo, máximo 2 a la vez, no se cobra antes de tiempo ni dos veces; premio igual siempre (semilla)', async function () {
-    var db = base(); await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA);
+    var db = base(); await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA); await H2.accion(db, 'A', 'a@x', { accion: 'asignar', villa: 0, heroes: ['luna', 'sol', 'brisa'] }, AHORA);
+    await falla(H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'bosque', heroes: ['roble'] }, AHORA), 'roble no está asignado');
+    await H2.accion(db, 'A', 'a@x', { accion: 'asignar', villa: 1, heroes: ['roble'] }, AHORA);
     await falla(H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'paso', heroes: ['brisa'] }, AHORA), 'paso no lanzado');
     db.datos.config.heroes2.exped = ['bosque', 'ruinas', 'paso', 'cripta'];
     await falla(H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'cripta', heroes: ['brisa'] }, AHORA), 'brisa nv 12 < 40');
@@ -84,22 +87,27 @@ function ataque(extra) { return Object.assign({ atacante: 'A', atacanteNombre: '
     v = await H2.accion(db, 'A', 'a@x', { accion: 'cobrar', id: x.id }, x.fin + 1);
     assert.deepStrictEqual(v.pend[x.id].rec, esperado.rec, 'premio decidido por la semilla');
     await falla(H2.accion(db, 'A', 'a@x', { accion: 'cobrar', id: x.id }, x.fin + 2), 'dos veces');
-    assert.strictEqual(v.heroes.filter(function (h) { return h.id === 'luna'; })[0].estado, 'disponible');
+    assert.strictEqual(v.heroes.filter(function (h) { return h.id === 'luna'; })[0].estado, 'defendiendo', 'al volver, sigue en su ciudad defendiendo');
     v = await H2.accion(db, 'A', 'a@x', { accion: 'confirmar', ids: [x.id] }, x.fin + 3); assert.ok(!v.pend[x.id], 'confirmado'); });
   await prueba('Fortaleza de Héroes (edificio): nivel 5 da una 3.ª expedición a la vez; se lee de la partida y el teléfono no puede inventar más', async function () {
     var db = base(); var e = JSON.parse(db.datos.jugadores.A.partida); e.edificios = [{ tipo: 'fortaleza', nivel: 6 }, null]; db.datos.jugadores.A.partida = JSON.stringify(e);
-    var v = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA); assert.strictEqual(v.nfort, 6); assert.strictEqual(v.maxExp, 3);
+    var v = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA); await H2.accion(db, 'A', 'a@x', { accion: 'asignar', villa: 0, heroes: ['brisa', 'sol', 'roble'] }, AHORA); await H2.accion(db, 'A', 'a@x', { accion: 'asignar', villa: 1, heroes: ['luna'] }, AHORA); assert.strictEqual(v.nfort, 6); assert.strictEqual(v.maxExp, 3);
     await H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'bosque', heroes: ['brisa'] }, AHORA); await H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'bosque', heroes: ['sol'] }, AHORA);
     await H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'bosque', heroes: ['roble'] }, AHORA);
     await falla(H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'bosque', heroes: ['luna'] }, AHORA), 'cuarta'); });
-  await prueba('gobernar: solo héroes de economía; un héroe no puede tener puesto en dos ciudades', async function () {
+  await prueba('Fortaleza de la ciudad: como mucho 3 héroes; un héroe en una sola ciudad; economía gobierna y los demás defienden; fuera no se mueve', async function () {
     var db = base(); await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA);
-    await falla(H2.accion(db, 'A', 'a@x', { accion: 'gobernar', villa: 0, heroes: ['sol'] }, AHORA), 'sol no es de economía');
-    await H2.accion(db, 'A', 'a@x', { accion: 'gobernar', villa: 0, heroes: ['pluma'] }, AHORA);
-    await falla(H2.accion(db, 'A', 'a@x', { accion: 'gobernar', villa: 1, heroes: ['pluma'] }, AHORA), 'pluma en dos ciudades');
-    await H2.accion(db, 'A', 'a@x', { accion: 'defender', villa: 0, heroes: ['sol'] }, AHORA);
-    await falla(H2.accion(db, 'A', 'a@x', { accion: 'defender', villa: 1, heroes: ['sol'] }, AHORA), 'sol defiende dos ciudades');
+    var v = await H2.accion(db, 'A', 'a@x', { accion: 'asignar', villa: 0, heroes: ['pluma', 'sol', 'roble', 'brisa'] }, AHORA);
+    assert.deepStrictEqual(v.ciu['0'], ['pluma', 'sol', 'roble'], 'el 4.º no entra'); assert.deepStrictEqual(v.gob['0'], ['pluma']); assert.deepStrictEqual(v.def['0'], ['sol', 'roble']);
+    await falla(H2.accion(db, 'A', 'a@x', { accion: 'asignar', villa: 1, heroes: ['sol'] }, AHORA), 'sol ya está en la ciudad 1');
+    await falla(H2.accion(db, 'A', 'a@x', { accion: 'defender', villa: 0, heroes: ['luna'] }, AHORA), 'lo de antes ya no se usa');
+    await H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'bosque', heroes: ['sol'] }, AHORA);
+    await falla(H2.accion(db, 'A', 'a@x', { accion: 'asignar', villa: 0, heroes: ['pluma', 'roble'] }, AHORA), 'sol está explorando: no se puede retirar');
+    v = await H2.accion(db, 'A', 'a@x', { accion: 'asignar', villa: 0, heroes: ['pluma', 'sol'] }, AHORA); assert.deepStrictEqual(v.ciu['0'], ['pluma', 'sol'], 'roble (en casa) sí se retira');
     var g = D.bonosGrupo([{ id: 'pluma', nv: 60 }, { id: 'chispa', nv: 60 }], 'E'); Object.keys(g.eco).forEach(function (k) { assert.ok(g.eco[k] <= 20); }); });
+  await prueba('fichas viejas: la defensa y el gobierno de antes pasan a los 3 héroes de la ciudad', async function () {
+    var db = base(); await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA); var f = db.datos.heroes2.A; f.ciu = {}; f.def = { '0': ['sol', 'roble'] }; f.gob = { '0': ['pluma'], '1': ['brisa'] };
+    var v = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA + 1); assert.deepStrictEqual(v.ciu['0'].sort(), ['pluma', 'roble', 'sol']); });
   await prueba('formaciones guardadas (máx. 5) y panel del dueño solo para el dueño', async function () {
     var db = base(); await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA);
     var v = await H2.accion(db, 'A', 'a@x', { accion: 'formacion', nombre: 'Asalto', heroes: ['sol', 'brisa'], form: 'cuna', tropas: { espadachin: 100, 'x$': 5 } }, AHORA);

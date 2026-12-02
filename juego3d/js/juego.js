@@ -5092,7 +5092,7 @@
   // v6.86: más grandes para que desde arriba se vean y se distingan (las parcelas miden 12)
   // v7.60: código exacto del dueño
   var TAM_TIPO = {
-    cuartel: 8.6, almacen: 8.6, embajada: 8.8, academia: 8.6, relevo: 8.4, salon: 8.6, fortaleza: 8.8,
+    cuartel: 8.6, almacen: 8.6, embajada: 8.8, academia: 8.6, relevo: 8.4, salon: 8.6, fortaleza: 11.2, /* v11.04 (dueño): la Fortaleza es de los edificios más grandes, después del castillo */
     mercado: 8.6, herreria: 8.2, establo: 8.4, enfermeria: 8.2, galeria: 8.4,
     cabana: 5.8, granja: 10.2, aserradero: 10.2, mina: 10.2, cantera: 10.2, // v10.04: edificios de los campos más grandes (antes 6.2)
     torre: 6.6, vigia: 6.0
@@ -9065,7 +9065,7 @@
     else if (tipo === 'mercado') { t.push(['abrir-mercado', T('mb_comerciar')]); if (estado.villas && estado.villas.lista && estado.villas.lista.length > 1) t.push(['villas-enviar', '🐴 ' + L('Enviar Recursos', 'Send Resources')]); }
     else if (tipo === 'relevo') { t.push(['reunion-pest" data-p="tropas', L('Mis tropas', 'My troops')]); t.push(['reunion-pest" data-p="defensa', '🛡️ ' + L('Defensa', 'Defense')]); if (hayCuenta() && estado.alianza) t.push(['reunion-pest" data-p="guarnicion', '🏳️ ' + L('Guarnición', 'Garrison')]); t.push(['reunion-pest" data-p="marchas', L('Mis Marchas', 'My marches') + (marchasPVE.length + marchas.filter(function (m) { return !m.resuelto && m.llega > Date.now(); }).length ? ' <span class="mail-n">' + (marchasPVE.length + marchas.filter(function (m) { return !m.resuelto && m.llega > Date.now(); }).length) + '</span>' : '')]); }
     else if (tipo === 'herreria') t.push(['abrir-herreria', T('mb_forjar')]);
-    else if (tipo === 'fortaleza') { t.push(['fortaleza-pest" data-p="heroes', '🦸 ' + L('Héroes', 'Heroes')]); t.push(['fortaleza-pest" data-p="exp', '🧭 ' + L('Expediciones', 'Expeditions')]); t.push(['fortaleza-pest" data-p="ciudad', '🏰 ' + L('Defensa y gobierno', 'Defense & government')]); } /* v11.01 */
+    else if (tipo === 'fortaleza') { t.push(['fortaleza-pest" data-p="ciudad', '🏯 ' + L('Héroes de la ciudad', 'City heroes')]); t.push(['fortaleza-pest" data-p="exp', '🧭 ' + L('Expediciones', 'Expeditions')]); t.push(['fortaleza-pest" data-p="heroes', '🦸 ' + L('Todos', 'All')]); } /* v11.01 */
     else if (tipo === 'salon') { t.push(['salon-pest" data-p="caballeros', '🛡️ ' + L('Caballeros', 'Knights')]); t.push(['salon-pest" data-p="cargos', '🎖️ ' + L('Cargos', 'Posts')]); } /* v9.76 */
     else if (tipo === 'torre') { t.push(['torre-pest" data-p="artefactos', L('Artefactos', 'Artifacts')]); t.push(['torre-pest" data-p="promos', L('Promociones', 'Promotions') + (promosTorreN() ? ' <span class="mail-n">' + promosTorreN() + '</span>' : '')]); t.push(['torre-pest" data-p="campana', '🎖️ ' + L('Campaña', 'Campaign')]); }
     else if (tipo === 'embajada') t.push(['emb-pest" data-p="acampados', L('Aliados acampados', 'Encamped allies') + (tropas.some(function (u) { return u.refuerzo; }) ? ' <span class="mail-n">' + tropas.filter(function (u) { return u.refuerzo; }).length + '</span>' : '')]);

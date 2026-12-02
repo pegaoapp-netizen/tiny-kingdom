@@ -23,6 +23,7 @@
     topeTiempo: 30,      // % menos de tiempo de expedición
     apila: [1, 0.5, 0.25], // el 2.º héroe de la misma especialidad cuenta la mitad, el 3.º un cuarto
     maxAtaque: 3, maxDefensa: 3, maxGobierno: 2,
+    maxCiudad: 3,        // v11.04 (dueño): cada ciudad tiene 3 héroes en su Fortaleza; solo esos defienden, gobiernan, marchan y exploran desde ella
     maxExpediciones: 2,
     recGana: 15, recPierde: 45, // minutos de recuperación del atacante después de la batalla
     expBatalla: 120, expPorMil: 4, expBatallaMax: 2500, // experiencia de batalla: base + 4 por cada 1.000 de poder enemigo vencido

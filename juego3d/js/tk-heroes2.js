@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var D = window.TkH2D, V = null, apagado = false, pidiendo = null, pestana = 'heroes', fichaId = null, selExp = { c: null, h: [] }, selCiudad = null, ultimo = 0, aplicando = false;
+  var D = window.TkH2D, V = null, apagado = false, pidiendo = null, pestana = 'ciudad', fichaId = null, selExp = { c: null, h: [] }, hueco = 0, ultimo = 0, aplicando = false;
   function B() { return window.__tkH2; }
   function L(a, b) { return B() ? B().L(a, b) : a; }
   function esc(t) { return B() ? B().esc(String(t == null ? '' : t)) : String(t); }
@@ -72,7 +72,7 @@
     var out = []; if (!g) return out;
     if (modo === 'E') { Object.keys(g.eco || {}).forEach(function (k) { if (g.eco[k]) out.push(NOM_ECO[k][2] + ' ' + L(NOM_ECO[k][0], NOM_ECO[k][1]) + ' <b>' + pct(g.eco[k]) + '</b>'); }); return out; }
     if (modo === 'X') { if (g.exp.premio) out.push('🎁 ' + L('Premios', 'Rewards') + ' <b>' + pct(g.exp.premio) + '</b>'); if (g.exp.tiempo) out.push('⏱️ ' + L('Tiempo', 'Time') + ' <b>' + pct(-g.exp.tiempo) + '</b>'); return out; }
-    D.CLASES.forEach(function (c) { var x = g.cls[c]; if (!x || (!x.atk && !x.vida)) return; var n = NOM_CLASE[c];
+    D.CLASES.slice().sort(function (p, q) { var a = g.cls[p] || {}, b = g.cls[q] || {}; return ((b.atk || 0) + (b.vida || 0)) - ((a.atk || 0) + (a.vida || 0)); }).forEach(function (c) { var x = g.cls[c]; if (!x || (!x.atk && !x.vida)) return; var n = NOM_CLASE[c]; /* v11.04: primero lo que más suma */
       out.push(n[2] + ' ' + L(n[0], n[1]) + (x.atk ? ' · ⚔️ <b class="' + (x.atk < 0 ? 'h2-neg' : '') + '">' + pct(x.atk) + '</b>' : '') + (x.vida ? ' · ❤️ <b class="' + (x.vida < 0 ? 'h2-neg' : '') + '">' + pct(x.vida) + '</b>' : '')); });
     if (g.muro) out.push('🧱 ' + L('Ignora muralla', 'Ignores wall') + ' <b>' + g.muro + ' %</b>');
     (g.sin || []).forEach(function (s) { var x = D.SINERGIAS.filter(function (q) { return q.id === s; })[0]; if (x) out.push('🔗 ' + L('Sinergia', 'Synergy') + ': <b>' + L(x.es, x.en) + '</b>'); });
@@ -92,9 +92,9 @@
 
   /* ---------- FORTALEZA ---------- */
   function tabs() {
-    var t = [['heroes', '🦸 ' + L('Héroes', 'Heroes')], ['exp', '🧭 ' + L('Expediciones', 'Expeditions')], ['ciudad', '🏰 ' + L('Ciudad', 'City')], ['form', '📜 ' + L('Formaciones', 'Formations')], ['hist', '🕮 ' + L('Historial', 'Log')]];
+    var t = [['ciudad', '🏰 ' + L('En la ciudad', 'In the city')], ['heroes', '🦸 ' + L('Todos', 'All')], ['exp', '🧭 ' + L('Expediciones', 'Expeditions')], ['form', '📜 ' + L('Formaciones', 'Formations')], ['hist', '🕮 ' + L('Historial', 'Log')]];
     if (V && V.dueno) t.push(['dueno', '👑 ' + L('Dueño', 'Owner')]);
-    return '<div class="subtabs h2-tabs">' + t.map(function (x) { return '<button data-h2tab="' + x[0] + '" class="' + (pestana === x[0] || (pestana === 'ficha' && x[0] === 'heroes') ? 'activo' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    return '<div class="subtabs h2-tabs">' + t.map(function (x) { return '<button data-h2tab="' + x[0] + '" class="' + (pestana === x[0] || (pestana === 'ficha' && x[0] === 'heroes') || (pestana === 'elegir' && x[0] === 'ciudad') ? 'activo' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
   }
   function htmlHeroes() {
     var l = V.heroes.slice().sort(function (a, b) { return b.poder - a.poder; });
@@ -124,7 +124,7 @@
       (sin.length ? '<div class="h2-bloque"><h4>🔗 ' + L('Sinergias', 'Synergies') + '</h4>' + sin.map(function (s) { var otra = s.esp[0] === hh.esp ? s.esp[1] : s.esp[0], e2 = D.ESPEC[otra]; return '<p><b>' + L(s.es, s.en) + '</b> · ' + L('con un héroe de ', 'with a hero of ') + e2.ico + ' ' + L(e2.es, e2.en) + '</p>'; }).join('') + '</div>' : '');
   }
   function htmlExp() {
-    var A = V.ajustes, enCurso = V.exps || [], libres = V.heroes.filter(libreParaSalir), maxE = V.maxExp || A.maxExpediciones;
+    var A = V.ajustes, enCurso = V.exps || [], libres = V.heroes.filter(function (h) { return h.ciudad != null && libreParaSalir(h); }), maxE = V.maxExp || A.maxExpediciones;
     var h = '<p class="nota">🧭 ' + L('Manda héroes de expedición: vuelven con experiencia, recursos, materiales y piezas de armadura para tus caballeros. El premio lo decide el servidor.', 'Send heroes on expeditions: they return with experience, resources, materials and armor pieces for your knights. The server decides the reward.') + ' · ' + L('En curso: ', 'Ongoing: ') + '<b>' + enCurso.length + ' / ' + maxE + '</b>' + (V.nfort ? ' · 🏯 ' + L('Fortaleza nv ', 'Fortress lv ') + V.nfort : ' · 🏯 ' + L('Construye la Fortaleza de Héroes: en los niveles 5 y 10 da 1 expedición más.', 'Build the Heroes Fortress: levels 5 and 10 give 1 more expedition.')) + '</p>';
     h += enCurso.map(function (x) { var e = D.EXPED[x.c] || {}, listo = x.fin <= ahora(); return '<div class="h2-exp en-curso"><div><b>' + esc(L(e.es, e.en)) + '</b><small>' + x.h.map(function (k) { return esc(B().nombre(k)); }).join(', ') + '</small></div>' +
       (listo ? '<button class="comprar mini dorado" data-h2cobrar="' + x.id + '">🎁 ' + L('Cobrar', 'Collect') + '</button>' : '<span class="h2-reloj">⏳ <i data-h2fin="' + x.fin + '"></i></span>') + '</div>'; }).join('');
@@ -132,27 +132,37 @@
       var elegidos = abierta ? selExp.h.filter(function (k) { return puede.some(function (x) { return x.id === k; }); }) : [], min = D.minutosExp(c, lista(elegidos), A);
       return '<div class="h2-exp' + (abierta ? ' abierta' : '') + '"><button class="h2-exp-cab" data-h2exp="' + c + '"><b>' + esc(L(e.es, e.en)) + '</b><span>' + '★★★★'.slice(0, e.dif) + '☆☆☆☆'.slice(0, 4 - e.dif) + '</span><small>⏱️ ' + B().tiempo((elegidos.length ? min : e.min) * 60) + ' · ' + L('Nv mín. ', 'Min lv ') + e.nvMin + ' · ' + L('hasta ', 'up to ') + e.max + ' ' + L('héroes', 'heroes') + '</small></button>' +
         (abierta ? '<p class="nota">🎁 ' + L('Puede traer: ', 'May bring: ') + '⭐ EXP · 🪙🌾🪵🪨 · ' + e.obj.map(function (o) { return B().icoObj(o[0]) + ' ' + esc(B().nomObj(o[0])); }).join(' · ') + ' · 🛡️ ' + L('pieza para caballeros', 'knight piece') + ' (' + Math.round(e.pieza[0] * 100) + ' %)</p>' +
-          (puede.length ? '<div class="h2-chips">' + puede.map(function (x) { return chip(x, elegidos.indexOf(x.id) >= 0, 'h2exph'); }).join('') + '</div>' : '<p class="nota h2-neg">' + L('No tienes héroes libres con el nivel mínimo.', 'No free heroes with the minimum level.') + '</p>') +
+          (puede.length ? '<div class="h2-chips">' + puede.map(function (x) { return chip(x, elegidos.indexOf(x.id) >= 0, 'h2exph'); }).join('') + '</div>' : '<p class="nota h2-neg">' + L('No tienes héroes libres con el nivel mínimo en la Fortaleza de tus ciudades.', 'No free heroes with the minimum level in your city Fortresses.') + '</p>') +
           (function () { var lx = elegidos.length ? lineasBonos(D.bonosGrupo(lista(elegidos), 'X', A), 'X') : []; return lx.length ? '<div class="h2-prev">' + lx.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : ''; })() +
           '<button class="comprar naranja" data-h2enviar="' + c + '"' + (elegidos.length && enCurso.length < maxE ? '' : ' disabled') + '>🧭 ' + L('Enviar expedición', 'Send expedition') + '</button>' : '') + '</div>'; }).join('');
     return h;
   }
+  /* v11.04 (dueño, como el vídeo de referencia): LA FORTALEZA DE LA CIUDAD con sus 3 héroes, bien a la vista */
+  function deCiudad() { return ((V.ciu || {})[String(B().villa() || 0)] || []).slice(); }
   function htmlCiudad() {
-    var A = V.ajustes, v = String(B().villa() || 0), sc = selCiudad && selCiudad.v === v ? selCiudad : (selCiudad = { v: v, def: ((V.def || {})[v] || []).slice(), gob: ((V.gob || {})[v] || []).slice() });
-    var otraCiudad = function (id, campo) { var o = false; ['def', 'gob'].forEach(function (c) { Object.keys(V[c] || {}).forEach(function (w) { if ((c !== campo || w !== v) && (V[c][w] || []).indexOf(id) >= 0) o = true; }); }); return o; };
-    var candD = V.heroes.filter(function (h) { return h.lanzado && D.H[h.id].esp !== 'economia' && !otraCiudad(h.id, 'def'); }), candG = V.heroes.filter(function (h) { return h.lanzado && D.H[h.id].esp === 'economia' && !otraCiudad(h.id, 'gob'); });
-    var activosD = lista(sc.def.filter(function (k) { return !estaFuera(heroe(k)); })), activosG = lista(sc.gob.filter(function (k) { return !estaFuera(heroe(k)); }));
-    var fueraTxt = function (l) { var f = l.filter(function (k) { return estaFuera(heroe(k)); }); return f.length ? '<p class="nota h2-neg">🚶 ' + f.map(function (k) { return esc(B().nombre(k)); }).join(', ') + L(' está fuera: no cuenta hasta que vuelva.', ' is away: does not count until back.') + '</p>' : ''; };
-    var cambiado = sc.def.join() !== ((V.def || {})[v] || []).join() || sc.gob.join() !== ((V.gob || {})[v] || []).join();
-    return '<p class="nota">🏰 <b>' + esc(B().nombreVilla(+v)) + '</b>' + (v !== '0' ? ' · ' + L('Hoy los ataques llegan a tu ciudad principal: la defensa de esta ciudad se aplicará cuando pueda ser atacada.', 'Attacks currently reach your main city: this city\'s defense applies once it can be attacked.') : '') + '</p>' +
-      '<h4 class="h2-sub">🛡️ ' + L('Defensa', 'Defense') + ' · ' + sc.def.length + ' / ' + A.maxDefensa + '</h4>' +
-      '<div class="h2-chips">' + (candD.length ? candD.map(function (h) { return chip(h, sc.def.indexOf(h.id) >= 0, 'h2def'); }).join('') : '<p class="nota">' + L('Sin héroes para defender.', 'No heroes to defend.') + '</p>') + '</div>' + fueraTxt(sc.def) +
-      '<div class="h2-prev">' + (lineasBonos(D.bonosGrupo(activosD, 'D', A), 'C').map(function (x) { return '<span>' + x + '</span>'; }).join('') || '<span>' + L('Sin bonos de defensa activos.', 'No active defense bonuses.') + '</span>') + '</div>' +
-      '<h4 class="h2-sub">💰 ' + L('Gobierno', 'Government') + ' · ' + sc.gob.length + ' / ' + A.maxGobierno + '</h4>' +
-      '<div class="h2-chips">' + (candG.length ? candG.map(function (h) { return chip(h, sc.gob.indexOf(h.id) >= 0, 'h2gob'); }).join('') : '<p class="nota">' + L('Sin héroes de economía.', 'No economy heroes.') + '</p>') + '</div>' + fueraTxt(sc.gob) +
-      '<div class="h2-prev">' + (lineasBonos(D.bonosGrupo(activosG, 'E', A), 'E').map(function (x) { return '<span>' + x + '</span>'; }).join('') || '<span>' + L('Sin bonos de economía activos.', 'No active economy bonuses.') + '</span>') + '</div>' +
-      '<button class="comprar verde" data-h2guardarciudad="1"' + (cambiado ? '' : ' disabled') + '>💾 ' + L('Guardar puestos', 'Save posts') + '</button>' +
-      '<p class="nota">' + L('Un héroe que sale de marcha o de expedición deja de defender o gobernar mientras está fuera. Un héroe solo puede tener un puesto en una ciudad.', 'A hero away on a march or expedition stops defending or governing while away. A hero can only hold one post in one city.') + '</p>';
+    var A = V.ajustes, v = String(B().villa() || 0), mios = deCiudad(), huecos = [];
+    for (var k = 0; k < A.maxCiudad; k++) huecos.push(mios[k] || null);
+    var act = mios.map(heroe).filter(function (h) { return h && !estaFuera(h); }), gD = D.bonosGrupo(lista(act.filter(function (h) { return D.H[h.id].esp !== 'economia'; }).map(function (h) { return h.id; })), 'D', A), gE = D.bonosGrupo(lista(act.filter(function (h) { return D.H[h.id].esp === 'economia'; }).map(function (h) { return h.id; })), 'E', A);
+    return '<div class="h2-fo-cab">📖 <span>' + L('Asigna 3 héroes a la Fortaleza de ', 'Assign 3 heroes to the Fortress of ') + '<b>' + esc(B().nombreVilla(+v)) + '</b>. ' + L('Solo ellos defienden esta ciudad, la gobiernan (los de economía), marchan desde aquí y van de expedición.', 'Only they defend this city, govern it (economy ones), march from here and go on expeditions.') + '</span></div>' +
+      '<div class="h2-huecos">' + huecos.map(function (id, k) {
+        if (!id) return '<div class="h2-hueco vacio"><button class="h2-hueco-mas" data-h2hueco="' + k + '">＋</button><small>' + L('Toca para asignar un héroe', 'Tap to assign a hero') + '</small><button class="comprar mini azul" data-h2hueco="' + k + '">' + L('Asignar', 'Assign') + '</button></div>';
+        var h = heroe(id) || { id: id, nv: 1, poder: 0 }, hh = D.H[id], es = espDe(id), eco = hh.esp === 'economia', g = D.bonosGrupo([{ id: id, nv: h.nv }], eco ? 'E' : 'D', A), lb = lineasBonos(g, eco ? 'E' : 'C').slice(0, 2);
+        return '<div class="h2-hueco ' + hh.rz + '"><button class="h2-hueco-foto" data-h2ver="' + id + '">' + B().foto(id) + '<i class="h2-nv">' + h.nv + '</i></button><b class="h2-nom">' + esc(B().nombre(id)) + '</b><small class="h2-esp">' + es.ico + ' ' + L(es.es, es.en) + ' · 💪 ' + B().num(h.poder) + '</small>' +
+          pill(h) + '<small class="h2-papel">' + (eco ? '💰 ' + L('Gobierna', 'Governs') : '🛡️ ' + L('Defiende', 'Defends')) + '</small>' + lb.map(function (x) { return '<small class="h2-hb">' + x + '</small>'; }).join('') +
+          '<button class="comprar mini naranja" data-h2retirar="' + id + '"' + (estaFuera(h) ? ' disabled' : '') + '>' + L('Retirar', 'Remove') + '</button></div>'; }).join('') + '</div>' +
+      '<h4 class="h2-sub">🛡️ ' + L('Defensa de la ciudad', 'City defense') + '</h4><div class="h2-prev">' + (lineasBonos(gD, 'C').map(function (x) { return '<span>' + x + '</span>'; }).join('') || '<span>' + L('Sin héroes defendiendo ahora.', 'No heroes defending now.') + '</span>') + '</div>' +
+      (Object.keys(gE.eco).length ? '<h4 class="h2-sub">💰 ' + L('Gobierno', 'Government') + '</h4><div class="h2-prev">' + lineasBonos(gE, 'E').map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
+      (v !== '0' ? '<p class="nota">' + L('Hoy los ataques llegan a tu ciudad principal: la defensa de esta ciudad contará cuando pueda ser atacada.', 'Attacks currently reach your main city: this city\'s defense counts once it can be attacked.') + '</p>' : '') +
+      '<p class="nota">' + L('Un héroe que sale de marcha o de expedición deja de defender mientras está fuera, y no se puede retirar hasta que vuelva.', 'A hero away on a march or expedition stops defending while away, and cannot be removed until back.') + '</p>';
+  }
+  /* «Héroes disponibles»: para elegir el héroe de un hueco */
+  function htmlElegir() {
+    var mios = deCiudad(), l = V.heroes.filter(function (h) { return h.lanzado && mios.indexOf(h.id) < 0; }).sort(function (a, b) { return (a.ciudad != null) - (b.ciudad != null) || b.poder - a.poder; });
+    return '<button class="volver-mini" data-h2tab="ciudad">‹ ' + L('Fortaleza', 'Fortress') + '</button><h4 class="h2-sub">🦸 ' + L('Héroes disponibles', 'Available heroes') + '</h4>' +
+      (l.length ? '<div class="h2-tarjetas">' + l.map(function (h) { var hh = D.H[h.id], es = espDe(h.id), otra = h.ciudad != null, hb = B().hab(hh.hab), lb = lineasBonos(D.bonosGrupo([{ id: h.id, nv: h.nv }], hh.esp === 'economia' ? 'E' : 'D', V.ajustes), hh.esp === 'economia' ? 'E' : 'C').slice(0, 2);
+        return '<div class="h2-tm ' + hh.rz + (otra ? ' ocupado' : '') + '"><span class="h2-tm-foto">' + B().foto(h.id) + '<i>' + L('Nv ', 'Lv ') + h.nv + '</i></span><div class="h2-tm-dat"><b>' + esc(B().nombre(h.id)) + '</b><small>' + es.ico + ' ' + L(es.es, es.en) + ' · 💪 ' + B().num(h.poder) + '</small>' +
+          lb.map(function (x) { return '<small class="h2-tm-b">' + x + '</small>'; }).join('') + (hb ? '<small>' + hb.ico + ' ' + hb.nom + '</small>' : '') + (otra ? '<small class="h2-neg">🏰 ' + L('En la Fortaleza de ', 'In the Fortress of ') + esc(B().nombreVilla(+h.ciudad)) + '</small>' : '') + '</div>' +
+          (otra ? '' : '<button class="comprar mini azul" data-h2asignar="' + h.id + '">' + L('Asignar', 'Assign') + '</button>') + '</div>'; }).join('') + '</div>' : '<p class="nota">' + L('No tienes más héroes. Recluta en Héroes › Invocar.', 'No more heroes. Recruit in Heroes › Summon.') + '</p>');
   }
   function htmlForm() {
     var ks = Object.keys(V.form || {});
@@ -173,15 +183,15 @@
   }
   function pintar() {
     var b = B(); if (!b || !V) return;
-    var cuerpo = pestana === 'ficha' ? htmlFicha(fichaId) : pestana === 'exp' ? htmlExp() : pestana === 'ciudad' ? htmlCiudad() : pestana === 'form' ? htmlForm() : pestana === 'hist' ? htmlHist() : pestana === 'dueno' && V.dueno ? htmlDueno() : htmlHeroes();
+    var cuerpo = pestana === 'elegir' ? htmlElegir() : pestana === 'ficha' ? htmlFicha(fichaId) : pestana === 'exp' ? htmlExp() : pestana === 'ciudad' ? htmlCiudad() : pestana === 'form' ? htmlForm() : pestana === 'hist' ? htmlHist() : pestana === 'dueno' && V.dueno ? htmlDueno() : htmlHeroes();
     var sc = document.querySelector('#panel-cuerpo'), y = sc && b.abierto() ? sc.scrollTop : 0;
     b.abrir(L('Fortaleza de héroes', 'Heroes Fortress'), b.tabs() + tabs() + '<div class="h2" id="h2-raiz">' + cuerpo + '</div><p class="nota h2-pie"><button class="enlace" data-h2vieja="1">' + L('Fortaleza clásica', 'Classic fortress') + '</button></p>');
     sc = document.querySelector('#panel-cuerpo'); if (sc) sc.scrollTop = y; relojes();
   }
-  function abrir(tab) { if (tab && /^(heroes|exp|ciudad|form|hist)$/.test(tab)) pestana = tab; estilos(); if (!V) { B().abrir(L('Fortaleza de héroes', 'Heroes Fortress'), '<p class="nota">⏳ ' + L('Cargando…', 'Loading…') + '</p>'); cargar().then(pintar, function (e) { B().consejo('⚠️ ' + e.message); B().fortalezaVieja(); }); return; } pintar(); if (Date.now() - ultimo > 20000) cargar().catch(function () {}); }
+  function abrir(tab) { if (tab && /^(heroes|exp|ciudad|form|hist)$/.test(tab)) pestana = tab; else if (!tab && (pestana === 'ficha' || pestana === 'elegir')) pestana = 'ciudad'; estilos(); if (!V) { B().abrir(L('Fortaleza de héroes', 'Heroes Fortress'), '<p class="nota">⏳ ' + L('Cargando…', 'Loading…') + '</p>'); cargar().then(pintar, function (e) { B().consejo('⚠️ ' + e.message); B().fortalezaVieja(); }); return; } pintar(); if (Date.now() - ultimo > 20000) cargar().catch(function () {}); }
   function toggle(l, id, max) { var i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else if (l.length < max) l.push(id); else { B().consejo(L('Como mucho ', 'At most ') + max); B().sonar('error'); } }
   document.addEventListener('click', function (ev) {
-    var b = B(); if (!b || !b.abierto() || !V) return; var t = ev.target.closest && ev.target.closest('[data-h2tab],[data-h2ver],[data-h2-3d],[data-h2exp],[data-h2exph],[data-h2enviar],[data-h2cobrar],[data-h2def],[data-h2gob],[data-h2guardarciudad],[data-h2borrarform],[data-h2activar],[data-h2guardardueno],[data-h2vieja]'); if (!t) return;
+    var b = B(); if (!b || !b.abierto() || !V) return; var t = ev.target.closest && ev.target.closest('[data-h2tab],[data-h2ver],[data-h2-3d],[data-h2exp],[data-h2exph],[data-h2enviar],[data-h2cobrar],[data-h2hueco],[data-h2asignar],[data-h2retirar],[data-h2borrarform],[data-h2activar],[data-h2guardardueno],[data-h2vieja]'); if (!t) return;
     var d = t.dataset; b.sonar('click');
     if (d.h2tab) { pestana = d.h2tab; pintar(); }
     else if (d.h2ver) { pestana = 'ficha'; fichaId = d.h2ver; pintar(); }
@@ -191,9 +201,10 @@
     else if (d.h2exph) { toggle(selExp.h, d.h2exph, (D.EXPED[selExp.c] || {}).max || 1); pintar(); }
     else if (d.h2enviar) { t.disabled = true; hacer('explorar', { cual: d.h2enviar, heroes: selExp.h }, '🧭 ' + L('¡Expedición en marcha!', 'Expedition sent!')).then(function () { selExp = { c: null, h: [] }; pintar(); }, function () { t.disabled = false; }); }
     else if (d.h2cobrar) { t.disabled = true; hacer('cobrar', { id: d.h2cobrar }).catch(function () { t.disabled = false; }); }
-    else if (d.h2def) { toggle(selCiudad.def, d.h2def, V.ajustes.maxDefensa); pintar(); }
-    else if (d.h2gob) { toggle(selCiudad.gob, d.h2gob, V.ajustes.maxGobierno); pintar(); }
-    else if (d.h2guardarciudad) { t.disabled = true; var sc = selCiudad; hacer('defender', { villa: +sc.v, heroes: sc.def }).then(function () { return hacer('gobernar', { villa: +sc.v, heroes: sc.gob }, '💾 ' + L('Puestos guardados', 'Posts saved')); }).then(function () { selCiudad = null; pintar(); }, function () { selCiudad = null; pintar(); }); }
+    else if (d.h2hueco != null) { hueco = +d.h2hueco || 0; pestana = 'elegir'; pintar(); }
+    else if (d.h2asignar) { t.disabled = true; var l = deCiudad(); if (l.length >= V.ajustes.maxCiudad) l[Math.min(hueco, l.length - 1)] = d.h2asignar; else l.splice(Math.min(hueco, l.length), 0, d.h2asignar);
+      hacer('asignar', { villa: +(B().villa() || 0), heroes: l }, '🏯 ' + L('Héroe asignado a la Fortaleza', 'Hero assigned to the Fortress')).then(function () { pestana = 'ciudad'; pintar(); }, function () { t.disabled = false; }); }
+    else if (d.h2retirar) { t.disabled = true; hacer('asignar', { villa: +(B().villa() || 0), heroes: deCiudad().filter(function (x) { return x !== d.h2retirar; }) }, L('Héroe retirado', 'Hero removed')).catch(function () { t.disabled = false; }); }
     else if (d.h2borrarform) hacer('formacion', { nombre: d.h2borrarform, borrar: true }, '🗑️');
     else if (d.h2activar) hacer('dueno', { activo: d.h2activar === '1' }, '👑 ' + L('Guardado', 'Saved'));
     else if (d.h2guardardueno) { var aj = {}, ex = []; document.querySelectorAll('[data-h2aj]').forEach(function (i) { var n = Math.floor(+i.value); if (n > 0) aj[i.dataset.h2aj] = n; }); document.querySelectorAll('[data-h2lz]').forEach(function (i) { if (i.checked) ex.push(i.dataset.h2lz); });
@@ -203,7 +214,7 @@
   var vencido = 0; setInterval(function () { var b = B(); if (!b || !b.abierto() || !V) return; relojes(); var n = (V.exps || []).filter(function (x) { return x.fin <= ahora(); }).length + V.heroes.filter(function (h) { return h.hasta && h.hasta <= ahora(); }).length; if (n !== vencido) { vencido = n; pintar(); } }, 1000);
 
   /* ---------- MARCHA: elegir héroes, ver sus bonos, usar y guardar formaciones ---------- */
-  function validos(sel) { if (!V) return []; return (sel.h2 || []).filter(function (k) { var h = heroe(k); return h && libreParaSalir(h) && k !== sel.heroeH; }).slice(0, V.ajustes.maxAtaque); }
+  function validos(sel) { if (!V) return []; var c = deCiudad(); return (sel.h2 || []).filter(function (k) { var h = heroe(k); return h && c.indexOf(k) >= 0 && libreParaSalir(h) && k !== sel.heroeH; }).slice(0, V.ajustes.maxAtaque); }
   function htmlMarcha(sel) {
     estilos(); if (!V) return ''; sel.h2 = validos(sel);
     var libres = V.heroes.filter(function (h) { return h.lanzado && D.H[h.id].esp !== 'economia'; }).sort(function (a, b) { return b.poder - a.poder; }), g = D.bonosGrupo(lista(sel.h2), 'A', V.ajustes), fs = Object.keys(V.form || {});
@@ -217,7 +228,8 @@
   /* v11.02 (dueño, como el vídeo de referencia): tarjetas grandes de héroe en «Escoger tropas», con Unirse / Abandonar */
   function htmlTarjetas(sel) {
     estilos(); if (!V) return ''; sel.h2 = validos(sel);
-    var l = V.heroes.filter(function (h) { return h.lanzado && D.H[h.id].esp !== 'economia'; }).sort(function (a, b) { var x = libreParaSalir(a) && a.id !== sel.heroeH, y = libreParaSalir(b) && b.id !== sel.heroeH; return (y - x) || b.poder - a.poder; }), fs = Object.keys(V.form || {});
+    var c = deCiudad(), l = V.heroes.filter(function (h) { return h.lanzado && c.indexOf(h.id) >= 0 && D.H[h.id].esp !== 'economia'; }).sort(function (a, b) { var x = libreParaSalir(a) && a.id !== sel.heroeH, y = libreParaSalir(b) && b.id !== sel.heroeH; return (y - x) || b.poder - a.poder; }), fs = Object.keys(V.form || {});
+    if (!l.length) return '<div class="mc-sec"><b>🎖️ ' + L('Héroes', 'Heroes') + '</b></div><p class="nota">🏯 ' + L('Marchan los 3 héroes de la Fortaleza de esta ciudad. Asígnalos en la Fortaleza de Héroes.', 'The 3 heroes of this city\'s Fortress march. Assign them in the Heroes Fortress.') + '</p>';
     return '<div class="mc-sec"><b>🎖️ ' + L('Héroes', 'Heroes') + ' · ' + sel.h2.length + ' / ' + V.ajustes.maxAtaque + '</b></div>' +
       (fs.length ? '<div class="h2-forms">' + fs.map(function (k) { return '<button class="comprar mini azul" data-mc="h2form" data-id="' + esc(k) + '">📜 ' + esc(k) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="h2-tarjetas">' + l.map(function (h) { var hh = D.H[h.id], es = espDe(h.id), ok = libreParaSalir(h) && h.id !== sel.heroeH, on = sel.h2.indexOf(h.id) >= 0, hb = B().hab(hh.hab), g = D.bonosGrupo([{ id: h.id, nv: h.nv }], 'A', V.ajustes), lb = lineasBonos(g, 'C').slice(0, 2), pas = D.pasivasDe(h.id, h.nv);
@@ -239,7 +251,7 @@
   }
   function alMarchar(id, l) {
     if (!l || !l.length) return;
-    hacer('marchar', { ataque: id, heroes: l }, '🎖️ ' + L('Tus héroes dirigen la marcha', 'Your heroes lead the march'))
+    hacer('marchar', { ataque: id, heroes: l, villa: +(B().villa() || 0) }, '🎖️ ' + L('Tus héroes dirigen la marcha', 'Your heroes lead the march'))
       .catch(function () { if (B()) B().consejo('⚠️ ' + L('La marcha sigue, pero sin héroes estrategas.', 'The march goes on, but without strategist heroes.')); });
   }
   function alCancelar(id) { if (!V) return; var lleva = (V.marchas || []).some(function (m) { return m.id === id; }); if (lleva) llamar('liberar', { ataque: id }).catch(function () {}); }
@@ -277,6 +289,11 @@
       '.mc2-sec{display:flex;align-items:center;justify-content:space-between;margin:10px 0 4px;padding:6px 8px;border-top:1px solid rgba(214,178,108,.35)}.mc2-sec b{color:#f3d48a;font-size:15px}.mc2-sec .comprar{min-width:96px;min-height:40px}' +
       '.mc2-res{display:flex;flex-direction:column;gap:6px;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.22)}.mc2-hs,.mc2-tr{display:flex;flex-wrap:wrap;gap:8px}.mc2-h,.mc2-t{display:flex;flex-direction:column;align-items:center;width:64px;text-align:center}.mc2-h small,.mc2-t small{font-size:10.5px;line-height:1.15;color:#e8cf9a}.mc2-t b{font-size:12px;color:#fff}.mc2-h.esc .mc-foto{box-shadow:0 0 0 2px #d8a23a}.mc2-vacio{text-align:center;padding:14px 0}' +
       '#marcha .mc-heroe.opcion{position:relative;padding-left:34px}#marcha .mc-heroe.opcion::before{content:"";position:absolute;left:10px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;border:2px solid #d6b26c;background:#1d130a}#marcha .mc-heroe.opcion.activo::before{background:radial-gradient(#ffe08a 45%,#1d130a 50%)}' +
+      '.h2-fo-cab{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:linear-gradient(180deg,#e9d6a8,#cdb27a);color:#3a2410;font-size:13px;line-height:1.35;margin:6px 0}.h2-fo-cab b{color:#5a2a0a}' +
+      '.h2-huecos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.h2-hueco{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 6px 8px;border-radius:12px;border:2px solid #8a5a2a;background:linear-gradient(180deg,#5a2e16,#2a150a);box-shadow:inset 0 0 18px rgba(0,0,0,.6);text-align:center;min-height:250px}' +
+      '.h2-hueco.raro{border-color:#4f8ad8}.h2-hueco.legendario{border-color:#d8a23a}.h2-hueco.mitico{border-color:#d0463a;box-shadow:0 0 12px rgba(220,70,50,.45),inset 0 0 18px rgba(0,0,0,.6)}' +
+      '.h2-hueco-foto{position:relative;width:100%;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#120c06;border:0;padding:0}.h2-hueco-foto img{width:100%;height:100%;object-fit:cover;display:block}.h2-hueco .h2-nom{font-size:13.5px}.h2-hueco small{font-size:11px;line-height:1.25;color:#e8cf9a}.h2-hueco .h2-pill{font-size:10.5px;padding:2px 7px}.h2-papel{font-weight:700;color:#ffe9b8!important}.h2-hueco .comprar{width:100%;min-height:38px;margin-top:auto}' +
+      '.h2-hueco.vacio{justify-content:center;background:repeating-linear-gradient(90deg,#4a2412 0 18px,#3e1e0e 18px 36px)}.h2-hueco-mas{width:72px;height:72px;border-radius:14px;border:3px solid #b8864a;background:radial-gradient(#6a3a1c,#3a1c0c);color:#f3d48a;font-size:44px;line-height:60px;box-shadow:inset 0 0 10px #000}.h2-hueco.vacio small{color:#d8b88a;padding:0 4px}' +
       '.h2-tarjetas{display:flex;flex-direction:column;gap:8px;margin:6px 0}.h2-tm{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;border:2px solid #6b4a22;background:linear-gradient(180deg,#3a2614,#1d130a)}.h2-tm.raro{border-color:#4f8ad8}.h2-tm.legendario{border-color:#d8a23a}.h2-tm.mitico{border-color:#d0463a}.h2-tm.on{box-shadow:0 0 0 2px #b8e07a;background:linear-gradient(180deg,#3f5a22,#1f2e10)}.h2-tm.ocupado{opacity:.6}' +
       '.h2-tm-foto{position:relative;flex:none;width:72px;height:72px;border-radius:10px;overflow:hidden;background:#120c06;border:1px solid #6b4a22}.h2-tm-foto img{width:100%;height:100%;object-fit:cover}.h2-tm-foto i{position:absolute;left:0;right:0;bottom:0;font-style:normal;font-size:11px;text-align:center;background:rgba(0,0,0,.65);color:#ffe9b8}' +
       '.h2-tm-dat{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.h2-tm-dat b{color:#ffe9b8;font-size:15px}.h2-tm-dat small{font-size:12px;color:#e8cf9a;line-height:1.3}.h2-tm .comprar{flex:none;min-width:92px;min-height:42px}.h2-tm-est{flex:none}' +
