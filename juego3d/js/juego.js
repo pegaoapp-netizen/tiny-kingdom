@@ -16073,7 +16073,7 @@
     });
     var yaRecargo = false;
     var habiaSW = !!navigator.serviceWorker.controller; // v7.32: la primera vez que se instala no es una versión nueva
-    navigator.serviceWorker.addEventListener('controllerchange', function () { if (yaRecargo || !habiaSW) return; avisarVersionNueva(); }); // v7.25: nunca recarga sola
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (yaRecargo || !habiaSW) return; revisarVersion(); }); // v7.25: nunca recarga sola · v11.12 (dueño: «carga dos veces la portada»): el juego ya se bajó fresco de internet; solo se recarga si de verdad hay una versión más nueva que la que tienes abierta
   }
   // Mira si en internet hay una versión más nueva del juego; si la hay, avisa (o recarga si estás en el menú)
   function revisarVersion() {
