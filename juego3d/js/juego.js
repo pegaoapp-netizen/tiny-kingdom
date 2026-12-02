@@ -12252,7 +12252,7 @@
       '<div class="cb-lista">' + itemsCofreBienvenida().map(function (it) { return '<span><i>' + it.ico + '</i><b>' + formatoNumero(it.n) + '</b> ' + escaparHTML(it.nom) + '</span>'; }).join('') + '</div>' +
       '<button class="comprar verde boton-oleada-grande cb-boton" id="cb-reclamar">🎁 ' + L('Reclamar Regalo', 'Claim Gift') + '</button></div>';
     document.body.appendChild(d); sonar('magia');
-    $('cb-reclamar').addEventListener('click', function () { reclamarCofreBienvenida(); d.classList.add('cb-sale'); setTimeout(function () { d.remove(); }, 350); });
+    $('cb-reclamar').addEventListener('click', function () { reclamarCofreBienvenida(); d.classList.add('cb-sale'); setTimeout(function () { d.remove(); if (window.TKHistoria) TKHistoria.abrir(estado.idioma); /* v11.08: la historia del reino al empezar */ }, 350); });
   }
   function reclamarCofreBienvenida() {
     if (estado.regaloBienvenidaReclamado) return false;
@@ -13934,8 +13934,9 @@
     /* v9.82 (dueño: «no encontramos dónde cambiar el nombre»): Ajustes › Cambiar nombre. Gratis para el equipo; los demás gastan un «Cambio de nombre» */
     if (hayCuenta()) html += '<div class="carta" style="margin-top:10px"><h3>✒️ ' + L('Tu nombre', 'Your name') + ': ' + escaparHTML(Cuentas.nombrePublico() || '') + '</h3><p class="nota">' + (cuentaDelEquipo() ? L('Como eres del equipo del juego, cambiarlo es gratis.', 'As a game team member, changing it is free.') : L('Cambiarlo gasta 1 «Cambio de nombre» (Tienda › Varios). Tienes: ', 'Changing it uses 1 «Name change» (Shop › Misc.). You have: ') + ((estado.mochila && estado.mochila.cambio_nombre) || 0)) + '</p><button class="comprar naranja" data-accion="ajustes-nombre">✒️ ' + L('Cambiar mi nombre', 'Change my name') + '</button></div>';
     html += '<div class="carta" style="margin-top:10px"><h3>🧹 ' + L('Si el juego va lento o se queda pegado', 'If the game is slow or stuck') + '</h3><p class="nota">' + L('Borra lo viejo guardado en el navegador y recarga. Tu cuenta y tu reino no se borran.', 'Clears old browser data and reloads. Your account and kingdom are kept.') + '</p><button class="comprar morado" data-accion="limpiar-cache">🧹 ' + L('Limpiar caché y recargar', 'Clear cache and reload') + '</button></div>';
+    html += '<div class="carta" style="margin-top:10px"><h3>📜 ' + L('La historia del reino', 'The story of the kingdom') + '</h3><p class="nota">«' + (window.TKHistoria ? TKHistoria.lema(estado.idioma) : '') + '»</p><button class="comprar" onclick="TKHistoria.abrir(&quot;' + estado.idioma + '&quot;)">📜 ' + L('Leer la historia', 'Read the story') + '</button></div>'; /* v11.08 */
     html += '' + /* v8.28: sin el botón «Borrar partida y empezar de cero» (se tocaba sin querer) */
-      '<p class="nota" style="text-align:center;opacity:.6"><a href="' + URL_PRIVACIDAD + '" target="_blank" rel="noopener">' + T('privacidad') + '</a> · ' + NOMBRE_JUEGO + ' · v' + VERSION_JUEGO + '</p>';
+      '<p class="nota" style="text-align:center;opacity:.6"><a href="/acerca.html#historia" target="_blank" rel="noopener">' + L('Acerca de', 'About') + '</a> · <a href="' + URL_PRIVACIDAD + '" target="_blank" rel="noopener">' + T('privacidad') + '</a> · ' + NOMBRE_JUEGO + ' · v' + VERSION_JUEGO + '</p>';
     abrirPanel(T('p_ajustes'), html, { tipo: 'ajustes' });
   }
 
@@ -14793,6 +14794,7 @@
       campoBK('campo-clave', T('contrasena'), icoC, 'type="password" autocomplete="' + (modoCrear ? 'new-password' : 'current-password') + '" placeholder="' + L('Ingresa tu contraseña', 'Enter your password') + '"', true) +
       (modoCrear ? campoBK('campo-clave2', T('repetir'), icoC, 'type="password" autocomplete="new-password" placeholder="' + T('repetir') + '"', true) : '') +
       '<p class="nota aviso-rojo" id="error-cuenta">' + escaparHTML(errorCuenta) + '</p>';
+    if (window.TKHistoria) f = TKHistoria.cortaHTML(estado.idioma) + f; /* v11.08 (dueño): la historia corta de los tres hermanos en la portada */
     var botones = modoCrear ? [
       { texto: T('crear_cuenta'), clase: 'naranja', accion: function () { enviarCuenta(true); } },
       { texto: T('tengo_cuenta'), clase: 'morado', accion: function () { modoCrear = false; errorCuenta = ''; pantallaCuenta(); } }
