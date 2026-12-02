@@ -12094,6 +12094,9 @@
     arreglar(document.body);
   })();
   // ---------- VENTANA DE RECOMPENSAS: al abrir cualquier cofre se ve todo lo que dio ----------
+  /* v10.90 (Félix): los recursos de los cofres no van directo al reino: se guardan en Inventario › Recursos como unidades y los usas cuando quieras */
+  function guardarRecCofre(p) { var hay = false; ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { var n = Math.floor(+p[r] || 0); if (n > 0) { estado.mochila['res_' + r] = (estado.mochila['res_' + r] || 0) + n; hay = true; } delete p[r]; });
+    if (hay) consejoTemporal('🎒 ' + L('Los recursos se guardaron en Inventario › Recursos. Úsalos cuando quieras.', 'The resources were stored in Inventory › Resources. Use them whenever you want.')); }
   function premioAItems(p) {
     var l = [];
     ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { if (p[r]) l.push({ ico: ICONO_RECURSO[r], nom: NOMBRE_R[r][estado.idioma === 'en' ? 1 : 0], n: p[r] }); });
@@ -12926,6 +12929,7 @@
       var cs = $('cj-si'); if (cs) { cs.classList.remove('rojo'); cs.classList.add('verde'); }
       return;
     }
+    if (o.recurso) { abrirUsoMasa(k); return; } /* v10.90 */
     if (o.especial) { abrirInfoObjeto(k); return; } // v6.93: se gasta solo al mejorar; aquí se explica
     if (o.efecto) { usarEfecto(k, o); return; } // v7.14: objetos nuevos de la tienda
     /* v10.89 (dueño): los objetos de caballero (libros, Escudos Lunares, Códices, Emblemas, Sellos) ya no se gastan en el Inventario sin hacer nada:
@@ -12974,7 +12978,7 @@
     }
     estado.mochila[k]--;
     if (premio) { if (o.cofre || o.da) { var pr = premio; // v7.06: al abrir se ve lo que trae y cada cosa va a su lugar
-       mostrarRecompensas(N(k), premioAItems(pr), function () { darPremio(pr); guardar(true); }); } else { darPremio(premio); consejoTemporal(T('recibiste', { t: textoPremio(premio) })); } }
+       mostrarRecompensas(N(k), premioAItems(pr), function () { if (o.cofre) guardarRecCofre(pr); /* v10.90 */ darPremio(pr); guardar(true); reabrirPanel(); }); } else { darPremio(premio); consejoTemporal(T('recibiste', { t: textoPremio(premio) })); } }
     sonar('gemas');
     guardar(true);
     reabrirPanel();
@@ -13014,6 +13018,7 @@
   function usarEnMasa(k, n) {
     var o = OBJETOS[k]; n = Math.max(1, Math.min(estado.mochila[k] || 0, Math.floor(+n || 1)));
     if (!(estado.mochila[k] > 0)) return;
+    if (o.recurso) { estado.mochila[k] -= n; sumarRecurso(o.recurso, n); sonar('moneda'); consejoTemporal('+' + formatoNumero(n) + ' ' + ICONO_RECURSO[o.recurso] + ' ' + L('a tu reino', 'to your realm')); guardar(true); reabrirPanel(); return; } /* v10.90 */
     var tot = {}, objs = {}, pzs = [];
     for (var i = 0; i < n; i++) {
       if (o.cofre) Object.keys(o.cofre).forEach(function (r) { var a = o.cofre[r]; tot[r] = (tot[r] || 0) + a[0] + Math.floor(Math.random() * (a[1] - a[0] + 1)); });
@@ -13036,7 +13041,7 @@
     var items = premioAItems(p), porR = {};
     if (pzs.length <= 3) pzs.forEach(function (pz) { items.push({ ico: icoPieza(pz), nom: nombrePieza(pz), n: 1 }); });
     else { pzs.forEach(function (pz) { porR[pz.r] = (porR[pz.r] || 0) + 1; }); Object.keys(porR).forEach(function (r) { items.push({ ico: EQ.pechera.icono, nom: L('Armaduras y armas ', 'Armor and weapons ') + ({ comun: L('comunes', 'common'), raro: L('raras', 'rare'), legendario: L('legendarias', 'legendary'), mitico: L('míticas', 'mythic') }[r] || r), n: porR[r] }); }); }
-    mostrarRecompensas(N(k) + (n > 1 ? ' ×' + formatoNumero(n) : ''), items, function () { if (tropasG) tot.tropas = tropasG; if (Object.keys(tot).length) darPremio(tot); guardar(true); actualizarHUD(); reabrirPanel(); });
+    mostrarRecompensas(N(k) + (n > 1 ? ' ×' + formatoNumero(n) : ''), items, function () { if (tropasG) tot.tropas = tropasG; if (o.cofre && !o.da) guardarRecCofre(tot); /* v10.90 */ if (Object.keys(tot).length) darPremio(tot); guardar(true); actualizarHUD(); reabrirPanel(); });
   }
   // ---------- TIENDA ----------
   var pestTienda = 'acelerar';
@@ -13046,6 +13051,7 @@
   function contenidoObjeto(k) {
     var o = OBJETOS[k] || {}, l = [];
     if (o.cofre) Object.keys(o.cofre).forEach(function (r) { l.push([r === 'gemas' ? '💎' : ICONO_RECURSO[r], r === 'gemas' ? L('Gemas', 'Gems') : T('r_' + r), rangoTxt(o.cofre[r])]); });
+    if (o.recurso) l.push([ICONO_RECURSO[o.recurso], T('r_' + o.recurso) + ' ' + L('a tu reino', 'to your realm'), '×1']); /* v10.90 */
     if (o.paquete) Object.keys(o.paquete).forEach(function (q) { l.push([OBJETOS[q].icono, N(q), '×' + o.paquete[q]]); });
     if (o.mejora) o.mejora.forEach(function (r) { l.push(['🧰', L('Pieza de equipo ', 'Equipment piece ') + T('eq_r_' + r), '×1']); });
     if (o.extra) Object.keys(o.extra).forEach(function (q) { l.push([OBJETOS[q].icono, N(q), '×' + o.extra[q]]); });
