@@ -12267,7 +12267,7 @@
   function subcatObjeto(k) {
     var o = OBJETOS[k] || {};
     if (o.inv) return o.inv; // v7.14
-    if (/^cofre/.test(k) || o.cofre || o.paquete || o.mejora || o.equipo || o.da) return 'cofre'; // v6.92: todos los cofres juntos en «Cofre» // v7.06: también los de recursos (bolsas, sacos, lingote)
+    if (o.da) return 'recursos'; /* v10.94: las bolsas de recursos (500.000 de oro, de comida…) van a Recursos */ if (/^cofre/.test(k) || o.cofre || o.paquete || o.mejora || o.equipo) return 'cofre'; // v6.92: todos los cofres juntos en «Cofre» // v7.06: también los de recursos (bolsas, sacos, lingote)
     if (o.equipo) return 'equipo'; if (o.exp !== undefined || o.pergamino) return 'heroe'; if (o.escudo || o.portal) return 'ciudad';
     if (o.segundos || o.acelera) return 'acelerar'; if (o.tropas) return 'tropas'; if (o.da) return 'recursos'; if (o.mejora) return 'potenciador';
     if (o.cofre || o.paquete) return 'cofre'; if (o.reliquia) return 'reliquia'; if (o.intercambio) return 'intercambia'; return 'misc';
