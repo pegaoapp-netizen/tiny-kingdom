@@ -10765,13 +10765,44 @@
       var h = '<div class="mc-cab"><b>' + L('Marcha', 'March') + '</b><small>→ ' + escaparHTML(a.nombre) + (a.x !== undefined ? ' · X ' + a.x + ' · Y ' + a.y : '') + '</small><button class="mc-x" data-mc="cerrar">✕</button></div>' +
         '<div class="mc1-arriba"><div class="mc1-heroe"><span>🛡️ ' + L('Caballero', 'Knight') + '</span><button class="mc1-hbtn" data-mc="cambiar">' + (sel.heroe ? retrato(sel.heroe) + '<span class="mc1-hn"><b>' + NH(sel.heroe) + '</b><small>' + lineaHeroe2(sel.heroe) + '</small></span>' : '<span class="mc1-hn"><b>' + L('Sin caballero', 'No knight') + '</b><small>' + (mios.length ? L('Toca para elegir', 'Tap to choose') : L('No tienes caballeros en esta villa: contrátalos en el Salón de Caballeros', 'No knights in this village: hire them in the Knights Hall')) + '</small></span>') + '<span class="mc1-flecha">▾</span></button></div>' +
         '<div class="mc1-datos"><span class="mc1-tienes">🛡️ ' + L('Tienes ', 'You have ') + '<b>' + corto(tipos.reduce(function (s0, k) { return s0 + libresParaMarcha(k); }, 0)) + '</b></span><span>👥 ' + L('Mandas ', 'Send ') + '<b id="mc-total">' + formatoNumero(tt) + '</b> / ' + corto(cap) + '</span><span>⏱ <b>' + fmtTiempo(tiempoMarcha(a, sel.heroe || null) / 1000) + '</b></span></div></div>' +
-        '<div class="mc1-otros"><button class="comprar mini" data-mc="tipo" data-t="explorar">🔍 ' + L('Explorar', 'Scout') + '</button>' + (ali ? '<button class="comprar mini" data-mc="tipo" data-t="reforzar">🛡️ ' + L('Reforzar', 'Reinforce') + '</button>' : '') +
-        '<button class="comprar mini" data-mc="todo">' + L('Todas', 'All') + '</button><button class="comprar mini" data-mc="nada">' + L('Ninguna', 'None') + '</button></div>' +
         (function () { var hc = '<div class="mc1-com"><span>🎖️ ' + L('Comandantes', 'Commanders') + '</span>'; for (var ic = 0; ic < 2; ic++) { var hx = sel.extra[ic] && liderOk(sel.extra[ic]) && sel.extra[ic] !== sel.heroe ? sel.extra[ic] : null;
           hc += '<button class="mc1-cbtn" data-mc="comandante" data-i="' + ic + '">' + (hx ? retrato(hx) + '<span><b>' + NH(hx) + '</b><small>' + (hInfo(hx).hab && HABILIDADES[hInfo(hx).hab] ? HABILIDADES[hInfo(hx).hab].icono + ' ' + HABILIDADES[hInfo(hx).hab][estado.idioma] : '') + '</small></span>' : '<span class="mc1-cvacio">＋ ' + L('Añadir', 'Add') + '</span>') + '</button>'; }
           return hc + '</div>'; })() + /* v10.27: hasta 2 comandantes */
+        '<div class="mc1-otros"><button class="comprar mini" data-mc="tipo" data-t="explorar">🔍 ' + L('Explorar', 'Scout') + '</button>' + (ali ? '<button class="comprar mini" data-mc="tipo" data-t="reforzar">🛡️ ' + L('Reforzar', 'Reinforce') + '</button>' : '') +
+        '</div>' +
+        /* v11.02 (dueño, como en el vídeo de referencia): «Héroes y tropas» se resume aquí y se elige en «Escoger tropas» (botón Editar) */
+        '<div class="mc2-sec"><b>🎖️ ' + L('Héroes y tropas', 'Heroes and troops') + '</b><button class="comprar mini azul" data-mc="tropas2">✏️ ' + L('Editar', 'Edit') + '</button></div>' + htmlResumenHT() +
         htmlPotenciadores() + (window.TkForm ? TkForm.htmlMarcha(estado.formAtq) : '') + /* v10.26: formación de ataque */
-        '<div class="mc-lista">';
+        '';
+      var am = totalMarchando();
+      h += '<p class="nota mc1-info">🚩 ' + L('Punto de reunión nv ', 'Rally point lv ') + nivelRelevo() + ' · ' + L('marchas: ', 'marches: ') + am + ' / ' + maxMarchas() + (buffActivo('capMarcha') ? ' · 🚩 +25 %' : '') + '</p>';
+      return h + '<p id="mc-aviso" class="mc-rojo"></p><div class="mc-botones"><button class="comprar azul" data-mc="guardar">💾 ' + L('Guardar formación', 'Save formation') + '</button><button class="comprar naranja" data-mc="marchar"' + (tt <= 0 ? ' disabled' : '') + '>⚔️ ' + L('Marchar', 'March') + '</button></div>';
+    }
+    /* v11.02: lo elegido, en pequeño: héroes estrategas, héroe con escuadrón y tropas */
+    function htmlResumenHT() {
+      var h = '<div class="mc2-res">', hs = window.TkHeroes2 && !a.pve && !a.bot && TkHeroes2.disponible() ? TkHeroes2.validos(sel) : [];
+      if (hs.length || sel.heroeH) h += '<div class="mc2-hs">' + hs.map(function (k) { return '<span class="mc2-h"><span class="mc-foto chica">' + fotoHTML('h_' + k, '🦸') + '</span><small>' + escaparHTML(NH(k)) + '</small></span>'; }).join('') +
+        (sel.heroeH && HEROE[sel.heroeH] ? '<span class="mc2-h esc"><span class="mc-foto chica">' + fotoHTML('h_' + sel.heroeH, '🦸') + '</span><small>' + escaparHTML(NH(sel.heroeH)) + ' · ' + L('escuadrón', 'squad') + '</small></span>' : '') + '</div>';
+      else h += '<p class="nota">' + L('No hay héroe seleccionado.', 'No hero selected.') + '</p>';
+      if (window.TkHeroes2 && hs.length) h += TkHeroes2.htmlBonos(sel);
+      var tr = Object.keys(sel.tropas).filter(function (k) { return sel.tropas[k] > 0; });
+      h += tr.length ? '<div class="mc2-tr">' + tr.map(function (k) { return '<span class="mc2-t"><span class="mc-foto chica">' + fotoHTML(k, TROPAS[k].icono) + '</span><b>' + formatoNumero(sel.tropas[k]) + '</b><small>' + N(k) + '</small></span>'; }).join('') + '</div>' : '<p class="nota mc2-vacio">' + L('No hay tropas seleccionadas.', 'No troops selected.') + '</p>';
+      return h + '</div>';
+    }
+    /* v11.02: ESCOGER TROPAS: arriba los héroes (Unirse / Abandonar) y debajo las tropas con su barra */
+    function htmlTropas2() {
+      var tipos = tiposDisponibles().filter(function (k) { return libresParaMarcha(k) > 0; }), tt = total(), cap = capMarcha();
+      var ali = estado.alianza && a.alianza === estado.alianza;
+      var h = '<div class="mc-cab"><b>' + L('Escoger tropas', 'Choose troops') + '</b><small>' + L('Héroes arriba, tropas abajo', 'Heroes on top, troops below') + '</small><button class="mc-x" data-mc="volver">◀</button></div>';
+      if (!a.pve && !a.bot && window.TkHeroes2 && TkHeroes2.disponible()) h += TkHeroes2.htmlTarjetas(sel);
+      /* v10.85: héroe con su escuadrón (solo contra otros jugadores) */
+      if (!a.pve && !a.bot) { var fueraH = heroesFuera(), misH = Object.keys(estado.heroes || {}).filter(function (k) { return HEROE[k] && !fueraH[k]; }).sort(function (x, y) { return nivelHeroe(y) - nivelHeroe(x); });
+        if (sel.heroeH && misH.indexOf(sel.heroeH) < 0) sel.heroeH = null;
+        var escS = sel.heroeH ? escuadronHeroe(sel.heroeH) : null;
+        h += '<div class="mc-sec"><b>🦸 ' + L('Héroe con su escuadrón', 'Hero with their squad') + '</b></div><select class="campo" id="mc-heroeH"><option value="">' + L('Sin héroe', 'No hero') + '</option>' + misH.map(function (k) { var es = escuadronHeroe(k); return '<option value="' + k + '"' + (sel.heroeH === k ? ' selected' : '') + '>' + escaparHTML(NH(k)) + ' · ' + L('Nv ', 'Lv ') + estado.heroes[k].nivel + ' · T' + es.tier + ' ×' + formatoNumero(es.n) + '</option>'; }).join('') + '</select>' +
+          (escS ? '<p class="nota">⚔️ ' + L('Lleva ', 'Brings ') + formatoNumero(escS.n) + ' ' + N(escS.tipo) + ' (T' + escS.tier + ') + ' + L('su habilidad', 'their skill') + ' ' + (HABILIDADES[HEROE[sel.heroeH].hab] ? HABILIDADES[HEROE[sel.heroeH].hab].icono : '') + '. ' + L('No salen de tu ejército y vuelven solas.', 'They do not leave your army and heal by themselves.') + '</p>' : ''); }
+      h += '<div class="mc1-otros">' + '<button class="comprar mini" data-mc="todo">' + L('Todas', 'All') + '</button><button class="comprar mini" data-mc="nada">' + L('Ninguna', 'None') + '</button></div>'
+ + '<div class="mc-lista">';
       if (!tipos.length) h += '<p class="nota">' + T('at_sin_tropas') + '</p>';
       tipos.forEach(function (k) {
         var max = libresParaMarcha(k), n = Math.min(sel.tropas[k] || 0, max), fuera = enMarcha(k);
@@ -10781,14 +10812,7 @@
       var conCarros = !a.pve && !a.bot && !ali; if (conCarros) h += htmlCarrosFilas(); /* v8.67: las carretas van con las tropas, al final */
       var am = totalMarchando();
       h += '</div>' + (conCarros ? '<p class="mc-carga" id="mc-carga">📦 ' + L('Las carretas cargan el botín: te puedes llevar hasta ', 'Carts carry the loot: you can take up to ') + '<b>' + formatoNumero(capCarros(carrosElegidos())) + '</b></p>' : '') + '<p class="nota mc1-info">🚩 ' + L('Punto de reunión nv ', 'Rally point lv ') + nivelRelevo() + ' · ' + L('marchas: ', 'marches: ') + am + ' / ' + maxMarchas() + (buffActivo('capMarcha') ? ' · 🚩 +25 %' : '') + '</p>';
-      /* v10.85: héroe con su escuadrón (solo contra otros jugadores) */
-      if (!a.pve && !a.bot) { var fueraH = heroesFuera(), misH = Object.keys(estado.heroes || {}).filter(function (k) { return HEROE[k] && !fueraH[k]; }).sort(function (x, y) { return nivelHeroe(y) - nivelHeroe(x); });
-        if (sel.heroeH && misH.indexOf(sel.heroeH) < 0) sel.heroeH = null;
-        var escS = sel.heroeH ? escuadronHeroe(sel.heroeH) : null;
-        h += '<div class="mc-sec"><b>🦸 ' + L('Héroe con su escuadrón', 'Hero with their squad') + '</b></div><select class="campo" id="mc-heroeH"><option value="">' + L('Sin héroe', 'No hero') + '</option>' + misH.map(function (k) { var es = escuadronHeroe(k); return '<option value="' + k + '"' + (sel.heroeH === k ? ' selected' : '') + '>' + escaparHTML(NH(k)) + ' · ' + L('Nv ', 'Lv ') + estado.heroes[k].nivel + ' · T' + es.tier + ' ×' + formatoNumero(es.n) + '</option>'; }).join('') + '</select>' +
-          (escS ? '<p class="nota">⚔️ ' + L('Lleva ', 'Brings ') + formatoNumero(escS.n) + ' ' + N(escS.tipo) + ' (T' + escS.tier + ') + ' + L('su habilidad', 'their skill') + ' ' + (HABILIDADES[HEROE[sel.heroeH].hab] ? HABILIDADES[HEROE[sel.heroeH].hab].icono : '') + '. ' + L('No salen de tu ejército y vuelven solas.', 'They do not leave your army and heal by themselves.') + '</p>' : ''); }
-      if (!a.pve && !a.bot && window.TkHeroes2 && TkHeroes2.disponible()) h += TkHeroes2.htmlMarcha(sel); /* heroes-v2 */
-      return h + '<p id="mc-aviso" class="mc-rojo"></p><div class="mc-botones"><button class="comprar azul" data-mc="guardar">💾 ' + L('Guardar formación', 'Save formation') + '</button><button class="comprar naranja" data-mc="marchar"' + (tt <= 0 ? ' disabled' : '') + '>⚔️ ' + L('Marchar', 'March') + '</button></div>';
+      return h + '<div class="mc-info"><span>👥 ' + L('Vas a mandar ', 'Sending ') + '<b id="mc-total">' + formatoNumero(tt) + '</b> / ' + corto(cap) + '</span></div><p id="mc-aviso" class="mc-rojo"></p><div class="mc-botones"><button class="comprar verde" data-mc="volver">' + L('Siguiente', 'Next') + ' ▶</button></div>';
     }
     function htmlMarcha() {
       var viaje = tiempoMarcha(a, sel.heroe || null) / 1000, f = fuerza(), dd = a.defensa || 1, p = f / dd, tt = total();
@@ -10879,13 +10903,13 @@
     function pintar() {
       setTimeout(function () { d.querySelectorAll('[data-carro]').forEach(function (inp) { inp.addEventListener('input', function () { var t = inp.getAttribute('data-carro'), mx = +inp.max || 0, n = Math.max(0, Math.min(mx, Math.floor(+inp.value || 0))); estado.carrosAtaque = estado.carrosAtaque || {}; estado.carrosAtaque[t] = n; d.querySelectorAll('[data-carro="' + t + '"]').forEach(function (o) { if (o !== inp) o.value = n; }); var cg = $('mc-carga'); if (cg) cg.innerHTML = '📦 ' + L('Las carretas cargan el botín: te puedes llevar hasta ', 'Carts carry the loot: you can take up to ') + '<b>' + formatoNumero(capCarros(carrosElegidos())) + '</b>'; }); }); }, 0); /* v8.67 */
       setTimeout(function () { d.querySelectorAll('.mc-carro').forEach(function (inp) { inp.addEventListener('input', function () { estado.carrosAtaque = estado.carrosAtaque || {}; estado.carrosAtaque[inp.dataset.t] = Math.max(0, Math.min(+inp.max || 0, Math.floor(+inp.value || 0))); var cg = $('mc-carga'); if (cg) cg.innerHTML = '📦 ' + L('Te puedes llevar hasta ', 'You can take up to ') + '<b>' + formatoNumero(capCarros(carrosElegidos())) + '</b>'; }); inp.addEventListener('change', function () { inp.value = (estado.carrosAtaque || {})[inp.dataset.t] || 0; }); }); }, 0); /* v8.66 */
-      d.innerHTML = '<div class="mc-caja">' + (vista === 'unica' ? htmlUnica() : vista === 'heroes' ? htmlHeroes() : htmlPasos() + (vista === 'objetivo' ? htmlObjetivo() : vista === 'favoritos' ? htmlFavoritos() : vista === 'recursos' ? htmlRecursos() : vista === 'escoger' ? htmlEscoger() : vista === 'heroes' ? htmlHeroes() : htmlMarcha())) + '</div>';
+      d.innerHTML = '<div class="mc-caja">' + (vista === 'unica' ? htmlUnica() : vista === 'tropas2' ? htmlTropas2() : vista === 'heroes' ? htmlHeroes() : htmlPasos() + (vista === 'objetivo' ? htmlObjetivo() : vista === 'favoritos' ? htmlFavoritos() : vista === 'recursos' ? htmlRecursos() : vista === 'escoger' ? htmlEscoger() : vista === 'heroes' ? htmlHeroes() : htmlMarcha())) + '</div>';
       var hs = d.querySelector('#mc-heroe'); if (hs) hs.addEventListener('change', function () { sel.heroe = this.value || null; pintar(); });
       var hsH = d.querySelector('#mc-heroeH'); if (hsH) hsH.addEventListener('change', function () { sel.heroeH = this.value || null; pintar(); }); /* v10.85 */
-      if (vista === 'escoger' || vista === 'unica') {
+      if (vista === 'escoger' || vista === 'unica' || vista === 'tropas2') {
         d.querySelectorAll('[data-k]').forEach(function (inp) {
           inp.addEventListener('input', function () {
-            var k = this.dataset.k, max = vista === 'unica' ? libresParaMarcha(k) : cuentaTipo(k), n = Math.max(0, Math.min(max, Math.floor(+this.value || 0)));
+            var k = this.dataset.k, max = vista === 'unica' || vista === 'tropas2' ? libresParaMarcha(k) : cuentaTipo(k), n = Math.max(0, Math.min(max, Math.floor(+this.value || 0)));
             var resto = total() - (sel.tropas[k] || 0), cap = capMarcha(), av = '';
             if (resto + n > cap) { n = Math.max(0, cap - resto); av = L('Llegaste al máximo de la marcha.', 'March limit reached.'); }
             sel.tropas[k] = n;
@@ -10914,6 +10938,7 @@
       else if (q === 'cambiar') { eligiendo = null; vista = 'heroes'; }
       else if (q === 'comandante') { eligiendo = +b.dataset.i || 0; vista = 'heroes'; } /* v10.27 */
       else if (q === 'editar') vista = 'escoger';
+      else if (q === 'tropas2') vista = 'tropas2'; /* v11.02 */
       else if (q === 'volver') { eligiendo = null; vista = 'unica'; }
       else if (q === 'heroe') { var idH = b.dataset.id || null; if (eligiendo !== null) { sel.extra[eligiendo] = idH; sel.extra = sel.extra.filter(Boolean); } else { sel.heroe = idH; sel.extra = sel.extra.filter(function (x) { return x && x !== idH; }); } eligiendo = null; vista = 'unica'; } /* v10.27 */
       else if (q === 'guardar') { guardarFormacion(); return; }
