@@ -1,0 +1,21 @@
+/* Solo lee (no cambia nada): la Fortaleza de héroes de cada jugador (heroes2) y su configuración, para encontrar fallos.
+   No muestra correos (el registro de Actions es público): solo si la cuenta es del dueño por su huella. */
+const path = require('path'), crypto = require('crypto');
+const admin = require(path.join(__dirname, '../nube/functions/node_modules/firebase-admin'));
+admin.initializeApp({ projectId: 'tiny-kingdom-pegao' });
+const HUELLAS = ['04ffb008e35525eb03d5dea75e79bb0d8217c5aab3a3a8953ed15953563508c4', 'fd78fd09b2cd76c82a80675a4c758b65306b2309aaff68e598a4e344e7024bad', 'bc81ce5c754b6d193233a82763f34d3c63953a8f9f05d9060e46d2a9111790e2'];
+(async () => {
+  const db = admin.firestore();
+  const [c2, ch, cs, h2, al] = await Promise.all([db.doc('config/heroes2').get(), db.doc('config/heroes').get(), db.doc('config/socios').get(), db.collection('heroes2').get(), db.collection('aldeas').get()]);
+  const x2 = c2.exists ? c2.data() : {}; console.log('config/heroes2:', JSON.stringify({ activo: x2.activo, cabObligatorio: x2.cabObligatorio, exped: x2.exped, ajustes: x2.ajustes }));
+  console.log('héroes lanzados:', JSON.stringify((ch.exists && ch.data().lanzados) || []));
+  const xs = cs.exists ? cs.data() : {}; console.log('socios:', (xs.uids || []).length, '· dueños por uid:', (xs.duenos || []).length);
+  const nom = {}; al.docs.forEach(d => nom[d.id] = d.data().nombre);
+  for (const d of h2.docs) {
+    const f = d.data(); let dueno = false; try { const u = await admin.auth().getUser(d.id); const c = String(u.email || '').toLowerCase(); dueno = !!c && HUELLAS.includes(crypto.createHash('sha256').update(c).digest('hex')); } catch (e) {}
+    console.log('\n- ' + (nom[d.id] || '?') + ' · uid ' + d.id.slice(0, 6) + (dueno ? ' · DUEÑO por huella' : '') + ' · probador ' + !!f.pr);
+    console.log('  héroes (' + Object.keys(f.h || {}).length + '):', Object.keys(f.h || {}).map(k => k + ' nv' + f.h[k].nv).join(', '));
+    console.log('  ciudad:', JSON.stringify(f.ciu || {}), '· def:', JSON.stringify(f.def || {}), '· gob:', JSON.stringify(f.gob || {}));
+    console.log('  ocupados:', JSON.stringify(Object.keys(f.oc || {}).map(k => k + ':' + f.oc[k].q + (f.oc[k].hasta > Date.now() ? '' : '(vencido)'))), '· historial:', JSON.stringify((f.hist || []).slice(-6).map(x => x.tipo + ' ' + x.txt)));
+  }
+})().catch(e => { console.error('ERROR', e.message); process.exit(1); });
