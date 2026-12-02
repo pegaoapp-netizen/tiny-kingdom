@@ -13105,7 +13105,7 @@
   /* v10.96 (Félix): el Cofre de oro y el del Tesoro traen además, con % bajo, tropas T1–T3, algo de botellas, relojes y portales.
      Formato: [objeto, cantidad, prob] · ['tropa:a|b', cantidad, prob] (una de las tropas al azar) */
   var EXTRA_COFRE = {
-    cofre_oro: [['tropa:miliciano|arquero', 200, 0.25], ['tropa:espadachin|ballestero', 100, 0.1], ['botella', 5, 0.2], ['acel_1h', 1, 0.25], ['portal_azar', 1, 0.03]],
+    cofre_oro: [['tropa:miliciano|arquero', 200, 0.25], ['tropa:espadachin|ballestero', 100, 0.1], ['tropa:guardian|arquero_largo', 50, 0.03], ['botella', 5, 0.2], ['acel_1h', 1, 0.25], ['acel_8h', 1, 0.08], ['libro_peq', 2, 0.3], ['libro_gra', 1, 0.1], ['pieza', 'comun', 0.15], ['pieza', 'raro', 0.03], ['escudo_8h', 1, 0.05], ['caracola', 1, 0.1], ['amatista_100', 1, 0.05], ['ficha_azar10', 1, 0.08], ['portal_azar', 1, 0.03]], /* v10.97 (dueño): más jugoso */
     cofre_tesoro: [['tropa:miliciano|arquero', 500, 0.35], ['tropa:espadachin|ballestero', 300, 0.2], ['tropa:guardian|arquero_largo', 150, 0.08], ['botella', 10, 0.25], ['acel_1h', 2, 0.35], ['acel_8h', 1, 0.2], ['portal_azar', 1, 0.05]]
   };
   var TROPAS_COFRE = {};
