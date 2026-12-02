@@ -15,6 +15,8 @@ const HUELLAS = ['04ffb008e35525eb03d5dea75e79bb0d8217c5aab3a3a8953ed15953563508
   for (const d of h2.docs) {
     const f = d.data(); let dueno = false; try { const u = await admin.auth().getUser(d.id); const c = String(u.email || '').toLowerCase(); dueno = !!c && HUELLAS.includes(crypto.createHash('sha256').update(c).digest('hex')); } catch (e) {}
     console.log('\n- ' + (nom[d.id] || '?') + ' · uid ' + d.id.slice(0, 6) + (dueno ? ' · DUEÑO por huella' : '') + ' · probador ' + !!f.pr);
+    let enPartida = '?'; try { const j = await db.doc('jugadores/' + d.id).get(); const e = JSON.parse((j.data() || {}).partida || '{}'); enPartida = Object.keys(e.heroes || {}).join(', ') + ' (' + Object.keys(e.heroes || {}).length + ')'; } catch (x) {}
+    console.log('  héroes en su partida: ' + enPartida);
     console.log('  héroes (' + Object.keys(f.h || {}).length + '):', Object.keys(f.h || {}).map(k => k + ' nv' + f.h[k].nv).join(', '));
     console.log('  ciudad: [' + J(f.ciu) + '] · def: [' + J(f.def) + '] · gob: [' + J(f.gob) + '] · marchas: [' + J(Object.keys(f.marchas || {})) + '] · exps: ' + Object.keys(f.exps || {}).length + ' · sync hace ' + Math.round((Date.now() - (f.sync || 0)) / 60000) + ' min · t hace ' + Math.round((Date.now() - (f.t || 0)) / 60000) + ' min');
     console.log('  ocupados:', JSON.stringify(Object.keys(f.oc || {}).map(k => k + ':' + f.oc[k].q + (f.oc[k].hasta > Date.now() ? '' : '(vencido)'))), '· historial:', JSON.stringify((f.hist || []).slice(-6).map(x => x.tipo + ' ' + x.txt)));
