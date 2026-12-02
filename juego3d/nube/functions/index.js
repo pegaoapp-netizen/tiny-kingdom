@@ -95,3 +95,13 @@ exports.resolverAtaquesPendientes = onSchedule({ schedule: 'every 1 minutes', re
 
 /* v10.40: Soporte y traductor con IA desde el servidor (ia.js) */
 exports.soporteIA = require('./ia').soporteIA;
+
+/* heroes-v2 (rama mejora-heroes-v2): HÉROES ESTRATEGAS. Una sola función con «accion»: estado, marchar, liberar, defender, gobernar,
+ * explorar, cobrar, confirmar, formacion y dueno. La ficha heroes2/{uid} solo la escribe el servidor (ver heroes/servidor.js).
+ * Mientras config/heroes2.activo sea false, solo la usan el dueño y los socios (probadores); los demás reciben { apagado: true }. */
+const Heroes2 = require('./heroes/servidor.js');
+exports.heroesV2 = onCall({ region: 'us-central1' }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
+  try { return await Heroes2.accion(db, req.auth.uid, (req.auth.token || {}).email || '', req.data || {}, Date.now()); }
+  catch (e) { if (e instanceof Heroes2.Fallo) throw new HttpsError(e.codigo, e.message); console.error('heroesV2', e); throw new HttpsError('internal', 'No se pudo hacer: inténtalo otra vez.'); }
+});

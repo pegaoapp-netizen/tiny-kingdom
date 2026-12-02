@@ -324,7 +324,11 @@ var TkCombate2 = (function (raiz) {
   function simular(atk, def, op) {
     op = op || {}; var azar = op.azar || Math.random, K = op.tabla || (typeof COMBATE_KOC !== 'undefined' ? COMBATE_KOC : raiz.COMBATE_KOC) || {}, RR = REGLAS.rondas;
     var mA = op.multA || vacioM(), mD = op.multD || vacioM();
-    var ignMuro = Math.max(0, 1 - Math.min(100, mA.muro || 0) / 100), muro = 1 + 0.05 * Math.min(100, op.muralla || 0) * ignMuro;
+    /* heroes-v2: bonos de los HÉROES estrategas por clase de tropa (los calcula el servidor con js/tk-heroes-datos.js, ya con sus topes).
+       Van aparte de los del caballero y la investigación; sin héroes (op.heroesA/heroesD vacíos) todo queda igual que antes. */
+    var hX = { A: op.heroesA || null, D: op.heroesD || null };
+    function hClase(lado, k, que) { var g = hX[lado], c = g && g.cls && g.cls[CLASE[k]]; var v = c ? +c[que] || 0 : 0; return 1 + Math.max(-15, Math.min(40, v)) / 100; }
+    var ignMuro = Math.max(0, 1 - Math.min(100, (mA.muro || 0) + Math.min(50, (hX.A && +hX.A.muro) || 0)) / 100), muro = 1 + 0.05 * Math.min(100, op.muralla || 0) * ignMuro;
     var topes = { A: {}, D: {} };
     function stats(m, foe, esc, lado) {
       esc = Math.max(0.5, Math.min(4, +esc || 1));
@@ -341,7 +345,7 @@ var TkCombate2 = (function (raiz) {
         var c = K[k], asd = ASEDIO[k] ? 1 + Math.min(10, (m.asedio || 0) / 100) : 1;
         return { tipo: k, n: +comp[k], ini: +comp[k], pos: pos, lado: lado, vel: c.velocidad, dist: !!c.distancia,
           rango: c.rango + (extraVida > 1 && c.distancia ? 20 * Math.min(100, op.muralla || 0) * ignMuro : 0),
-          atk: c.ataque * REGLAS.factorDano * s.a * asd * (0.9 + azar() * 0.2), vida: c.vida * s.v * extraVida * (lado === 'D' && MAQUINA[k] ? 0.4 : 1) };
+          atk: c.ataque * REGLAS.factorDano * s.a * asd * hClase(lado, k, 'atk') * (0.9 + azar() * 0.2), vida: c.vida * s.v * extraVida * hClase(lado, k, 'vida') * (lado === 'D' && MAQUINA[k] ? 0.4 : 1) };
       });
     }
     var A = grupos(atk, 0, sA, mA, 1, 'A'), D = grupos(def, REGLAS.distancia, sD, mD, muro, 'D');
@@ -474,6 +478,7 @@ var TkCombate2 = (function (raiz) {
       salida.usadas = usadas; salida.hecho = { A: red(hecho.A), D: red(hecho.D) }; salida.recibido = { A: red(recibido.A), D: red(recibido.D) };
       salida.factores = { A: { poder: 1, heroe: 1, esc: Math.round(Math.max(0.5, Math.min(4, +op.escalaA || 1)) * 100) / 100, crit: Math.round(critL.A * 1000) / 10, atkX: topes.A.atk, vidaX: topes.A.vida },
         D: { poder: 1, heroe: 1, esc: Math.round(Math.max(0.5, Math.min(4, +op.escalaD || 1)) * 100) / 100, crit: Math.round(critL.D * 1000) / 10, atkX: topes.D.atk, vidaX: topes.D.vida } };
+      if (hX.A || hX.D) salida.heroes2 = { A: hX.A ? { cls: hX.A.cls, muro: Math.min(50, +hX.A.muro || 0) } : null, D: hX.D ? { cls: hX.D.cls } : null }; /* heroes-v2: lo que aplicaron los héroes (para el informe) */
     }
     return salida;
   }
