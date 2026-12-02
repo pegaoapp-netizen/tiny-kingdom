@@ -124,8 +124,8 @@
       (sin.length ? '<div class="h2-bloque"><h4>🔗 ' + L('Sinergias', 'Synergies') + '</h4>' + sin.map(function (s) { var otra = s.esp[0] === hh.esp ? s.esp[1] : s.esp[0], e2 = D.ESPEC[otra]; return '<p><b>' + L(s.es, s.en) + '</b> · ' + L('con un héroe de ', 'with a hero of ') + e2.ico + ' ' + L(e2.es, e2.en) + '</p>'; }).join('') + '</div>' : '');
   }
   function htmlExp() {
-    var A = V.ajustes, enCurso = V.exps || [], libres = V.heroes.filter(libreParaSalir);
-    var h = '<p class="nota">🧭 ' + L('Manda héroes de expedición: vuelven con experiencia, recursos, materiales y piezas de armadura para tus caballeros. El premio lo decide el servidor.', 'Send heroes on expeditions: they return with experience, resources, materials and armor pieces for your knights. The server decides the reward.') + ' · ' + L('En curso: ', 'Ongoing: ') + '<b>' + enCurso.length + ' / ' + A.maxExpediciones + '</b></p>';
+    var A = V.ajustes, enCurso = V.exps || [], libres = V.heroes.filter(libreParaSalir), maxE = V.maxExp || A.maxExpediciones;
+    var h = '<p class="nota">🧭 ' + L('Manda héroes de expedición: vuelven con experiencia, recursos, materiales y piezas de armadura para tus caballeros. El premio lo decide el servidor.', 'Send heroes on expeditions: they return with experience, resources, materials and armor pieces for your knights. The server decides the reward.') + ' · ' + L('En curso: ', 'Ongoing: ') + '<b>' + enCurso.length + ' / ' + maxE + '</b>' + (V.nfort ? ' · 🏯 ' + L('Fortaleza nv ', 'Fortress lv ') + V.nfort : ' · 🏯 ' + L('Construye la Fortaleza de Héroes: en los niveles 5 y 10 da 1 expedición más.', 'Build the Heroes Fortress: levels 5 and 10 give 1 more expedition.')) + '</p>';
     h += enCurso.map(function (x) { var e = D.EXPED[x.c] || {}, listo = x.fin <= ahora(); return '<div class="h2-exp en-curso"><div><b>' + esc(L(e.es, e.en)) + '</b><small>' + x.h.map(function (k) { return esc(B().nombre(k)); }).join(', ') + '</small></div>' +
       (listo ? '<button class="comprar mini dorado" data-h2cobrar="' + x.id + '">🎁 ' + L('Cobrar', 'Collect') + '</button>' : '<span class="h2-reloj">⏳ <i data-h2fin="' + x.fin + '"></i></span>') + '</div>'; }).join('');
     h += (V.exped || []).map(function (c) { var e = D.EXPED[c]; if (!e) return ''; var abierta = selExp.c === c, puede = libres.filter(function (x) { return x.nv >= e.nvMin; });
@@ -134,7 +134,7 @@
         (abierta ? '<p class="nota">🎁 ' + L('Puede traer: ', 'May bring: ') + '⭐ EXP · 🪙🌾🪵🪨 · ' + e.obj.map(function (o) { return B().icoObj(o[0]) + ' ' + esc(B().nomObj(o[0])); }).join(' · ') + ' · 🛡️ ' + L('pieza para caballeros', 'knight piece') + ' (' + Math.round(e.pieza[0] * 100) + ' %)</p>' +
           (puede.length ? '<div class="h2-chips">' + puede.map(function (x) { return chip(x, elegidos.indexOf(x.id) >= 0, 'h2exph'); }).join('') + '</div>' : '<p class="nota h2-neg">' + L('No tienes héroes libres con el nivel mínimo.', 'No free heroes with the minimum level.') + '</p>') +
           (function () { var lx = elegidos.length ? lineasBonos(D.bonosGrupo(lista(elegidos), 'X', A), 'X') : []; return lx.length ? '<div class="h2-prev">' + lx.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : ''; })() +
-          '<button class="comprar naranja" data-h2enviar="' + c + '"' + (elegidos.length && enCurso.length < A.maxExpediciones ? '' : ' disabled') + '>🧭 ' + L('Enviar expedición', 'Send expedition') + '</button>' : '') + '</div>'; }).join('');
+          '<button class="comprar naranja" data-h2enviar="' + c + '"' + (elegidos.length && enCurso.length < maxE ? '' : ' disabled') + '>🧭 ' + L('Enviar expedición', 'Send expedition') + '</button>' : '') + '</div>'; }).join('');
     return h;
   }
   function htmlCiudad() {
@@ -178,7 +178,7 @@
     b.abrir(L('Fortaleza de héroes', 'Heroes Fortress'), b.tabs() + tabs() + '<div class="h2" id="h2-raiz">' + cuerpo + '</div><p class="nota h2-pie"><button class="enlace" data-h2vieja="1">' + L('Fortaleza clásica', 'Classic fortress') + '</button></p>');
     sc = document.querySelector('#panel-cuerpo'); if (sc) sc.scrollTop = y; relojes();
   }
-  function abrir() { estilos(); if (!V) { B().abrir(L('Fortaleza de héroes', 'Heroes Fortress'), '<p class="nota">⏳ ' + L('Cargando…', 'Loading…') + '</p>'); cargar().then(pintar, function (e) { B().consejo('⚠️ ' + e.message); B().fortalezaVieja(); }); return; } pintar(); if (Date.now() - ultimo > 20000) cargar().catch(function () {}); }
+  function abrir(tab) { if (tab && /^(heroes|exp|ciudad|form|hist)$/.test(tab)) pestana = tab; estilos(); if (!V) { B().abrir(L('Fortaleza de héroes', 'Heroes Fortress'), '<p class="nota">⏳ ' + L('Cargando…', 'Loading…') + '</p>'); cargar().then(pintar, function (e) { B().consejo('⚠️ ' + e.message); B().fortalezaVieja(); }); return; } pintar(); if (Date.now() - ultimo > 20000) cargar().catch(function () {}); }
   function toggle(l, id, max) { var i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else if (l.length < max) l.push(id); else { B().consejo(L('Como mucho ', 'At most ') + max); B().sonar('error'); } }
   document.addEventListener('click', function (ev) {
     var b = B(); if (!b || !b.abierto() || !V) return; var t = ev.target.closest && ev.target.closest('[data-h2tab],[data-h2ver],[data-h2-3d],[data-h2exp],[data-h2exph],[data-h2enviar],[data-h2cobrar],[data-h2def],[data-h2gob],[data-h2guardarciudad],[data-h2borrarform],[data-h2activar],[data-h2guardardueno],[data-h2vieja]'); if (!t) return;

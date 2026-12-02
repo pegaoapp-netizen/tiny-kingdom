@@ -86,6 +86,12 @@ function ataque(extra) { return Object.assign({ atacante: 'A', atacanteNombre: '
     await falla(H2.accion(db, 'A', 'a@x', { accion: 'cobrar', id: x.id }, x.fin + 2), 'dos veces');
     assert.strictEqual(v.heroes.filter(function (h) { return h.id === 'luna'; })[0].estado, 'disponible');
     v = await H2.accion(db, 'A', 'a@x', { accion: 'confirmar', ids: [x.id] }, x.fin + 3); assert.ok(!v.pend[x.id], 'confirmado'); });
+  await prueba('Fortaleza de Héroes (edificio): nivel 5 da una 3.ª expedición a la vez; se lee de la partida y el teléfono no puede inventar más', async function () {
+    var db = base(); var e = JSON.parse(db.datos.jugadores.A.partida); e.edificios = [{ tipo: 'fortaleza', nivel: 6 }, null]; db.datos.jugadores.A.partida = JSON.stringify(e);
+    var v = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA); assert.strictEqual(v.nfort, 6); assert.strictEqual(v.maxExp, 3);
+    await H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'bosque', heroes: ['brisa'] }, AHORA); await H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'bosque', heroes: ['sol'] }, AHORA);
+    await H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'bosque', heroes: ['roble'] }, AHORA);
+    await falla(H2.accion(db, 'A', 'a@x', { accion: 'explorar', cual: 'bosque', heroes: ['luna'] }, AHORA), 'cuarta'); });
   await prueba('gobernar: solo héroes de economía; un héroe no puede tener puesto en dos ciudades', async function () {
     var db = base(); await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA);
     await falla(H2.accion(db, 'A', 'a@x', { accion: 'gobernar', villa: 0, heroes: ['sol'] }, AHORA), 'sol no es de economía');
