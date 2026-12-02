@@ -1,38 +1,61 @@
-/* v11.13 (dueño: «esas pantallas y las demás, un color más claro, carmelita pero más claro, que se entienda todo»):
-   TODAS LAS VENTANAS EN MARRÓN CLARO. Se carga la última para ganar a los temas oscuros. Para volver atrás, quita su <link> en index.html. */
-:root { --cl-1: #7a5634; --cl-2: #644428; --cl-cab1: #8a6238; --cl-cab2: #6e4c2c; --cl-caja: rgba(255, 236, 200, .10); --cl-borde: rgba(240, 200, 130, .45); }
+/* v11.14 (dueño: «a este color me refería», foto de una hoja de pergamino): TODAS LAS VENTANAS EN PERGAMINO CLARO
+   con letra marrón oscura y cajas de dentro color cuero claro. Dibujado solo con CSS (sin texturas de otros juegos).
+   Se carga la última para ganar a los temas oscuros. Para volver atrás, quita su <link> en index.html. */
+:root { --pg-1: #f6e8c6; --pg-2: #e9d3a3; --pg-letra: #3b2612; --pg-suave: #6a4e2c; --pg-borde: #b8925a; --pg-caja: rgba(160, 112, 58, .16); --pg-caja2: #d8bc86; --pg-marco: #4b3a2c; }
 
-/* el fondo de la ventana */
-html body #panel#panel, html body.tema-oscuro #panel#panel, html body #panel#panel.desde-abajo:not(.tk-centro), html body #panel#panel.cafe, html body #panel#panel.perg, html body #panel#panel.iv-panel, html body #panel#panel.tropas-oscuro {
-  background: linear-gradient(180deg, var(--cl-1) 0%, var(--cl-2) 100%) !important; background-color: var(--cl-2) !important; }
-html body #panel#panel #panel-fijo { background: linear-gradient(180deg, var(--cl-1), #6f4d2e) !important; background-color: var(--cl-1) !important; }
-/* la cabecera con el título */
-html body #panel#panel .panel-cab { background: linear-gradient(180deg, var(--cl-cab1), var(--cl-cab2)) !important; }
-/* los pies fijos con botones que tapaban con marrón oscuro */
-html body #panel.az-panel .az-botones, html body #panel.rul-panel .rul-botones { background: linear-gradient(rgba(100,68,40,0), var(--cl-2) 30%) !important; }
+/* ---------- la hoja ---------- */
+html body #panel#panel#panel {
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 10%, rgba(196, 140, 70, .18), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 90% 85%, rgba(196, 120, 60, .16), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 50%, rgba(255, 250, 230, .55), transparent 75%),
+    linear-gradient(180deg, var(--pg-1), var(--pg-2)) !important;
+  background-color: var(--pg-2) !important;
+  border: 3px solid var(--pg-marco) !important; box-shadow: 0 0 0 1px #2a1e14, 0 10px 30px rgba(0, 0, 0, .55), inset 0 0 40px rgba(150, 100, 40, .25) !important; }
+html body #panel#panel#panel #panel-fijo { background: linear-gradient(180deg, var(--pg-1), #f1dfb6) !important; background-color: var(--pg-1) !important; border-color: var(--pg-borde) !important; }
+html body #panel#panel#panel .panel-cab { background: linear-gradient(180deg, #f3e2bb, #e4cb97) !important; border-bottom: 2px solid var(--pg-borde) !important; box-shadow: 0 2px 6px rgba(90, 60, 20, .25) !important; }
+html body #panel.az-panel#panel#panel .az-botones, html body #panel.rul-panel#panel#panel .rul-botones { background: linear-gradient(rgba(233, 211, 163, 0), var(--pg-2) 30%) !important; }
 
-/* cajas y tarjetas de dentro: un poco más claras que el fondo, con borde dorado suave */
-html body.tema-oscuro #panel#panel#panel .carta, html body #panel#panel#panel .carta, html body.tema-oscuro #panel#panel#panel .lista .carta, html body #panel#panel#panel .lista .carta, html body.tema-oscuro #panel#panel#panel .carta.compacta, html body #panel#panel#panel .carta.compacta, html body.tema-oscuro #panel#panel#panel .fila-miembro, html body #panel#panel#panel .fila-miembro, html body.tema-oscuro #panel#panel#panel .ob-fila, html body #panel#panel#panel .ob-fila, html body.tema-oscuro #panel#panel#panel .rk-fila, html body #panel#panel#panel .rk-fila, html body.tema-oscuro #panel#panel#panel .al-tr, html body #panel#panel#panel .al-tr, html body.tema-oscuro #panel#panel#panel .cq2-fila, html body #panel#panel#panel .cq2-fila, html body.tema-oscuro #panel#panel#panel .iv-fila, html body #panel#panel#panel .iv-fila, html body.tema-oscuro #panel#panel#panel .fila-construir, html body #panel#panel#panel .fila-construir, html body.tema-oscuro #panel#panel#panel .lista .fila-construir, html body #panel#panel#panel .lista .fila-construir, html body.tema-oscuro #panel#panel#panel .sum-fila, html body #panel#panel#panel .sum-fila {
-  background: linear-gradient(180deg, rgba(255, 236, 200, .14), rgba(255, 236, 200, .06)) !important; border: 1px solid var(--cl-borde) !important; box-shadow: 0 2px 5px rgba(0, 0, 0, .25) !important; }
-/* pestañas sin elegir: marrón medio en vez de casi negro */
-html body #panel#panel .iv-modos button:not(.activo), html body #panel#panel .subtabs button:not(.activo), html body.tema-oscuro #panel#panel .iv-modos button:not(.activo), html body.tema-oscuro #panel#panel .subtabs button:not(.activo) {
-  background: #553a22 !important; border: 1px solid #b08a58 !important; color: #fbeed2 !important; }
-/* notas con fondo azul oscuro: ahora crema transparente */
-html body #panel#panel p.nota, html body #panel#panel .nota { background-color: rgba(255, 236, 200, .08) !important; border-color: rgba(240, 200, 130, .30) !important; }
+/* ---------- toda la letra oscura ---------- */
+html body #panel#panel#panel, html body #panel#panel#panel * { color: var(--pg-letra) !important; -webkit-text-fill-color: currentColor !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
+html body #panel#panel#panel small, html body #panel#panel#panel .nota, html body #panel#panel#panel .aj-et small, html body #panel#panel#panel .hv-tipo { color: var(--pg-suave) !important; }
+html body #panel#panel#panel a { color: #1d4f8f !important; }
+html body #panel#panel#panel .aviso-rojo, html body #panel#panel#panel .falta, html body #panel#panel#panel .mc-rojo, html body #panel#panel#panel .ft-no { color: #a8221a !important; }
+html body #panel#panel#panel .ok { color: #2e7d1e !important; }
+/* botones de color: letra blanca */
+html body #panel#panel#panel button.verde, html body #panel#panel#panel button.verde *, html body #panel#panel#panel button.rojo, html body #panel#panel#panel button.rojo *,
+html body #panel#panel#panel button.morado, html body #panel#panel#panel button.morado *, html body #panel#panel#panel button.azul, html body #panel#panel#panel button.azul *,
+html body #panel#panel#panel .aj-rojo, html body #panel#panel#panel .ft-comprar, html body #panel#panel#panel .ft-comprar *, html body #panel#panel#panel .tk-nv, html body #panel#panel#panel .tk-nv *,
+html body #panel#panel#panel .chip.rojo, html body #panel#panel#panel .badge, html body #panel#panel#panel .ev-t { color: #fff !important; }
 
-/* el texto, más claro y con sombrita para que se lea sobre el marrón */
-html body #panel#panel, html body #panel#panel p, html body #panel#panel li, html body #panel#panel td, html body #panel#panel small { text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
-html body #panel#panel small, html body #panel#panel .nota { color: #f6e6c4 !important; }
+/* ---------- cajas y filas de dentro: cuero claro ---------- */
+html body #panel#panel#panel .carta, html body #panel#panel#panel .lista .carta, html body #panel#panel#panel .carta.compacta, html body #panel#panel#panel .fila-miembro, html body #panel#panel#panel .ob-fila,
+html body #panel#panel#panel .rk-fila, html body #panel#panel#panel .al-tr, html body #panel#panel#panel .cq2-fila, html body #panel#panel#panel .iv-fila, html body #panel#panel#panel .fila-construir,
+html body #panel#panel#panel .sum-fila, html body #panel#panel#panel .salon-fila, html body #panel#panel#panel .al-info, html body #panel#panel#panel .ev-tuyo, html body #panel#panel#panel .ev-cab,
+html body #panel#panel#panel .tienda-saldo, html body #panel#panel#panel .tg-paq-cosas > span, html body #panel#panel#panel .ev-cars span, html body #panel#panel#panel .cafe-desc, html body #panel#panel#panel .cafe-reloj,
+html body #panel#panel#panel .reloj-panel, html body #panel#panel#panel .ve-sig-n, html body #panel#panel#panel .ve-sig-t, html body #panel#panel#panel table.ve-tabla, html body #panel#panel#panel .aj-caja,
+html body #panel#panel#panel .tg-paq, html body #panel#panel#panel .gema-paq, html body #panel#panel#panel .ev-op:not(.activo), html body #panel#panel#panel .hv-carta, html body #panel#panel#panel .hi-hab {
+  background: var(--pg-caja) !important; border: 1px solid var(--pg-borde) !important; box-shadow: inset 0 1px 0 rgba(255, 250, 230, .5), 0 1px 3px rgba(90, 60, 20, .18) !important; }
+html body #panel#panel#panel .aj-fila + .aj-fila { border-top-color: rgba(150, 105, 50, .35) !important; }
+html body #panel#panel#panel .fila-tienda { border-bottom: 1px solid rgba(150, 105, 50, .35) !important; }
+/* cabeceras de tablas y cajitas de datos: cuero un poco más oscuro */
+html body #panel#panel#panel .al-th, html body #panel#panel#panel table.ve-tabla th, html body #panel#panel#panel table.req th, html body #panel#panel#panel .stats span, html body #panel#panel#panel .ve-icono, html body #panel#panel#panel .ve-info {
+  background: var(--pg-caja2) !important; border-color: var(--pg-borde) !important; }
+html body #panel#panel#panel table.req { background: rgba(255, 250, 230, .45) !important; }
+/* notas */
+html body #panel#panel#panel p.nota, html body #panel#panel#panel .nota { background-color: rgba(160, 112, 58, .10) !important; border-color: rgba(150, 105, 50, .35) !important; }
+/* campos de escribir */
+html body #panel#panel#panel input, html body #panel#panel#panel select, html body #panel#panel#panel textarea { background: #fff6dc !important; border: 1px solid var(--pg-borde) !important; color: var(--pg-letra) !important; }
 
-/* cajas oscuras de dentro (Salón, Alianza, Torneo, Tienda y edificios): crema transparente sobre el marrón */
-html body #panel#panel .salon-fila, html body #panel#panel .al-info, html body #panel#panel .ev-tuyo, html body #panel#panel .ev-cab,
-html body #panel#panel .tienda-saldo, html body.tema-oscuro #panel#panel.tg-panel .tienda-saldo, html body #panel#panel .tg-paq-cosas > span, html body #panel#panel .ev-cars span,
-html body.tema-oscuro #panel#panel.cafe .carta, html body.tema-oscuro #panel#panel.cafe .cafe-desc, html body.tema-oscuro #panel#panel.cafe .cafe-reloj, html body.tema-oscuro #panel#panel.cafe .reloj-panel,
-html body.tema-oscuro #panel#panel.cafe .ve-sig-n, html body.tema-oscuro #panel#panel.cafe .ve-sig-t, html body.tema-oscuro #panel#panel.cafe table.ve-tabla {
-  background: rgba(255, 236, 200, .12) !important; border-color: var(--cl-borde) !important; box-shadow: none !important; }
-/* cajas y cabeceras que tienen que verse un poco más oscuras que el fondo: marrón medio */
-html body #panel#panel .tg-paq, html body.tema-oscuro #panel#panel.tg-panel .gema-paq, html body #panel#panel .ev-op:not(.activo), html body #panel#panel .al-th,
-html body.tema-oscuro #panel#panel.cafe .stats span, html body.tema-oscuro #panel#panel.cafe table.ve-tabla th, html body.tema-oscuro #panel#panel.cafe .ve-icono, html body.tema-oscuro #panel#panel.cafe .ve-info,
-html body.tema-oscuro #panel#panel.tg-panel .tienda-tabs button:not(.activo), html body.tema-oscuro #panel#panel.cafe #panel-cerrar {
-  background: linear-gradient(180deg, #6a4828, #553a20) !important; }
-html body.tema-oscuro #panel#panel.tg-panel .fila-tienda { border-bottom-color: rgba(240, 200, 130, .30) !important; }
+/* ---------- pestañas ---------- */
+html body #panel#panel#panel .iv-modos button:not(.activo), html body #panel#panel#panel .subtabs button:not(.activo), html body #panel#panel#panel .tienda-tabs button:not(.activo),
+html body #panel#panel#panel .tabs button:not(.activo), html body #panel#panel#panel .pestanas button:not(.activo), html body #panel#panel#panel .aj-seg {
+  background: linear-gradient(180deg, #f8ecd0, #e8d3a6) !important; border: 1px solid var(--pg-borde) !important; box-shadow: none !important; }
+html body #panel#panel#panel .aj-seg .aj-b:not(.aj-on) { background: transparent !important; }
+html body #panel#panel#panel .aj-solo.aj-suave { background: #f8ecd0 !important; border: 1px solid var(--pg-borde) !important; }
+html body #panel#panel#panel .aj-sw:not(.aj-on) { background: #c9b089 !important; }
+html body #panel#panel#panel .aj-sw.aj-on span { color: #fff !important; }
+
+/* lo que tiene fondo oscuro (lo marca js/tk-claro.js): letra blanca; y si dentro hay algo claro, otra vez oscura */
+html body #panel#panel#panel .pg-osc, html body #panel#panel#panel .pg-osc * { color: #fff !important; }
+html body #panel#panel#panel .pg-osc .pg-cla, html body #panel#panel#panel .pg-osc .pg-cla * { color: var(--pg-letra) !important; }
