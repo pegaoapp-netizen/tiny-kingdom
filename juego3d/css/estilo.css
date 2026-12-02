@@ -2678,3 +2678,10 @@ html body button.falta-gema { filter: grayscale(.55) brightness(.85); }
 @keyframes cabvDer { from { transform: translateX(60%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes cabvIzq { from { transform: translateX(-60%); opacity: 0; } to { transform: none; opacity: 1; } }
 #panel .salon-fila .salon-foto[data-accion] { cursor: pointer; }
+
+/* v11.15: aceleradores con su tiempo y color; paquetes de gemas con su dibujo */
+.ico-acel { position: relative; display: inline-block; line-height: 0; vertical-align: middle; }
+.ico-acel .acel-tag { position: absolute; left: -4px; bottom: -4px; padding: 2px 5px 3px; border-radius: 6px; border: 1.5px solid #fff; background: var(--ac); color: #fff !important; -webkit-text-fill-color: #fff !important; font: 900 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif; white-space: nowrap; letter-spacing: -.2px; box-shadow: 0 1px 3px rgba(0,0,0,.55); text-shadow: 0 1px 1px rgba(0,0,0,.5) !important; pointer-events: none; }
+.ft-ico .ico-acel .acel-tag, .inv-ico .ico-acel .acel-tag, .oi-grande .ico-acel .acel-tag { font-size: 15px; }
+html body #panel#panel#panel .ico-acel .acel-tag { color: #fff !important; }
+.gema-paq .gp-ico .gp-img { width: 84px; height: 84px; object-fit: contain; border-radius: 14px; display: block; margin: 0 auto 4px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }

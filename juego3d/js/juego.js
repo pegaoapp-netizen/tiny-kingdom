@@ -13397,7 +13397,7 @@
     var h = tabsTienda('gemas') + htmlBonoGemas() /* v9.91 */ + '<div class="tienda-saldo grande"><span>' + L('Tus gemas', 'Your gems') + '</span><b><span class="ico gema"></span> ' + (estado.gemasInfinitas ? '∞' : formatoNumero(estado.gemas || 0)) + '</b></div>' +
       '<p class="nota">' + L('Las gemas sirven para Construir ya, Terminar ahora, acelerar y comprar cofres y objetos. Siempre ves el costo antes de gastar.', 'Gems are used to Build now, Finish now, speed up and buy chests and items. You always see the cost before spending.') + '</p><div class="gemas-rejilla">';
     PAQUETES_GEMAS.forEach(function (p, i) {
-      h += '<div class="gema-paq"><div class="gp-ico">' + ['💎', '💎', '💰', '🧰', '🏆', '👑'][i] + '</div><b>' + p.nombre[estado.idioma === 'en' ? 1 : 0] + '</b><div class="gp-n"><span class="ico gema"></span>' + formatoNumero(p.gemas) + '</div>' +
+      h += '<div class="gema-paq"><div class="gp-ico"><img class="gp-img" src="iconos/ui/gp_' + (i + 1) + '.webp" alt="' + ['💎', '💎', '💰', '🧰', '🏆', '👑'][i] + '" draggable="false"></div><b>' + p.nombre[estado.idioma === 'en' ? 1 : 0] + '</b><div class="gp-n"><span class="ico gema"></span>' + formatoNumero(p.gemas) + '</div>' +
         (p.extra ? '<span class="gp-extra">+' + p.extra + '% ' + L('extra', 'extra') + '</span>' : '<span class="gp-extra vacio">&nbsp;</span>') +
         '<button class="comprar verde" data-accion="gemas-paq" data-i="' + i + '">US$ ' + p.precio + '</button></div>';
     });
