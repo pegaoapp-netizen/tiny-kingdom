@@ -12932,7 +12932,7 @@
       var cs = $('cj-si'); if (cs) { cs.classList.remove('rojo'); cs.classList.add('verde'); }
       return;
     }
-    if (o.recurso) { abrirUsoMasa(k); return; } /* v10.90 */
+    if (o.recurso || o.tropaInv) { abrirUsoMasa(k); return; } /* v10.90 · v10.99: tropas guardadas */
     if (o.especial) { abrirInfoObjeto(k); return; } // v6.93: se gasta solo al mejorar; aquí se explica
     if (o.efecto) { usarEfecto(k, o); return; } // v7.14: objetos nuevos de la tienda
     /* v10.89 (dueño): los objetos de caballero (libros, Escudos Lunares, Códices, Emblemas, Sellos) ya no se gastan en el Inventario sin hacer nada:
@@ -13023,6 +13023,7 @@
   function usarEnMasa(k, n) {
     var o = OBJETOS[k]; n = Math.max(1, Math.min(estado.mochila[k] || 0, Math.floor(+n || 1)));
     if (!(estado.mochila[k] > 0)) return;
+    if (o.tropaInv) { estado.mochila[k] -= n; var tp = {}; tp[o.tropaInv] = n; darPremio({ tropas: tp }); sonar('cuerno'); consejoTemporal('+' + formatoNumero(n) + ' ' + N(o.tropaInv) + ' ' + L('a tu ejército', 'to your army')); guardar(true); actualizarHUD(); reabrirPanel(); return; } /* v10.99 */
     if (o.recurso) { n = Math.min(estado.mochila[k], n * RES_K); estado.mochila[k] -= n; sumarRecurso(o.recurso, n); /* v10.93: n viene en miles */ sonar('moneda'); consejoTemporal('+' + formatoNumero(n) + ' ' + ICONO_RECURSO[o.recurso] + ' ' + L('a tu reino', 'to your realm')); guardar(true); reabrirPanel(); return; } /* v10.90 */
     var tot = {}, objs = {}, pzs = [];
     for (var i = 0; i < n; i++) {
@@ -13046,7 +13047,7 @@
     var items = premioAItems(p), porR = {};
     if (pzs.length <= 3) pzs.forEach(function (pz) { items.push({ ico: icoPieza(pz), nom: nombrePieza(pz), n: 1 }); });
     else { pzs.forEach(function (pz) { porR[pz.r] = (porR[pz.r] || 0) + 1; }); Object.keys(porR).forEach(function (r) { items.push({ ico: EQ.pechera.icono, nom: L('Armaduras y armas ', 'Armor and weapons ') + ({ comun: L('comunes', 'common'), raro: L('raras', 'rare'), legendario: L('legendarias', 'legendary'), mitico: L('míticas', 'mythic') }[r] || r), n: porR[r] }); }); }
-    mostrarRecompensas(N(k) + (n > 1 ? ' ×' + formatoNumero(n) : ''), items, function () { if (tropasG) tot.tropas = tropasG; if (o.cofre && !o.da) guardarRecCofre(tot); /* v10.90 */ if (Object.keys(tot).length) darPremio(tot); guardar(true); actualizarHUD(); reabrirPanel(); });
+    mostrarRecompensas(N(k) + (n > 1 ? ' ×' + formatoNumero(n) : ''), items, function () { if (tropasG) { if (o.cofre) Object.keys(tropasG).forEach(function (t) { var q = Math.floor(+tropasG[t] || 0); if (q > 0 && OBJETOS['tr_' + t]) estado.mochila['tr_' + t] = (estado.mochila['tr_' + t] || 0) + q; else tot.tropas = tot.tropas || {}, tot.tropas[t] = (tot.tropas[t] || 0) + q; }); else tot.tropas = tropasG; } /* v10.99: las tropas de cofres van al Inventario */ if (o.cofre && !o.da) guardarRecCofre(tot); /* v10.90 */ if (Object.keys(tot).length) darPremio(tot); guardar(true); actualizarHUD(); reabrirPanel(); });
   }
   // ---------- TIENDA ----------
   var pestTienda = 'acelerar';
@@ -13056,6 +13057,7 @@
   function contenidoObjeto(k) {
     var o = OBJETOS[k] || {}, l = [];
     if (o.cofre) Object.keys(o.cofre).forEach(function (r) { l.push([r === 'gemas' ? '💎' : ICONO_RECURSO[r], r === 'gemas' ? L('Gemas', 'Gems') : T('r_' + r), rangoTxt(o.cofre[r])]); });
+    if (o.tropaInv) l.push([o.icono, N(o.tropaInv) + ' ' + L('a tu ejército', 'to your army'), '×1']); /* v10.99 */
     if (o.recurso) l.push([ICONO_RECURSO[o.recurso], T('r_' + o.recurso) + ' ' + L('a tu reino', 'to your realm'), formatoNumero(RES_K)]); /* v10.90 */
     if (o.paquete) Object.keys(o.paquete).forEach(function (q) { l.push([OBJETOS[q].icono, N(q), '×' + o.paquete[q]]); });
     if (o.mejora) o.mejora.forEach(function (r) { l.push(['🧰', L('Pieza de equipo ', 'Equipment piece ') + T('eq_r_' + r), '×1']); });
@@ -13134,7 +13136,7 @@
     var o = OBJETOS[k] || {};
     if (/^cofre|^pack_/.test(k) || o.cofre || o.paquete || o.mejora || o.equipo) return 'cofres';
     if (o.segundos || o.acelera) return 'acelerar';
-    if (o.escudo || o.portal || o.tropas || o.cab) return 'combate'; /* v10.64: escudos lunares, códices y emblemas */
+    if (o.escudo || o.portal || o.tropas || o.cab || o.tropaInv) return 'combate'; /* v10.64: escudos lunares, códices y emblemas */
     if (o.da || o.recurso) return 'recursos'; /* v10.92: Oro/Comida/Madera/Piedra guardados de los cofres */
     return 'varios';
   }
