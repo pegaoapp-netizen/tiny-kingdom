@@ -12973,7 +12973,7 @@
     else if (o.cofre) {
       premio = {};
       Object.keys(o.cofre).forEach(function (r) { var a = o.cofre[r]; premio[r] = a[0] + Math.floor(Math.random() * (a[1] - a[0] + 1)); });
-      var pCar = { cofre_plata: 0.08, cofre_oro: 0.15, cofre_tesoro: 0.3 }[k]; if (pCar && Math.random() < pCar) { estado.mochila.carreta_sum = (estado.mochila.carreta_sum || 0) + 1; setTimeout(function () { consejoTemporal('🐴 ' + L('¡El cofre traía una Carreta de Suministro!', 'The chest had a Supply Wagon!')); }, 1500); } // v7.86
+      var pCar = 0; /* v10.91: sin carreta de regalo */ if (pCar && Math.random() < pCar) { estado.mochila.carreta_sum = (estado.mochila.carreta_sum || 0) + 1; setTimeout(function () { consejoTemporal('🐴 ' + L('¡El cofre traía una Carreta de Suministro!', 'The chest had a Supply Wagon!')); }, 1500); } // v7.86
       chispas(castilloPos.clone().setY(6), 0xffe14a, 24, 5);
     }
     estado.mochila[k]--;
@@ -13096,13 +13096,9 @@
   }
   function esCofre(k) { var o = OBJETOS[k] || {}; return !!(o.cofre || o.paquete || o.mejora || o.equipo || o.da || o.galeon); } // v7.06: bolsas y sacos de recursos también se abren en masa
   // v6.89: los cofres no traen solo recursos: también armaduras/armas para los héroes, aceleradores, libros y escudos (con su probabilidad)
-  var EXTRA_COFRE = {
-    cofre_madera: [['pieza', 'comun', 0.12], ['acel_1h', 1, 0.3], ['libro_peq', 1, 0.2]],
-    cofre_plata: [['pieza', 'comun', 0.2], ['acel_1h', 1, 0.4], ['libro_peq', 1, 0.3], ['escudo_2h', 1, 0.1]],
-    cofre_oro: [['pieza', 'comun', 0.3], ['pieza', 'raro', 0.04], ['acel_8h', 1, 0.3], ['libro_gra', 1, 0.3], ['escudo_8h', 1, 0.15]],
-    cofre_tesoro: [['pieza', 'comun', 0.4], ['pieza', 'raro', 0.1], ['acel_24h', 1, 0.4], ['libro_gra', 2, 0.5], ['caracola', 1, 0.3]]
-  };
-  var TROPAS_COFRE = { cofre_madera: [['miliciano', 5], ['arquero', 5], ['explorador', 3]], cofre_plata: [['espadachin', 6], ['arquero', 8], ['jinete', 5]], cofre_oro: [['caballeria', 8], ['guardian', 8], ['espadachin', 12]], cofre_tesoro: [['caballeria_pesada', 10], ['balista', 4], ['catapulta', 3]] };
+  /* v10.91 (dueño): «cada cofre trae solo lo que dice su nombre»: ya no traen tropas, piezas, libros, aceleradores ni escudos de regalo */
+  var EXTRA_COFRE = {};
+  var TROPAS_COFRE = {};
   function nomRarezaEq(r) { return { comun: L('común', 'common'), raro: L('rara', 'rare'), legendario: L('legendaria', 'legendary'), mitico: L('mítica', 'mythic') }[r] || r; }
   function htmlContenido(k) {
     var l = contenidoObjeto(k);
