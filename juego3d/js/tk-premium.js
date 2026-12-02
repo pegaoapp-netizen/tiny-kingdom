@@ -893,6 +893,7 @@
   window.TKPremium = {
     _muro: function () { return vida.muro; }, _nivelN: function () { return N(); },
     dibujar: dibujar, evento: evento, enfoque: enfoque, htmlAjustes: htmlAjustes, accionAjustes: accionAjustes,
+    infoAjustes: function () { return { nivel: nivel || 'alta', ciclo: pref.ciclo || 'real', manual: !!pref.manual }; }, /* v11.11: para los Ajustes nuevos */
     zoomMinK: function () { return N().zoom; }, nivel: function () { return nivel; }, ponerNivel: function (n) { aplicarNivel(n, true); },
     cine: function (on) { if (on === false) salirCine(); else entrarCine(); },
     estado: function () { return { nivel: nivel, listo: listo, post: !!(N().post && !falloPost), falloPost: falloPost, hdr: PP ? PP.tipo === T3.HalfFloatType : null, patrullas: vida.patrullas.length, carros: vida.carros.length, aves: vida.aves ? vida.aves.l.length : 0, fuente: !!vida.fuente, deco: vida.deco ? vida.deco.reduce(function (a, m) { return a + m.count; }, 0) : 0, castillo: !!CAST.g, particulas: (PL ? PL.n : 0) + (PS ? PS.n : 0), entorno: !!(X() && X().escena && X().escena.environment), ciclo: pref.ciclo || 'real', cine: cine.on }; }

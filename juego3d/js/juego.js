@@ -13947,53 +13947,67 @@
   function mostrarNovedades() { actualizarBuzon(); }
   $('btn-buzon').addEventListener('click', function () { if (enMenu) return; sonar('click'); if (panelActual && panelActual.tipo === 'buzon') { cerrarPanel(); return; } var t = CATS_CORREO.filter(function (c) { return c !== 'marcados' && sinLeer(c); })[0]; abrirCorreo(t || pestanaCorreo); });
 
+  /* v11.11 (dueño: «la veo muy vacía, muy larga; algo más centrado y profesional»): AJUSTES EN UNA COLUMNA,
+     por grupos (Juego, Sonido, Gráficos, Cuenta, Ayuda), cada opción en una fila con su control a la derecha. Estilos en css/tk-ajustes.css */
+  function ajSec(ico, tit, filas) { return '<section class="aj-sec"><div class="aj-tit">' + ico + ' ' + tit + '</div><div class="aj-caja">' + filas + '</div></section>'; }
+  function ajFila(et, sub, ctl, ancha) { return '<div class="aj-fila' + (ancha ? ' aj-ancha' : '') + '"><div class="aj-et"><b>' + et + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + (ctl ? '<div class="aj-ctl">' + ctl + '</div>' : '') + '</div>'; }
+  function ajSeg(acc, attr, lista, actual) { return '<div class="aj-seg">' + lista.map(function (q) { return '<button type="button" class="aj-b' + (String(q[0]) === String(actual) ? ' aj-on' : '') + '" data-accion="' + acc + '" ' + attr + '="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>'; }
+  function ajBtn(acc, txt, cls, extra) { return '<button type="button" class="aj-b aj-solo' + (cls ? ' ' + cls : '') + '"' + (acc ? ' data-accion="' + acc + '"' : '') + (extra || '') + '>' + txt + '</button>'; }
+  function ajSw(acc, on) { return '<button type="button" class="aj-sw' + (on ? ' aj-on' : '') + '" data-accion="' + acc + '" role="switch" aria-checked="' + (on ? 'true' : 'false') + '"><span>' + (on ? 'ON' : 'OFF') + '</span></button>'; }
   function abrirPanelAjustes() {
-    var html = '<div class="lista">' +
-      '<div class="carta"><h3>' + T('idioma') + '</h3><div class="stats">' +
-      '<button class="comprar' + (estado.idioma === 'es' ? '' : ' morado') + '" data-accion="idioma" data-valor="es">Español</button>' +
-      '<button class="comprar' + (estado.idioma === 'en' ? '' : ' morado') + '" data-accion="idioma" data-valor="en">English</button></div></div>' +
-      (hayCuenta() ? '<div class="carta"><h3>♻️ ' + L('Copia de seguridad', 'Backup') + '</h3><p class="nota">' + (respaldo ? L('Última copia: ', 'Last backup: ') + new Date(respaldo.actualizado).toLocaleString() : L('Se hace sola cada 30 minutos mientras juegas.', 'It is made automatically every 30 minutes while you play.')) + '</p>' + (respaldo ? '<button class="comprar" data-accion="recuperar-reino">♻️ ' + L('Recuperar mi reino', 'Restore my kingdom') + '</button>' : '') + '</div>' : '') +
-      '<div class="carta"><h3>' + T('sonido') + '</h3><button class="comprar" data-accion="sonido">' + (estado.sonido ? '🔊 ON' : '🔇 OFF') + '</button></div>' +
-      '<div class="carta"><h3>' + T('musica') + '</h3><button class="comprar" data-accion="musica">' + (musicaOn ? '🎵 ON' : '🔇 OFF') + '</button><div class="mus-vol">' + [['bajo', '🔈', L('Bajo', 'Low')], ['medio', '🔉', L('Medio', 'Medium')], ['alto', '🔊', L('Alto', 'High')]].map(function (q) { return '<button class="comprar mini' + ((leerPref().musicaVol || 'medio') === q[0] ? ' verde' : '') + '" data-accion="musica-vol" data-v="' + q[0] + '">' + q[1] + ' ' + q[2] + '</button>'; }).join('') + '</div>' +
-        '<p class="nota" style="margin:8px 0 4px"><b>' + L('Efectos de sonido', 'Sound effects') + '</b></p><div class="mus-vol">' + [['bajo', '🔈', L('Bajo', 'Low')], ['medio', '🔉', L('Medio', 'Medium')], ['alto', '🔊', L('Alto', 'High')]].map(function (q) { return '<button class="comprar mini' + ((leerPref().efectosVol || 'alto') === q[0] ? ' verde' : '') + '" data-accion="efectos-vol" data-v="' + q[0] + '">' + q[1] + ' ' + q[2] + '</button>'; }).join('') + '</div></div>' + /* v9.14 */
-      '<div class="carta"><h3>' + T('velocidad') + '</h3><button class="comprar" data-accion="velocidad">x' + velocidad + '</button></div>' +
-      (window.TKPremium ? TKPremium.htmlAjustes() : '<div class="carta"><h3>' + T('calidad') + '</h3><div class="stats"><button class="comprar' + (calidad === 'alta' ? '' : ' morado') + '" data-accion="calidad" data-valor="alta">' + T('calidad_alta') + '</button><button class="comprar' + (calidad === 'baja' ? '' : ' morado') + '" data-accion="calidad" data-valor="baja">' + T('calidad_baja') + '</button></div><p class="nota">' + T('calidad_txt') + '</p></div>') + /* v9.91: con gráficos premium: Baja, Media, Alta y Ultra + ciclo de día y modo cine */
-      (window.TKClima ? '<div class="carta"><h3>🌦️ ' + L('Clima', 'Weather') + '</h3><div class="stats">' + [['apagado', L('Apagado', 'Off')], ['lluvia', '🌧️ ' + L('Lluvia', 'Rain')], ['nieve', '❄️ ' + L('Nieve', 'Snow')], ['auto', '🔄 ' + L('Cambia solo', 'Changes')]].map(function (q) { return '<button class="comprar' + (TKClima.modo() === q[0] ? '' : ' morado') + '" data-accion="clima" data-valor="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div><p class="nota">' + L('Solo se ve en la ciudad. En calidad Baja caen menos gotas.', 'Only in the city. Fewer drops on Low quality.') + '</p></div>' : '') + /* v9.19 */
-      '</div>';
-    // Cuenta
-    html += '<div class="carta" style="margin-top:10px"><h3>' + T('cuenta') + '</h3>';
+    var vols = [['bajo', L('Bajo', 'Low')], ['medio', L('Medio', 'Medium')], ['alto', L('Alto', 'High')]], pf = leerPref();
+    var html = '<div class="aj">';
+    /* --- Juego --- */
+    html += ajSec('🎮', L('Juego', 'Game'),
+      ajFila(T('idioma'), '', ajSeg('idioma', 'data-valor', [['es', 'Español'], ['en', 'English']], estado.idioma), true) +
+      ajFila(T('velocidad'), L('Qué tan rápido pasa el tiempo en las oleadas.', 'How fast time runs in waves.'), ajSeg('velocidad', 'data-valor', (estado.dueno ? [1, 2, 10] : [1, 2]).map(function (v) { return [v, 'x' + v]; }), velocidad), true));
+    /* --- Sonido --- */
+    html += ajSec('🔊', L('Sonido', 'Sound'),
+      ajFila(T('sonido'), L('Efectos de botones y batallas.', 'Button and battle effects.'), ajSw('sonido', estado.sonido)) +
+      ajFila(L('Volumen de efectos', 'Effects volume'), '', ajSeg('efectos-vol', 'data-v', vols, pf.efectosVol || 'alto'), true) +
+      ajFila(T('musica'), L('La banda sonora del reino.', 'The kingdom soundtrack.'), ajSw('musica', musicaOn)) +
+      ajFila(L('Volumen de música', 'Music volume'), '', ajSeg('musica-vol', 'data-v', vols, pf.musicaVol || 'medio'), true));
+    /* --- Gráficos --- */
+    var gr = '';
+    if (window.TKPremium && TKPremium.infoAjustes) {
+      var ia = TKPremium.infoAjustes();
+      gr += ajFila(L('Calidad', 'Quality'), L('Si el juego va lento, elige Baja.', 'If the game is slow, pick Low.') + (ia.manual ? '' : ' ' + L('Se ajusta sola.', 'It adjusts itself.')), ajSeg('grafico', 'data-valor', [['baja', L('Baja', 'Low')], ['media', L('Media', 'Medium')], ['alta', L('Alta', 'High')], ['ultra', 'Ultra']], ia.nivel), true) +
+        ajFila(L('Día y noche', 'Day and night'), L('Ciclo de 1 hora, igual para todos.', '1-hour cycle, the same for everyone.'), ajSeg('ciclo', 'data-valor', [['real', '🔄 Auto'], ['dia', '☀️ ' + L('Día', 'Day')], ['noche', '🌙 ' + L('Noche', 'Night')]], ia.ciclo), true);
+    } else gr += ajFila(T('calidad'), T('calidad_txt'), ajSeg('calidad', 'data-valor', [['alta', T('calidad_alta')], ['baja', T('calidad_baja')]], calidad), true);
+    if (window.TKClima) gr += ajFila(L('Clima', 'Weather'), L('Solo se ve en la ciudad.', 'Only in the city.'), ajSeg('clima', 'data-valor', [['apagado', L('No', 'Off')], ['lluvia', '🌧️ ' + L('Lluvia', 'Rain')], ['nieve', '❄️ ' + L('Nieve', 'Snow')], ['auto', '🔄 Auto']], TKClima.modo()), true);
+    if (window.TKPremium && TKPremium.infoAjustes) gr += ajFila('🎬 ' + L('Modo cine', 'Cinematic mode'), L('Mira tu ciudad sin botones.', 'See your city without buttons.'), ajBtn('cine', L('Ver', 'Watch'), 'aj-suave', ' data-valor="1"'));
+    html += ajSec('🎨', L('Gráficos', 'Graphics'), gr);
+    /* --- Cuenta --- */
+    var cu = '';
     if (window.Cuentas && Cuentas.usuario()) {
-      html += '<p>' + (esCuentaDueno() ? '<b>👑 ' + T('cuenta_dueno') + '</b>' : T('cuenta_de')) + '<br><b>' + escaparHTML(Cuentas.nombre()) + '</b> ☁️</p>' +
-        '<div class="stats"><button class="comprar rojo" data-accion="cerrar-sesion">' + T('cerrar_sesion') + '</button>' +
-        '</div><button class="sp-borrar-cuenta" data-accion="ver-borrar-cuenta">' + T('borrar_cuenta') + '</button>' + /* v8.28: pequeño y discreto */
-        '<div id="caja-borrar" style="display:none;margin-top:8px"><p class="aviso-rojo">' + T('borrar_cuenta_txt') + '</p>' +
-        '<p class="aviso-rojo"><b>' + L('Para confirmar, escribe BORRAR:', 'To confirm, type BORRAR:') + '</b></p><input class="campo" id="palabra-borrar" type="text" autocomplete="off" autocapitalize="characters" placeholder="BORRAR">' + /* v8.28 */
+      cu += ajFila(escaparHTML(Cuentas.nombre()) + ' ☁️', esCuentaDueno() ? '👑 ' + T('cuenta_dueno') : T('cuenta_de'), ajBtn('cerrar-sesion', T('cerrar_sesion'), 'aj-suave'));
+      if (hayCuenta()) cu += ajFila('✒️ ' + L('Tu nombre', 'Your name') + ': ' + escaparHTML(Cuentas.nombrePublico() || ''), cuentaDelEquipo() ? L('Como eres del equipo, cambiarlo es gratis.', 'As a team member, changing it is free.') : L('Gasta 1 «Cambio de nombre». Tienes: ', 'Uses 1 «Name change». You have: ') + ((estado.mochila && estado.mochila.cambio_nombre) || 0), ajBtn('ajustes-nombre', L('Cambiar', 'Change')));
+      if (hayCuenta()) cu += ajFila('♻️ ' + L('Copia de seguridad', 'Backup'), respaldo ? L('Última: ', 'Last: ') + new Date(respaldo.actualizado).toLocaleString() : L('Se hace sola cada 30 minutos.', 'Made automatically every 30 minutes.'), respaldo ? ajBtn('recuperar-reino', L('Recuperar', 'Restore'), 'aj-suave') : '');
+      cu += '<div class="aj-fila aj-fin"><button type="button" class="aj-borrar" data-accion="ver-borrar-cuenta">' + T('borrar_cuenta') + '</button>' +
+        '<div id="caja-borrar" style="display:none;margin-top:8px;width:100%"><p class="aviso-rojo">' + T('borrar_cuenta_txt') + '</p>' +
+        '<p class="aviso-rojo"><b>' + L('Para confirmar, escribe BORRAR:', 'To confirm, type BORRAR:') + '</b></p><input class="campo" id="palabra-borrar" type="text" autocomplete="off" autocapitalize="characters" placeholder="BORRAR">' +
         '<input class="campo" id="clave-borrar" type="password" autocomplete="current-password" placeholder="' + T('contrasena') + '">' +
-        '<p class="nota aviso-rojo" id="error-borrar"></p><button class="comprar rojo" data-accion="borrar-cuenta">' + T('borrar_cuenta_ok') + '</button></div>';
-    } else {
-      html += '<p>' + T('cuenta_jugador') + ' — ' + T('invitado_txt') + '</p><button class="comprar" data-accion="ir-cuenta">' + T('entrar_o_crear') + '</button>';
-    }
-    html += '</div>';
+        '<p class="nota aviso-rojo" id="error-borrar"></p><button class="comprar rojo" data-accion="borrar-cuenta">' + T('borrar_cuenta_ok') + '</button></div></div>';
+    } else cu += ajFila(T('cuenta_jugador'), T('invitado_txt'), ajBtn('ir-cuenta', T('entrar_o_crear')), true);
+    html += ajSec('👤', T('cuenta'), cu);
+    /* --- Dueño --- */
     if (estado.dueno) {
-      html += '<div class="carta" style="margin-top:10px;border-color:#e09a10;background:#fff6dc"><h3>👑 ' + T('dueno_titulo') + '</h3><p>' + T('dueno_txt') + '</p>' +
-        '<div class="stats">' +
-        '<button class="comprar morado" data-accion="dueno-gemas">💎 ' + T('gemas_max') + '</button>' +
-        '<button class="comprar oro" data-accion="dueno-oro">' + T('recursos_inf') + ': ' + (estado.oroInfinito ? T('encendido') : T('apagado')) + '</button>' +
-        '<button class="comprar morado" data-accion="dueno-gemas-inf">' + T('gemas_inf') + ': ' + (estado.gemasInfinitas ? T('encendido') : T('apagado')) + '</button>' +
-        '<button class="comprar naranja" data-accion="dueno-vel">⏩ ' + T('vel10') + (velocidad === 10 ? ' ✓' : '') + '</button>' +
-        '<button class="comprar" data-accion="dueno-oleada">⚔️ ' + T('saltar_oleada') + '</button>' +
-        '<button class="comprar morado" data-accion="dueno-max">' + T('todo_max') + '</button>' +
-        '<button class="comprar naranja" data-accion="dueno-obras">🔨 ' + (estado.idioma === 'en' ? 'Finish all builds' : 'Terminar todas las obras') + '</button>' +
-        (esCuentaDueno() ? '<button class="comprar oro" data-accion="dueno-regalar">🎁 ' + L('Regalar a un jugador', 'Gift a player') + '</button>' : '') +
-        '</div><div style="margin-top:8px"><button class="comprar rojo" data-accion="dueno-salir">' + T('salir_dueno') + '</button></div></div>';
+      html += ajSec('👑', T('dueno_titulo'), '<div class="aj-fila"><div class="aj-et"><small>' + T('dueno_txt') + '</small></div></div><div class="aj-rejilla">' +
+        ajBtn('dueno-gemas', '💎 ' + T('gemas_max'), 'aj-suave') +
+        ajBtn('dueno-oro', T('recursos_inf') + ': ' + (estado.oroInfinito ? T('encendido') : T('apagado')), 'aj-suave') +
+        ajBtn('dueno-gemas-inf', T('gemas_inf') + ': ' + (estado.gemasInfinitas ? T('encendido') : T('apagado')), 'aj-suave') +
+        ajBtn('dueno-vel', '⏩ ' + T('vel10') + (velocidad === 10 ? ' ✓' : ''), 'aj-suave') +
+        ajBtn('dueno-oleada', '⚔️ ' + T('saltar_oleada'), 'aj-suave') +
+        ajBtn('dueno-max', T('todo_max'), 'aj-suave') +
+        ajBtn('dueno-obras', '🔨 ' + L('Terminar todas las obras', 'Finish all builds'), 'aj-suave') +
+        (esCuentaDueno() ? ajBtn('dueno-regalar', '🎁 ' + L('Regalar a un jugador', 'Gift a player'), 'aj-suave') : '') +
+        ajBtn('dueno-salir', T('salir_dueno'), 'aj-rojo') + '</div>');
     }
-    /* v9.42 (dueño): limpiar lo viejo guardado en el navegador (service worker y cachés) y recargar; tu cuenta y tu reino no se tocan */
-    /* v9.82 (dueño: «no encontramos dónde cambiar el nombre»): Ajustes › Cambiar nombre. Gratis para el equipo; los demás gastan un «Cambio de nombre» */
-    if (hayCuenta()) html += '<div class="carta" style="margin-top:10px"><h3>✒️ ' + L('Tu nombre', 'Your name') + ': ' + escaparHTML(Cuentas.nombrePublico() || '') + '</h3><p class="nota">' + (cuentaDelEquipo() ? L('Como eres del equipo del juego, cambiarlo es gratis.', 'As a game team member, changing it is free.') : L('Cambiarlo gasta 1 «Cambio de nombre» (Tienda › Varios). Tienes: ', 'Changing it uses 1 «Name change» (Shop › Misc.). You have: ') + ((estado.mochila && estado.mochila.cambio_nombre) || 0)) + '</p><button class="comprar naranja" data-accion="ajustes-nombre">✒️ ' + L('Cambiar mi nombre', 'Change my name') + '</button></div>';
-    html += '<div class="carta" style="margin-top:10px"><h3>🧹 ' + L('Si el juego va lento o se queda pegado', 'If the game is slow or stuck') + '</h3><p class="nota">' + L('Borra lo viejo guardado en el navegador y recarga. Tu cuenta y tu reino no se borran.', 'Clears old browser data and reloads. Your account and kingdom are kept.') + '</p><button class="comprar morado" data-accion="limpiar-cache">🧹 ' + L('Limpiar caché y recargar', 'Clear cache and reload') + '</button></div>';
-    html += '<div class="carta" style="margin-top:10px"><h3>📜 ' + L('La historia del reino', 'The story of the kingdom') + '</h3><p class="nota">«' + (window.TKHistoria ? TKHistoria.lema(estado.idioma) : '') + '»</p><button class="comprar" onclick="TKHistoria.abrir(&quot;' + estado.idioma + '&quot;)">📜 ' + L('Leer la historia', 'Read the story') + '</button></div>'; /* v11.08 */
-    html += '' + /* v8.28: sin el botón «Borrar partida y empezar de cero» (se tocaba sin querer) */
-      '<p class="nota" style="text-align:center;opacity:.6"><a href="/acerca.html#historia" target="_blank" rel="noopener">' + L('Acerca de', 'About') + '</a> · <a href="' + URL_PRIVACIDAD + '" target="_blank" rel="noopener">' + T('privacidad') + '</a> · ' + NOMBRE_JUEGO + ' · v' + VERSION_JUEGO + '</p>';
+    /* --- Ayuda --- */
+    html += ajSec('🛟', L('Ayuda', 'Help'),
+      ajFila('🧹 ' + L('Si el juego va lento o se queda pegado', 'If the game is slow or stuck'), L('Borra lo viejo del navegador y recarga. Tu cuenta y tu reino no se borran.', 'Clears old browser data and reloads. Your account and kingdom are kept.'), ajBtn('limpiar-cache', L('Limpiar', 'Clear'), 'aj-suave')) +
+      ajFila('📜 ' + L('La historia del reino', 'The story of the kingdom'), '«' + (window.TKHistoria ? TKHistoria.lema(estado.idioma) : '') + '»', ajBtn('', L('Leer', 'Read'), '', ' onclick="TKHistoria.abrir(&quot;' + estado.idioma + '&quot;)"'))); /* v11.08 */
+    html += '<div class="aj-pie"><a href="/acerca.html#historia" target="_blank" rel="noopener">' + L('Acerca de', 'About') + '</a> · <a href="' + URL_PRIVACIDAD + '" target="_blank" rel="noopener">' + T('privacidad') + '</a><br>' + NOMBRE_JUEGO + ' · v' + VERSION_JUEGO + '</div></div>';
     abrirPanel(T('p_ajustes'), html, { tipo: 'ajustes' });
   }
 
@@ -14336,7 +14350,7 @@
     else if (a === 'efectos-vol') { try { var pe = leerPref(); pe.efectosVol = b.getAttribute('data-v'); localStorage.setItem(CLAVE_PREF, JSON.stringify(pe)); } catch (e) {} if (efectosBus && audio) efectosBus.gain.setTargetAtTime(volEfectos(), audio.currentTime, 0.05); sonar('click'); reabrirPanel(); } /* v9.14 */
     else if (a === 'musica-vol') { sonar('click'); try { var pv = leerPref(); pv.musicaVol = b.getAttribute('data-v'); localStorage.setItem(CLAVE_PREF, JSON.stringify(pv)); } catch (e) {} volumenMusica(); reabrirPanel(); } /* v8.50 */
     else if (a === 'musica') { musicaOn = !musicaOn; if (musicaOn) { sonar('click'); arrancarMusica(); } else pararMusica(); guardarPreferencias(); reabrirPanel(); }
-    else if (a === 'velocidad') { cambiarVelocidad(); reabrirPanel(); }
+    else if (a === 'velocidad') { cambiarVelocidad(+b.getAttribute('data-valor') || undefined); reabrirPanel(); } /* v11.11: con data-valor elige la velocidad */
     else if (a === 'grafico' || a === 'ciclo' || a === 'cine') { if (window.TKPremium) TKPremium.accionAjustes(a, b.getAttribute('data-valor')); if (a === 'cine') cerrarPanel(); else reabrirPanel(); } /* v9.91: gráficos premium */
     else if (a === 'calidad') { calidad = b.getAttribute('data-valor'); aplicarCalidad(); guardarPreferencias(); try { var pc = leerPref(); pc.calidadElegida = 1; localStorage.setItem(CLAVE_PREF, JSON.stringify(pc)); } catch (e) {} reabrirPanel(); } /* v9.19: si la eliges tú, la calidad automática no la cambia */
     else if (a === 'clima') { if (window.TKClima) TKClima.poner(b.getAttribute('data-valor')); sonar('click'); reabrirPanel(); } /* v9.19 */
