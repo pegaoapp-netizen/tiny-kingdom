@@ -12095,6 +12095,9 @@
   })();
   // ---------- VENTANA DE RECOMPENSAS: al abrir cualquier cofre se ve todo lo que dio ----------
   /* v10.90 (Félix): los recursos de los cofres no van directo al reino: se guardan en Inventario › Recursos como unidades y los usas cuando quieras */
+  /* v10.93 (Félix): los recursos guardados se cuentan de 1.000 en 1.000 (1 = 1k): poner 100 pasa 100.000 al reino */
+  var RES_K = 1000;
+  function cantObj(k, n) { n = Math.max(0, +n || 0); var o = OBJETOS[k] || {}; if (!o.recurso) return formatoNumero(n); return formatoNumero(Math.floor(n / RES_K)) + 'k'; }
   function guardarRecCofre(p) { var hay = false; ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { var n = Math.floor(+p[r] || 0); if (n > 0) { estado.mochila['res_' + r] = (estado.mochila['res_' + r] || 0) + n; hay = true; } delete p[r]; });
     if (hay) consejoTemporal('🎒 ' + L('Los recursos se guardaron en Inventario › Recursos. Úsalos cuando quieras.', 'The resources were stored in Inventory › Resources. Use them whenever you want.')); }
   function premioAItems(p) {
@@ -12303,7 +12306,7 @@
       });
       Object.keys(OBJETOS).filter(function (k) { return estado.mochila[k] > 0 && subcatObjeto(k) === subInv; }).forEach(function (k) {
         var o = OBJETOS[k], bt = o.escudo && protegido() ? '<button class="iv-boton" disabled>' + fmtTiempo((estado.escudoHasta - Date.now()) / 1000) + '</button>' : '<button class="iv-boton" data-accion="usar" data-obj="' + k + '">' + (o.especial ? L('Para qué', 'What for') : L('Usa', 'Use')) + '</button>';
-        filas += filaInv(o.icono, N(k), L('Tienes: ', 'Owned: ') + formatoNumero(estado.mochila[k]), bt, D(k), k);
+        filas += filaInv(o.icono, N(k), L('Tienes: ', 'Owned: ') + cantObj(k, estado.mochila[k]), bt, D(k), k);
       });
       if (!filas) filas = '<p class="iv-vacio"><b>' + L('No hay objetos', 'No items') + '</b><br><small>' + L('Mira en la Tienda o gánalos jugando.', 'Check the Shop or earn them by playing.') + '</small></p>';
     }
@@ -12987,24 +12990,26 @@
   function abrirUsoMasa(k, iCompra) { /* v9.07: con iCompra (índice de TIENDA) sirve para COMPRAR varios con gemas */
     var v = $('uso-masa'); if (v) v.remove();
     var it = iCompra != null ? TIENDA[iCompra] : null, tiene = estado.mochila[k] || 0;
-    var max = it ? (estado.gemasInfinitas ? 999 : Math.min(999, Math.floor((estado.gemas || 0) / it.gemas))) : tiene;
+    var esRes = !it && !!OBJETOS[k].recurso; /* v10.93: cada 1 = 1.000 */
+    var max = it ? (estado.gemasInfinitas ? 999 : Math.min(999, Math.floor((estado.gemas || 0) / it.gemas))) : esRes ? Math.ceil(tiene / RES_K) : tiene;
     if (it && max < 1) { pagar(0, it.gemas); return; } /* avisa de que faltan gemas */
     if (!max) return;
     var d = document.createElement('div'); d.id = 'uso-masa';
     d.innerHTML = '<div class="um-caja"><button class="um-x" id="um-x">✕</button><h3>' + (it ? L('Comprar', 'Buy') : L('Uso en masa', 'Bulk use')) + '</h3>' +
-      '<div class="um-cab"><span class="um-ico">' + OBJETOS[k].icono + '</span><div><b>' + N(k) + '</b><small>' + L('Tienes: ', 'Owned: ') + (OBJETOS[k].fichasPack ? formatoNumero(Math.max(0, estado.fichas || 0)) + ' 🪙 · ' + formatoNumero(Math.max(0, estado.fichasRul || 0)) + ' 🎡' : formatoNumero(tiene)) /* v9.51 */ + (it ? ' · 💎 ' + formatoNumero(it.gemas) + L(' cada uno', ' each') : '') + '</small></div></div>' +
+      '<div class="um-cab"><span class="um-ico">' + OBJETOS[k].icono + '</span><div><b>' + N(k) + '</b><small>' + L('Tienes: ', 'Owned: ') + (OBJETOS[k].fichasPack ? formatoNumero(Math.max(0, estado.fichas || 0)) + ' 🪙 · ' + formatoNumero(Math.max(0, estado.fichasRul || 0)) + ' 🎡' : cantObj(k, tiene)) /* v9.51 */ + (it ? ' · 💎 ' + formatoNumero(it.gemas) + L(' cada uno', ' each') : '') + '</small></div></div>' +
       '<div class="um-trae"><b>' + L('Qué trae (cada uno):', 'What is inside (each):') + '</b>' + (htmlContenido(k) || '<p>' + escaparHTML(D(k)) + '</p>') + '</div>' +
       '<div class="um-cant"><button class="um-menos" id="um-menos">−</button><input id="um-n" type="number" inputmode="numeric" min="1" max="' + max + '" value="1"><button class="um-mas" id="um-mas">+</button></div>' +
       '<div class="um-desl"><span>1</span><input id="um-r" type="range" min="1" max="' + max + '" value="1"><button class="um-todos" id="um-todos">' + (it ? L('Máx', 'Max') : L('Todos', 'All')) + '</button></div>' +
-      (it ? '<p class="um-total" id="um-total"></p>' : '') +
+      (it || esRes ? '<p class="um-total" id="um-total"></p>' : '') +
       '<button class="um-usa" id="um-usa">' + (it ? L('Comprar', 'Buy') : L('Usa', 'Use')) + ' <b id="um-cuenta">1</b></button></div>';
     document.body.appendChild(d);
     var inp = $('um-n'), rg = $('um-r');
     function poner(n) {
       n = Math.max(1, Math.min(max, Math.floor(+n || 1))); inp.value = n; rg.value = n; $('um-cuenta').textContent = formatoNumero(n);
+      if (esRes) $('um-total').innerHTML = '= <b>' + formatoNumero(Math.min(tiene, n * RES_K)) + ' ' + ICONO_RECURSO[OBJETOS[k].recurso] + '</b> ' + L('a tu reino', 'to your realm');
       if (it) $('um-total').innerHTML = L('Total: ', 'Total: ') + '<b>' + formatoNumero(n * it.gemas) + ' 💎</b>' + (estado.gemasInfinitas ? '' : ' · ' + L('te quedan ', 'left: ') + formatoNumero((estado.gemas || 0) - n * it.gemas) + ' 💎');
     }
-    if (it) poner(1);
+    if (it || esRes) poner(1);
     inp.addEventListener('input', function () { if (inp.value !== '') poner(inp.value); });
     inp.addEventListener('blur', function () { poner(inp.value); });
     rg.addEventListener('input', function () { poner(rg.value); });
@@ -13018,7 +13023,7 @@
   function usarEnMasa(k, n) {
     var o = OBJETOS[k]; n = Math.max(1, Math.min(estado.mochila[k] || 0, Math.floor(+n || 1)));
     if (!(estado.mochila[k] > 0)) return;
-    if (o.recurso) { estado.mochila[k] -= n; sumarRecurso(o.recurso, n); sonar('moneda'); consejoTemporal('+' + formatoNumero(n) + ' ' + ICONO_RECURSO[o.recurso] + ' ' + L('a tu reino', 'to your realm')); guardar(true); reabrirPanel(); return; } /* v10.90 */
+    if (o.recurso) { n = Math.min(estado.mochila[k], n * RES_K); estado.mochila[k] -= n; sumarRecurso(o.recurso, n); /* v10.93: n viene en miles */ sonar('moneda'); consejoTemporal('+' + formatoNumero(n) + ' ' + ICONO_RECURSO[o.recurso] + ' ' + L('a tu reino', 'to your realm')); guardar(true); reabrirPanel(); return; } /* v10.90 */
     var tot = {}, objs = {}, pzs = [];
     for (var i = 0; i < n; i++) {
       if (o.cofre) Object.keys(o.cofre).forEach(function (r) { var a = o.cofre[r]; tot[r] = (tot[r] || 0) + a[0] + Math.floor(Math.random() * (a[1] - a[0] + 1)); });
@@ -13051,7 +13056,7 @@
   function contenidoObjeto(k) {
     var o = OBJETOS[k] || {}, l = [];
     if (o.cofre) Object.keys(o.cofre).forEach(function (r) { l.push([r === 'gemas' ? '💎' : ICONO_RECURSO[r], r === 'gemas' ? L('Gemas', 'Gems') : T('r_' + r), rangoTxt(o.cofre[r])]); });
-    if (o.recurso) l.push([ICONO_RECURSO[o.recurso], T('r_' + o.recurso) + ' ' + L('a tu reino', 'to your realm'), '×1']); /* v10.90 */
+    if (o.recurso) l.push([ICONO_RECURSO[o.recurso], T('r_' + o.recurso) + ' ' + L('a tu reino', 'to your realm'), formatoNumero(RES_K)]); /* v10.90 */
     if (o.paquete) Object.keys(o.paquete).forEach(function (q) { l.push([OBJETOS[q].icono, N(q), '×' + o.paquete[q]]); });
     if (o.mejora) o.mejora.forEach(function (r) { l.push(['🧰', L('Pieza de equipo ', 'Equipment piece ') + T('eq_r_' + r), '×1']); });
     if (o.extra) Object.keys(o.extra).forEach(function (q) { l.push([OBJETOS[q].icono, N(q), '×' + o.extra[q]]); });
@@ -13108,7 +13113,7 @@
     var v = $('obj-info'); if (v) v.remove();
     var it = TIENDA.filter(function (x) { return x.id === k; })[0], tiene = (estado.mochila && estado.mochila[k]) || 0;
     var d = document.createElement('div'); d.id = 'obj-info';
-    d.innerHTML = '<div class="oi-caja"><div class="oi-cab"><span class="oi-grande">' + OBJETOS[k].icono + '</span><div><b>' + N(k) + '</b><small>' + L('Tienes: ', 'Owned: ') + tiene + '</small></div><button class="mc-x" id="oi-x">✕</button></div>' +
+    d.innerHTML = '<div class="oi-caja"><div class="oi-cab"><span class="oi-grande">' + OBJETOS[k].icono + '</span><div><b>' + N(k) + '</b><small>' + L('Tienes: ', 'Owned: ') + cantObj(k, tiene) + '</small></div><button class="mc-x" id="oi-x">✕</button></div>' +
       '<p class="oi-desc">' + D(k) + '</p><h4>' + (esCofre(k) ? L('Qué trae', 'What is inside') : L('Qué hace', 'What it does')) + '</h4>' + htmlContenido(k) +
       '<div class="oi-botones">' + (it ? '<button class="comprar verde" id="oi-comprar"><span class="ico gema"></span>' + it.gemas + ' · ' + L('Comprar', 'Buy') + '</button>' : '') + (tiene && !sinUsar ? '<button class="comprar naranja" id="oi-usar">' + L('Usar', 'Use') + '</button>' : '') + '</div></div>';
     document.body.appendChild(d);
@@ -13203,7 +13208,7 @@
     if (!de.length && !(pestTienda === 'varios' && fichL.length)) html += '<p class="nota">' + L('No tienes objetos de esta categoría. Cómpralos en la Tienda o gánalos jugando.', 'You have no items in this category. Buy them in the Shop or win them playing.') + '</p>';
     de.forEach(function (k) {
       var o = OBJETOS[k];
-      html += '<div class="fila-tienda"><span class="ft-ico" data-accion="obj-info" data-k="' + k + '">' + o.icono + '<i class="ft-i">i</i></span><span class="ft-info"><b>' + N(k) + '</b><small class="ft-tienes">' + L('Tienes: ', 'Owned: ') + estado.mochila[k] + '</small><small>' + D(k) + '</small></span>' +
+      html += '<div class="fila-tienda"><span class="ft-ico" data-accion="obj-info" data-k="' + k + '">' + o.icono + '<i class="ft-i">i</i></span><span class="ft-info"><b>' + N(k) + '</b><small class="ft-tienes">' + L('Tienes: ', 'Owned: ') + cantObj(k, estado.mochila[k]) + '</small><small>' + D(k) + '</small></span>' +
         '<button class="comprar naranja" data-accion="usar" data-obj="' + k + '">' + L('Usar', 'Use') + '</button></div>';
     });
     abrirPanel(T('p_tienda'), html + '</div>', { tipo: 'tienda' }); $('panel').classList.add('iv-panel', 'tg-panel', 'mo-panel'); // v7.86: una tarjeta por fila, como Tienda → Objetos
