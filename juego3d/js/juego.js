@@ -556,18 +556,20 @@
        para que ninguna partida guardada cambie de sitio sus edificios. Se abren con el Castillo nivel 10 (las 30 de antes, al 9). */
     var extra = PARCELAS_EXTRA.map(function (q) { return aMundo(juntaA(q[0]), juntaB(q[1])); }), iniExtra = nCiudad + campos.length;
     extra.forEach(function (_, k) { orden.push(iniExtra + k); });
-    return { todas: ciudad.concat(campos).concat(extra), nCiudad: nCiudad, nCampos: campos.length, iniExtra: iniExtra, nExtra: extra.length, orden: orden, fijo: fijo, esCampo: function (i) { return i >= nCiudad && i < nCiudad + campos.length; },
-      esCiudad: function (i) { return i < nCiudad || i >= iniExtra; } };
+    /* v11.10 (dueño): PARCELA GRANDE detrás del castillo, solo para la Fortaleza de Héroes (mitad de grande que el castillo). Va la última: no mueve nada guardado */
+    var iGrande = iniExtra + extra.length, grande = aMundo(juntaA(PARCELA_GRANDE.a), juntaB(PARCELA_GRANDE.b));
+    return { todas: ciudad.concat(campos).concat(extra).concat([grande]), nCiudad: nCiudad, nCampos: campos.length, iniExtra: iniExtra, nExtra: extra.length, iGrande: iGrande, orden: orden, fijo: fijo, esCampo: function (i) { return i >= nCiudad && i < nCiudad + campos.length; },
+      esCiudad: function (i) { return i < nCiudad || i >= iniExtra; }, radio: function (i) { return i === iGrande ? PARCELA_GRANDE.radio : 0; } };
   })();
 
   // v7.44: los barrios (para setos, calles, árboles y la fuente). a = hacia la puerta de delante, b = hacia la izquierda de la pantalla
   var BARRIOS = (function () {
     var lista = [];
     var calles = [ // v7.55: calles rectas entre las filas de la villa (abajo de la colina)
-      [38, 38, -47, 47, 1.5], [-38, -38, -47, 47, 1.5], [26, 26, -47, -8, 1.5], [26, 26, 8, 47, 1.5], [-26, -26, -47, -24, 1.5], [-26, -26, 24, 47, 1.5],
+      [38, 38, -47, 47, 1.5], [-38, -38, -47, -24, 1.5], [-38, -38, 24, 47, 1.5], /* v11.10: la calle de atrás ya no cruza el patio de la Fortaleza */ [26, 26, -47, -8, 1.5], [26, 26, 8, 47, 1.5], [-26, -26, -47, -24, 1.5], [-26, -26, 24, 47, 1.5],
       [14, 14, -47, -24, 1.5], [14, 14, 24, 47, 1.5], [-14, -14, -47, -24, 1.5], [-14, -14, 24, 47, 1.5],
       [8, 47, 24, 24, 1.5], [8, 47, -24, -24, 1.5], [-47, -8, 24, 24, 1.5], [-47, -8, -24, -24, 1.5], [-47, 47, 36, 36, 1.5], [-47, 47, -36, -36, 1.5],
-      [26, 47, 12, 12, 1.5], [26, 47, -12, -12, 1.5], [-47, -26, 12, 12, 1.5], [-47, -26, -12, -12, 1.5]
+      [26, 47, 12, 12, 1.5], [26, 47, -12, -12, 1.5] /* v11.10: fuera las dos calles cortas del patio de atrás (ahí va la Fortaleza grande) */
     ];
     var callesViejas = [
       [-21, -21, -47, 47, 1.6], [21, 21, -47, 47, 1.6],           // anillo de delante y de atrás
@@ -912,7 +914,7 @@
       var mfx = (x - MURALLA_FORMA.cx) / MURALLA_FORMA.rx, mfz = (z - MURALLA_FORMA.cz) / MURALLA_FORMA.rz;
       if (Math.abs(Math.sqrt(formaD2(mfx, mfz)) - 1) < 0.1) return false;
       if (distCamino(x, z) < 3.4 + extra) return false;
-      for (var i = 0; i < PARCELAS.todas.length; i++) if (Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < (PARCELAS.esCiudad(i) ? 3.6 : 7) + extra) return false;
+      for (var i = 0; i < PARCELAS.todas.length; i++) if (Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < (PARCELAS.radio(i) || (PARCELAS.esCiudad(i) ? 3.6 : 7)) + extra) return false;
       var lc = aLocal(x, z);
       if (Math.abs(lc.a) < R_CIUDAD && Math.abs(lc.b) < R_CIUDAD && enCalleCiudad(lc.a, lc.b, 0.6)) return false; // v7.44: calles de los barrios
       if (Math.hypot(lc.a, lc.b) < COLINA.foso1 + 2) return false; if (lc.a > COLINA.r - 2 && lc.a < 40 && Math.abs(lc.b) < 8) return false;
@@ -989,7 +991,7 @@
         if (distCruz(x, z) < 5) return false;
         if (distCamino(x, z) < 4.5) return false;
         if (Math.hypot(x - PUNTO_REUNION[0], z - PUNTO_REUNION[1]) < 8) return false;
-        for (var i = 0; i < PARCELAS.todas.length; i++) if (PARCELAS.esCiudad(i) && Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < 7.4) return false;
+        for (var i = 0; i < PARCELAS.todas.length; i++) if (PARCELAS.esCiudad(i) && Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < (PARCELAS.radio(i) || 7.4)) return false;
         for (var j = 0; j < puestas.length; j++) if (Math.hypot(x - puestas[j][0], z - puestas[j][1]) < sep + puestas[j][2]) return false;
         return true;
       }
@@ -1498,12 +1500,13 @@
     g.rotation.y = Math.atan2(dir.x, dir.z);
     var t = M.parcelaLibre(campo);
     // dentro de la muralla el cuadro es la mitad: el edificio ocupa 1 cuadro, no 2
-    if (!campo) t.scale.setScalar(0.5); else t.scale.setScalar(1.4); // v10.04: la tierra del campo crece con su edificio
+    var esGrande = i === PARCELAS.iGrande; /* v11.10 */
+    if (!campo) t.scale.setScalar(esGrande ? 0.5 * PARCELA_GRANDE.lado / 10 : 0.5); else t.scale.setScalar(1.4); // v10.04: la tierra del campo crece con su edificio
     g.add(t);
-    var tc = M.parcelaCerrada(); tc.scale.setScalar(campo ? 1.3 : 0.5); tc.visible = false; g.add(tc);
+    var tc = M.parcelaCerrada(); tc.scale.setScalar(campo ? 1.3 : esGrande ? 0.5 * PARCELA_GRANDE.lado / 10 : 0.5); tc.visible = false; g.add(tc);
     g.userData.slot = i;
     escena.add(g);
-    return { i: i, campo: campo, fijo: campo ? '' : (PARCELAS.fijo[i] || ''), orden: campo ? -1 : PARCELAS.orden.indexOf(i), oc: campo ? i - PARCELAS.nCiudad : -1, pos: new V3(p[0], 0, p[1]), grupo: g, terreno: t, tierraCerrada: tc, edificio: null, obra: null, modelo: null, rebote: 1, cd: 0, guardado: 0 };
+    return { i: i, campo: campo, grande: esGrande, fijo: campo ? '' : (PARCELAS.fijo[i] || ''), orden: campo ? -1 : PARCELAS.orden.indexOf(i), oc: campo ? i - PARCELAS.nCiudad : -1, pos: new V3(p[0], 0, p[1]), grupo: g, terreno: t, tierraCerrada: tc, edificio: null, obra: null, modelo: null, rebote: 1, cd: 0, guardado: 0 };
   });
   // ---- PARCELAS QUE ABRE EL CASTILLO ----
   function parcelasAbiertas() { return PARCELAS_INICIO + PARCELAS_POR_NIVEL * ((estado.castillo || 1) - 1); }
@@ -5020,6 +5023,7 @@
   function repetibleCiudad(tipo) { return tipo === 'cabana' || tipo === 'cuartel' || tipo === 'enfermeria'; } /* v8.87 (dueño): Cuartel, Cabaña y Enfermería todas las que quieras; los demás (Almacén incluido) uno por villa */
   function parcelaAcepta(s, tipo) {
     if (!s || s.campo !== esCampo(tipo)) return false;
+    if (!!s.grande !== (tipo === 'fortaleza')) return false; /* v11.10: la parcela grande es solo de la Fortaleza, y la Fortaleza solo va ahí */
     if (s.campo) return true;
     /* v9.84 (Felix: «no me deja poner mis casas como yo quiera»): ya no hay parcelas reservadas; cada edificio va donde TÚ elijas.
        Los repetibles (Cabaña, Cuartel, Enfermería) todos los que quieras; los demás, uno por villa */
@@ -5030,7 +5034,7 @@
     var s = slots[i];
     if (s.edificio || s.obra) return;
     if (!parcelaAcepta(s, tipo)) {
-      consejoTemporal((repetibleCiudad(tipo) || esCampo(tipo) || s.campo !== esCampo(tipo) ? T(s.campo ? 'solo_ciudad' : 'solo_campo') : L('Ese edificio solo puede haber uno por villa.', 'That building can exist only once, on its edge plot.')));
+      consejoTemporal((s.campo === esCampo(tipo) && !!s.grande !== (tipo === 'fortaleza') ? L(s.grande ? 'Esta parcela grande es solo para la Fortaleza de Héroes.' : 'La Fortaleza va en la parcela grande detrás del castillo.', s.grande ? 'This big plot is only for the Heroes Fortress.' : 'The Fortress goes on the big plot behind the castle.') : repetibleCiudad(tipo) || esCampo(tipo) || s.campo !== esCampo(tipo) ? T(s.campo ? 'solo_ciudad' : 'solo_campo') : L('Ese edificio solo puede haber uno por villa.', 'That building can exist only once, on its edge plot.')));
       sonar('error');
       return;
     }
@@ -5097,7 +5101,7 @@
   // v6.86: más grandes para que desde arriba se vean y se distingan (las parcelas miden 12)
   // v7.60: código exacto del dueño
   var TAM_TIPO = {
-    cuartel: 8.6, almacen: 8.6, embajada: 8.8, academia: 8.6, relevo: 8.4, salon: 8.6, fortaleza: 11.2, /* v11.04 (dueño): la Fortaleza es de los edificios más grandes, después del castillo */
+    cuartel: 8.6, almacen: 8.6, embajada: 8.8, academia: 8.6, relevo: 8.4, salon: 8.6, fortaleza: 19, /* v11.04 (dueño): la Fortaleza es de los edificios más grandes · v11.10: en su parcela grande, la mitad del castillo */
     mercado: 8.6, herreria: 8.2, establo: 8.4, enfermeria: 8.2, galeria: 8.4,
     cabana: 5.8, granja: 10.2, aserradero: 10.2, mina: 10.2, cantera: 10.2, // v10.04: edificios de los campos más grandes (antes 6.2)
     torre: 6.6, vigia: 6.0
@@ -5245,6 +5249,7 @@
 
     if (!s.campo && !s.modelo.userData.es2D) {
       var TOPE = 11; // v7.79: llenan la parcela hasta la calle (antes 9.4)
+      if (s.grande) TOPE = PARCELA_GRANDE.lado + 0.5; /* v11.10: la Fortaleza llena su parcela grande */
       s.modelo.updateMatrixWorld(true);
       var bxT = new THREE.Box3().setFromObject(s.modelo);
       var lT = Math.max(bxT.max.x - bxT.min.x, bxT.max.z - bxT.min.z);
@@ -7320,7 +7325,7 @@
     if (cerrada(s)) { cerrarMenuEdif(); consejoTemporal(T('parcela_cerrada', { n: nivelParaParcela(s) })); return; }
     if (modoColocar === 'barricada') { consejoTemporal(T('colocando_barr')); sonar('error'); return; }
     if (modoColocar) {
-      if (!s.edificio && !s.obra && !parcelaAcepta(s, modoColocar)) { consejoTemporal(s.campo !== esCampo(modoColocar) ? T(s.campo ? 'solo_ciudad' : 'solo_campo') : L('Ese edificio solo puede haber uno por villa.', 'Only one of that building per village.')); sonar('error'); return; } /* v9.84 */
+      if (!s.edificio && !s.obra && !parcelaAcepta(s, modoColocar)) { consejoTemporal(s.campo !== esCampo(modoColocar) ? T(s.campo ? 'solo_ciudad' : 'solo_campo') : !!s.grande !== (modoColocar === 'fortaleza') ? L(s.grande ? 'Esta parcela grande es solo para la Fortaleza de Héroes.' : 'La Fortaleza va en la parcela grande detrás del castillo.', s.grande ? 'This big plot is only for the Heroes Fortress.' : 'The Fortress goes on the big plot behind the castle.') : L('Ese edificio solo puede haber uno por villa.', 'Only one of that building per village.')); sonar('error'); return; } /* v9.84 */
       if (!s.edificio && !s.obra) construir(i, modoColocar);
       else { consejoTemporal(T('ocupado')); sonar('error'); }
       return;
@@ -9262,10 +9267,62 @@
   function figuraCab(c) { return FIG_CAB[retratoCab(c)] || 'espadachin'; }
   function tierArmaduraCab(id) { var V0 = { comun: 0, raro: 1, legendario: 2, mitico: 3 }, pz = piezasDe(id); if (!pz.length) return 0; var sum = 0; pz.forEach(function (p) { sum += p.s === 'dragon' ? 4 : (V0[p.r] || 0) + Math.min(1, ((p.n || 1) - 1) / 10); }); return Math.max(0, Math.min(4, Math.round(sum / 6 * 4 / 3))); }
   function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return; var tr = tierArmaduraCab(id), fig = figuraCab(c); visorModelo(cont, 'cab:' + fig + ':' + tr, function () { return M.unidad(fig, 1, tr); }); }
+  /* v11.10 (dueño: «el salón de caballeros parecido a este, que el caballero se deslice para pasar al siguiente»):
+     cada caballero en su propia pantalla: figura grande en el centro, sus 6 piezas alrededor, sus números arriba,
+     pestañas Equipo / Información, y se pasa al siguiente deslizando el dedo o con las flechas ‹ ›. */
+  var cabVista = { pest: 'equipo', entra: '' };
+  function ordenCabs() { return cabs().slice().sort(function (a, b) { return poderCab(b.id) - poderCab(a.id); }).map(function (c) { return c.id; }); } /* el mismo orden que la lista del Salón */
+  function vecinoCab(id, paso) { var l = ordenCabs(), k = l.indexOf(id); if (l.length < 2 || k < 0) return ''; return l[(k + paso + l.length) % l.length]; }
+  function huecoCabHTML(id, t) {
+    var p = piezasDe(id).filter(function (x) { return x.t === t; })[0];
+    return '<button class="eq-hueco cabv-hueco' + (p ? ' ' + p.r : '') + '" data-accion="eq-hueco" data-id="' + id + '" data-t="' + t + '"' + (bloqueo('equipoHeroe') ? ' disabled' : '') + '><span class="eq-ico">' + (p ? icoPieza(p) : EQ[t].icono) + '</span>' + (p ? '<span class="eq-nv">' + p.n + '</span>' : '') + '<span class="eq-nom' + (p ? '' : ' vacio') + '">' + T('eq_' + t) + '</span></button>';
+  }
+  function htmlInfoCab(c) {
+    var id = c.id, need = expCab(c.nivel), ex = Math.min(c.exp || 0, need), cg = cargoDeCab(id), en = cabOcupadoEn(id), sC = statsCab(id);
+    var fila = function (a, b) { return '<div class="cabv-dato"><span>' + a + '</span><b>' + b + '</b></div>'; };
+    return '<div class="cabv-info">' +
+      fila(L('Nivel', 'Level'), txtNivelCab(c) + (c.estN ? '' : ' / ' + topeCab(c))) +
+      fila(L('Experiencia', 'Experience'), c.nivel >= topeCab(c) ? L('Al tope', 'Capped') : formatoNumero(ex) + ' / ' + formatoNumero(need)) +
+      fila('💪 ' + L('Poder', 'Power'), formatoNumero(poderCab(id))) +
+      fila('⚔ ' + L('Ataque', 'Attack'), formatoNumero(sC.dano)) + fila('❤ ' + L('Salud', 'Health'), formatoNumero(sC.vida)) +
+      (sC.defensa ? fila('🛡 ' + L('Defensa', 'Defense'), '+' + Math.round(sC.defensa * 100) + '%') : '') +
+      fila('✨ ' + L('Fuerza de salida', 'Base strength'), '×' + (Math.round(multCab(c) * 100) / 100)) +
+      fila('🏛️ ' + L('Cargo', 'Post'), cg ? cargoX(cg).ico + ' ' + L(cargoX(cg).es[0], cargoX(cg).en[0]) + ' · +' + Math.round(bonoCargoDe(id) * 100) + '%' : en ? '🔒 ' + escaparHTML(en) : L('Libre', 'Free')) +
+      fila('🛡️ ' + L('Piezas puestas', 'Pieces worn'), piezasDe(id).length + ' / 6') +
+      '</div><div class="hf-fila"><button class="comprar verde" data-accion="salon-exp" data-id="' + id + '">+EXP</button><button class="comprar" data-accion="cab-pest" data-p="equipo">' + L('Ver equipo', 'See gear') + '</button></div>';
+  }
   function abrirEquipoCab(id) {
     var c = cab(id); if (!c) { abrirSalonCaballeros(); return; }
-    var html = '<button class="volver-mini" data-accion="salon-pest" data-p="caballeros">‹ ' + N('salon') + '</button><div class="cab-eq-cab"><span class="salon-foto">' + fotoCab(c) + '</span><div><b>' + escaparHTML(c.nom) + '</b><small>' + txtNivelCab(c) + '</small></div></div>' + '<div class="visor-cab" id="visor-cab"><small>' + L('Arrastra para girar · la armadura cambia con la calidad de sus piezas', 'Drag to rotate · armor changes with piece quality') + '</small></div>' + htmlEquipo(id);
-    abrirPanel(escaparHTML(c.nom) + ' · ' + L('Equipo', 'Gear'), html, { tipo: 'heroe', id: id }); try { visorCab(id); } catch (eV) {} /* v11.05 */
+    var l = ordenCabs(), k = l.indexOf(id), ant = vecinoCab(id, -1), sig = vecinoCab(id, 1), sC = statsCab(id), entra = cabVista.entra; cabVista.entra = '';
+    var izq = ['arma', 'casco', 'pechera'], der = ['guantes', 'botas', 'amuleto'];
+    var html = '<button class="volver-mini" data-accion="salon-pest" data-p="caballeros">‹ ' + N('salon') + '</button>' +
+      '<div class="cabv' + (entra ? ' cabv-entra-' + entra : '') + '" id="cabv">' +
+      '<div class="cabv-top"><button class="cabv-fl" data-accion="cab-otro" data-id="' + ant + '" data-lado="izq"' + (ant ? '' : ' disabled') + ' aria-label="' + L('Anterior', 'Previous') + '">‹</button>' +
+      '<div class="cabv-cab"><span class="salon-foto">' + fotoCab(c) + '</span><div><b>' + escaparHTML(c.nom) + '</b><small>' + txtNivelCab(c) + ' · 💪 ' + formatoNumero(poderCab(id)) + '</small><small class="cabv-num">⚔ ' + formatoNumero(sC.dano) + ' · ❤ ' + formatoNumero(sC.vida) + '</small></div></div>' +
+      '<button class="cabv-fl" data-accion="cab-otro" data-id="' + sig + '" data-lado="der"' + (sig ? '' : ' disabled') + ' aria-label="' + L('Siguiente', 'Next') + '">›</button></div>' +
+      '<div class="cabv-escena" id="cabv-escena"><div class="cabv-col">' + izq.map(function (t) { return huecoCabHTML(id, t); }).join('') + '</div>' +
+      '<div class="visor-cab cabv-visor" id="visor-cab"><div class="cabv-tapa"></div><small>' + (l.length > 1 ? L('Desliza para ver otro caballero', 'Swipe to see another knight') : L('La armadura cambia con la calidad de sus piezas', 'Armor changes with piece quality')) + '</small></div>' +
+      '<div class="cabv-col">' + der.map(function (t) { return huecoCabHTML(id, t); }).join('') + '</div></div>' +
+      (l.length > 1 ? '<div class="cabv-puntos">' + l.map(function (x, q) { return '<i' + (q === k ? ' class="si"' : '') + '></i>'; }).join('') + '<span>' + (k + 1) + ' / ' + l.length + '</span></div>' : '') +
+      '<div class="cabv-pest"><button class="' + (cabVista.pest !== 'info' ? 'activa' : '') + '" data-accion="cab-pest" data-p="equipo">🛡️ ' + L('Equipo', 'Gear') + '</button><button class="' + (cabVista.pest === 'info' ? 'activa' : '') + '" data-accion="cab-pest" data-p="info">📜 ' + L('Información', 'Info') + '</button></div>' +
+      '<div class="cabv-cuerpo">' + (cabVista.pest === 'info' ? htmlInfoCab(c) : htmlEquipo(id)) + '</div></div>';
+    abrirPanel(escaparHTML(c.nom) + ' · ' + L('Caballero', 'Knight'), html, { tipo: 'heroe', id: id }); try { visorCab(id); } catch (eV) {} /* v11.05 */
+    deslizarCab(id);
+  }
+  /* el dedo arrastra la escena; al soltar lejos pasa al caballero de al lado (con su animación) */
+  function deslizarCab(id) {
+    var esc = $('cabv-escena'), caja = $('cabv'); if (!esc || !caja || ordenCabs().length < 2) return;
+    var x0 = null, y0 = 0, dx = 0, horizontal = null, movido = false;
+    esc.addEventListener('pointerdown', function (ev) { x0 = ev.clientX; y0 = ev.clientY; dx = 0; horizontal = null; movido = false; esc.style.transition = 'none'; });
+    esc.addEventListener('pointermove', function (ev) { if (x0 === null) return; var mx = ev.clientX - x0, my = ev.clientY - y0;
+      if (horizontal === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) horizontal = Math.abs(mx) > Math.abs(my);
+      if (!horizontal) return; dx = mx; movido = Math.abs(dx) > 8; esc.style.transform = 'translateX(' + dx + 'px)'; esc.style.opacity = String(Math.max(0.35, 1 - Math.abs(dx) / 320)); });
+    function soltar() { if (x0 === null) return; x0 = null; esc.style.transition = 'transform .18s ease-out, opacity .18s';
+      if (horizontal && Math.abs(dx) > 60) { var lado = dx < 0 ? 'der' : 'izq', otro = vecinoCab(id, dx < 0 ? 1 : -1); esc.style.transform = 'translateX(' + (dx < 0 ? -110 : 110) + '%)'; esc.style.opacity = '0';
+        sonar('click'); setTimeout(function () { if (!$('cabv-escena') || !otro) return; cabVista.entra = lado; abrirEquipoCab(otro); }, 170); }
+      else { esc.style.transform = ''; esc.style.opacity = ''; } }
+    esc.addEventListener('pointerup', soltar); esc.addEventListener('pointercancel', soltar); esc.addEventListener('pointerleave', soltar);
+    esc.addEventListener('click', function (ev) { if (movido) { ev.stopPropagation(); ev.preventDefault(); movido = false; } }, true); /* un deslizamiento no toca una pieza */
   }
   function fotoRet(k) { return /^[tk]_/.test(k || '') ? '<img src="iconos/ui/' + k + '.webp" alt="">' : fotoHTML(k, '🛡️'); } /* retratos de tropa para los contratados */
   function fotoCab(c) { return fotoRet(retratoCab(c)); }
@@ -11473,7 +11530,7 @@
         var need = expCab(e.nivel), ex = Math.min(e.exp || 0, need), tope = topeCab(e), lleno = e.nivel >= tope, cg = cargoDeCab(e.id);
         var barra = lleno ? (e.nivel >= NIVEL_CAB_EMBLEMA ? ((e.estN || 0) >= ESTELAR_MAX ? '🌟 ' + L('Estelar máximo', 'Max star') : '🌟 ' + (e.estN || 0) + ' / ' + ESTELAR_MAX) : e.nivel >= NIVEL_CAB_BASICO ? '🌙 ' + L('Sube con Escudos Lunares', 'Use Moon Shields') : '🏰 ' + L('Tope del Salón: Nv ', 'Hall cap: Lv ') + e.nivel) : ex + ' / ' + need;
         var ancho = lleno && e.nivel >= NIVEL_CAB_EMBLEMA && (e.estN || 0) < ESTELAR_MAX ? Math.round((e.estN || 0) / ESTELAR_MAX * 100) : lleno ? 100 : Math.round(ex / need * 100);
-        return '<div class="salon-fila"><div class="salon-foto">' + fotoCab(e) + '</div><div class="salon-dat"><b>' + escaparHTML(e.nom) + '</b>' +
+        return '<div class="salon-fila"><div class="salon-foto" data-accion="cab-equipo" data-id="' + e.id + '">' + fotoCab(e) + '</div><div class="salon-dat"><b>' + escaparHTML(e.nom) + '</b>' +
           '<div class="salon-st"><span>' + txtNivelCab(e) + '</span><span class="cab-poder">💪 ' + formatoNumero(poderCab(e.id)) + '</span><span>' + (cg ? cargoX(cg).ico + ' ' + L(cargoX(cg).es[0], cargoX(cg).en[0]) : cabOcupadoEn(e.id) ? '🔒 ' + escaparHTML(cabOcupadoEn(e.id)) : L('Libre', 'Free')) + '</span><span>+' + Math.round(bonoCargoDe(e.id) * 100) + '%</span></div>' +
           '<div class="hf-barra salon-exp"><div style="width:' + ancho + '%"></div><span>' + barra + '</span></div></div>' +
           '<div class="salon-bts"><button class="comprar mini verde" data-accion="salon-exp" data-id="' + e.id + '">+EXP</button><button class="comprar mini naranja" data-accion="cab-equipo" data-id="' + e.id + '">' + L('Equipo', 'Gear') + ' ' + piezasDe(e.id).length + '/6</button><button class="comprar mini rojo" data-accion="cab-despedir" data-id="' + e.id + '">' + (despidiendo === e.id ? L('¿Seguro?', 'Sure?') : L('Despedir', 'Dismiss')) + '</button></div></div>';
@@ -14162,6 +14219,8 @@
     else if (a === 'salon-exp') { sonar('click'); abrirExpCaballero(b.getAttribute('data-id')); } /* v10.64: abre la ventana Experiencia */
     else if (a === 'cab-contratar') { sonar('click'); contratarCab(+b.getAttribute('data-i')); } /* v10.68 */
     else if (a === 'cab-equipo') { sonar('click'); abrirEquipoCab(b.getAttribute('data-id')); } /* v10.69 */
+    else if (a === 'cab-otro') { var oCab = b.getAttribute('data-id'); if (oCab) { sonar('click'); cabVista.entra = b.getAttribute('data-lado') || 'der'; abrirEquipoCab(oCab); } } /* v11.10: flechas ‹ › */
+    else if (a === 'cab-pest') { cabVista.pest = b.getAttribute('data-p') === 'info' ? 'info' : 'equipo'; var cAct = panelActual && panelActual.id; sonar('click'); if (cAct && esCab(cAct)) abrirEquipoCab(cAct); }
     else if (a === 'cab-despedir') { despedirCab(b.getAttribute('data-id')); } /* v10.68 */
     else if (a === 'salon-equipar') { sonar('click'); pestanaHeroe = 'equipo'; abrirPanelHeroe(b.getAttribute('data-id')); }
     else if (a === 'eq-dueno-set') { if (!esCuentaDueno()) return; var ids = b.getAttribute('data-id'); TIPOS_EQ.forEach(function (t) { if (!piezas().some(function (p) { return p.s === ids && p.t === t; })) { var np = darPieza(t, 'mitico'); if (np) np.s = ids; } }); sonar('magia'); guardar(true); abrirPanelHeroe(ids); }
@@ -15138,6 +15197,8 @@
         rec.forEach(function (c) { if (fi2 < slots.length) { nE2[fi2] = c.e || null; nO2[fi2] = c.o || null; fi2++; } });
         eds = nE2; obs = nO2;
       }
+      (function () { var iG = PARCELAS.iGrande; if (!(iG < slots.length) || eds[iG] || obs[iG]) return; /* v11.10: la Fortaleza que estaba en otra parcela se muda a la grande, con su nivel */
+        for (var q = 0; q < slots.length; q++) if (q !== iG && ((eds[q] && eds[q].tipo === 'fortaleza') || (obs[q] && obs[q].tipo === 'fortaleza'))) { eds[iG] = eds[q] || null; obs[iG] = obs[q] || null; eds[q] = null; obs[q] = null; break; } })();
       eds.forEach(function (e, i) { if (e && slots[i] && EDIFICIOS[e.tipo]) ponerEdificio(slots[i], e.tipo, e.nivel); });
       // tiempo que pasó con el juego cerrado (máximo 14 días)
       var desdeC = g.villaDesde || g.actualizado; estado.villaDesde = 0; // v7.82: la villa a la que llegas avanzó todo el tiempo que no la viste
@@ -15966,7 +16027,7 @@
         var mx = (x - MURALLA_FORMA.cx) / MURALLA_FORMA.rx, mz = (z - MURALLA_FORMA.cz) / MURALLA_FORMA.rz; if (formaD2(mx, mz) > 0.86) return false;
         var lc = aLocal(x, z); if (Math.hypot(lc.a, lc.b) < COLINA.foso1 + 3) return false; if (lc.a > COLINA.r - 3 && lc.a < 42 && Math.abs(lc.b) < 9) return false;
         if (enCalleCiudad(lc.a, lc.b, 1.0) || distCruz(x, z) < 4.2 || distCamino(x, z) < 4) return false; if (Math.hypot(x - PUNTO_REUNION[0], z - PUNTO_REUNION[1]) < 7) return false;
-        for (var i = 0; i < PARCELAS.todas.length; i++) if (PARCELAS.esCiudad(i) && Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < 6.9) return false;
+        for (var i = 0; i < PARCELAS.todas.length; i++) if (PARCELAS.esCiudad(i) && Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < (PARCELAS.radio(i) || 6.9)) return false;
         return true;
       }
     }
@@ -15985,7 +16046,7 @@
     if (!ev.target || !ev.target.closest || !ev.target.closest('.pr-pob') || enMenu) return;
     sonar('click'); abrirPobRapida();
   });
-  window.__juego = { fichaPrueba: function (t) { return htmlFichaTropa(t); } /* v10.52: solo dibuja la ficha */, espiaPrueba: function () { return datosEspia(); }, mhAPrueba: function (h) { estado.ultimaMarcha = { heroe: h }; var m = multiplicadoresHeroe(h); return { he: Math.round(Math.min(0.6, m.heridos || 0) * 1000) / 1000 }; }, batallaPrueba: function (atk, def, mA) { var r = resolverBatalla(0, 0, { tropas: atk, soloTropas: true, defTropas: def, heroe: null, multDef: null }); return { gano: r.gano, rondas: r.rondas, atk: r.sim.atk, herCiudad: fraccionHeridos(false, true), herDef: fraccionHeridos(true), herCampo: fraccionHeridos(false) }; }, htmlMurallaPrueba: function () { return htmlMuralla(); }, datosHeroeDefPrueba: function () { return datosHeroeDef(); }, abrirMarchaJugadorPrueba: function () { var h0 = hayCuenta; hayCuenta = function () { return true; }; try { abrirMarcha({ uid: 'prueba_j', nombre: 'Jugador de prueba', x: 12, y: 12, nivel: 5, defensa: 1000 }); } finally { hayCuenta = h0; } } /* v10.85: solo para probar la ventana */, escPrueba: function (h) { return escuadronHeroe(h); }, abrirMarchaPrueba: function () { abrirMarcha({ bot: true, uid: 'villa_prueba', nombre: 'Prueba', x: 10, y: 10, nivel: 1, nivelVilla: 1, defensa: 1000 }); }, /* v10.27: para las pruebas de la Marcha (comandantes y formaciones) */ mundoPrueba: function () { if (!enMundo) abrirMundo(); return M3 && M3.columnas ? Object.keys(M3.columnas).map(function (k) { var g = M3.columnas[k]; return k + ' ' + (g.userData.txt || '') + ' @' + g.position.x.toFixed(1) + ',' + g.position.z.toFixed(1); }) : null; }, irCeldaPrueba: function (x, y) { var c = celdaDe(x, y); irACeldaMundo(c.x, c.y); }, fichaTropa: function (t) { var c = edificiosDe('cuartel')[0]; if (!c) return 'sin cuartel'; pestCuartel = 'entrenar'; tropaDetalle = t || null; abrirPanelEdificio(c.i); return faltaTropa(t || 'espadachin'); }, rankingT: function (t) { abrirPanelRanking(t); }, faltaObraP: function (q, n) { return faltaObra(q, n); }, alPrueba: function (c, tab, sec, sub) { alCache = c; estado.alianza = c.al.tag; alTab = tab || 'info'; alSeccion = sec || ''; alSubMuro = sub || 'muro'; abrirPanel(T('p_alianza'), '', { tipo: 'alianza' }); pintarHubAlianza(); }, alInfPrueba: function (d) { alInf.datos = d; alInf.t = Date.now(); }, ayudaPrueba: function (p) { abrirAyudaAlianza(p, true); }, tarjetasPrueba: function (peds) { peds.forEach(function (q) { pedidosChat[q.id] = q; }); var m = { nombre: 'Ana' }; return '<div id="chat-lista" style="position:fixed;left:10px;top:60px;width:340px;z-index:9999;background:#2a1c10;padding:8px">' + htmlTarjetaPedido(peds[0].id, m) + htmlTarjetaRefuerzo(peds[1].id, m) + htmlTarjetaMarcha(/^⚔️\[MAR:(\d+),(\d+),([a-z]+)\]\s?([\s\S]*)$/.exec('⚔️[MAR:120,88,atacar] Todos a las 21h'), m) + '</div>'; }, pruebaAcademia: function (id, lv) { var s = slots.filter(function (x) { return !x.edificio && !x.obra; })[0]; if (!academiaLista() && s) { s.obra = { tipo: 'academia', nivel: 1, t: 0, total: 1 }; terminarObra(s, true); } var ac = academiaLista(); if (ac) ac.edificio.nivel = 12; estado.invest[id] = lv; ramaArbol = 'militar'; nodoArbol = id; abrirArbolTalentos(); return !!academiaLista(); }, empezarInv: function (id) { empezarInvestigacion(id); return estado.investigando; }, colaCuartel: function () { var c = edificiosDe('cuartel')[0]; if (!c) return false; abrirPanelEdificio(c.i); pestCuartel = 'cola'; tropaDetalle = null; abrirPanelEdificio(c.i); return true; }, cofreBienvenida: mostrarCofreBienvenida, reclamarBienvenida: reclamarCofreBienvenida, estado: function () { return estado; }, azar: function (m) { abrirAzar(m || 'normal'); }, pruebaPedido: function (p) { pedidosChat[p.id] = p; return htmlTarjetaPedido(p.id, { nombre: p.nombre }); }, pruebaTransp: function () { abrirTransportar('x', 'Aliado'); }, salon: function () { abrirSalonCaballeros(); }, abrirInvocar: function () { abrirPanelInvocar(); }, abrirCargos: function () { abrirCargos(); }, elegirCargo: function (c) { elegirCargo(c); }, abrirTropasTiro: function () { vistaTropa.pest = 'tiro'; vistaTropa.tipo = 'arquero'; vistaTropa.modo = 'lista'; abrirPanelTropas(); }, abrirDestacar: abrirDestacar, abrirPortalElegir: abrirPortalElegir, mochila: function (t) { abrirPanelMochila(t); }, misObjetos: function () { pestTiendaArriba = 'mios'; abrirPanelTienda(); }, darPiezaDragon: darPiezaDragon, multHeroe: multiplicadoresHeroe, verHeroeEquipo: function (id) { pestanaHeroe = 'equipo'; abrirPanelHeroe(id); }, tamanoMarcha: tamanoMarcha, abrirCofreDragon: abrirCofreDragon, fundarVilla: fundarVilla, cambiarVilla: cambiarVilla, abrirMisVillas: abrirMisVillas, abrirEnvioVillas: abrirEnvioVillas, llanuraLibre: function () { var l = miLugar(); for (var r = 2; r < 12; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -r; dy <= r; dy++) { var x = l.x + dx, y = l.y + dy; if (celdaLibre(x, y) && casillaMundo(x, y).tipo === 'llanura') return [x, y]; } return null; }, abrirReunion: function (i, p) { abrirReunion(i, p); }, htmlMuralla: function () { return htmlMuralla(); }, empezarOleada: empezarOleada, construir: construir, mejorar: mejorar, entrenar: entrenar, capacidad: capacidad, invocarHeroe: invocarHeroe,
+  window.__juego = { camSlotPrueba: function (i, d) { var q = slots[i]; if (!q) return null; cam.meta.copy(q.pos); cam.objetivo.copy(q.pos); cam.vel.set(0, 0, 0); if (d) cam.distMeta = d; var bx = q.modelo ? new THREE.Box3().setFromObject(q.modelo) : null, bc = castillo ? new THREE.Box3().setFromObject(castillo) : null; return { pos: [q.pos.x, q.pos.z], grande: !!q.grande, ed: q.edificio, caja: bx && [bx.min.x, bx.max.x, bx.min.z, bx.max.z, bx.max.y], castillo: bc && [bc.min.x, bc.max.x, bc.min.z, bc.max.z, bc.max.y] }; } /* v11.10: solo para mirar una parcela en las pruebas */, fichaPrueba: function (t) { return htmlFichaTropa(t); } /* v10.52: solo dibuja la ficha */, espiaPrueba: function () { return datosEspia(); }, mhAPrueba: function (h) { estado.ultimaMarcha = { heroe: h }; var m = multiplicadoresHeroe(h); return { he: Math.round(Math.min(0.6, m.heridos || 0) * 1000) / 1000 }; }, batallaPrueba: function (atk, def, mA) { var r = resolverBatalla(0, 0, { tropas: atk, soloTropas: true, defTropas: def, heroe: null, multDef: null }); return { gano: r.gano, rondas: r.rondas, atk: r.sim.atk, herCiudad: fraccionHeridos(false, true), herDef: fraccionHeridos(true), herCampo: fraccionHeridos(false) }; }, htmlMurallaPrueba: function () { return htmlMuralla(); }, datosHeroeDefPrueba: function () { return datosHeroeDef(); }, abrirMarchaJugadorPrueba: function () { var h0 = hayCuenta; hayCuenta = function () { return true; }; try { abrirMarcha({ uid: 'prueba_j', nombre: 'Jugador de prueba', x: 12, y: 12, nivel: 5, defensa: 1000 }); } finally { hayCuenta = h0; } } /* v10.85: solo para probar la ventana */, escPrueba: function (h) { return escuadronHeroe(h); }, abrirMarchaPrueba: function () { abrirMarcha({ bot: true, uid: 'villa_prueba', nombre: 'Prueba', x: 10, y: 10, nivel: 1, nivelVilla: 1, defensa: 1000 }); }, /* v10.27: para las pruebas de la Marcha (comandantes y formaciones) */ mundoPrueba: function () { if (!enMundo) abrirMundo(); return M3 && M3.columnas ? Object.keys(M3.columnas).map(function (k) { var g = M3.columnas[k]; return k + ' ' + (g.userData.txt || '') + ' @' + g.position.x.toFixed(1) + ',' + g.position.z.toFixed(1); }) : null; }, irCeldaPrueba: function (x, y) { var c = celdaDe(x, y); irACeldaMundo(c.x, c.y); }, fichaTropa: function (t) { var c = edificiosDe('cuartel')[0]; if (!c) return 'sin cuartel'; pestCuartel = 'entrenar'; tropaDetalle = t || null; abrirPanelEdificio(c.i); return faltaTropa(t || 'espadachin'); }, rankingT: function (t) { abrirPanelRanking(t); }, faltaObraP: function (q, n) { return faltaObra(q, n); }, alPrueba: function (c, tab, sec, sub) { alCache = c; estado.alianza = c.al.tag; alTab = tab || 'info'; alSeccion = sec || ''; alSubMuro = sub || 'muro'; abrirPanel(T('p_alianza'), '', { tipo: 'alianza' }); pintarHubAlianza(); }, alInfPrueba: function (d) { alInf.datos = d; alInf.t = Date.now(); }, ayudaPrueba: function (p) { abrirAyudaAlianza(p, true); }, tarjetasPrueba: function (peds) { peds.forEach(function (q) { pedidosChat[q.id] = q; }); var m = { nombre: 'Ana' }; return '<div id="chat-lista" style="position:fixed;left:10px;top:60px;width:340px;z-index:9999;background:#2a1c10;padding:8px">' + htmlTarjetaPedido(peds[0].id, m) + htmlTarjetaRefuerzo(peds[1].id, m) + htmlTarjetaMarcha(/^⚔️\[MAR:(\d+),(\d+),([a-z]+)\]\s?([\s\S]*)$/.exec('⚔️[MAR:120,88,atacar] Todos a las 21h'), m) + '</div>'; }, pruebaAcademia: function (id, lv) { var s = slots.filter(function (x) { return !x.edificio && !x.obra; })[0]; if (!academiaLista() && s) { s.obra = { tipo: 'academia', nivel: 1, t: 0, total: 1 }; terminarObra(s, true); } var ac = academiaLista(); if (ac) ac.edificio.nivel = 12; estado.invest[id] = lv; ramaArbol = 'militar'; nodoArbol = id; abrirArbolTalentos(); return !!academiaLista(); }, empezarInv: function (id) { empezarInvestigacion(id); return estado.investigando; }, colaCuartel: function () { var c = edificiosDe('cuartel')[0]; if (!c) return false; abrirPanelEdificio(c.i); pestCuartel = 'cola'; tropaDetalle = null; abrirPanelEdificio(c.i); return true; }, cofreBienvenida: mostrarCofreBienvenida, reclamarBienvenida: reclamarCofreBienvenida, estado: function () { return estado; }, azar: function (m) { abrirAzar(m || 'normal'); }, pruebaPedido: function (p) { pedidosChat[p.id] = p; return htmlTarjetaPedido(p.id, { nombre: p.nombre }); }, pruebaTransp: function () { abrirTransportar('x', 'Aliado'); }, salon: function () { abrirSalonCaballeros(); }, abrirInvocar: function () { abrirPanelInvocar(); }, abrirCargos: function () { abrirCargos(); }, elegirCargo: function (c) { elegirCargo(c); }, abrirTropasTiro: function () { vistaTropa.pest = 'tiro'; vistaTropa.tipo = 'arquero'; vistaTropa.modo = 'lista'; abrirPanelTropas(); }, abrirDestacar: abrirDestacar, abrirPortalElegir: abrirPortalElegir, mochila: function (t) { abrirPanelMochila(t); }, misObjetos: function () { pestTiendaArriba = 'mios'; abrirPanelTienda(); }, darPiezaDragon: darPiezaDragon, multHeroe: multiplicadoresHeroe, verHeroeEquipo: function (id) { pestanaHeroe = 'equipo'; abrirPanelHeroe(id); }, tamanoMarcha: tamanoMarcha, abrirCofreDragon: abrirCofreDragon, fundarVilla: fundarVilla, cambiarVilla: cambiarVilla, abrirMisVillas: abrirMisVillas, abrirEnvioVillas: abrirEnvioVillas, llanuraLibre: function () { var l = miLugar(); for (var r = 2; r < 12; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -r; dy <= r; dy++) { var x = l.x + dx, y = l.y + dy; if (celdaLibre(x, y) && casillaMundo(x, y).tipo === 'llanura') return [x, y]; } return null; }, abrirReunion: function (i, p) { abrirReunion(i, p); }, htmlMuralla: function () { return htmlMuralla(); }, empezarOleada: empezarOleada, construir: construir, mejorar: mejorar, entrenar: entrenar, capacidad: capacidad, invocarHeroe: invocarHeroe,
     hora: function (f) { horaForzada = (f === undefined || f === null) ? null : f; }, noche: function () { return nocheActual; },
     tropas: function () { return tropas; }, camara: camara, escena: escena, ponerMuralla: function (n) { ponerMuralla(n); }, nueva: function () { empezarPartida(null); }, construirMuralla: construirMuralla, sha256: function (s) { return sha256(s); }, enemigos: function () { return enemigos; }, slots: slots, cam: cam, velocidad: function (v) { velocidad = v; },
     refuerzos: function () { revisarRefuerzos(true); }, chatPrueba: function (l) { chat.msgs.global = l; pintarBarraChat(); }, ubicarPrueba: function () { var g = estado.lugar, c = estado.castillo, guardarAntes = guardar; estado.lugar = null; estado.castillo = 1; guardar = function () {}; var antes = miLugar(); ubicarCercaDeOtros(function () { window.__ubic = { antes: antes, despues: estado.lugar }; estado.lugar = g; estado.castillo = c; guardar = guardarAntes; }); }, marcha: function (a) { abrirMarcha(a); }, mundoDebug: function () { if (!M3) return null; return Object.keys(M3.columnas || {}).map(function (k) { var g = M3.columnas[k]; g.updateMatrixWorld(true); var b = new THREE.Box3().setFromObject(g.userData.col), n = 0, vis = 0; g.userData.col.traverse(function (o) { if (o.isMesh || o.isSkinnedMesh) { n++; if (o.visible) vis++; } }); return { k: k, pos: g.position.toArray().map(function (v) { return +v.toFixed(1); }), tam: b.getSize(new THREE.Vector3()).toArray().map(function (v) { return +v.toFixed(2); }), mallas: n, visibles: vis, us: g.userData.col.userData.us.length, mallasVis: (function () { var r = []; g.userData.col.traverse(function (o) { if ((o.isMesh || o.isSkinnedMesh) && o.visible && r.length < 3) { var w = new THREE.Vector3(); o.getWorldPosition(w); var vis = true, p = o.parent; while (p) { if (!p.visible) vis = false; p = p.parent; } var sc = w.clone().project(M3.cam); r.push({ skin: !!o.isSkinnedMesh, vis: vis, pant: [+sc.x.toFixed(2), +sc.y.toFixed(2), +sc.z.toFixed(2)], op: o.material.opacity, transp: o.material.transparent }); } }); return r; })(), glb: g.userData.col.userData.us.map(function (u) { return !!(u.p && (u.p.glb || u.p.mixer)); }) }; }); }, marchaPrueba: function (dx, dy) { var yo = celdaDe(miLugar().x, miLugar().y); marcharA({ x: yo.x + dx, y: yo.y + dy }, '⚔️ Prueba', function () {}); }, informePrueba2: function (o) { nuevoCorreo('guerras', 'Ataque a Rival: ' + (o.gano ? 'victoria' : 'derrota'), 'Prueba', htmlInformeBatalla(o), null, { informe: true, inf: o.numero || null }); abrirCorreo('informe'); }, informePrueba: function () { nuevoCorreo('guerras', 'Ataque a Reino Rival: victoria', 'Prueba', htmlInformeBatalla({ gano: true, fecha: Date.now(), lugar: { x: 44, y: 15 }, botin: { oro: 12000, comida: 8000, madera: 6000, piedra: 3000 }, atacante: { nombre: 'Prueba', heroe: 'fenix', poder: 234299, lucharon: 52, muertos: 4, heridos: 2, revivir: 2, sobreviven: 46 }, defensor: { nombre: 'Reino Rival', poder: 120000, lucharon: null, sobreviven: null, muertos: null, heridos: null, revivir: null }, mejoras: { at: misMejoras() } }), { gemas: 5, objeto: 'libro_peq' }, { informe: true }); }, ponerNivel: function (i, t, n) { ponerEdificio(slots[i], t, n); }, nivelCastillo: function (n) { estado.castillo = n; ponerCastillo(); actualizarParcelas(); }, modelo: function (t, tr) { return t === 'castillo' ? M.mejorarPorTramo(M.castillo(TRAMO_INTERNO[tr]), tr, 'castillo') : crearModelo(t, tr); }, tocar: function (i) { tocarSlot(i); }, nivelNuevo: function (n) { mostrarNivelNuevo(n); }, visorImg: function () { if (!visor) return null; dibujarVisor(0); return visor.r.domElement.toDataURL('image/png'); }, simularAtaque: function (seg, nombre) { entrantes.push({ id: 'prueba' + Date.now(), prueba: true, atacanteNombre: nombre || 'Rival', llega: Date.now() + (seg || 120) * 1000, fuerza: 5000, resuelto: false }); actualizarAlertas(); }, abrir: function (q, id, tipo) { if (q === 'castillo') abrirPanelCastillo(); else if (q === 'heroe') abrirPanelHeroe(id || 'sol'); else if (q === 'tropas') abrirPanelTropas(); else if (q === 'vista') { pestCuartel = id || 'entrenar'; tropaDetalle = tipo || null; if (slotElegido !== null) abrirPanelEdificio(slotElegido); } else abrirPanelEdificio(q); }, az: function (v) { if (v !== undefined) { AZ_CAM = v; cam.az = v; } return AZ_CAM; },
