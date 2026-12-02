@@ -596,7 +596,7 @@ var M = (function () {
      Cuartel rojo · Enfermería verde · Almacén carmelita (marrón). Para cambiar uno: [tono 0-360, saturación] */
   var AZUL_T = [212, 0.65];
   /* v8.97 (dueño): cada edificio con su color de techo para identificarlo: [tono 0-360, saturación, luz (1 = igual)] */
-  var TEJADO = { cuartel: [0, 0.85, 0.9], enfermeria: [135, 0.65, 1], almacen: [24, 0.6, 0.62], establo: [48, 0.9, 1.15], galeria: [280, 0.6, 1], herreria: [220, 0.08, 0.7], academia: AZUL_T, embajada: [178, 0.65, 1], mercado: [320, 0.65, 1], cabana: [32, 0.95, 1.1], relevo: [0, 0, 1.35], vigia: AZUL_T, torre: AZUL_T };
+  var TEJADO = { cuartel: [0, 0.85, 0.9], enfermeria: [135, 0.65, 1], almacen: [24, 0.6, 0.62], establo: [48, 0.9, 1.15], galeria: [280, 0.6, 1], herreria: [220, 0.08, 0.7], academia: AZUL_T, embajada: [178, 0.65, 1], mercado: [320, 0.65, 1], cabana: [32, 0.95, 1.1], relevo: [0, 0, 1.35], vigia: AZUL_T, torre: AZUL_T, fortaleza: [222, 0.8, 0.9] };
   /* v8.97: faltaba esta función y el cambio de color fallaba en silencio (los techos se quedaban igual) */
   function hsl2rgb(h, s, l) {
     h = ((h % 360) + 360) % 360 / 360; s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l));
@@ -622,7 +622,7 @@ var M = (function () {
     var t = new THREE.CanvasTexture(c); t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.encoding = tex.encoding; t.anisotropy = tex.anisotropy; t.userData.recolor = true;
     return t;
   }
-  function modeloTripo(clave, archivo, evento) {
+  function modeloTripo(clave, archivo, evento, tinte) {
     var e = MODELOS_TRIPO[clave] || (MODELOS_TRIPO[clave] = { escena: null, cargando: false });
     if (e.escena) return e.escena;
     if (!e.cargando) {
@@ -630,7 +630,7 @@ var M = (function () {
       var v = typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '';
       new THREE.GLTFLoader().load('modelos/' + archivo + v, function (gl) {
         gl.scene.traverse(function (o) { if (o.isMesh && o.material) { var mp = o.material.map; if (mp) { mp.encoding = THREE.LinearEncoding; mp.anisotropy = 4; mp.needsUpdate = true; } o.material = new THREE.MeshLambertMaterial({ map: mp || null, color: mp ? 0xffffff : o.material.color, emissive: mp ? (PROTO3D ? 0x2c2c2c : 0x4a4a4a) : 0x000000, emissiveMap: mp || null }); o.castShadow = true; o.receiveShadow = true; } });
-        var tipoT = String(archivo).split('_tripo')[0];
+        var tipoT = tinte || String(archivo).split('_tripo')[0]; /* v11.01: un modelo puede llevar el color de otro edificio */
         if (TEJADO[tipoT]) try { gl.scene.traverse(function (o) { if (o.isMesh && o.material && o.material.map && !o.material.map.userData.recolor) { var nt = recolorTejado(o.material.map, tipoT); o.material.map = nt; if (o.material.emissiveMap) o.material.emissiveMap = nt; } }); } catch (er) {}
         e.escena = gl.scene; window.dispatchEvent(new Event(evento));
       }, undefined, function () {});
@@ -639,7 +639,7 @@ var M = (function () {
   }
   // v6.38: edificios de Tripo. Si el tipo está en la lista, se usa su archivo modelos/<tipo>_tripo.glb
   var ES_CAMPO_T = { granja: 1, aserradero: 1, mina: 1, cantera: 1 };
-  var TRIPO_EDIFICIOS = { cabana: 3.0, cuartel: 3.6, granja: 3.6, aserradero: 3.6, mina: 3.6, cantera: 3.6, academia: 3.6, mercado: 3.6, herreria: 3.6, establo: 3.6, enfermeria: 3.6, galeria: 3.6, almacen: 3.6, vigia: 2.6, embajada: 3.6, relevo: 3.6 };
+  var TRIPO_EDIFICIOS = { cabana: 3.0, cuartel: 3.6, granja: 3.6, aserradero: 3.6, mina: 3.6, cantera: 3.6, academia: 3.6, mercado: 3.6, herreria: 3.6, establo: 3.6, enfermeria: 3.6, galeria: 3.6, almacen: 3.6, vigia: 2.6, embajada: 3.6, relevo: 3.6, fortaleza: 3.4 }; /* v11.01: la Fortaleza de Héroes usa la fortaleza de piedra (castillo_t3_real.glb) con su propio color */
   // v6.40: cuántas versiones tiene cada edificio (cambia de modelo en el nivel 10 y en el 20)
   // v6.52: edificios con 2 versiones: la grande y más detallada sale desde el nivel 15
   var TRIPO_ETAPAS = { cuartel: 3, almacen: 2, embajada: 2, academia: 2, mercado: 2, herreria: 2, establo: 2, enfermeria: 2, galeria: 2, relevo: 2, cabana: 2, vigia: 2, granja: 2 };
@@ -701,7 +701,7 @@ var M = (function () {
     var s2 = edificio2D(tipo, nivel); if (s2) return s2;
     if (!ES_CAMPO_T[tipo]) esc *= tipo === 'cabana' ? 1.2 : 1.3; // v7.48: edificios de la villa más grandes en su barrio (como en juegos clásicos)
     var et = TRIPO_ETAPAS[tipo] === 2 ? ((nivel || 1) >= 15 || PROTO3D ? 2 : 1) : Math.min(TRIPO_ETAPAS[tipo] || 1, etapaEdificio(nivel || 1));
-    var t = et > 1 ? modeloTripo(tipo + et, tipo + '_tripo_' + et + '.glb', 'tripo-glb') : modeloTripo(tipo, tipo + '_tripo.glb', 'tripo-glb');
+    var t = tipo === 'fortaleza' ? modeloTripo('fortaleza', 'castillo_t3_real.glb', 'tripo-glb', 'fortaleza') : et > 1 ? modeloTripo(tipo + et, tipo + '_tripo_' + et + '.glb', 'tripo-glb') : modeloTripo(tipo, tipo + '_tripo.glb', 'tripo-glb');
     if (!t && et > 1) t = modeloTripo(tipo, tipo + '_tripo.glb', 'tripo-glb'); // mientras carga la versión nueva se ve la anterior
     if (!t) return null;
     var gT = new THREE.Group(), mT = t.clone(true); mT.scale.setScalar(esc); gT.add(mT); gT.userData.noFusionar = true; gT.userData.tripo = true; gT.userData.alturaDisparo = 3;

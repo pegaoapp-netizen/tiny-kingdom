@@ -3967,7 +3967,7 @@
   function filaInvReq(id, pide) { var t = buscarTec(id), lv = (estado.invest || {})[id] || 0; return { nombre: (t ? t.icono : '📜') + ' ' + N('inv_' + id), pide: L('Nv ', 'Lv ') + pide, tiene: L('Nv ', 'Lv ') + lv, ok: lv >= pide || !!estado.dueno, k: 'academia', inv: id, n: pide }; }
   // v8.00: ÁRBOL DE CONSTRUCCIÓN: qué edificios pide cada uno (para construirlo y para subirlo: al menos ese nivel o el suyo)
   var REQ_ARBOL = { academia: [['castillo', 2], ['almacen', 2]], establo: [['cuartel', 3], ['granja', 3]], galeria: [['cuartel', 2], ['aserradero', 2]], herreria: [['academia', 3], ['mina', 3]],
-    embajada: [['castillo', 3], ['mercado', 2]], enfermeria: [['academia', 2], ['cabana', 3]], relevo: [['cuartel', 1]], salon: [['castillo', 2], ['cuartel', 1]] };
+    embajada: [['castillo', 3], ['mercado', 2]], enfermeria: [['academia', 2], ['cabana', 3]], relevo: [['cuartel', 1]], salon: [['castillo', 2], ['cuartel', 1]], fortaleza: [['castillo', 3]] }; /* v11.01 */
   function filaReq(que, pide) {
     if (que === 'jugador') pide = nivelReq(pide); // v7.79
     var tiene = que === 'jugador' ? nivelJugador() : que === 'castillo' ? (estado.castillo || 1) : que === 'muralla' ? (estado.muralla || 0) : nivelMayor(que);
@@ -5092,7 +5092,7 @@
   // v6.86: más grandes para que desde arriba se vean y se distingan (las parcelas miden 12)
   // v7.60: código exacto del dueño
   var TAM_TIPO = {
-    cuartel: 8.6, almacen: 8.6, embajada: 8.8, academia: 8.6, relevo: 8.4, salon: 8.6,
+    cuartel: 8.6, almacen: 8.6, embajada: 8.8, academia: 8.6, relevo: 8.4, salon: 8.6, fortaleza: 8.8,
     mercado: 8.6, herreria: 8.2, establo: 8.4, enfermeria: 8.2, galeria: 8.4,
     cabana: 5.8, granja: 10.2, aserradero: 10.2, mina: 10.2, cantera: 10.2, // v10.04: edificios de los campos más grandes (antes 6.2)
     torre: 6.6, vigia: 6.0
@@ -7391,7 +7391,7 @@
       });
       retratos.castillo = foto(M.castillo(), 22, 3);
       ['trasgo', 'bruto', 'ogro'].forEach(function (t) { var u = M.unidad(t); u.grupo.rotation.y = 0.3; retratos[t] = foto(u.grupo, 2.9 * u.escala, 0.8 * u.escala); });
-      ['aserradero', 'mina', 'cantera', 'academia', 'almacen', 'mercado', 'herreria', 'establo', 'galeria', 'vigia', 'cabana', 'salon'].forEach(function (t) { var m = crearModelo(t, 1); m.rotation.y = 0.5; retratos[t] = t === 'cabana' ? foto(m, 9, 1.6) : foto(m, 5.5, 0.9); });
+      ['aserradero', 'mina', 'cantera', 'academia', 'almacen', 'mercado', 'herreria', 'establo', 'galeria', 'vigia', 'cabana', 'salon', 'fortaleza'].forEach(function (t) { var m = crearModelo(t, 1); m.rotation.y = 0.5; retratos[t] = t === 'cabana' ? foto(m, 9, 1.6) : foto(m, 5.5, 0.9); });
       HEROES.forEach(function (h) { var hu = M.heroe(h, 1); hu.grupo.rotation.y = 0.35; retratos['h_' + h.id] = foto(hu.grupo, 1.55 * hu.escala, (hu.cabezaY - 0.12) * hu.escala); });
       [1, 2, 3].forEach(function (n) { var cm = M.castillo(n); cm.rotation.y = 0.6; retratos['mapa_castillo' + n] = foto(cm, 24, 3.2); });
       retratos.mapa_campamento = (function () {
@@ -8063,6 +8063,7 @@
     if (tipo === 'herreria') return '<span>⚒️ ' + T('herreria_txt', { n: ARMAS.herreria.filter(function (r) { return r <= i + 1; }).length }) + '</span>';
     if (tipo === 'establo' || tipo === 'galeria') return '<span>' + d.icono + ' ' + N(tipo === 'establo' ? 'caballeria' : 'arquero') + '</span>' + (d.rapidez[i] > 1 ? '<span>' + T('velocidad_ent') + ' x' + d.rapidez[i] + '</span>' : '');
     if (tipo === 'academia') return '<span>📜 ' + T('nivel') + ' máx. ' + d.tope[i] + '</span>' + (d.rapidez[i] > 1 ? '<span>⏱ x' + d.rapidez[i] + '</span>' : '');
+    if (tipo === 'fortaleza') return '<span>🧭 ' + L('Expediciones a la vez: ', 'Expeditions at once: ') + (2 + (i + 1 >= 5 ? 1 : 0) + (i + 1 >= 10 ? 1 : 0)) + '</span>'; /* v11.01 */
     if (tipo === 'embajada' || tipo === 'relevo' || tipo === 'salon') return '<span>' + EDIFICIOS[tipo].icono + ' ' + N(tipo) + '</span>';
     return '<span>' + T('dano') + ': ' + d.dano[i] + '</span><span>' + T('alcance') + ': ' + d.alcance[i] + '</span>';
   }
@@ -8463,7 +8464,7 @@
     slotElegido = slot === undefined ? null : slot;
     var html = '<div class="lista">';
     var sl = slotElegido !== null ? slots[slotElegido] : null;
-    ['granja', 'aserradero', 'mina', 'cantera', 'cabana', 'cuartel', 'establo', 'galeria', 'torre', 'enfermeria', 'academia', 'herreria', 'almacen', 'mercado', 'vigia', 'embajada', 'relevo', 'salon'].filter(function (t) { return !sl || parcelaAcepta(sl, t); }).forEach(function (t) {
+    ['granja', 'aserradero', 'mina', 'cantera', 'cabana', 'cuartel', 'establo', 'galeria', 'torre', 'enfermeria', 'academia', 'herreria', 'almacen', 'mercado', 'vigia', 'embajada', 'relevo', 'salon', 'fortaleza'].filter(function (t) { return !sl || parcelaAcepta(sl, t); }).forEach(function (t) {
       var fo = faltaObra(t, 1), lleno = !repetibleCiudad(t) && !esCampo(t) && contarEdificios(t) >= 1;
       html += '<button class="fila-construir' + (fo || lleno ? ' bloq' : '') + '" data-accion="detalle-construir" data-tipo="' + t + '"><span class="foto">' + fotoHTML(t, EDIFICIOS[t].icono) + (fo || lleno ? '<b class="candado">🔒</b>' : '') + '</span><span class="fc-txt"><b>' + N(t) + '</b><small>' + D(t) + '</small>' + (fo ? '<small class="aviso-rojo">' + fo + '</small>' : '') + (lleno ? '<small class="aviso-rojo">' + L('Ya tienes uno', 'You already have one') + '</small>' : '') + '<small class="t-obra">⏱ ' + fmtTiempo(EDIFICIOS[t].tiempo[0] * (1 - bono('obras'))) + '</small></span><span class="fc-flecha">›</span></button>';
     });
@@ -9061,6 +9062,7 @@
     else if (tipo === 'mercado') { t.push(['abrir-mercado', T('mb_comerciar')]); if (estado.villas && estado.villas.lista && estado.villas.lista.length > 1) t.push(['villas-enviar', '🐴 ' + L('Enviar Recursos', 'Send Resources')]); }
     else if (tipo === 'relevo') { t.push(['reunion-pest" data-p="tropas', L('Mis tropas', 'My troops')]); t.push(['reunion-pest" data-p="defensa', '🛡️ ' + L('Defensa', 'Defense')]); if (hayCuenta() && estado.alianza) t.push(['reunion-pest" data-p="guarnicion', '🏳️ ' + L('Guarnición', 'Garrison')]); t.push(['reunion-pest" data-p="marchas', L('Mis Marchas', 'My marches') + (marchasPVE.length + marchas.filter(function (m) { return !m.resuelto && m.llega > Date.now(); }).length ? ' <span class="mail-n">' + (marchasPVE.length + marchas.filter(function (m) { return !m.resuelto && m.llega > Date.now(); }).length) + '</span>' : '')]); }
     else if (tipo === 'herreria') t.push(['abrir-herreria', T('mb_forjar')]);
+    else if (tipo === 'fortaleza') { t.push(['fortaleza-pest" data-p="heroes', '🦸 ' + L('Héroes', 'Heroes')]); t.push(['fortaleza-pest" data-p="exp', '🧭 ' + L('Expediciones', 'Expeditions')]); t.push(['fortaleza-pest" data-p="ciudad', '🏰 ' + L('Defensa y gobierno', 'Defense & government')]); } /* v11.01 */
     else if (tipo === 'salon') { t.push(['salon-pest" data-p="caballeros', '🛡️ ' + L('Caballeros', 'Knights')]); t.push(['salon-pest" data-p="cargos', '🎖️ ' + L('Cargos', 'Posts')]); } /* v9.76 */
     else if (tipo === 'torre') { t.push(['torre-pest" data-p="artefactos', L('Artefactos', 'Artifacts')]); t.push(['torre-pest" data-p="promos', L('Promociones', 'Promotions') + (promosTorreN() ? ' <span class="mail-n">' + promosTorreN() + '</span>' : '')]); t.push(['torre-pest" data-p="campana', '🎖️ ' + L('Campaña', 'Campaign')]); }
     else if (tipo === 'embajada') t.push(['emb-pest" data-p="acampados', L('Aliados acampados', 'Encamped allies') + (tropas.some(function (u) { return u.refuerzo; }) ? ' <span class="mail-n">' + tropas.filter(function (u) { return u.refuerzo; }).length + '</span>' : '')]);
@@ -9199,8 +9201,17 @@
      ================================================================== */
   var NOMBRES_CAB = ['Rodrigo', 'Gonzalo', 'Bernardo', 'Esteban', 'Mateo', 'Álvaro', 'Hugo', 'Elías', 'Bruno', 'Marco', 'Leonel', 'Darío', 'Iván', 'Sancho', 'Fermín', 'Ramiro', 'Tomás', 'Julián', 'Adrián', 'Nicolás'];
   var APODOS_CAB = [['el Valiente', 'the Brave'], ['de Hierro', 'of Iron'], ['el Justo', 'the Just'], ['del Río', 'of the River'], ['el Firme', 'the Steadfast'], ['Rompescudos', 'Shieldbreaker'], ['de la Torre', 'of the Tower'], ['el Sabio', 'the Wise'], ['el Leal', 'the Loyal'], ['del Valle', 'of the Vale'], ['el Rojo', 'the Red'], ['Corazón de Roble', 'Oakheart']];
-  var RETRATOS_CAB = ['t_caballeria', 't_caballeria_pesada', 't_guardian', 't_centinela_real'];
-  function cabs() { if (!estado.caballeros) estado.caballeros = []; if (!estado.cabMig) migrarCaballeros(); if (!estado.cabUnidos) unirCaballeros(); if (!estado.eqMig2 && estado.caballeros.length) { migrarEquipoCab(); estado.eqMig2 = 1; } /* v10.82: otra vez, ahora que los caballeros son de todas las villas (las piezas de héroes que se quedaron sin pasar) */ if (!estado.cabMultMig) migrarMultCab(); if (!estado.h2SinArm) { estado.h2SinArm = 1; piezas().forEach(function (p) { if (p && p.h && !esCab(p.h)) p.h = cab('cb_' + p.h) ? 'cb_' + p.h : null; }); } /* heroes-v2: las piezas que aún llevaba un héroe pasan a su caballero o vuelven al inventario */ return estado.caballeros; }
+  var RETRATOS_CAB = ['k_1', 'k_2', 'k_3', 'k_4', 'k_5', 'k_6', 'k_7']; /* v11.01 (dueño): retratos propios de caballero (antes, dibujos de tropa) */
+  var RET_CAB_VIEJO = { t_caballeria: 'k_1', t_caballeria_pesada: 'k_2', t_guardian: 'k_3', t_centinela_real: 'k_4' };
+  function numId(id) { var h = 0; String(id).split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) >>> 0; }); return h; }
+  /* v11.01 (dueño: «quiero caballeros distintos, no con las mismas imágenes que los héroes»): ningún caballero usa la cara de un héroe */
+  function retratoCab(c) { var r = c.ret || 't_caballeria'; if (RET_CAB_VIEJO[r]) return RET_CAB_VIEJO[r]; if (/^k_/.test(r)) return r; return RETRATOS_CAB[numId(c.id) % RETRATOS_CAB.length]; }
+  function nombresCabPropios() { estado.cabNomMig = 1; var usados = {}, pila = {}; (estado.caballeros || []).forEach(function (c) { usados[c.nom] = 1; pila[String(c.nom).split(' ')[1]] = 1; });
+    (estado.caballeros || []).forEach(function (c) { var hid = String(c.id).slice(3); if (!HEROE[hid] || c.nom !== NH(hid) && c.nom !== (NOMBRES_HEROES[hid] || {}).es && c.nom !== (NOMBRES_HEROES[hid] || {}).en) return;
+      var n = numId(c.id), nom = ''; for (var k = 0; k < 60 && (!nom || usados[nom] || (k < 20 && pila[NOMBRES_CAB[(n + k - 1) % NOMBRES_CAB.length]])); k++) { var a = APODOS_CAB[(n + k * 7) % APODOS_CAB.length]; nom = 'Sir ' + NOMBRES_CAB[(n + k) % NOMBRES_CAB.length] + ' ' + L(a[0], a[1]); }
+      pila[nom.split(' ')[1]] = 1;
+      c.nomHeroe = c.nom; c.nom = nom; usados[nom] = 1; }); } /* los que vinieron de un héroe se llamaban como él: ahora tienen nombre de caballero (el viejo queda en nomHeroe) */
+  function cabs() { if (!estado.caballeros) estado.caballeros = []; if (!estado.cabMig) migrarCaballeros(); if (!estado.cabUnidos) unirCaballeros(); if (!estado.eqMig2 && estado.caballeros.length) { migrarEquipoCab(); estado.eqMig2 = 1; } /* v10.82: otra vez, ahora que los caballeros son de todas las villas (las piezas de héroes que se quedaron sin pasar) */ if (!estado.cabMultMig) migrarMultCab(); if (!estado.cabNomMig) nombresCabPropios(); if (!estado.h2SinArm) { estado.h2SinArm = 1; piezas().forEach(function (p) { if (p && p.h && !esCab(p.h)) p.h = cab('cb_' + p.h) ? 'cb_' + p.h : null; }); } /* heroes-v2: las piezas que aún llevaba un héroe pasan a su caballero o vuelven al inventario */ return estado.caballeros; }
   /* v10.72 (dueño): «los mismos caballeros salen en todos los salones». Se juntan los que estaban guardados en cada villa (una sola vez, sin perder ninguno) */
   function unirCaballeros() {
     if (!estado.villas || !estado.villas.lista) return; estado.cabUnidos = 1; var l = estado.caballeros, ya = {}; l.forEach(function (c) { ya[c.id] = 1; });
@@ -9243,8 +9254,8 @@
     var html = '<button class="volver-mini" data-accion="salon-pest" data-p="caballeros">‹ ' + N('salon') + '</button><div class="cab-eq-cab"><span class="salon-foto">' + fotoCab(c) + '</span><div><b>' + escaparHTML(c.nom) + '</b><small>' + txtNivelCab(c) + '</small></div></div>' + htmlEquipo(id);
     abrirPanel(escaparHTML(c.nom) + ' · ' + L('Equipo', 'Gear'), html, { tipo: 'heroe', id: id });
   }
-  function fotoRet(k) { return /^t_/.test(k || '') ? '<img src="iconos/ui/' + k + '.webp" alt="">' : fotoHTML(k, '🛡️'); } /* retratos de tropa para los contratados */
-  function fotoCab(c) { return fotoRet(c.ret || 't_caballeria'); }
+  function fotoRet(k) { return /^[tk]_/.test(k || '') ? '<img src="iconos/ui/' + k + '.webp" alt="">' : fotoHTML(k, '🛡️'); } /* retratos de tropa para los contratados */
+  function fotoCab(c) { return fotoRet(retratoCab(c)); }
   function expCab(n) { return 20 * Math.max(1, n); } /* tabla del dueño: 20 × nivel */
   function topeCab(c) { return Math.min(NIVEL_CAB_EMBLEMA, Math.max(topeSalon(), c.topeObj || 0)); }
   function darExpCab(c, cant) { if (!c) return 0; c.exp = (c.exp || 0) + cant; var t = topeCab(c), n = 0; while (c.nivel < t && c.exp >= expCab(c.nivel)) { c.exp -= expCab(c.nivel); c.nivel++; n++; } if (c.nivel >= t) c.exp = Math.min(c.exp, expCab(c.nivel)); return n; }
@@ -14075,6 +14086,7 @@
     else if (a === 'eq-rapido') { marcarEqAntes(b.getAttribute('data-id')); equiparRapido(b.getAttribute('data-id')); }
     else if (a === 'eq-guia') { sonar('click'); abrirGuiaEquipo(); }
     else if (a === 'sub-salon') { sonar('click'); abrirSalonCaballeros(); }
+    else if (a === 'fortaleza-pest') { sonar('click'); if (window.TkHeroes2 && TkHeroes2.disponible()) TkHeroes2.abrir(b.getAttribute('data-p')); else abrirFortaleza(true); } /* v11.01 */
     else if (a === 'salon-pest') { sonar('click'); if (b.getAttribute('data-p') === 'cargos') abrirCargos(); else abrirSalonCaballeros(); } /* v9.76 */
     else if (a === 'salon-exp') { sonar('click'); abrirExpCaballero(b.getAttribute('data-id')); } /* v10.64: abre la ventana Experiencia */
     else if (a === 'cab-contratar') { sonar('click'); contratarCab(+b.getAttribute('data-i')); } /* v10.68 */

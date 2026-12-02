@@ -53,6 +53,9 @@ function lanzado(cfg, id, dueno) { return !!D.H[id] && (dueno || cfg.lanzados.in
 function sincronizar(f, partidaTxt, cfg, dueno, ahora) {
   let e = null; try { e = JSON.parse(String(partidaTxt || '')); } catch (x) { e = null; }
   const suyos = e && e.heroes && typeof e.heroes === 'object' ? e.heroes : {};
+  /* v11.01: nivel de la Fortaleza de Héroes (el edificio), el más alto de todas sus villas */
+  let nf = 0; const mira = function (l) { (Array.isArray(l) ? l : []).forEach(function (x) { if (x && x.tipo === 'fortaleza') nf = Math.max(nf, Math.min(30, Math.floor(+x.nivel || 0))); }); };
+  if (e) { mira(e.edificios); ((e.villas || {}).lista || []).forEach(function (v) { if (v && v.datos) mira(v.datos.edificios); }); } f.nfort = nf;
   Object.keys(D.H).forEach(function (id) {
     const tiene = !!suyos[id] || dueno;
     if (tiene && !f.h[id] && lanzado(cfg, id, dueno)) { const nv0 = suyos[id] ? D.nivelOk(Math.ceil((+suyos[id].nivel || 1) * 0.6), cfg.A) : 1; f.h[id] = { nv: nv0, exp: 0, desde: ahora }; hist(f, ahora, 'nuevo', id); }
@@ -60,12 +63,13 @@ function sincronizar(f, partidaTxt, cfg, dueno, ahora) {
   f.sync = ahora;
 }
 
+function maxExp(f, A) { const n = +f.nfort || 0; return A.maxExpediciones + (n >= 5 ? 1 : 0) + (n >= 10 ? 1 : 0); }
 function vista(f, cfg, uid, dueno, ahora) {
   const A = cfg.A;
   const heroes = Object.keys(f.h).filter(function (id) { return D.H[id]; }).map(function (id) { const x = f.h[id], o = (f.oc || {})[id];
     return { id: id, nv: x.nv, exp: x.exp, sig: x.nv >= A.nivelMax ? 0 : D.expNivel(x.nv), estado: estadoDe(f, id, ahora), hasta: o && o.hasta > ahora ? o.hasta : 0, poder: D.poderHeroe(id, x.nv, A), lanzado: lanzado(cfg, id, dueno) }; });
   const exps = Object.keys(f.exps || {}).map(function (k) { const x = f.exps[k]; return { id: k, c: x.c, h: x.h, ini: x.ini, fin: x.fin }; }).sort(function (a, b) { return a.fin - b.fin; });
-  return { v: 1, ahora: ahora, activo: cfg.activo, dueno: dueno, ajustes: A, exped: cfg.exped, heroes: heroes, def: f.def || {}, gob: f.gob || {}, exps: exps, pend: f.pend || {}, hist: f.hist || [], form: f.form || {},
+  return { v: 1, ahora: ahora, activo: cfg.activo, dueno: dueno, ajustes: A, nfort: +f.nfort || 0, maxExp: maxExp(f, A), exped: cfg.exped, heroes: heroes, def: f.def || {}, gob: f.gob || {}, exps: exps, pend: f.pend || {}, hist: f.hist || [], form: f.form || {},
     marchas: Object.keys(f.marchas || {}).filter(function (k) { return f.marchas[k].llega > ahora - 3600000; }).map(function (k) { return { id: k, h: f.marchas[k].h, llega: f.marchas[k].llega }; }) };
 }
 
@@ -108,7 +112,7 @@ async function accion(db, uid, correo, datos, ahora) {
     else if (q === 'explorar') {
       const c = String(datos.cual || ''), e = D.EXPED[c], hs = ids(datos.heroes, e ? e.max : 0).filter(function (x) { return f.h[x] && lanzado(cfg, x, dueno); });
       if (!e || cfg.exped.indexOf(c) < 0) no('Esa expedición no está disponible.');
-      if (Object.keys(f.exps).length >= A.maxExpediciones) no('Ya tienes el máximo de expediciones en curso.');
+      if (Object.keys(f.exps).length >= maxExp(f, A)) no('Ya tienes el máximo de expediciones en curso.');
       if (!hs.length) no('Elige al menos un héroe.');
       hs.forEach(function (x) { if (ocupado(f, x, ahora)) no('Ese héroe está ocupado.'); if (f.h[x].nv < e.nvMin) no('Nivel mínimo ' + e.nvMin + ' para esta expedición.'); });
       const l = lista(f, hs), id = 'x' + ahora.toString(36) + Math.floor(Math.random() * 1e6).toString(36), fin = ahora + D.minutosExp(c, l, A) * 60000;

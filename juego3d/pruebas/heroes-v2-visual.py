@@ -125,6 +125,24 @@ async def main(salida, chrome):
         r = await pg.evaluate("() => { __juego.verHeroeEquipo('sol'); var t = document.querySelector('#panel [data-tab=\"equipo\"], #panel [data-accion=\"heroe-tab\"][data-tab=\"equipo\"]'); return { tab: !!t, piezas: __juego.multHeroe('sol').piezas }; }")
         ok(not r['tab'] and r['piezas'] == 0, 'los héroes no tienen pestaña de armadura ni suman piezas %s' % r)
         await pg.wait_for_timeout(600); await pg.screenshot(path=os.path.join(salida, '8_heroe_sin_armadura.png'))
+        # 8) edificio Fortaleza de Héroes: se construye, se ve en la ciudad con su modelo y su ventana abre la Fortaleza
+        await pg.evaluate("() => { var p = document.getElementById('panel'); if (p) p.classList.add('oculto'); }")
+        i = await pg.evaluate("""() => { var e = __juego.estado(); __juego.nivelCastillo(6); for (var i = 0; i < (e.edificios || []).length; i++) { if (e.edificios[i]) continue; try { __juego.ponerNivel(i, 'fortaleza', 6); } catch (x) { continue; } if ((__juego.estado().edificios || [])[i] || true) return i; } return -1; }""")
+        await pg.wait_for_timeout(9000)
+        await pg.screenshot(path=os.path.join(salida, '9_ciudad_fortaleza.png'))
+        await pg.evaluate('(i) => __juego.tocar(i)', i); await pg.wait_for_timeout(1500)
+        await pg.screenshot(path=os.path.join(salida, '10_edificio.png'))
+        tabs = await pg.locator('#panel [data-accion="fortaleza-pest"]').count()
+        ok(tabs == 3, 'la ventana del edificio tiene sus 3 pestañas (Héroes, Expediciones, Defensa y gobierno)')
+        if tabs:
+            await pg.locator('#panel [data-accion="fortaleza-pest"][data-p="exp"]').click(); await pg.wait_for_timeout(1500)
+            ok(await pg.locator('#h2-raiz .h2-exp').count() > 0, 'desde el edificio se abre la Fortaleza en Expediciones')
+        # 9) Salón de Caballeros: los caballeros que venían de héroes ya no usan su cara ni su nombre
+        r = await pg.evaluate("""() => { var e = __juego.estado(); e.caballeros = [{ id: 'cb_titan', nom: 'Titán', ret: 'h_titan', nivel: 255, exp: 0, estN: 125, ptsE: 0, mult: 1 }, { id: 'cb_leon', nom: 'León Dorado', ret: 'h_leon', nivel: 255, exp: 0, estN: 0, ptsE: 0, mult: 1 }, { id: 'cb_x1', nom: 'Sir Elías Rompescudos', ret: 't_caballeria', nivel: 200, exp: 0, estN: 0, ptsE: 0, mult: 1.15 }];
+          e.cabNomMig = 0; __juego.salon(); var imgs = Array.prototype.map.call(document.querySelectorAll('#panel .salon-foto img'), function (i) { return i.getAttribute('src'); });
+          return { noms: e.caballeros.map(function (c) { return c.nom; }), imgs: imgs, viejo: e.caballeros[0].nomHeroe }; }""")
+        await pg.wait_for_timeout(800); await pg.screenshot(path=os.path.join(salida, '11_salon.png'))
+        ok(all('/k_' in x for x in r['imgs'][:3]) and 'Titán' not in r['noms'] and 'León Dorado' not in r['noms'] and r['noms'][2] == 'Sir Elías Rompescudos' and r['viejo'] == 'Titán', 'caballeros con retrato y nombre propios (%s)' % r['noms'])
         await nav.close()
     nodo.kill()
     errs = [e for e in errores if 'firestore' not in e.lower() and 'firebase' not in e.lower()]
