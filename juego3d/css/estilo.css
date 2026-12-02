@@ -2639,3 +2639,8 @@ html body button.falta-gema { filter: grayscale(.55) brightness(.85); }
 
 /* v10.77: poder del caballero */
 #panel .salon-st .cab-poder { color: #ffd54a; font-weight: 800; }
+/* v11.03 (fase 2): armaduras de caballero: lo que da en batalla, comparación y filtro por calidad */
+.eq-comb { display: block; margin-top: 3px; font-size: 12px; line-height: 1.35; color: #f3d48a; }
+.eq-comb .eq-sube { color: #6fe07a !important; } .eq-comb .eq-baja { color: #ff8a7a !important; }
+#panel .her-rz { flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+#panel .her-rz button { min-height: 34px; font-size: 12.5px; padding: 4px 10px; }

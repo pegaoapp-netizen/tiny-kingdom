@@ -1921,7 +1921,7 @@
     if (!liderOk(id)) return r; var sid = setDe(id); /* v10.69: también caballeros */
     r.combate = nivelHeroe(id) * 3; r.atk += r.combate * 0.5; r.vida += r.combate * 0.25;
     var pz = piezasDe(id); r.piezas = pz.length;
-    pz.forEach(function (p) { var sube = 1 + 0.1 * ((p.n || 1) - 1);
+    pz.forEach(function (p) { var sube = (1 + 0.1 * ((p.n || 1) - 1)) * factorProgPieza(p); /* v11.03: progreso futuro (apagado = ×1) */
       if (p.s === 'dragon' && SET_DRAGON.piezas[p.t]) { var dg = SET_DRAGON.piezas[p.t]; r.atk += (dg.atk || 0) * sube; r.vida += (dg.vida || 0) * sube; r.foeAtk += dg.foeAtk || 0; r.foeVida += dg.foeVida || 0; r.asedio += dg.asedio || 0; r.muro += dg.muro || 0; r.marcha += dg.marcha || 0; r.velMarcha += dg.velMarcha || 0; r.saqueo += dg.saqueo || 0; r.liq += dg.liq || 0; r.heridos += (dg.heridos || 0) / 100; r.dragon++; return; }
       var e = EQ_KOC[p.r] || EQ_KOC.comun, suyo = (p.s && p.s === sid) ? 1.15 : 1; /* v10.46: su propio juego da un 15 % más */ r.atk += e.pct * sube * suyo; r.vida += e.pct * sube * suyo; r.foeAtk += e.foe; r.foeVida += e.foe; });
     var deSet = pz.filter(function (p) { return p.s === sid; }).length; r.set = deSet;
@@ -5566,16 +5566,19 @@
     consejoTemporal(T('armas_lista', { n: n + 1, t: N(tipo) }));
     actualizarHUD(); guardar(true); abrirPanelHerreria();
   }
-  var pestHerreria = 'equipo', ranHerreria = 'arma';
+  var pestHerreria = 'equipo', ranHerreria = 'arma', filtroRzHer = '';
   /* v9.55 (dueño): en la Herrería están TODAS tus armaduras y armas, por tipo, con su forja */
   function htmlHerreriaEquipo() {
     var RAN = ['arma', 'guantes', 'casco', 'pechera', 'botas', 'amuleto'], todas = piezas();
     var h = '<p class="nota her-alm">' + L('Piezas guardadas: ', 'Pieces stored: ') + '<b>' + formatoNumero(todas.length) + '</b></p>' +
       '<div class="subtabs her-ran">' + RAN.map(function (t) { var n = todas.filter(function (p) { return p.t === t; }).length; return '<button data-accion="her-ran" data-t="' + t + '" class="' + (t === ranHerreria ? 'activo' : '') + '">' + EQ[t].icono + ' ' + T('eq_' + t) + (n ? ' <span class="mail-n">' + n + '</span>' : '') + '</button>'; }).join('') + '</div>';
-    var de = todas.filter(function (p) { return p.t === ranHerreria; }).sort(function (a, b) { return puntosPieza(b) - puntosPieza(a) || b.n - a.n; });
+    var RZ = [['', L('Todas', 'All')], ['comun', T('eq_r_comun')], ['raro', T('eq_r_raro')], ['legendario', T('eq_r_legendario')], ['mitico', T('eq_r_mitico')], ['libre', L('Sin usar', 'Not worn')]];
+    h += '<div class="subtabs her-rz">' + RZ.map(function (q) { return '<button data-accion="her-rz" data-r="' + q[0] + '" class="' + (q[0] === (filtroRzHer || '') ? 'activo' : '') + '">' + q[1] + '</button>'; }).join('') + '</div>'; /* v11.03: inventario ordenado por calidad */
+    var de = todas.filter(function (p) { return p.t === ranHerreria && (!filtroRzHer || (filtroRzHer === 'libre' ? !p.h : p.r === filtroRzHer)); }).sort(function (a, b) { return puntosPieza(b) - puntosPieza(a) || b.n - a.n; });
     if (!de.length) return h + '<p class="iv-vacio">' + L('No tienes piezas de este tipo. Se ganan en la Campaña, torneos, oleadas y cofres.', 'You have no pieces of this type. Win them in the Campaign, tournaments, waves and chests.') + '</p>';
     return h + '<div class="her-lista">' + de.map(function (p) {
       return '<div class="eq-fila her-fila ' + p.r + '"><span class="eq-ico">' + icoPieza(p) + '</span><div class="ob-txt"><b>' + nombrePieza(p) + ' · ' + T('nivel_corto') + ' ' + p.n + '</b><small>' + textoPieza(p) + '</small><small class="her-quien">' + (p.h && (HEROE[p.h] || esCab(p.h)) ? '👤 ' + L('Lo lleva ', 'Worn by ') + NH(p.h) : L('Sin usar', 'Not worn')) + '</small>' +
+        '<small class="eq-comb">🎯 ' + L('En batalla: ', 'In battle: ') + txtCombate(combatePieza(p, p.h && esCab(p.h) ? p.h : null)) + (p.n < FORJA_MAX ? ' · ⬆ ' + L('Nv ', 'Lv ') + (p.n + 1) + ': ' + txtCombate(combatePieza(p, p.h && esCab(p.h) ? p.h : null, p.n + 1)) : '') + '</small>' + /* v11.03: atributos de ahora y de la siguiente mejora */
         '<div class="her-bot">' + htmlMejorarHerreria(p) + '</div></div></div>'; /* v9.56 (dueño): aquí se MEJORAN las piezas (sin Reciclar) */
     }).join('') + '</div>';
   }
@@ -9626,6 +9629,20 @@
     return r.join(' ');
   }
   function puntosPieza(p) { return MULT_RAREZA_EQ[p.r] * (1 + 0.12 * (p.n - 1)) * multSalidaArmadura(p.s); } /* v8.45 */
+  /* v11.03 (fase 2): lo que una pieza aporta EN BATALLA a su caballero (mismo cálculo que multiplicadoresHeroe), para comparar y ver la siguiente mejora */
+  function combatePieza(p, id, n) {
+    if (!p) return { atk: 0, vida: 0 }; var sube = (1 + 0.1 * ((n || p.n || 1) - 1)) * factorProgPieza(p), mu = id ? multCabId(id) : 1;
+    if (p.s === 'dragon' && SET_DRAGON.piezas[p.t]) { var dg = SET_DRAGON.piezas[p.t]; return { atk: (dg.atk || 0) * sube * mu, vida: (dg.vida || 0) * sube * mu }; }
+    var e = EQ_KOC[p.r] || EQ_KOC.comun, suyo = id && p.s && p.s === setDe(id) ? 1.15 : 1, v = e.pct * sube * suyo * mu; return { atk: v, vida: v };
+  }
+  function txtCombate(c) { return '⚔ +' + formatoNumero(Math.round(c.atk)) + ' % · ❤ +' + formatoNumero(Math.round(c.vida)) + ' %'; }
+  function txtDif(a, b) { function u(v, ico) { v = Math.round(v); return '<b class="' + (v > 0 ? 'eq-sube' : v < 0 ? 'eq-baja' : '') + '">' + ico + ' ' + (v > 0 ? '+' : '') + formatoNumero(v) + ' %</b>'; } return u(a.atk - b.atk, '⚔') + ' ' + u(a.vida - b.vida, '❤'); }
+  /* v11.03: PROGRESO FUTURO de las armaduras (colecciones, estrellas, emblemas). Preparado pero APAGADO (PROG_EQ en datos.js): hoy vale ×1 */
+  function factorProgPieza(p) { var P = typeof PROG_EQ !== 'undefined' ? PROG_EQ : null, f = 1; if (!P || !p) return 1;
+    if (P.estrellas && P.estrellas.activo && p.est > 0) f *= 1 + Math.min(P.estrellas.max, p.est) * P.estrellas.cada;
+    if (P.emblemas && P.emblemas.activo && Array.isArray(p.emb)) f *= 1 + Math.min(P.emblemas.max, p.emb.length) * P.emblemas.cada;
+    if (P.colecciones && P.colecciones.activo && p.col && P.colecciones.lista[p.col]) f *= P.colecciones.lista[p.col].mult || 1;
+    return f; }
   function piezasDe(id) { if (!esCab(id)) return []; /* heroes-v2 (dueño): las armaduras son solo de los caballeros; los héroes nunca suman piezas */ return piezas().filter(function (p) { return p.h === id; }); }
   function bonosEquipo(id) {
     var b = { dano: 0, danoP: 0, vida: 0, def: 0, vel: 0, recarga: 0 };
@@ -9762,7 +9779,7 @@
   }
   function htmlEquipo(id) {
     if (!esCab(id)) return '<p class="nota">🛡️ ' + L('El equipo ahora lo llevan los caballeros: ve al Salón de Caballeros y toca «Equipo» en el caballero.', 'Gear is now worn by knights: go to the Knights Hall and tap «Gear» on the knight.') + '</p>'; /* v10.69 */
-    if (bloqueo('equipoHeroe')) return htmlCandado('equipoHeroe', L('La forja y los sets de equipo de tus héroes se desbloquean al llegar al nivel ' + DESBLOQUEO.equipoHeroe.jugador + '.', 'The forge and your heroes\' gear sets unlock at level ' + DESBLOQUEO.equipoHeroe.jugador + '.')); // v8.00
+    if (bloqueo('equipoHeroe')) return htmlCandado('equipoHeroe', L('La forja y los sets de equipo de tus caballeros se desbloquean al llegar al nivel ' + DESBLOQUEO.equipoHeroe.jugador + '.', 'The forge and your knights\' gear sets unlock at level ' + DESBLOQUEO.equipoHeroe.jugador + '.')); // v8.00
     var e = estado.heroes[id] || cab(id), sE = statsHeroe(id), ant = eqAntes && eqAntes.id === id ? eqAntes : { dano: sE.dano, vida: sE.vida }; eqAntes = null;
     var nDup = duplicadasNv1().length;
     var h = (nDup ? '<button class="comprar mini naranja eq-fundir-dup" data-accion="eq-fundir-dup" data-id="' + id + '" style="width:100%;margin-bottom:8px">🔨 ' + L('Fundir duplicadas (Nv 1) · ', 'Smelt duplicates (Lv 1) · ') + nDup + '</button>' : '') + /* v9.46 */
@@ -9789,7 +9806,10 @@
     var lista = piezas().filter(function (p) { return p.t === t && p !== actual && puedeLlevar(id, p); }) /* v10.47: solo las de su tipo */.sort(function (a, b) { return (a.h ? 1 : 0) - (b.h ? 1 : 0) || puntosPieza(b) - puntosPieza(a); });
     function fila(p, esActual) {
       var c = costoMejoraPieza(p);
-      return '<div class="eq-fila ' + p.r + '"><span class="eq-ico" data-eq="info" data-i="' + p.i + '">' + icoPieza(p) + '</span><div class="ob-txt"><b>' + nombrePieza(p) + ' · ' + T('nivel_corto') + ' ' + p.n + '</b>' + (nivelHeroe(id) < nivelPide(p) ? '<em class="ei-req no">' + L('Nivel del héroe', 'Hero level') + ' Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + '</em>' : '') + '<span>' + textoPieza(p) + (p.h && !esActual ? ' · ' + T('eq_de', { n: NH(p.h) }) : '') + '</span></div><div class="eq-bts">' +
+      return '<div class="eq-fila ' + p.r + '"><span class="eq-ico" data-eq="info" data-i="' + p.i + '">' + icoPieza(p) + '</span><div class="ob-txt"><b>' + nombrePieza(p) + ' · ' + T('nivel_corto') + ' ' + p.n + '</b>' + (nivelHeroe(id) < nivelPide(p) ? '<em class="ei-req no">' + L('Nivel del héroe', 'Hero level') + ' Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + '</em>' : '') + '<span>' + textoPieza(p) + (p.h && !esActual ? ' · ' + T('eq_de', { n: NH(p.h) }) : '') + '</span>' +
+        (esCab(id) ? (esActual ? '<small class="eq-comb">🎯 ' + L('En batalla: ', 'In battle: ') + txtCombate(combatePieza(p, id)) + (p.n < FORJA_MAX ? ' · ⬆ ' + L('Nv ', 'Lv ') + (p.n + 1) + ': ' + txtCombate(combatePieza(p, id, p.n + 1)) : '') + '</small>'
+          : '<small class="eq-comb">🎯 ' + txtCombate(combatePieza(p, id)) + ' · ' + L('vs la puesta: ', 'vs worn: ') + txtDif(combatePieza(p, id), combatePieza(actual, id)) + '</small>') : '') + /* v11.03: comparar antes de equipar */
+        '</div><div class="eq-bts">' +
         (esActual ? htmlForja(p) /* v9.46: la forja con su % de éxito */ + '<button class="comprar mini" data-eq="quitar" data-i="' + p.i + '">' + T('eq_quitar') + '</button>'
           : '<button class="comprar mini naranja" data-eq="equipar" data-i="' + p.i + '">' + T('eq_equipar') + '</button>' + (p.h ? '' : '<button class="comprar mini" data-eq="fundir" data-i="' + p.i + '">🔥</button>')) + '</div></div>';
     }
@@ -14068,6 +14088,7 @@
     else if (a === 'tropa-pest') { vistaTropa.pest = b.getAttribute('data-pest'); vistaTropa.modo = 'lista'; if (PESTANAS_TROPA[vistaTropa.pest]) vistaTropa.tipo = PESTANAS_TROPA[vistaTropa.pest][0]; vistaTropa.rango = null; vistaTropa.n = 1; sonar('click'); abrirPanelTropas(); }
     else if (a === 'tropa-fila') { vistaTropa.tipo = b.getAttribute('data-tipo'); vistaTropa.modo = 'detalle'; vistaTropa.rango = null; vistaTropa.n = 1; sonar('click'); abrirPanelTropas(); }
     else if (a === 'her-pest') { sonar('click'); pestHerreria = b.getAttribute('data-p'); abrirPanelHerreria(); } /* v9.55 */
+    else if (a === 'her-rz') { sonar('click'); filtroRzHer = b.getAttribute('data-r') || ''; abrirPanelHerreria(); } /* v11.03 */
     else if (a === 'her-ran') { sonar('click'); ranHerreria = b.getAttribute('data-t'); abrirPanelHerreria(); }
     else if (a === 'tropa-lista') { vistaTropa.modo = 'lista'; sonar('click'); abrirPanelTropas(); }
     else if (a === 'tropa-tipo') { vistaTropa.tipo = b.getAttribute('data-tipo'); vistaTropa.rango = null; vistaTropa.n = 1; sonar('click'); abrirPanelTropas(); }

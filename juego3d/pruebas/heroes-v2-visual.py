@@ -152,6 +152,27 @@ async def main(salida, chrome):
           return { noms: e.caballeros.map(function (c) { return c.nom; }), imgs: imgs, viejo: e.caballeros[0].nomHeroe }; }""")
         await pg.wait_for_timeout(800); await pg.screenshot(path=os.path.join(salida, '11_salon.png'))
         ok(all('/k_' in x for x in r['imgs'][:3]) and 'Titán' not in r['noms'] and 'León Dorado' not in r['noms'] and r['noms'][2] == 'Sir Elías Rompescudos' and r['viejo'] == 'Titán', 'caballeros con retrato y nombre propios (%s)' % r['noms'])
+        # 10) fase 2: armaduras de caballero: comparar antes de equipar, siguiente mejora y filtro por calidad
+        r = await pg.evaluate("""() => { var e = __juego.estado(); e.eqItems = (e.eqItems || []).filter(function (p) { return p.h !== 'cb_x1'; });
+          e.eqItems.push({ i: 'pa1', t: 'arma', r: 'comun', n: 5, h: 'cb_x1' }, { i: 'pa2', t: 'arma', r: 'raro', n: 1, h: null }, { i: 'pa3', t: 'arma', r: 'legendario', n: 3, h: null }, { i: 'pc1', t: 'casco', r: 'mitico', n: 2, h: null });
+          e.dueno = true; var antes = __juego.multHeroe('cb_x1').atk; document.getElementById('panel').classList.add('oculto'); __juego.verHeroeEquipo('cb_x1');
+          var b = document.querySelector('#panel [data-accion="eq-hueco"][data-t="arma"]'); if (b) b.click(); return { antes: antes, hueco: !!b }; }""")
+        await pg.wait_for_timeout(900)
+        t = await pg.evaluate("() => { var d = document.getElementById('eq-elegir'); return d ? d.innerText : ''; }")
+        ok('vs la puesta' in t and 'En batalla' in t and '⬆' in t, 'elegir pieza: comparación con la puesta y siguiente mejora')
+        await pg.screenshot(path=os.path.join(salida, '12_comparar_pieza.png'))
+        await pg.evaluate("() => { var d = document.getElementById('eq-elegir'); if (d) d.remove(); var x = document.createElement('button'); x.setAttribute('data-accion', 'abrir-herreria'); document.body.appendChild(x); x.click(); x.remove(); }")
+        await pg.wait_for_timeout(900)
+        n = await pg.locator('#panel .her-rz button').count()
+        if n:
+            await pg.locator('#panel .her-rz button[data-r="legendario"]').click(); await pg.wait_for_timeout(600)
+            filas = await pg.locator('#panel .her-fila').count()
+            ok(filas == 1, 'Herrería: filtro por calidad (legendario → %d pieza)' % filas)
+            await pg.screenshot(path=os.path.join(salida, '13_herreria_filtro.png'))
+        else:
+            ok(await pg.evaluate("() => (document.getElementById('panel-cuerpo') || {}).innerText || ''") != '', 'Herrería abierta (sin el edificio no hay pestañas)')
+        d = await pg.evaluate("() => __juego.multHeroe('cb_x1').atk")
+        ok(abs(d - r['antes']) < 1e-9, 'el progreso apagado (estrellas, emblemas, colecciones) no cambia el poder: %s = %s' % (d, r['antes']))
         await nav.close()
     nodo.kill()
     errs = [e for e in errores if 'firestore' not in e.lower() and 'firebase' not in e.lower()]
