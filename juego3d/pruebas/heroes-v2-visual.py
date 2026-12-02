@@ -103,6 +103,18 @@ async def main(salida, chrome):
         ok(await pg.evaluate("() => TkHeroes2._vista().marchas.some(function (m) { return m.id === 'pruebaM1'; })"), 'el servidor aparta a los héroes para la marcha')
         f = await pg.evaluate("() => { var f = {}; TkHeroes2.fuera(f); return Object.keys(f).sort().join(); }")
         ok('sol' in f, 'los héroes en marcha cuentan como fuera de la ciudad (%s)' % f)
+        # 5b) marcha COMPLETA desde la ventana: tropas + héroe, botón Marchar → el juego crea el ataque y el servidor aparta al héroe
+        await pg.evaluate("""() => { var e = __juego.estado(); e.reserva = e.reserva || {}; e.reserva.espadachin = 5000; e.reserva.arquero = 2000;
+          Cuentas.disponible = function () { return true; }; Cuentas.nombrePublico = function () { return 'Prueba'; };
+          Cuentas.atacar = function (doc) { window.__docAtaque = doc; return Promise.resolve({ id: 'pruebaM2' }); }; Cuentas.resolverAtaque = function () { return Promise.resolve(); };
+          __juego.abrirMarchaJugadorPrueba(); }""")
+        await pg.wait_for_timeout(1200)
+        await pg.evaluate("""() => { var i = document.querySelector('#marcha input.mc-num[data-k="espadachin"]'); if (i) { i.value = 1000; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); } }""")
+        await pg.wait_for_timeout(500)
+        await pg.locator('#marcha [data-mc="h2"][data-id="trueno"]').click(); await pg.wait_for_timeout(400)
+        await pg.locator('#marcha [data-mc="marchar"]').click(); await pg.wait_for_timeout(3000)
+        r = await pg.evaluate("""() => { var e = __juego.estado(), V = TkHeroes2._vista(); return { doc: !!window.__docAtaque, h2: ((e.marchaTropas || {}).pruebaM2 || {}).h2 || null, srv: V.marchas.some(function (m) { return m.id === 'pruebaM2' && m.h.join() === 'trueno'; }), est: V.heroes.filter(function (h) { return h.id === 'trueno'; })[0].estado }; }""")
+        ok(r['doc'] and r['h2'] == ['trueno'] and r['srv'] and r['est'] == 'marchando', 'Marchar de verdad: se crea el ataque, la marcha guarda su héroe y el servidor lo aparta (%s)' % r)
         # 6) informe con la batalla de verdad del juez
         a = falso('/batalla', {'id': 'pruebaM1'})
         ok(bool(a.get('heroes2')) and len(a['heroes2']['A']['heroes']) == 2, 'el juez aplicó a los héroes y lo dejó en el ataque')
