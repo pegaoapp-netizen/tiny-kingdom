@@ -13034,7 +13034,7 @@
       if (o.galeon) { Object.keys(GALEON).forEach(function (q) { objs[q] = (objs[q] || 0) + GALEON[q]; }); var gpm = piezaDeSet(SETS_RULETA[Math.floor(Math.random() * SETS_RULETA.length)]); if (gpm) pzs.push(gpm); } // v8.02
       if (o.equipo) pzs.push(darPieza(null, Math.random() < 0.2 ? 'legendario' : 'raro')); /* v10.81: siempre una pieza */
       if (TROPAS_COFRE[k]) { var tq = TROPAS_COFRE[k][Math.floor(Math.random() * TROPAS_COFRE[k].length)]; tot.tropas = tot.tropas || {}; tot.tropas[tq[0]] = (tot.tropas[tq[0]] || 0) + tq[1]; }
-      (EXTRA_COFRE[k] || []).forEach(function (e) { if (Math.random() >= e[2]) return; if (e[0] === 'pieza') pzs.push(darPieza(null, e[1])); else objs[e[0]] = (objs[e[0]] || 0) + e[1]; });
+      (EXTRA_COFRE[k] || []).forEach(function (e) { if (Math.random() >= e[2]) return; if (e[0].indexOf('tropa:') === 0) { var op = e[0].slice(6).split('|'), tq2 = op[Math.floor(Math.random() * op.length)]; if (TROPAS[tq2]) { tot.tropas = tot.tropas || {}; tot.tropas[tq2] = (tot.tropas[tq2] || 0) + e[1]; } return; } if (e[0] === 'pieza') pzs.push(darPieza(null, e[1])); else objs[e[0]] = (objs[e[0]] || 0) + e[1]; });
     }
     pzs = pzs.filter(Boolean);
     estado.mochila[k] -= n;
@@ -13063,7 +13063,7 @@
     if (o.fichasPack) { if (o.fichasPack.azar) l.push([window.ICONO_FICHA || '🪙', L('Fichas de Azar', 'Lucky tokens'), '×' + o.fichasPack.azar]); if (o.fichasPack.ruleta) l.push(['🎡', L('Fichas de Ruleta', 'Wheel tokens'), '×' + o.fichasPack.ruleta]); } /* v9.48: los cofres de fichas también dicen qué traen */
     if (o.equipo) l.push(['🧰', L('1 pieza de equipo rara (a veces legendaria) para tus caballeros', '1 rare gear piece (sometimes legendary) for your knights'), '×1']);
     if (TROPAS_COFRE[k]) l.push(['⚔️', L('Tropas: ', 'Troops: ') + TROPAS_COFRE[k].map(function (x) { return x[1] + ' ' + N(x[0]); }).join(L(' o ', ' or ')), L('siempre una', 'always one')]);
-    (EXTRA_COFRE[k] || []).forEach(function (e) { var pr = Math.round(e[2] * 100) + '%'; if (e[0] === 'pieza') l.push([EQ.pechera.icono, L('Armadura o arma ', 'Armor or weapon ') + nomRarezaEq(e[1]), L('a veces ', 'sometimes ') + pr]); else if (OBJETOS[e[0]]) l.push([OBJETOS[e[0]].icono, N(e[0]) + (e[1] > 1 ? ' ×' + e[1] : ''), L('a veces ', 'sometimes ') + pr]); });
+    (EXTRA_COFRE[k] || []).forEach(function (e) { var pr = Math.round(e[2] * 100) + '%'; if (e[0].indexOf('tropa:') === 0) { var op = e[0].slice(6).split('|'); l.push(['⚔️', e[1] + ' ' + op.map(function (t) { return N(t); }).join(L(' o ', ' or ')), L('a veces ', 'sometimes ') + pr]); return; } if (e[0] === 'pieza') l.push([EQ.pechera.icono, L('Armadura o arma ', 'Armor or weapon ') + nomRarezaEq(e[1]), L('a veces ', 'sometimes ') + pr]); else if (OBJETOS[e[0]]) l.push([OBJETOS[e[0]].icono, N(e[0]) + (e[1] > 1 ? ' ×' + e[1] : ''), L('a veces ', 'sometimes ') + pr]); });
     if (o.da) Object.keys(o.da).forEach(function (r) { l.push([ICONO_RECURSO[r], T('r_' + r), formatoNumero(o.da[r])]); });
     if (o.tropas) Object.keys(o.tropas).forEach(function (t) { l.push([TROPAS[t].icono, N(t), '×' + o.tropas[t]]); });
     if (o.segundos) l.push(['⏱️', o.soloInv ? L('Quita tiempo a una investigación', 'Takes time off a research') : L('Quita tiempo a una obra, entrenamiento o investigación', 'Takes time off a build, training or research'), fmtTiempo(o.segundos)]);
@@ -13102,7 +13102,12 @@
   function esCofre(k) { var o = OBJETOS[k] || {}; return !!(o.cofre || o.paquete || o.mejora || o.equipo || o.da || o.galeon); } // v7.06: bolsas y sacos de recursos también se abren en masa
   // v6.89: los cofres no traen solo recursos: también armaduras/armas para los héroes, aceleradores, libros y escudos (con su probabilidad)
   /* v10.91 (dueño): «cada cofre trae solo lo que dice su nombre»: ya no traen tropas, piezas, libros, aceleradores ni escudos de regalo */
-  var EXTRA_COFRE = {};
+  /* v10.96 (Félix): el Cofre de oro y el del Tesoro traen además, con % bajo, tropas T1–T3, algo de botellas, relojes y portales.
+     Formato: [objeto, cantidad, prob] · ['tropa:a|b', cantidad, prob] (una de las tropas al azar) */
+  var EXTRA_COFRE = {
+    cofre_oro: [['tropa:miliciano|arquero', 200, 0.25], ['tropa:espadachin|ballestero', 100, 0.1], ['botella', 5, 0.2], ['acel_1h', 1, 0.25], ['portal_azar', 1, 0.03]],
+    cofre_tesoro: [['tropa:miliciano|arquero', 500, 0.35], ['tropa:espadachin|ballestero', 300, 0.2], ['tropa:guardian|arquero_largo', 150, 0.08], ['botella', 10, 0.25], ['acel_1h', 2, 0.35], ['acel_8h', 1, 0.2], ['portal_azar', 1, 0.05]]
+  };
   var TROPAS_COFRE = {};
   function nomRarezaEq(r) { return { comun: L('común', 'common'), raro: L('rara', 'rare'), legendario: L('legendaria', 'legendary'), mitico: L('mítica', 'mythic') }[r] || r; }
   function htmlContenido(k) {
