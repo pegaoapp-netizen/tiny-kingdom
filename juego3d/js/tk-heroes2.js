@@ -214,6 +214,22 @@
       (sel.h2.length ? '<div class="h2-prev">' + lineasBonos(g, 'C').map(function (x) { return '<span>' + x + '</span>'; }).join('') + (g.habs.length ? '<span>✨ ' + g.habs.map(function (k) { var hb = B().hab(k); return hb ? hb.ico + ' ' + hb.nom : k; }).join(' · ') + '</span>' : '') + '</div>' +
         '<button class="comprar mini" data-mc="h2form" data-id="__nueva">💾 ' + L('Guardar héroes', 'Save heroes') + '</button>' : '<p class="nota">' + L('Opcional: hasta 3 héroes dan bonos por tipo de tropa y su habilidad. El servidor los aparta para esta marcha.', 'Optional: up to 3 heroes give bonuses per troop type and their skill. The server reserves them for this march.') + '</p>');
   }
+  /* v11.02 (dueño, como el vídeo de referencia): tarjetas grandes de héroe en «Escoger tropas», con Unirse / Abandonar */
+  function htmlTarjetas(sel) {
+    estilos(); if (!V) return ''; sel.h2 = validos(sel);
+    var l = V.heroes.filter(function (h) { return h.lanzado && D.H[h.id].esp !== 'economia'; }).sort(function (a, b) { var x = libreParaSalir(a) && a.id !== sel.heroeH, y = libreParaSalir(b) && b.id !== sel.heroeH; return (y - x) || b.poder - a.poder; }), fs = Object.keys(V.form || {});
+    return '<div class="mc-sec"><b>🎖️ ' + L('Héroes', 'Heroes') + ' · ' + sel.h2.length + ' / ' + V.ajustes.maxAtaque + '</b></div>' +
+      (fs.length ? '<div class="h2-forms">' + fs.map(function (k) { return '<button class="comprar mini azul" data-mc="h2form" data-id="' + esc(k) + '">📜 ' + esc(k) + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="h2-tarjetas">' + l.map(function (h) { var hh = D.H[h.id], es = espDe(h.id), ok = libreParaSalir(h) && h.id !== sel.heroeH, on = sel.h2.indexOf(h.id) >= 0, hb = B().hab(hh.hab), g = D.bonosGrupo([{ id: h.id, nv: h.nv }], 'A', V.ajustes), lb = lineasBonos(g, 'C').slice(0, 2), pas = D.pasivasDe(h.id, h.nv);
+        return '<div class="h2-tm ' + hh.rz + (on ? ' on' : '') + (ok || on ? '' : ' ocupado') + '"><span class="h2-tm-foto">' + B().foto(h.id) + '<i>' + L('Nv ', 'Lv ') + h.nv + '</i></span>' +
+          '<div class="h2-tm-dat"><b>' + esc(B().nombre(h.id)) + '</b><small>' + es.ico + ' ' + L(es.es, es.en) + ' · 💪 ' + B().num(h.poder) + '</small>' +
+          lb.map(function (x) { return '<small class="h2-tm-b">' + x + '</small>'; }).join('') +
+          (hb ? '<small>' + hb.ico + ' ' + hb.nom + (pas.length ? ' · 📘 ' + pas.map(function (p) { return L(p[1], p[2]); }).join(', ') : '') + '</small>' : '') + '</div>' +
+          (ok || on ? '<button class="comprar mini ' + (on ? 'naranja' : 'azul') + '" data-mc="h2" data-id="' + h.id + '">' + (on ? L('Abandonar', 'Leave') : L('Unirse', 'Join')) + '</button>' : '<span class="h2-tm-est">' + pill(h) + '</span>') + '</div>'; }).join('') + '</div>' +
+      htmlBonos(sel) + (sel.h2.length ? '<button class="comprar mini" data-mc="h2form" data-id="__nueva">💾 ' + L('Guardar héroes', 'Save heroes') + '</button>' : '');
+  }
+  function htmlBonos(sel) { if (!V) return ''; var l = validos(sel); if (!l.length) return ''; var g = D.bonosGrupo(lista(l), 'A', V.ajustes);
+    return '<div class="h2-prev">' + lineasBonos(g, 'C').map(function (x) { return '<span>' + x + '</span>'; }).join('') + (g.habs.length ? '<span>✨ ' + g.habs.map(function (k) { var hb = B().hab(k); return hb ? hb.ico + ' ' + hb.nom : k; }).join(' · ') + '</span>' : '') + '</div>'; }
   function alternar(sel, id) { sel.h2 = validos(sel); toggle(sel.h2, id, V ? V.ajustes.maxAtaque : 3); }
   function usarFormacion(sel, nom) {
     if (nom === '__nueva') { var n = (window.prompt && window.prompt(L('Nombre de la formación', 'Formation name'), L('Formación ', 'Formation ') + (Object.keys(V.form || {}).length + 1))) || ''; if (!n.trim()) return;
@@ -258,10 +274,17 @@
       '.h2-exp{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:8px 0;padding:8px 10px;border-radius:10px;border:1px solid #6b4a22;background:rgba(36,23,11,.85)}.h2-exp>div{display:flex;flex-direction:column}.h2-exp small{color:#e8cf9a;font-size:12px}.h2-exp.en-curso{border-color:#3d6a2a}.h2-exp>.h2-chips,.h2-exp>.h2-prev,.h2-exp>p,.h2-exp>.comprar{width:100%}' +
       '.h2-exp-cab{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:none;border:0;color:#f3e6c8;font:inherit;text-align:left;padding:2px}.h2-exp-cab span{color:#f6c64a;letter-spacing:1px}.h2-reloj{font-weight:700;color:#ffe9b8}' +
       '.h2-sub{margin:12px 0 4px;color:#f3d48a}.h2-tabs button{min-height:40px}.h2-forms{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.h2-hist{margin:4px 0;font-size:13px}.h2-hist small{color:#b8a27a}.h2-chk,.h2-num{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}.h2-num input{width:80px}' +
+      '.mc2-sec{display:flex;align-items:center;justify-content:space-between;margin:10px 0 4px;padding:6px 8px;border-top:1px solid rgba(214,178,108,.35)}.mc2-sec b{color:#f3d48a;font-size:15px}.mc2-sec .comprar{min-width:96px;min-height:40px}' +
+      '.mc2-res{display:flex;flex-direction:column;gap:6px;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.22)}.mc2-hs,.mc2-tr{display:flex;flex-wrap:wrap;gap:8px}.mc2-h,.mc2-t{display:flex;flex-direction:column;align-items:center;width:64px;text-align:center}.mc2-h small,.mc2-t small{font-size:10.5px;line-height:1.15;color:#e8cf9a}.mc2-t b{font-size:12px;color:#fff}.mc2-h.esc .mc-foto{box-shadow:0 0 0 2px #d8a23a}.mc2-vacio{text-align:center;padding:14px 0}' +
+      '#marcha .mc-heroe.opcion{position:relative;padding-left:34px}#marcha .mc-heroe.opcion::before{content:"";position:absolute;left:10px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;border:2px solid #d6b26c;background:#1d130a}#marcha .mc-heroe.opcion.activo::before{background:radial-gradient(#ffe08a 45%,#1d130a 50%)}' +
+      '.h2-tarjetas{display:flex;flex-direction:column;gap:8px;margin:6px 0}.h2-tm{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;border:2px solid #6b4a22;background:linear-gradient(180deg,#3a2614,#1d130a)}.h2-tm.raro{border-color:#4f8ad8}.h2-tm.legendario{border-color:#d8a23a}.h2-tm.mitico{border-color:#d0463a}.h2-tm.on{box-shadow:0 0 0 2px #b8e07a;background:linear-gradient(180deg,#3f5a22,#1f2e10)}.h2-tm.ocupado{opacity:.6}' +
+      '.h2-tm-foto{position:relative;flex:none;width:72px;height:72px;border-radius:10px;overflow:hidden;background:#120c06;border:1px solid #6b4a22}.h2-tm-foto img{width:100%;height:100%;object-fit:cover}.h2-tm-foto i{position:absolute;left:0;right:0;bottom:0;font-style:normal;font-size:11px;text-align:center;background:rgba(0,0,0,.65);color:#ffe9b8}' +
+      '.h2-tm-dat{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.h2-tm-dat b{color:#ffe9b8;font-size:15px}.h2-tm-dat small{font-size:12px;color:#e8cf9a;line-height:1.3}.h2-tm .comprar{flex:none;min-width:92px;min-height:42px}.h2-tm-est{flex:none}' +
       '.h2-inf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.h2-inf-lado h5{margin:2px 0 6px;color:#f3d48a}.h2-inf-h{display:flex;gap:6px;margin:4px 0}.h2-inf-h small{display:block;font-size:11.5px;color:#e8cf9a}@media(max-width:420px){.h2-inf{grid-template-columns:1fr}}';
     document.head.appendChild(s);
   }
 
-  window.TkHeroes2 = { disponible: function () { return !!V && !apagado && !!window.TkH2D; }, abrir: abrir, cargar: cargar, htmlMarcha: htmlMarcha, alternar: alternar, usarFormacion: usarFormacion, validos: validos,
+  try { estilos(); } catch (e) {} /* v11.02: los estilos de la marcha nueva se ponen al cargar */
+  window.TkHeroes2 = { disponible: function () { return !!V && !apagado && !!window.TkH2D; }, abrir: abrir, cargar: cargar, htmlMarcha: htmlMarcha, htmlTarjetas: htmlTarjetas, htmlBonos: htmlBonos, alternar: alternar, usarFormacion: usarFormacion, validos: validos,
     alMarchar: alMarchar, alCancelar: alCancelar, fuera: fuera, bonoEco: bonoEco, htmlInforme: htmlInforme, _vista: function () { return V; } };
 })();

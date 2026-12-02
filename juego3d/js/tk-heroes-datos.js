@@ -14,6 +14,7 @@
   'use strict';
   var AJUSTES = {
     nivelMax: 60,
+    nivelBase: 10,       // v11.02: los bonos de especialidad cuentan como si el héroe tuviera 10 niveles más (a nivel 1 ya se notan)
     tope: 40,            // % máximo de ataque o de vida que suman TODOS los héroes a una clase de tropa (las tropas siguen mandando)
     topeMalus: 15,       // % máximo que restan las limitaciones
     topeMuro: 50,        // % de muralla que se puede ignorar
@@ -98,7 +99,7 @@
     A = A || AJUSTES; var h = H[id], o = {}; if (!h) return o; nv = nivelOk(nv, A); var rz = A.rareza[h.rz] || 1;
     function sum(k, v) { o[k] = (o[k] || 0) + v; }
     var tabla = modo === 'A' ? h.a : modo === 'D' ? h.d : null;
-    if (tabla) { for (var k in tabla) sum(k, tabla[k] * nv * rz); var fm = 0.3 + 0.7 * nv / A.nivelMax; for (var m in h.menos) sum(m, Math.round(h.menos[m] * fm * 10) / 10); } /* la limitación crece con el nivel (a nivel 1 casi no se nota) */
+    if (tabla) { for (var k in tabla) sum(k, tabla[k] * (nv + A.nivelBase) * rz); var fm = 0.2 + 0.8 * nv / A.nivelMax; /* v11.02: desde el nivel 1 ya aportan (base de 10 niveles) */ for (var m in h.menos) sum(m, Math.round(h.menos[m] * fm * 10) / 10); } /* la limitación crece con el nivel (a nivel 1 casi no se nota) */
     if (modo === 'E' && h.eco) for (var e in h.eco) sum('eco.' + e, h.eco[e] * nv * rz);
     if (modo === 'X' && h.exp) for (var x in h.exp) sum('exp.' + x, h.exp[x] * nv * rz);
     pasivasDe(id, nv).forEach(function (p) { for (var q in p[3]) { var es = q.indexOf('eco.') === 0 ? 'E' : q.indexOf('exp.') === 0 ? 'X' : 'C';
