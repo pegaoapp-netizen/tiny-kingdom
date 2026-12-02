@@ -32,6 +32,12 @@ function ataque(extra) { return Object.assign({ atacante: 'A', atacanteNombre: '
     assert.strictEqual(v.heroes.filter(function (h) { return h.id === 'sol'; })[0].nv, 30);
     db.datos.jugadores.A.partida = partida({ sol: 999, roble: 999 }); v = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA + 1);
     assert.strictEqual(v.heroes.filter(function (h) { return h.id === 'sol'; })[0].nv, 30, 'un teléfono trucado no sube el nivel'); });
+  await prueba('socios (probadores): usan todos los héroes que tienen aunque no estén lanzados; un jugador normal, solo los lanzados', async function () {
+    var db = base(); db.datos.jugadores.P = { partida: partida({ sol: 50, trueno: 50, fenix: 50, roble: 40 }) };
+    var vp = await H2.accion(db, 'P', 'p@x', { accion: 'estado' }, AHORA), va = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA);
+    assert.deepStrictEqual(vp.heroes.map(function (h) { return h.id; }).sort(), ['fenix', 'roble', 'sol', 'trueno'], 'el socio tiene sus 4');
+    assert.ok(va.heroes.every(function (h) { return h.id !== 'trueno'; }), 'el jugador normal no tiene trueno (no lanzado)');
+    var v = await H2.accion(db, 'P', 'p@x', { accion: 'asignar', villa: 0, heroes: ['sol', 'trueno', 'fenix'] }, AHORA); assert.deepStrictEqual(v.ciu['0'], ['sol', 'trueno', 'fenix'], 'el socio llena los 3 huecos'); });
   await prueba('apagado: un jugador normal no puede usarlo; el dueño y los socios sí (y el dueño tiene todos los héroes)', async function () {
     var db = base({ config: { heroes2: { activo: false } } });
     assert.ok((await H2.accion(db, 'N', 'n@x', { accion: 'estado' }, AHORA)).apagado);
