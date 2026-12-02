@@ -53,7 +53,7 @@ function lista(f, l) { return l.filter(function (id) { return f.h[id]; }).map(fu
 async function leerConfig(t, db) {
   const [c2, ch, cs] = await Promise.all([t.get(db.collection('config').doc('heroes2')), t.get(db.collection('config').doc('heroes')), t.get(db.collection('config').doc('socios'))]);
   const x2 = c2.exists ? c2.data() : {}, xh = ch.exists ? ch.data() : {}, xs = cs.exists ? cs.data() : {};
-  return { activo: !!x2.activo, A: D.aj(x2.ajustes), exped: Array.isArray(x2.exped) && x2.exped.length ? x2.exped.map(String) : Object.keys(D.EXPED).slice(0, 2),
+  return { activo: !!x2.activo, cabObligatorio: !!x2.cabObligatorio, A: D.aj(x2.ajustes), exped: Array.isArray(x2.exped) && x2.exped.length ? x2.exped.map(String) : Object.keys(D.EXPED).slice(0, 2),
     lanzados: Array.isArray(xh.lanzados) ? xh.lanzados.map(String) : [], probadores: [].concat(xs.uids || [], xs.duenos || []).map(String), duenos: (xs.duenos || []).map(String) };
 }
 function esDueno(cfg, uid, correo) { const c = String(correo || '').toLowerCase(); return CORREOS_DUENO.indexOf(c) >= 0 || (!!c && HUELLAS_DUENO.indexOf(huella(c)) >= 0) || cfg.duenos.indexOf(uid) >= 0; }
@@ -81,7 +81,7 @@ function vista(f, cfg, uid, dueno, ahora) {
   const heroes = Object.keys(f.h).filter(function (id) { return D.H[id]; }).map(function (id) { const x = f.h[id], o = (f.oc || {})[id];
     return { id: id, nv: x.nv, exp: x.exp, sig: x.nv >= A.nivelMax ? 0 : D.expNivel(x.nv), estado: estadoDe(f, id, ahora), hasta: o && o.hasta > ahora ? o.hasta : 0, poder: D.poderHeroe(id, x.nv, A), lanzado: lanzado(cfg, id, dueno), ciudad: ciudadDe(f, id) }; });
   const exps = Object.keys(f.exps || {}).map(function (k) { const x = f.exps[k]; return { id: k, c: x.c, h: x.h, ini: x.ini, fin: x.fin }; }).sort(function (a, b) { return a.fin - b.fin; });
-  return { v: 1, ahora: ahora, activo: cfg.activo, dueno: dueno, ajustes: A, nfort: +f.nfort || 0, maxExp: maxExp(f, A), ciu: f.ciu || {}, exped: cfg.exped, heroes: heroes, def: f.def || {}, gob: f.gob || {}, exps: exps, pend: f.pend || {}, hist: f.hist || [], form: f.form || {},
+  return { v: 1, ahora: ahora, activo: cfg.activo, cabObligatorio: dueno ? cfg.cabObligatorio : undefined, dueno: dueno, ajustes: A, nfort: +f.nfort || 0, maxExp: maxExp(f, A), ciu: f.ciu || {}, exped: cfg.exped, heroes: heroes, def: f.def || {}, gob: f.gob || {}, exps: exps, pend: f.pend || {}, hist: f.hist || [], form: f.form || {},
     marchas: Object.keys(f.marchas || {}).filter(function (k) { return f.marchas[k].llega > ahora - 3600000; }).map(function (k) { return { id: k, h: f.marchas[k].h, llega: f.marchas[k].llega }; }) };
 }
 
@@ -160,10 +160,11 @@ async function accion(db, uid, correo, datos, ahora) {
     else if (q === 'dueno') {
       if (!dueno) throw new Fallo('permission-denied', 'Solo el dueño.');
       const c2 = {}; if (typeof datos.activo === 'boolean') c2.activo = datos.activo;
+      if (typeof datos.cabObligatorio === 'boolean') c2.cabObligatorio = datos.cabObligatorio; /* v11.07: sin registro de caballeros, sin bonos de caballero */
       if (datos.ajustes && typeof datos.ajustes === 'object') c2.ajustes = D.aj(datos.ajustes);
       if (Array.isArray(datos.exped)) c2.exped = datos.exped.map(String).filter(function (k) { return D.EXPED[k]; });
       c2.fecha = ahora; t.set(db.collection('config').doc('heroes2'), c2, { merge: true });
-      if ('activo' in c2) cfg.activo = c2.activo; if (c2.exped) cfg.exped = c2.exped; if (c2.ajustes) cfg.A = c2.ajustes;
+      if ('activo' in c2) cfg.activo = c2.activo; if ('cabObligatorio' in c2) cfg.cabObligatorio = c2.cabObligatorio; if (c2.exped) cfg.exped = c2.exped; if (c2.ajustes) cfg.A = c2.ajustes;
     }
     else throw new Fallo('invalid-argument', 'Acción desconocida.');
     puestos(f); f.t = ahora; t.set(ref, f);
