@@ -6,6 +6,7 @@
 'use strict';
 const M = require('./motor.js');
 const H2 = require('../heroes/servidor.js'), HD = require('../heroes/datos.js'); /* heroes-v2 */
+const CAB = require('../caballeros/servidor.js'); /* v11.06: los bonos de los caballeros los calcula el servidor con su registro */
 
 /* rama combate-v2: true = el servidor decide con el motor v2 (js/tk-combate2.js). false = motor v1, como en main. */
 const MOTOR_V2 = true;
@@ -156,7 +157,13 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     const refDF = db.collection('defensas').doc(String(a.defensor)), ddf = await t.get(refDF);
     /* heroes-v2: si algo falla al leer los héroes, la batalla se decide igual, sin ellos (nunca se queda un ataque sin resolver) */
     let h2 = null; try { h2 = await H2.leerParaBatalla(t, db, a, ahora); } catch (e) { h2 = null; }
-    const r = decidir(a, aldea, dfm.exists ? dfm.data() : null, ddf.exists ? ddf.data() : null, ahora, h2);
+    /* v11.06: CABALLEROS DEL SERVIDOR. Con registro, el juez usa sus propios bonos (no los que manda el teléfono). Si algo falla, como antes. */
+    let cb = null; try { cb = await CAB.leerParaBatalla(t, db, a, ahora); } catch (e) { cb = null; }
+    let aJ = a, aldeaJ = aldea;
+    if (cb && cb.fuenteA !== 'telefono') { aJ = Object.assign({}, a); if (cb.mhA) aJ.mhA = cb.mhA; else delete aJ.mhA; }
+    if (cb && cb.fuenteD !== 'telefono' && aldea && aldea.espia) { aldeaJ = Object.assign({}, aldea, { espia: Object.assign({}, aldea.espia) }); if (cb.hd) aldeaJ.espia.hd = Object.assign({ h: (aldea.espia.hd && aldea.espia.hd.h) || '' }, cb.hd); else delete aldeaJ.espia.hd; }
+    const r = decidir(aJ, aldeaJ, dfm.exists ? dfm.data() : null, ddf.exists ? ddf.data() : null, ahora, h2);
+    if (cb) r.res.cabJuez = { A: cb.fuenteA, D: cb.fuenteD };
     r.res.resueltoEn = ahora;
     if (h2 && (h2.hA.length || h2.hD.length)) { const expH = H2.despuesDeBatalla(t, h2, a, r.res, ahora, valorEj); r.res.heroes2 = H2.informe(h2, expH); }
     const cDef = r.res.cambiosDefensa; delete r.res.cambiosDefensa;

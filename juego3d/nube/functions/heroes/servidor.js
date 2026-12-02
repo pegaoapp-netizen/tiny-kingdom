@@ -12,6 +12,10 @@ const D = require('./datos.js');
 
 const COL = 'heroes2';
 const CORREOS_DUENO = ['maikelr@jugador.tinykingdom.app', 'maikelramirez55@jugador.tinykingdom.app'];
+/* v11.07: el dueño también se reconoce por la huella (sha256) de su correo, igual que en firestore.rules (esDueno) y en el juego (HUELLAS_DUENO) */
+const HUELLAS_DUENO = ['04ffb008e35525eb03d5dea75e79bb0d8217c5aab3a3a8953ed15953563508c4', 'fd78fd09b2cd76c82a80675a4c758b65306b2309aaff68e598a4e344e7024bad', 'bc81ce5c754b6d193233a82763f34d3c63953a8f9f05d9060e46d2a9111790e2'];
+const crypto = require('crypto');
+function huella(correo) { return crypto.createHash('sha256').update(String(correo || '').toLowerCase()).digest('hex'); }
 const SYNC_MS = 10 * 60000, HIST = 20, MAX_FORM = 5, MARCHA_EXTRA = 30 * 60000, VIEJO = 3 * 86400000;
 
 class Fallo extends Error { constructor(codigo, msg) { super(msg); this.codigo = codigo; } }
@@ -52,7 +56,7 @@ async function leerConfig(t, db) {
   return { activo: !!x2.activo, A: D.aj(x2.ajustes), exped: Array.isArray(x2.exped) && x2.exped.length ? x2.exped.map(String) : Object.keys(D.EXPED).slice(0, 2),
     lanzados: Array.isArray(xh.lanzados) ? xh.lanzados.map(String) : [], probadores: [].concat(xs.uids || [], xs.duenos || []).map(String), duenos: (xs.duenos || []).map(String) };
 }
-function esDueno(cfg, uid, correo) { return CORREOS_DUENO.indexOf(String(correo || '').toLowerCase()) >= 0 || cfg.duenos.indexOf(uid) >= 0; }
+function esDueno(cfg, uid, correo) { const c = String(correo || '').toLowerCase(); return CORREOS_DUENO.indexOf(c) >= 0 || (!!c && HUELLAS_DUENO.indexOf(huella(c)) >= 0) || cfg.duenos.indexOf(uid) >= 0; }
 function puedeUsar(cfg, uid, correo) { return cfg.activo || esDueno(cfg, uid, correo) || cfg.probadores.indexOf(uid) >= 0; }
 function lanzado(cfg, id, dueno) { return !!D.H[id] && (dueno || cfg.lanzados.indexOf(id) >= 0); }
 
