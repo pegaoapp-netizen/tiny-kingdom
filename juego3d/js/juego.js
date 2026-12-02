@@ -6604,7 +6604,7 @@
 
     // ---- impuestos del castillo ----
     impuestoCd += dt;
-    if (impuestoCd >= IMPUESTO.cada) { impuestoCd -= IMPUESTO.cada; var oroImp = Math.round(IMPUESTO.oro * (impuestoPct() / 30) * (1 + bono('impuestos'))); if (oroImp > 0) sumarRecurso('oro', oroImp, castilloPos.clone().setY(9)); }
+    if (impuestoCd >= IMPUESTO.cada) { impuestoCd -= IMPUESTO.cada; var oroImp = Math.round(IMPUESTO.oro * (impuestoPct() / 30) * (1 + bono('impuestos'))); if (oroImp > 0) sumarRecurso('oro', oroImp); } /* v11.18 (dueño): el impuesto ya no saca monedas flotando del Castillo; el oro se cobra igual */
     // ---- las tropas comen ----
     comidaCd += dt;
     if (comidaCd >= COMIDA_TROPA.cada) {
