@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var D = window.TkH2D, V = null, apagado = false, pidiendo = null, pestana = 'ciudad', fichaId = null, selExp = { c: null, h: [] }, hueco = 0, ultimo = 0, aplicando = false;
+  var D = window.TkH2D, V = null, apagado = false, pidiendo = null, pestana = 'ciudad', ver3D = false, fichaId = null, selExp = { c: null, h: [] }, hueco = 0, ultimo = 0, aplicando = false;
   function B() { return window.__tkH2; }
   function L(a, b) { return B() ? B().L(a, b) : a; }
   function esc(t) { return B() ? B().esc(String(t == null ? '' : t)) : String(t); }
@@ -49,8 +49,13 @@
     (nuevos ? b.guardarNube() : Promise.resolve(true)).then(function (ok) { if (!ok) { fin(); return; } /* sin guardar en la nube no se confirma: se repite luego sin dar doble (ya está en h2Hechos) */
       return llamar('confirmar', { ids: ids.filter(function (i) { return hechos.indexOf(i) >= 0; }) }).then(fin, fin); }, fin);
     if (nuevos) { b.hud(); b.recompensas('🧭 ' + L('Vuelve la expedición', 'Expedition returns'), items); }
+    var suben = []; ids.forEach(function (id) { ((V.pend[id] || {}).subio || []).forEach(function (h) { if (suben.indexOf(h) < 0) suben.push(h); }); }); if (nuevos && suben.length) setTimeout(function () { celebrar(suben); }, 600);
   }
 
+  /* v11.05 (fase 7): efecto al subir de nivel: el retrato con un halo dorado y el nivel nuevo */
+  function celebrar(l) { var b = B(); if (!b || !l.length) return; estilos(); var d = document.createElement('div'); d.className = 'h2-sube';
+    d.innerHTML = l.slice(0, 3).map(function (id) { var h = heroe(id); return '<div class="h2-sube-h"><span class="h2-sube-foto">' + b.foto(id) + '</span><b>' + esc(b.nombre(id)) + '</b><i>⬆️ ' + L('Nivel ', 'Level ') + (h ? h.nv : '') + '</i></div>'; }).join('');
+    document.body.appendChild(d); b.sonar('cuerno'); d.addEventListener('click', function () { d.remove(); }); setTimeout(function () { if (d.parentNode) d.remove(); }, 2800); }
   /* ---------- lo que necesita el resto del juego ---------- */
   function heroe(id) { if (!V) return null; for (var i = 0; i < V.heroes.length; i++) if (V.heroes[i].id === id) return V.heroes[i]; return null; }
   function estadoReal(h) { if (!h) return 'disponible'; if (h.hasta && h.hasta <= ahora() && ['marchando', 'combatiendo', 'explorando', 'recuperandose'].indexOf(h.estado) >= 0) return 'disponible'; return h.estado; }
@@ -111,10 +116,10 @@
     function bloque(tit, g, modo) { var l = lineasBonos(g, modo); return l.length ? '<div class="h2-bloque"><h4>' + tit + '</h4>' + l.map(function (x) { return '<p>' + x + '</p>'; }).join('') + '</div>' : ''; }
     var sin = D.SINERGIAS.filter(function (s) { return s.esp.indexOf(hh.esp) >= 0; });
     return '<button class="volver-mini" data-h2tab="heroes">‹ ' + L('Héroes', 'Heroes') + '</button>' +
-      '<div class="h2-ficha ' + hh.rz + '"><div class="h2-ficha-foto">' + B().foto(id) + '</div><div class="h2-ficha-dat"><h3>' + esc(B().nombre(id)) + '</h3>' +
+      '<div class="h2-ficha ' + hh.rz + '">' + (ver3D ? '<div class="h2-ficha-foto h2-3d" id="h2-visor"><small>' + L('Arrastra para girar', 'Drag to rotate') + '</small></div>' : '<div class="h2-ficha-foto">' + B().foto(id) + '</div>') + '<div class="h2-ficha-dat"><h3>' + esc(B().nombre(id)) + '</h3>' +
       '<p class="h2-esp">' + es.ico + ' ' + L(es.es, es.en) + ' · ' + L({ comun: 'Común', raro: 'Raro', legendario: 'Legendario', mitico: 'Mítico' }[hh.rz], { comun: 'Common', raro: 'Rare', legendario: 'Legendary', mitico: 'Mythic' }[hh.rz]) + '</p>' +
       '<p>' + L('Nivel ', 'Level ') + '<b>' + h.nv + '</b> / ' + A.nivelMax + ' · 💪 <b>' + B().num(h.poder) + '</b></p>' + barra(h) + pill(h) +
-      '<button class="comprar mini azul" data-h2-3d="' + id + '">🧍 ' + L('Ver en 3D', 'View in 3D') + '</button></div></div>' +
+      '<button class="comprar mini azul" data-h2-3d="' + id + '">' + (ver3D ? '🖼️ ' + L('Ver retrato', 'View portrait') : '🧍 ' + L('Ver en 3D', 'View in 3D')) + '</button></div></div>' +
       '<p class="nota">' + L(es.des_es, es.des_en) + '</p>' +
       bloque('⚔️ ' + L('Al atacar', 'When attacking'), gA, 'C') + bloque('🛡️ ' + L('Al defender', 'When defending'), gD, 'C') + bloque('💰 ' + L('Gobernando una ciudad', 'Governing a city'), gE, 'E') + bloque('🧭 ' + L('En expediciones', 'On expeditions'), gX, 'X') +
       (sigNv ? '<p class="nota">⬆️ ' + L('Al subir al nivel ', 'At level ') + (h.nv + 1) + ': ' + (lineasBonos(sigNv, 'C')[0] || '') + '</p>' : '') +
@@ -187,6 +192,7 @@
     var sc = document.querySelector('#panel-cuerpo'), y = sc && b.abierto() ? sc.scrollTop : 0;
     b.abrir(L('Fortaleza de héroes', 'Heroes Fortress'), b.tabs() + tabs() + '<div class="h2" id="h2-raiz">' + cuerpo + '</div><p class="nota h2-pie"><button class="enlace" data-h2vieja="1">' + L('Fortaleza clásica', 'Classic fortress') + '</button></p>');
     sc = document.querySelector('#panel-cuerpo'); if (sc) sc.scrollTop = y; relojes();
+    if (pestana === 'ficha' && ver3D && b.visor3D) { try { b.visor3D(document.getElementById('h2-visor'), fichaId); } catch (e) {} }
   }
   function abrir(tab) { if (tab && /^(heroes|exp|ciudad|form|hist)$/.test(tab)) pestana = tab; else if (!tab && (pestana === 'ficha' || pestana === 'elegir')) pestana = 'ciudad'; estilos(); if (!V) { B().abrir(L('Fortaleza de héroes', 'Heroes Fortress'), '<p class="nota">⏳ ' + L('Cargando…', 'Loading…') + '</p>'); cargar().then(pintar, function (e) { B().consejo('⚠️ ' + e.message); B().fortalezaVieja(); }); return; } pintar(); if (Date.now() - ultimo > 20000) cargar().catch(function () {}); }
   function toggle(l, id, max) { var i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else if (l.length < max) l.push(id); else { B().consejo(L('Como mucho ', 'At most ') + max); B().sonar('error'); } }
@@ -194,8 +200,8 @@
     var b = B(); if (!b || !b.abierto() || !V) return; var t = ev.target.closest && ev.target.closest('[data-h2tab],[data-h2ver],[data-h2-3d],[data-h2exp],[data-h2exph],[data-h2enviar],[data-h2cobrar],[data-h2hueco],[data-h2asignar],[data-h2retirar],[data-h2borrarform],[data-h2activar],[data-h2guardardueno],[data-h2vieja]'); if (!t) return;
     var d = t.dataset; b.sonar('click');
     if (d.h2tab) { pestana = d.h2tab; pintar(); }
-    else if (d.h2ver) { pestana = 'ficha'; fichaId = d.h2ver; pintar(); }
-    else if (d['h2-3d']) b.ficha3D(d['h2-3d']);
+    else if (d.h2ver) { pestana = 'ficha'; fichaId = d.h2ver; ver3D = false; pintar(); }
+    else if (d['h2-3d']) { ver3D = !ver3D; pintar(); } /* v11.05: el héroe en 3D dentro de su ficha */
     else if (d.h2vieja) b.fortalezaVieja();
     else if (d.h2exp) { selExp = selExp.c === d.h2exp ? { c: null, h: [] } : { c: d.h2exp, h: [] }; pintar(); }
     else if (d.h2exph) { toggle(selExp.h, d.h2exph, (D.EXPED[selExp.c] || {}).max || 1); pintar(); }
@@ -294,6 +300,10 @@
       '.h2-hueco.raro{border-color:#4f8ad8}.h2-hueco.legendario{border-color:#d8a23a}.h2-hueco.mitico{border-color:#d0463a;box-shadow:0 0 12px rgba(220,70,50,.45),inset 0 0 18px rgba(0,0,0,.6)}' +
       '.h2-hueco-foto{position:relative;width:100%;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#120c06;border:0;padding:0}.h2-hueco-foto img{width:100%;height:100%;object-fit:cover;display:block}.h2-hueco .h2-nom{font-size:13.5px}.h2-hueco small{font-size:11px;line-height:1.25;color:#e8cf9a}.h2-hueco .h2-pill{font-size:10.5px;padding:2px 7px}.h2-papel{font-weight:700;color:#ffe9b8!important}.h2-hueco .comprar{width:100%;min-height:38px;margin-top:auto}' +
       '.h2-hueco.vacio{justify-content:center;background:repeating-linear-gradient(90deg,#4a2412 0 18px,#3e1e0e 18px 36px)}.h2-hueco-mas{width:72px;height:72px;border-radius:14px;border:3px solid #b8864a;background:radial-gradient(#6a3a1c,#3a1c0c);color:#f3d48a;font-size:44px;line-height:60px;box-shadow:inset 0 0 10px #000}.h2-hueco.vacio small{color:#d8b88a;padding:0 4px}' +
+      '.h2-ficha-foto.h2-3d{position:relative;background:radial-gradient(ellipse at 50% 35%,#4a3220,#1a110a 75%)}.h2-ficha-foto.h2-3d canvas{width:100%!important;height:100%!important;display:block}.h2-ficha-foto.h2-3d small{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:10.5px;color:#e8cf9a;z-index:1;pointer-events:none}' +
+      '.h2-sube{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;gap:14px;background:rgba(10,6,2,.55);animation:h2f .3s ease-out}.h2-sube-h{display:flex;flex-direction:column;align-items:center;gap:6px;animation:h2s .7s cubic-bezier(.2,1.6,.4,1)}' +
+      '.h2-sube-foto{width:110px;height:140px;border-radius:12px;overflow:hidden;border:3px solid #f6d27a;box-shadow:0 0 0 4px rgba(246,210,122,.35),0 0 40px 12px rgba(255,200,80,.65);animation:h2g 1.4s ease-in-out infinite alternate}.h2-sube-foto img{width:100%;height:100%;object-fit:cover}.h2-sube-h b{color:#ffe9b8;font-size:17px;text-shadow:0 2px 4px #000}.h2-sube-h i{font-style:normal;font-weight:800;color:#8fe06a;font-size:18px;text-shadow:0 2px 4px #000}' +
+      '@keyframes h2f{from{opacity:0}to{opacity:1}}@keyframes h2s{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}@keyframes h2g{from{box-shadow:0 0 0 4px rgba(246,210,122,.35),0 0 24px 6px rgba(255,200,80,.45)}to{box-shadow:0 0 0 6px rgba(246,210,122,.55),0 0 48px 16px rgba(255,210,90,.8)}}' +
       '.h2-tarjetas{display:flex;flex-direction:column;gap:8px;margin:6px 0}.h2-tm{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;border:2px solid #6b4a22;background:linear-gradient(180deg,#3a2614,#1d130a)}.h2-tm.raro{border-color:#4f8ad8}.h2-tm.legendario{border-color:#d8a23a}.h2-tm.mitico{border-color:#d0463a}.h2-tm.on{box-shadow:0 0 0 2px #b8e07a;background:linear-gradient(180deg,#3f5a22,#1f2e10)}.h2-tm.ocupado{opacity:.6}' +
       '.h2-tm-foto{position:relative;flex:none;width:72px;height:72px;border-radius:10px;overflow:hidden;background:#120c06;border:1px solid #6b4a22}.h2-tm-foto img{width:100%;height:100%;object-fit:cover}.h2-tm-foto i{position:absolute;left:0;right:0;bottom:0;font-style:normal;font-size:11px;text-align:center;background:rgba(0,0,0,.65);color:#ffe9b8}' +
       '.h2-tm-dat{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.h2-tm-dat b{color:#ffe9b8;font-size:15px}.h2-tm-dat small{font-size:12px;color:#e8cf9a;line-height:1.3}.h2-tm .comprar{flex:none;min-width:92px;min-height:42px}.h2-tm-est{flex:none}' +

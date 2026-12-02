@@ -64,6 +64,9 @@ async def main(salida, chrome):
         await pg.locator('[data-h2ver="sol"]').click(); await pg.wait_for_timeout(800)
         t = await pg.locator('#h2-raiz').inner_text()
         ok('Pasivas' in t and 'Habilidad activa' in t and 'Al atacar' in t, 'ficha con bonos, habilidad activa y pasivas'); await pg.screenshot(path=os.path.join(salida, '2_ficha.png'), full_page=False)
+        await pg.locator('[data-h2-3d="sol"]').click(); await pg.wait_for_timeout(6000)
+        ok(await pg.locator('#h2-visor canvas').count() == 1, 'ficha: el héroe en 3D dentro de su tarjeta')
+        await pg.screenshot(path=os.path.join(salida, '2b_ficha_3d.png'))
         # 3) expedición: enviar, adelantar el reloj, cobrar; el premio se aplica UNA vez y se confirma
         await pg.evaluate("""() => { Cuentas.usuario = function () { return { uid: 'A' }; }; Cuentas.nubeLeida = function () { return true }; Cuentas.guardarYa = function () { return Promise.resolve(); }; Cuentas.errorGuardar = function () { return ''; }; }""")
         await pg.locator('[data-h2tab="exp"]').first.click(); await pg.wait_for_timeout(500)
@@ -81,6 +84,9 @@ async def main(salida, chrome):
         despues = await pg.evaluate("() => { var e = __juego.estado(); return JSON.stringify(e.recursos || e.monedas || {}) + '|' + JSON.stringify(e.mochila || {}); }")
         ok(hechos == 1 and pend == 0, 'premio aplicado una vez y confirmado al servidor (h2Hechos=%d, pendientes=%d)' % (hechos, pend))
         ok(antes != despues, 'el premio llegó de verdad a la partida')
+        await pg.wait_for_timeout(300); sube = await pg.locator('.h2-sube').count(); await pg.screenshot(path=os.path.join(salida, '4b_sube_nivel.png'))
+        ok(sube == 1, 'efecto al subir de nivel (halo dorado y nivel nuevo)')
+        await pg.evaluate("() => { var x = document.querySelector('.h2-sube'); if (x) x.remove(); }")
         await pg.screenshot(path=os.path.join(salida, '4_premio.png'))
         await pg.evaluate("() => { var r = document.getElementById('recompensas'); if (r) r.remove(); }")
         # reintento: aunque el servidor volviera a mandar el mismo premio, no se da dos veces
@@ -166,8 +172,11 @@ async def main(salida, chrome):
         r = await pg.evaluate("""() => { var e = __juego.estado(); e.eqItems = (e.eqItems || []).filter(function (p) { return p.h !== 'cb_x1'; });
           e.eqItems.push({ i: 'pa1', t: 'arma', r: 'comun', n: 5, h: 'cb_x1' }, { i: 'pa2', t: 'arma', r: 'raro', n: 1, h: null }, { i: 'pa3', t: 'arma', r: 'legendario', n: 3, h: null }, { i: 'pc1', t: 'casco', r: 'mitico', n: 2, h: null });
           e.dueno = true; var antes = __juego.multHeroe('cb_x1').atk; document.getElementById('panel').classList.add('oculto'); __juego.verHeroeEquipo('cb_x1');
-          var b = document.querySelector('#panel [data-accion="eq-hueco"][data-t="arma"]'); if (b) b.click(); return { antes: antes, hueco: !!b }; }""")
+          return { antes: antes }; }""")
+        await pg.wait_for_timeout(6000); await pg.screenshot(path=os.path.join(salida, '11b_caballero_3d.png'))
+        await pg.evaluate("() => { var b = document.querySelector('#panel [data-accion=\"eq-hueco\"][data-t=\"arma\"]'); if (b) b.click(); }")
         await pg.wait_for_timeout(900)
+        await pg.wait_for_timeout(5000); ok(await pg.locator('#visor-cab canvas').count() == 1, 'Equipo del caballero: su figura 3D realista')
         t = await pg.evaluate("() => { var d = document.getElementById('eq-elegir'); return d ? d.innerText : ''; }")
         ok('vs la puesta' in t and 'En batalla' in t and '⬆' in t, 'elegir pieza: comparación con la puesta y siguiente mejora')
         await pg.screenshot(path=os.path.join(salida, '12_comparar_pieza.png'))

@@ -2644,3 +2644,7 @@ html body button.falta-gema { filter: grayscale(.55) brightness(.85); }
 .eq-comb .eq-sube { color: #6fe07a !important; } .eq-comb .eq-baja { color: #ff8a7a !important; }
 #panel .her-rz { flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
 #panel .her-rz button { min-height: 34px; font-size: 12.5px; padding: 4px 10px; }
+/* v11.05 (fase 7): visor 3D del caballero en su Equipo y del héroe en la Fortaleza */
+#panel .visor-cab { position: relative; height: 230px; margin: 6px 0 10px; border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, #4a3220, #1a110a 75%); border: 1px solid rgba(214,178,108,.55); }
+#panel .visor-cab canvas { width: 100% !important; height: 100% !important; display: block; }
+#panel .visor-cab small { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 11px; color: #e8cf9a; pointer-events: none; z-index: 1; }
