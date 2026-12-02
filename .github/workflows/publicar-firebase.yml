@@ -96,3 +96,5 @@ jobs:
           npx --yes firebase-tools@13 deploy --only functions:soporteIA --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función del Soporte con IA no se publicó."
           # heroes-v2 (v11.00): la Fortaleza de héroes (apagada para los jugadores hasta que el dueño la encienda)
           npx --yes firebase-tools@13 deploy --only functions:heroesV2 --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de los héroes no se publicó."
+          # v11.06: el registro de caballeros (el juez calcula sus bonos en el servidor)
+          npx --yes firebase-tools@13 deploy --only functions:caballerosV2 --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de los caballeros no se publicó."

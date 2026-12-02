@@ -105,3 +105,12 @@ exports.heroesV2 = onCall({ region: 'us-central1' }, async (req) => {
   try { return await Heroes2.accion(db, req.auth.uid, (req.auth.token || {}).email || '', req.data || {}, Date.now()); }
   catch (e) { if (e instanceof Heroes2.Fallo) throw new HttpsError(e.codigo, e.message); console.error('heroesV2', e); throw new HttpsError('internal', 'No se pudo hacer: inténtalo otra vez.'); }
 });
+
+/* v11.06: CABALLEROS EN EL SERVIDOR (caballeros/servidor.js). «sync»: el teléfono manda su Salón y el servidor guarda solo lo posible.
+ * «marcha» / «liberar»: qué caballeros van en cada marcha (el juez calcula sus bonos con el registro, no con lo que diga el teléfono). */
+const Caballeros2 = require('./caballeros/servidor.js');
+exports.caballerosV2 = onCall({ region: 'us-central1' }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
+  try { return await Caballeros2.accion(db, req.auth.uid, req.data || {}, Date.now()); }
+  catch (e) { if (e instanceof Caballeros2.Fallo) throw new HttpsError(e.codigo, e.message); console.error('caballerosV2', e); throw new HttpsError('internal', 'No se pudo hacer: inténtalo otra vez.'); }
+});

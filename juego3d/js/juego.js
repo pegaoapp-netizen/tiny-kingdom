@@ -552,7 +552,12 @@
     var orden = ciudad.map(function (_, i) { return i; }).sort(function (i, j) {
       return Math.hypot(ciudad[i][0], ciudad[i][1]) - Math.hypot(ciudad[j][0], ciudad[j][1]);
     });
-    return { todas: ciudad.concat(campos), nCiudad: nCiudad, nCampos: campos.length, orden: orden, fijo: fijo, esCampo: function (i) { return i >= nCiudad && i < nCiudad + campos.length; } };
+    /* v11.06 (dueño: «con la Fortaleza necesitamos más espacio»): 3 parcelas nuevas de ciudad. Van AL FINAL de la lista (después de los campos)
+       para que ninguna partida guardada cambie de sitio sus edificios. Se abren con el Castillo nivel 10 (las 30 de antes, al 9). */
+    var extra = PARCELAS_EXTRA.map(function (q) { return aMundo(juntaA(q[0]), juntaB(q[1])); }), iniExtra = nCiudad + campos.length;
+    extra.forEach(function (_, k) { orden.push(iniExtra + k); });
+    return { todas: ciudad.concat(campos).concat(extra), nCiudad: nCiudad, nCampos: campos.length, iniExtra: iniExtra, nExtra: extra.length, orden: orden, fijo: fijo, esCampo: function (i) { return i >= nCiudad && i < nCiudad + campos.length; },
+      esCiudad: function (i) { return i < nCiudad || i >= iniExtra; } };
   })();
 
   // v7.44: los barrios (para setos, calles, árboles y la fuente). a = hacia la puerta de delante, b = hacia la izquierda de la pantalla
@@ -907,7 +912,7 @@
       var mfx = (x - MURALLA_FORMA.cx) / MURALLA_FORMA.rx, mfz = (z - MURALLA_FORMA.cz) / MURALLA_FORMA.rz;
       if (Math.abs(Math.sqrt(formaD2(mfx, mfz)) - 1) < 0.1) return false;
       if (distCamino(x, z) < 3.4 + extra) return false;
-      for (var i = 0; i < PARCELAS.todas.length; i++) if (Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < (i < PARCELAS.nCiudad ? 3.6 : 7) + extra) return false;
+      for (var i = 0; i < PARCELAS.todas.length; i++) if (Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < (PARCELAS.esCiudad(i) ? 3.6 : 7) + extra) return false;
       var lc = aLocal(x, z);
       if (Math.abs(lc.a) < R_CIUDAD && Math.abs(lc.b) < R_CIUDAD && enCalleCiudad(lc.a, lc.b, 0.6)) return false; // v7.44: calles de los barrios
       if (Math.hypot(lc.a, lc.b) < COLINA.foso1 + 2) return false; if (lc.a > COLINA.r - 2 && lc.a < 40 && Math.abs(lc.b) < 8) return false;
@@ -984,7 +989,7 @@
         if (distCruz(x, z) < 5) return false;
         if (distCamino(x, z) < 4.5) return false;
         if (Math.hypot(x - PUNTO_REUNION[0], z - PUNTO_REUNION[1]) < 8) return false;
-        for (var i = 0; i < PARCELAS.nCiudad; i++) if (Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < 7.4) return false;
+        for (var i = 0; i < PARCELAS.todas.length; i++) if (PARCELAS.esCiudad(i) && Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < 7.4) return false;
         for (var j = 0; j < puestas.length; j++) if (Math.hypot(x - puestas[j][0], z - puestas[j][1]) < sep + puestas[j][2]) return false;
         return true;
       }
@@ -10994,7 +10999,7 @@
   function cancelarMarcha(m, callado) {
     if (!m || m.resuelto) return;
     m.resuelto = true; m.cancelado = true;
-    Cuentas.resolverAtaque(m.id, { cancelado: true, resuelto: true, gano: false, bajas: 0, defensa: 0, botin: { oro: 0, comida: 0, madera: 0, piedra: 0 } }).then(function () { if (window.TkHeroes2) TkHeroes2.alCancelar(m.id); /* heroes-v2 */ }).catch(function () {});
+    Cuentas.resolverAtaque(m.id, { cancelado: true, resuelto: true, gano: false, bajas: 0, defensa: 0, botin: { oro: 0, comida: 0, madera: 0, piedra: 0 } }).then(function () { if (window.TkHeroes2) TkHeroes2.alCancelar(m.id); /* heroes-v2 */ if (window.TkCab2) TkCab2.alCancelar(m.id); /* v11.06 */ }).catch(function () {});
     if (!callado) { consejoTemporal('🏇 ' + L('Marcha cancelada: tus tropas vuelven a casa.', 'March cancelled: your troops head home.')); sonar('magia'); }
     actualizarAlertas();
   }
@@ -11134,7 +11139,7 @@
     sonar('cuerno');
     Cuentas.atacar(doc).catch(function () { if (doc.retA == null) throw 0; delete doc.retA; return Cuentas.atacar(doc); /* rama combate-v2: reglas viejas sin retA */ }).catch(function () { doc = docSin; return Cuentas.atacar(doc); }).then(function (ref) {
       doc.id = ref.id; marchas.push(doc);
-      estado.marchaTropas = estado.marchaTropas || {}; estado.marchaTropas[ref.id] = JSON.parse(JSON.stringify(estado.ultimaMarcha || { tropas: miComposicion(), heroe: liderActual() })); if (window.TkHeroes2 && estado.ultimaMarcha && (estado.ultimaMarcha.h2 || []).length) TkHeroes2.alMarchar(ref.id, estado.ultimaMarcha.h2); /* heroes-v2: el servidor aparta a los héroes para esta marcha */ estado.marchaTropas[ref.id].dur = viaje; // v7.51: duración base del viaje (los aceleradores de la ida no acortan la vuelta)
+      estado.marchaTropas = estado.marchaTropas || {}; estado.marchaTropas[ref.id] = JSON.parse(JSON.stringify(estado.ultimaMarcha || { tropas: miComposicion(), heroe: liderActual() })); if (window.TkHeroes2 && estado.ultimaMarcha && (estado.ultimaMarcha.h2 || []).length) TkHeroes2.alMarchar(ref.id, estado.ultimaMarcha.h2); if (window.TkCab2) TkCab2.alMarchar(ref.id, estado.ultimaMarcha); /* v11.06: el servidor apunta qué caballeros van */ /* heroes-v2: el servidor aparta a los héroes para esta marcha */ estado.marchaTropas[ref.id].dur = viaje; // v7.51: duración base del viaje (los aceleradores de la ida no acortan la vuelta)
       estado.destinos = estado.destinos || {}; estado.destinos[ref.id] = { x: a.x, y: a.y };
       if (nCarretas) { var cv = carretas(), ahoraC = Date.now(); cv.viajes.push({ usoT: usoC || undefined, id: 'va' + ref.id, tipo: 'ataque', de: miLugar(), a: { x: a.x, y: a.y }, sale: ahoraC, llega: ahoraC + viaje, vuelve: ahoraC + 2 * viaje, recursos: null, n: nCarretas, nombre: String(a.nombre || '') }); }
       estado.escudoHasta = 0; estado.burbujaHasta = 0; // atacar quita tu protección (y la burbuja)
@@ -12068,6 +12073,18 @@
     recompensas: function (t, items) { mostrarRecompensas(t, items); }, hud: function () { actualizarHUD(); },
     /* v11.05 (fase 7): el héroe en 3D, con su modelo y sus animaciones, en el visor que gira (el mismo de la ficha clásica) */
     visor3D: function (cont, id) { var h = HEROE[id]; if (!h || !cont) return false; var nv = nivelHeroe(id) || 1; visorModelo(cont, 'h:' + id + ':' + M.tierHeroe(nv) + ':' + M.etapaArmadura(nv) + ':' + M.tieneGLB(id), function () { return M.heroe(h, nv); }); return true; }
+  };
+  /* v11.06: puente para el registro de caballeros del servidor (js/tk-caballeros2.js) */
+  window.__tkCab = {
+    listo: function () { return !!(window.Cuentas && Cuentas.usuario && Cuentas.usuario() && Cuentas.nubeLeida && Cuentas.nubeLeida() && !cambiandoVilla); },
+    esCab: esCab,
+    datos: function () {
+      var v0 = villaActiva() === 0 ? estado : (((estado.villas || {}).lista || [])[0] || {}).datos || {}; /* quién defiende la ciudad principal */
+      var k = cabs().map(function (c) { return { id: c.id, nv: c.nivel || 1, est: c.estN || 0, mult: multCab(c), nom: String(c.nom || '').slice(0, 40) }; });
+      var p = piezas().map(function (q) { return { i: q.i, t: q.t, r: q.r, n: q.n || 1, s: q.s || null, h: q.h && esCab(q.h) ? q.h : null }; });
+      var h = {}; Object.keys(estado.heroes || {}).forEach(function (id) { if (HEROE[id]) h[id] = estado.heroes[id].nivel || 1; });
+      return { k: k, p: p, h: h, def: { hd: v0.heroeDefensor || null, hx: (v0.heroesDef || []).slice(0, 2), cd: ((v0.cargosCab || {}).comandante) || null } };
+    }
   };
   window.__tkCamp = {
     L: L, sonar: sonar, consejo: consejoTemporal,
@@ -15947,7 +15964,7 @@
         var mx = (x - MURALLA_FORMA.cx) / MURALLA_FORMA.rx, mz = (z - MURALLA_FORMA.cz) / MURALLA_FORMA.rz; if (formaD2(mx, mz) > 0.86) return false;
         var lc = aLocal(x, z); if (Math.hypot(lc.a, lc.b) < COLINA.foso1 + 3) return false; if (lc.a > COLINA.r - 3 && lc.a < 42 && Math.abs(lc.b) < 9) return false;
         if (enCalleCiudad(lc.a, lc.b, 1.0) || distCruz(x, z) < 4.2 || distCamino(x, z) < 4) return false; if (Math.hypot(x - PUNTO_REUNION[0], z - PUNTO_REUNION[1]) < 7) return false;
-        for (var i = 0; i < PARCELAS.nCiudad; i++) if (Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < 6.9) return false;
+        for (var i = 0; i < PARCELAS.todas.length; i++) if (PARCELAS.esCiudad(i) && Math.hypot(x - PARCELAS.todas[i][0], z - PARCELAS.todas[i][1]) < 6.9) return false;
         return true;
       }
     }
