@@ -13309,7 +13309,7 @@
   }
   // v6.62: TIENDA con tres pestañas: Paquetes, Gemas y Objetos (todo en español, café oscuro como las fotos)
   function tabsTienda(act) {
-    return '<div class="iv-modos tg-tabs">' + [['paquetes', L('Paquetes', 'Bundles')], ['gemas', L('Gemas', 'Gems')], ['objetos', L('Objetos', 'Items')]].map(function (t) { return '<button data-accion="tienda-tab" data-t="' + t[0] + '" class="' + (act === t[0] ? 'activo' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    return '<div class="iv-modos tg-tabs">' + [['gemas', L('Gemas', 'Gems')], ['paquetes', L('Paquetes', 'Bundles')], ['objetos', L('Objetos', 'Items')]] /* v11.16 (dueño): Gemas primero, como su diseño */.map(function (t) { return '<button data-accion="tienda-tab" data-t="' + t[0] + '" class="' + (act === t[0] ? 'activo' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
   }
   var PAQUETES_OFERTA = [
     { id: 'constructor', ico: '🔨', nombre: ['Paquete del Constructor', "Builder's bundle"], gemas: 60, cosas: [['acel_1h', 3], ['madera_500k', 1], ['piedra_500k', 1]], precio: '2,99', valor: 5 }, // v7.92: tk_pack_constructor
@@ -13397,8 +13397,10 @@
     var h = tabsTienda('gemas') + htmlBonoGemas() /* v9.91 */ + '<div class="tienda-saldo grande"><span>' + L('Tus gemas', 'Your gems') + '</span><b><span class="ico gema"></span> ' + (estado.gemasInfinitas ? '∞' : formatoNumero(estado.gemas || 0)) + '</b></div>' +
       '<p class="nota">' + L('Las gemas sirven para Construir ya, Terminar ahora, acelerar y comprar cofres y objetos. Siempre ves el costo antes de gastar.', 'Gems are used to Build now, Finish now, speed up and buy chests and items. You always see the cost before spending.') + '</p><div class="gemas-rejilla">';
     PAQUETES_GEMAS.forEach(function (p, i) {
-      h += '<div class="gema-paq"><div class="gp-ico"><img class="gp-img" src="iconos/ui/gp_' + (i + 1) + '.webp" alt="' + ['💎', '💎', '💰', '🧰', '🏆', '👑'][i] + '" draggable="false"></div><b>' + p.nombre[estado.idioma === 'en' ? 1 : 0] + '</b><div class="gp-n"><span class="ico gema"></span>' + formatoNumero(p.gemas) + '</div>' +
-        (p.extra ? '<span class="gp-extra">+' + p.extra + '% ' + L('extra', 'extra') + '</span>' : '<span class="gp-extra vacio">&nbsp;</span>') +
+      /* v11.16 (dueño, su diseño): una fila por paquete: dibujo grande, nombre, gemas y el precio a la derecha */
+      h += '<div class="gema-paq gp-fila"><div class="gp-ico"><img class="gp-img" src="iconos/ui/gp_' + (i + 1) + '.webp" alt="' + ['💎', '💎', '💰', '🧰', '🏆', '👑'][i] + '" draggable="false"></div>' +
+        '<div class="gp-txt"><b>' + p.nombre[estado.idioma === 'en' ? 1 : 0] + '</b><div class="gp-n"><span class="ico gema"></span>' + formatoNumero(p.gemas) + ' ' + L('gemas', 'gems') + '</div>' +
+        (p.extra ? '<span class="gp-extra">+' + p.extra + '% ' + L('extra', 'extra') + '</span>' : '') + '</div>' +
         '<button class="comprar verde" data-accion="gemas-paq" data-i="' + i + '">US$ ' + p.precio + '</button></div>';
     });
     h += '</div><p class="nota" style="opacity:.8">💳 ' + L('Las compras con dinero real todavía no están activas: no se cobra nada.', 'Real-money purchases are not active yet: nothing is charged.') + '</p>';
