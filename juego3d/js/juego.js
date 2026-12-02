@@ -9252,10 +9252,15 @@
   }
   /* las piezas que llevaban los héroes pasan a su caballero (una sola vez) */
   function migrarEquipoCab() { estado.eqMig = 1; piezas().forEach(function (p) { if (p && p.h && !esCab(p.h) && cab('cb_' + p.h)) p.h = 'cb_' + p.h; }); }
+  /* v11.05 (fase 7): figura 3D del caballero (modelos realistas: a caballo, guardián o espadachín según su retrato) y su armadura según sus piezas */
+  var FIG_CAB = { k_1: 'caballeria', k_2: 'caballeria', k_3: 'guardian', k_4: 'espadachin', k_5: 'guardian', k_6: 'espadachin', k_7: 'espadachin' };
+  function figuraCab(c) { return FIG_CAB[retratoCab(c)] || 'espadachin'; }
+  function tierArmaduraCab(id) { var V0 = { comun: 0, raro: 1, legendario: 2, mitico: 3 }, pz = piezasDe(id); if (!pz.length) return 0; var sum = 0; pz.forEach(function (p) { sum += p.s === 'dragon' ? 4 : (V0[p.r] || 0) + Math.min(1, ((p.n || 1) - 1) / 10); }); return Math.max(0, Math.min(4, Math.round(sum / 6 * 4 / 3))); }
+  function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return; var tr = tierArmaduraCab(id), fig = figuraCab(c); visorModelo(cont, 'cab:' + fig + ':' + tr, function () { return M.unidad(fig, 1, tr); }); }
   function abrirEquipoCab(id) {
     var c = cab(id); if (!c) { abrirSalonCaballeros(); return; }
-    var html = '<button class="volver-mini" data-accion="salon-pest" data-p="caballeros">‹ ' + N('salon') + '</button><div class="cab-eq-cab"><span class="salon-foto">' + fotoCab(c) + '</span><div><b>' + escaparHTML(c.nom) + '</b><small>' + txtNivelCab(c) + '</small></div></div>' + htmlEquipo(id);
-    abrirPanel(escaparHTML(c.nom) + ' · ' + L('Equipo', 'Gear'), html, { tipo: 'heroe', id: id });
+    var html = '<button class="volver-mini" data-accion="salon-pest" data-p="caballeros">‹ ' + N('salon') + '</button><div class="cab-eq-cab"><span class="salon-foto">' + fotoCab(c) + '</span><div><b>' + escaparHTML(c.nom) + '</b><small>' + txtNivelCab(c) + '</small></div></div>' + '<div class="visor-cab" id="visor-cab"><small>' + L('Arrastra para girar · la armadura cambia con la calidad de sus piezas', 'Drag to rotate · armor changes with piece quality') + '</small></div>' + htmlEquipo(id);
+    abrirPanel(escaparHTML(c.nom) + ' · ' + L('Equipo', 'Gear'), html, { tipo: 'heroe', id: id }); try { visorCab(id); } catch (eV) {} /* v11.05 */
   }
   function fotoRet(k) { return /^[tk]_/.test(k || '') ? '<img src="iconos/ui/' + k + '.webp" alt="">' : fotoHTML(k, '🛡️'); } /* retratos de tropa para los contratados */
   function fotoCab(c) { return fotoRet(retratoCab(c)); }
@@ -12060,7 +12065,9 @@
     nomObj: function (k) { return OBJETOS[k] ? N(k) : k; }, icoObj: function (k) { return OBJETOS[k] ? OBJETOS[k].icono : '🎁'; }, icoRec: function (r) { return ICONO_RECURSO[r] || ''; }, nomRec: function (r) { return T('r_' + r); },
     pieza: function (t, r) { return darPieza(t, r); }, nomPieza: function (t) { return T('eq_' + t); },
     guardarNube: function () { guardar(false); return window.Cuentas && Cuentas.guardarYa ? Cuentas.guardarYa().then(function () { return !(Cuentas.errorGuardar && Cuentas.errorGuardar()); }) : Promise.resolve(false); },
-    recompensas: function (t, items) { mostrarRecompensas(t, items); }, hud: function () { actualizarHUD(); }
+    recompensas: function (t, items) { mostrarRecompensas(t, items); }, hud: function () { actualizarHUD(); },
+    /* v11.05 (fase 7): el héroe en 3D, con su modelo y sus animaciones, en el visor que gira (el mismo de la ficha clásica) */
+    visor3D: function (cont, id) { var h = HEROE[id]; if (!h || !cont) return false; var nv = nivelHeroe(id) || 1; visorModelo(cont, 'h:' + id + ':' + M.tierHeroe(nv) + ':' + M.etapaArmadura(nv) + ':' + M.tieneGLB(id), function () { return M.heroe(h, nv); }); return true; }
   };
   window.__tkCamp = {
     L: L, sonar: sonar, consejo: consejoTemporal,
