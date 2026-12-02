@@ -115,7 +115,9 @@ function ataque(extra) { return Object.assign({ atacante: 'A', atacanteNombre: '
     await falla(H2.accion(db, 'A', 'a@x', { accion: 'formacion', nombre: 'F9', heroes: ['sol'] }, AHORA), 'sexta');
     await falla(H2.accion(db, 'A', 'a@x', { accion: 'dueno', activo: false }, AHORA), 'no es el dueño');
     await H2.accion(db, 'Z', DUENO, { accion: 'dueno', activo: false, exped: ['bosque', 'cripta', 'trampa'] }, AHORA);
-    assert.strictEqual(db.datos.config.heroes2.activo, false); assert.deepStrictEqual(db.datos.config.heroes2.exped, ['bosque', 'cripta']); });
+    assert.strictEqual(db.datos.config.heroes2.activo, false); assert.deepStrictEqual(db.datos.config.heroes2.exped, ['bosque', 'cripta']);
+    await falla(H2.accion(db, 'P', 'p@x', { accion: 'dueno', cabObligatorio: true }, AHORA), 'un socio no lo cambia');
+    var vd = await H2.accion(db, 'Z', DUENO, { accion: 'dueno', cabObligatorio: true }, AHORA); assert.strictEqual(vd.cabObligatorio, true); assert.strictEqual(db.datos.config.heroes2.cabObligatorio, true); });
   await prueba('equilibrio: ningún grupo de héroes pasa del +40 % por clase; el 2.º y 3.º de la misma especialidad cuentan menos', function () {
     var todos = Object.keys(D.H); for (var i = 0; i < todos.length; i++) for (var j = i + 1; j < todos.length; j++) for (var k = j + 1; k < todos.length; k++) ['A', 'D'].forEach(function (m) {
       var g = D.bonosGrupo([todos[i], todos[j], todos[k]].map(function (id) { return { id: id, nv: 60 }; }), m); D.CLASES.forEach(function (c) { assert.ok(g.cls[c].atk <= 40 && g.cls[c].vida <= 40 && g.cls[c].atk >= -15, todos[i] + todos[j] + todos[k]); }); });
