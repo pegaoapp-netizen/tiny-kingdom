@@ -12222,7 +12222,7 @@
   var pestanaInv = 'recursos';
   var CAT_INV = ['recursos', 'acelerar', 'ingresos', 'equipo', 'otros'];
   var ICONO_CAT_INV = { recursos: '🪙', acelerar: '⏱️', ingresos: '🎁', equipo: '🧰', otros: '📦' };
-  function categoriaObjeto(k) { var o = OBJETOS[k] || {}; if (o.da) return 'recursos'; if (o.segundos || o.acelera) return 'acelerar'; if (o.cofre || o.equipo || o.paquete || o.mejora) return 'ingresos'; return 'otros'; }
+  function categoriaObjeto(k) { var o = OBJETOS[k] || {}; if (o.da || o.recurso) return 'recursos'; if (o.segundos || o.acelera) return 'acelerar'; if (o.cofre || o.equipo || o.paquete || o.mejora) return 'ingresos'; return 'otros'; }
   function copiaMochila() { var c = {}; for (var k in estado.mochila) if (OBJETOS[k] && estado.mochila[k] > 0) c[k] = estado.mochila[k]; return c; }
   function idsPiezas() { return piezas().map(function (p) { return p.i; }); }
   function vistos() {
@@ -13125,7 +13125,7 @@
     if (/^cofre|^pack_/.test(k) || o.cofre || o.paquete || o.mejora || o.equipo) return 'cofres';
     if (o.segundos || o.acelera) return 'acelerar';
     if (o.escudo || o.portal || o.tropas || o.cab) return 'combate'; /* v10.64: escudos lunares, códices y emblemas */
-    if (o.da) return 'recursos';
+    if (o.da || o.recurso) return 'recursos'; /* v10.92: Oro/Comida/Madera/Piedra guardados de los cofres */
     return 'varios';
   }
   function barraGemasTienda() {
