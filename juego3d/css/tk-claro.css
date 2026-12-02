@@ -1,0 +1,38 @@
+/* v11.13 (dueño: «esas pantallas y las demás, un color más claro, carmelita pero más claro, que se entienda todo»):
+   TODAS LAS VENTANAS EN MARRÓN CLARO. Se carga la última para ganar a los temas oscuros. Para volver atrás, quita su <link> en index.html. */
+:root { --cl-1: #7a5634; --cl-2: #644428; --cl-cab1: #8a6238; --cl-cab2: #6e4c2c; --cl-caja: rgba(255, 236, 200, .10); --cl-borde: rgba(240, 200, 130, .45); }
+
+/* el fondo de la ventana */
+html body #panel#panel, html body.tema-oscuro #panel#panel, html body #panel#panel.desde-abajo:not(.tk-centro), html body #panel#panel.cafe, html body #panel#panel.perg, html body #panel#panel.iv-panel, html body #panel#panel.tropas-oscuro {
+  background: linear-gradient(180deg, var(--cl-1) 0%, var(--cl-2) 100%) !important; background-color: var(--cl-2) !important; }
+html body #panel#panel #panel-fijo { background: linear-gradient(180deg, var(--cl-1), #6f4d2e) !important; background-color: var(--cl-1) !important; }
+/* la cabecera con el título */
+html body #panel#panel .panel-cab { background: linear-gradient(180deg, var(--cl-cab1), var(--cl-cab2)) !important; }
+/* los pies fijos con botones que tapaban con marrón oscuro */
+html body #panel.az-panel .az-botones, html body #panel.rul-panel .rul-botones { background: linear-gradient(rgba(100,68,40,0), var(--cl-2) 30%) !important; }
+
+/* cajas y tarjetas de dentro: un poco más claras que el fondo, con borde dorado suave */
+html body.tema-oscuro #panel#panel#panel .carta, html body #panel#panel#panel .carta, html body.tema-oscuro #panel#panel#panel .lista .carta, html body #panel#panel#panel .lista .carta, html body.tema-oscuro #panel#panel#panel .carta.compacta, html body #panel#panel#panel .carta.compacta, html body.tema-oscuro #panel#panel#panel .fila-miembro, html body #panel#panel#panel .fila-miembro, html body.tema-oscuro #panel#panel#panel .ob-fila, html body #panel#panel#panel .ob-fila, html body.tema-oscuro #panel#panel#panel .rk-fila, html body #panel#panel#panel .rk-fila, html body.tema-oscuro #panel#panel#panel .al-tr, html body #panel#panel#panel .al-tr, html body.tema-oscuro #panel#panel#panel .cq2-fila, html body #panel#panel#panel .cq2-fila, html body.tema-oscuro #panel#panel#panel .iv-fila, html body #panel#panel#panel .iv-fila, html body.tema-oscuro #panel#panel#panel .fila-construir, html body #panel#panel#panel .fila-construir, html body.tema-oscuro #panel#panel#panel .lista .fila-construir, html body #panel#panel#panel .lista .fila-construir, html body.tema-oscuro #panel#panel#panel .sum-fila, html body #panel#panel#panel .sum-fila {
+  background: linear-gradient(180deg, rgba(255, 236, 200, .14), rgba(255, 236, 200, .06)) !important; border: 1px solid var(--cl-borde) !important; box-shadow: 0 2px 5px rgba(0, 0, 0, .25) !important; }
+/* pestañas sin elegir: marrón medio en vez de casi negro */
+html body #panel#panel .iv-modos button:not(.activo), html body #panel#panel .subtabs button:not(.activo), html body.tema-oscuro #panel#panel .iv-modos button:not(.activo), html body.tema-oscuro #panel#panel .subtabs button:not(.activo) {
+  background: #553a22 !important; border: 1px solid #b08a58 !important; color: #fbeed2 !important; }
+/* notas con fondo azul oscuro: ahora crema transparente */
+html body #panel#panel p.nota, html body #panel#panel .nota { background-color: rgba(255, 236, 200, .08) !important; border-color: rgba(240, 200, 130, .30) !important; }
+
+/* el texto, más claro y con sombrita para que se lea sobre el marrón */
+html body #panel#panel, html body #panel#panel p, html body #panel#panel li, html body #panel#panel td, html body #panel#panel small { text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
+html body #panel#panel small, html body #panel#panel .nota { color: #f6e6c4 !important; }
+
+/* cajas oscuras de dentro (Salón, Alianza, Torneo, Tienda y edificios): crema transparente sobre el marrón */
+html body #panel#panel .salon-fila, html body #panel#panel .al-info, html body #panel#panel .ev-tuyo, html body #panel#panel .ev-cab,
+html body #panel#panel .tienda-saldo, html body.tema-oscuro #panel#panel.tg-panel .tienda-saldo, html body #panel#panel .tg-paq-cosas > span, html body #panel#panel .ev-cars span,
+html body.tema-oscuro #panel#panel.cafe .carta, html body.tema-oscuro #panel#panel.cafe .cafe-desc, html body.tema-oscuro #panel#panel.cafe .cafe-reloj, html body.tema-oscuro #panel#panel.cafe .reloj-panel,
+html body.tema-oscuro #panel#panel.cafe .ve-sig-n, html body.tema-oscuro #panel#panel.cafe .ve-sig-t, html body.tema-oscuro #panel#panel.cafe table.ve-tabla {
+  background: rgba(255, 236, 200, .12) !important; border-color: var(--cl-borde) !important; box-shadow: none !important; }
+/* cajas y cabeceras que tienen que verse un poco más oscuras que el fondo: marrón medio */
+html body #panel#panel .tg-paq, html body.tema-oscuro #panel#panel.tg-panel .gema-paq, html body #panel#panel .ev-op:not(.activo), html body #panel#panel .al-th,
+html body.tema-oscuro #panel#panel.cafe .stats span, html body.tema-oscuro #panel#panel.cafe table.ve-tabla th, html body.tema-oscuro #panel#panel.cafe .ve-icono, html body.tema-oscuro #panel#panel.cafe .ve-info,
+html body.tema-oscuro #panel#panel.tg-panel .tienda-tabs button:not(.activo), html body.tema-oscuro #panel#panel.cafe #panel-cerrar {
+  background: linear-gradient(180deg, #6a4828, #553a20) !important; }
+html body.tema-oscuro #panel#panel.tg-panel .fila-tienda { border-bottom-color: rgba(240, 200, 130, .30) !important; }
