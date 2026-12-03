@@ -204,3 +204,13 @@ html body #panel#panel#panel .gp-fila .gp-precio { margin: 2px -4px -8px 0 !impo
 html body #panel#panel#panel #panel-titulo .pt-txt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html body #panel#panel#panel #panel-titulo { min-width: 0; }
 @media (max-width: 480px) { html body #panel#panel#panel #panel-titulo { font-size: 20px !important; padding: 4px 18px 6px !important; } }
+/* v11.23 (dueño: «a ver cómo queda la opción A en los nombres»): NOMBRES CON LETRA MEDIEVAL (serif gótica, marrón oscuro, estilo libro antiguo)
+   en el Salón de Caballeros, la ficha del caballero, la Tienda (Gemas, Objetos, Paquetes) y las listas de objetos. */
+html body #panel#panel#panel#panel .salon-dat > b, html body #panel#panel#panel#panel .cabv-cab b:first-child, html body #panel#panel#panel#panel .gp-txt > b,
+html body #panel#panel#panel#panel .ft-info > b, html body #panel#panel#panel#panel .tg-paq-cab b, html body #panel#panel#panel#panel .iv-fila b:first-child,
+html body #panel#panel#panel#panel .ob-fila b:first-child, html body #panel#panel#panel#panel .hv-carta b:first-child {
+  font-family: 'UnifrakturCook', 'Cinzel', Georgia, serif !important; font-weight: 700 !important; color: #4a2a12 !important; -webkit-text-fill-color: #4a2a12 !important;
+  letter-spacing: .01em; line-height: 1.15 !important; text-shadow: none !important; }
+html body #panel#panel#panel#panel .salon-dat > b, html body #panel#panel#panel#panel .cabv-cab b:first-child { font-size: 21px !important; }
+html body #panel#panel#panel#panel .gp-txt > b { font-size: 21px !important; }
+html body #panel#panel#panel#panel .ft-info > b, html body #panel#panel#panel#panel .tg-paq-cab b { font-size: 19px !important; }
