@@ -266,3 +266,48 @@ html body #panel#panel#panel#panel:has(.salon-lista) .cafe-mas { background: lin
   color: #2a1505 !important; -webkit-text-fill-color: #2a1505 !important; font-weight: 600 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 2px 0 #8a5a12 !important; text-shadow: none !important; }
 html body #panel#panel#panel#panel:has(.salon-lista) #panel-cerrar { background: radial-gradient(circle at 40% 35%, #6b4022, #3a1f0b) !important; color: #f6cf55 !important; -webkit-text-fill-color: #f6cf55 !important;
   border: 2px solid #2a1607 !important; box-shadow: 0 2px 4px rgba(0,0,0,.4) !important; }
+
+/* ================= v11.27 (dueño, sus fotos: «ahora estos»): SALÓN y CARGOS =================
+   Pestañas doradas claras (la elegida más dorada), barra dorada, ✕ dorada; Cargos con tarjetas de marco labrado claro,
+   dibujo de cada cargo en su cuadro y el botón «Elegir caballero» con el + dorado. */
+html body #panel#panel#panel#panel:is(:has(.salon-lista), :has(.cg-lista)) {
+  background: radial-gradient(ellipse 125% 95% at 50% 45%, #f8ead0 0%, #efd9b0 60%, #d9b783 100%) !important; }
+html body #panel#panel#panel#panel:is(:has(.salon-lista), :has(.cg-lista)) .cafe-tabs { display: flex !important; gap: 8px !important; padding: 8px !important; margin: 0 0 12px !important;
+  background: linear-gradient(180deg, #fbf3e0, #f0e2c0) !important; border-radius: 4px; box-shadow: 0 2px 4px rgba(90,52,22,.3) !important; }
+html body #panel#panel#panel#panel:is(:has(.salon-lista), :has(.cg-lista)) .cafe-tabs button { flex: 1 1 0; border-radius: 18px !important; border: 2px solid #9a6a24 !important;
+  background: linear-gradient(180deg, #fdf3d4, #ecd59a) !important; color: #3b1d0a !important; -webkit-text-fill-color: #3b1d0a !important; text-shadow: none !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 3px 0 #9a6a24 !important; font: 600 16px/1.1 'Fredoka', sans-serif !important; padding: 9px 6px !important; }
+html body #panel#panel#panel#panel:is(:has(.salon-lista), :has(.cg-lista)) .cafe-tabs button.activo { background: linear-gradient(180deg, #fbe39a 0%, #eebf4e 50%, #d49a26 100%) !important;
+  border-color: #8a5a12 !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 0 8px rgba(255,200,60,.6), 0 3px 0 #8a5a12 !important; }
+html body #panel#panel#panel#panel:is(:has(.salon-lista), :has(.cg-lista)) #panel-cerrar { background: radial-gradient(circle at 40% 35%, #fbe7a6, #dca63a) !important; color: #6b3c12 !important;
+  -webkit-text-fill-color: #6b3c12 !important; border: 2px solid #9a6a1c !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 2px 3px rgba(0,0,0,.35) !important; }
+html body #panel#panel#panel#panel:has(.cg-lista) .cafe-mas, html body #panel#panel#panel#panel:has(.cg-lista) #panel-gemas { filter: none; }
+/* barra del caballero: dorada */
+html body #panel#panel#panel#panel .salon-exp { background: #8a6326 !important; border-color: #b78526 !important; }
+html body #panel#panel#panel#panel .salon-exp > div { background: linear-gradient(180deg, #fbe39a, #e5b448 55%, #c48d22) !important; }
+/* Cargos */
+html body #panel#panel#panel#panel:has(.cg-lista) p.nota { background: rgba(255,250,238,.5) !important; border: 1px solid #b9a07a !important; border-radius: 2px !important; color: #2a1505 !important; font-size: 15px !important; line-height: 1.4 !important; }
+html body #panel#panel#panel#panel .cg-lista { display: flex; flex-direction: column; gap: 12px; }
+html body #panel#panel#panel#panel .cg-fila { display: flex !important; align-items: center; gap: 12px; margin: 0 !important; padding: 0 !important; min-height: 120px;
+  border: 22px solid transparent !important; border-image: url('../iconos/ui/cargo_marco.webp?v=1127') 58 fill / 22px stretch !important;
+  background: none !important; border-radius: 0 !important; box-shadow: none !important; filter: drop-shadow(0 2px 2px rgba(90,60,25,.3)); }
+html body #panel#panel#panel#panel .cg-ico { flex: none; width: 62px; height: 64px; font-size: 0 !important; background: none !important; border: 0 !important; margin-left: -6px; }
+html body #panel#panel#panel#panel .cg-ico img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(90,60,25,.35)); }
+html body #panel#panel#panel#panel .cg-dat { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+html body #panel#panel#panel#panel .cg-dat > b { font: 600 18px/1.15 'Fredoka', sans-serif !important; color: #2a1505 !important; }
+html body #panel#panel#panel#panel .cg-dat > small { font-size: 15px !important; color: #2a1505 !important; background: none !important; border: 0 !important; padding: 0 !important; }
+html body #panel#panel#panel#panel .cg-elegir { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 6px; padding: 6px 12px 6px 6px !important; border-radius: 12px !important;
+  border: 2px solid #c49a50 !important; background: rgba(255,248,230,.6) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 1px 2px rgba(90,60,25,.25) !important; color: #2a1505 !important; text-align: left; }
+html body #panel#panel#panel#panel .cg-elegir b { font: 600 15px 'Fredoka', sans-serif !important; color: #2a1505 !important; }
+html body #panel#panel#panel#panel .cg-elegir small { font-size: 14px !important; opacity: 1 !important; color: #2a1505 !important; }
+html body #panel#panel#panel#panel .cg-elegir i { font-style: normal; color: #c9952e !important; -webkit-text-fill-color: #c9952e !important; font-size: 18px; }
+html body #panel#panel#panel#panel .cg-elegir .cg-foto { width: 46px !important; height: 46px !important; border-radius: 10px !important; border: 2px solid #c49a50 !important; background: rgba(255,248,230,.8) !important; flex: none; }
+html body #panel#panel#panel#panel .cg-elegir .cg-foto.vacio { font-size: 0 !important; position: relative; }
+html body #panel#panel#panel#panel .cg-elegir .cg-foto.vacio::after { content: '+'; position: absolute; inset: 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 40% 35%, #f6d36a, #c48d22); border: 2px solid #9a6a1c; color: #fff; font: 700 24px/1 'Fredoka', sans-serif; box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+@media (max-width: 420px) {
+  html body #panel#panel#panel#panel .cg-fila { border-width: 18px !important; border-image-width: 18px !important; gap: 9px; }
+  html body #panel#panel#panel#panel .cg-ico { width: 52px; height: 54px; }
+  html body #panel#panel#panel#panel .cg-dat > b { font-size: 16.5px !important; } html body #panel#panel#panel#panel .cg-dat > small { font-size: 13.5px !important; }
+  html body #panel#panel#panel#panel .cafe-tabs button { font-size: 14.5px !important; }
+}
