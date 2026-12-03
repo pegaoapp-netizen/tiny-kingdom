@@ -22,7 +22,26 @@
       return r.json().then(function (j) { if (!r.ok || j.error) { var e = new Error((j.error && j.error.message) || ('HTTP ' + r.status)); e.servidor = true; throw e; } return j.result; });
     }).then(function (res) { if (res && res.ahora && window.TkHora) TkHora.sincronizar(res.ahora, Date.now() - t0); return res; });
   }
+  /* fase 5: App Check en la web (reCAPTCHA v3, la misma clave y la misma app «tk-ia» que el Soporte con IA). En la app del móvil
+     se usará Play Integrity / App Attest cuando estén dados de alta en Firebase: hasta entonces el servidor no lo exige. */
+  var acIniciado = false;
+  function iniciarAppCheck() {
+    if (acIniciado || window.__tkAppCheck) return; acIniciado = true;
+    try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return; } catch (e) {}
+    var VER = '13.4.0', B = 'https://www.gstatic.com/firebasejs/' + VER + '/';
+    Promise.all([import(B + 'firebase-app.js'), import(B + 'firebase-app-check.js')]).then(function (m) {
+      var A = m[0], C = m[1]; if (window.__tkAppCheck) return; var cfg = window.FIREBASE_CONFIG || (window.firebase && firebase.app().options);
+      var ya = A.getApps().some(function (x) { return x.name === 'tk-ia'; }), app = ya ? A.getApp('tk-ia') : A.initializeApp(cfg, 'tk-ia');
+      if (!ya) window.__tkAppCheck = { ac: C.initializeAppCheck(app, { provider: new C.ReCaptchaV3Provider('6LeojC8uAAAAAFdKO4aUxQ1EVUF4s-IEBWPerU9v'), isTokenAutoRefreshEnabled: true }), C: C };
+    }).catch(function () {});
+  }
+  var avisado = false;
+  function avisoActualizar() { if (avisado) return; avisado = true; try { var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 70px);z-index:9500;background:#7a1410;color:#fff;border:2px solid #ffb4a8;border-radius:12px;padding:12px;font:600 15px/1.35 system-ui,sans-serif;text-align:center';
+    d.textContent = L('⚠️ Tu partida no se puede guardar con esta versión. Actualiza Brother Kingdom desde la tienda.', '⚠️ Your game cannot be saved with this version. Update Brother Kingdom from the store.');
+    d.addEventListener('click', function () { d.remove(); }); document.body.appendChild(d); } catch (e) {} }
   function hora() {
+    iniciarAppCheck();
     if (pidiendoHora) return pidiendoHora;
     pidiendoHora = llamar({ accion: 'hora' }).then(function (r) { pidiendoHora = null; v = r.v; modo = r.modo; return r; }, function (e) { pidiendoHora = null; throw e; });
     return pidiendoHora;
@@ -37,6 +56,7 @@
         if (r.ok) { v = r.v; aplicarFix(r.fix); return 'servidor'; }
         if (r.codigo === 'conflicto' && intentos < 3) { v = r.v; return uno(); } /* otro aparato guardó antes: se guarda encima (como antes), las gemas siguen cuadradas */
         if (r.codigo === 'despacio') return 'servidor'; /* se guardará en el siguiente */
+        if (r.codigo === 'appcheck') avisoActualizar(); /* fase 5: app vieja o modificada */
         throw new Error(r.codigo || 'no guardado');
       }, function (e) {
         if (e.noPublicada) return modo === 'aplicar' ? Promise.reject(e) : 'directo';
@@ -59,9 +79,12 @@
   function enviar(e) { return pedir({ accion: 'enviar', envio: e }); }
   function puntos(col, id, d) { return pedir({ accion: 'puntos', col: col, id: String(id), datos: d }); }
   function donar(tag, r) { return pedir({ accion: 'donar', tag: tag, r: r }); }
+  /* fase 5: el puesto final de un torneo lo dice el servidor (una sola vez). Devuelve el resultado o 'directo' si aún no está publicado. */
+  function puesto(col, id) { return (modo == null ? hora().catch(function (x) { if (x.noPublicada) { modo = 'apagado'; return null; } throw x; }) : Promise.resolve())
+    .then(function () { return modo === 'apagado' ? 'directo' : llamar({ accion: 'puesto', col: col, id: String(id) }).catch(function (x) { if (x.noPublicada && modo !== 'aplicar') return 'directo'; throw x; }); }); }
 
   /* ---------- PANEL DEL DUEÑO: modo, topes e incidencias ---------- */
-  var TIPOS = { gemas: '💎 Gemas imposibles', dueno: '👑 Marcas de dueño', numeros: '🔢 Números rotos', hora: '⏰ Reloj adelantado', sospecha: '⚠️ Subida sospechosa', ritmo: '🔁 Demasiadas peticiones', revisar: '🔎 Revisar saldo', tropas: '⚔️ Tropas que no tiene', envio: '🛒 Envío sin recursos', acelerar: '⏩ Acelerar sin pagar', obras: '🏗️ Obra o investigación imposible', puntos: '🏆 Puntos de torneo imposibles', poder: '💪 Poder inventado', donar: '🤝 Donación sin recursos' };
+  var TIPOS = { gemas: '💎 Gemas imposibles', dueno: '👑 Marcas de dueño', numeros: '🔢 Números rotos', hora: '⏰ Reloj adelantado', sospecha: '⚠️ Subida sospechosa', ritmo: '🔁 Demasiadas peticiones', appcheck: '🔐 Sin App Check', revisar: '🔎 Revisar saldo', tropas: '⚔️ Tropas que no tiene', envio: '🛒 Envío sin recursos', acelerar: '⏩ Acelerar sin pagar', obras: '🏗️ Obra o investigación imposible', puntos: '🏆 Puntos de torneo imposibles', poder: '💪 Poder inventado', donar: '🤝 Donación sin recursos' };
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function panel() {
     var d = document.getElementById('tk-seg'); if (d) d.remove();
@@ -80,6 +103,9 @@
         '<p><small>' + L('Observar: guarda todo y solo apunta lo sospechoso. Aplicar: corrige gemas, marcas de dueño y números rotos, y nadie puede escribir su partida sin pasar por el servidor (los jugadores con la app vieja dejan de guardar hasta que actualicen).', 'Observe: saves everything and only logs. Enforce: fixes gems, owner flags and broken numbers, and nobody can write their save without the server (old app versions stop saving until updated).') + '</small></p>' +
         '<label class="tks-num">' + L('Gemas ganadas jugando por día (máx.)', 'Gems earned by playing per day (max)') + ' <input type="number" min="1" id="tks-tope" value="' + (a.topeGemasDia || 600) + '"></label>' +
         [['recHora', L('Recursos por hora (cada uno)', 'Resources per hour (each)'), 5e7], ['tropasHora', L('Tropas nuevas por hora', 'New troops per hour'), 2e5], ['objHora', L('Relojes nuevos por hora', 'New speed-ups per hour'), 60], ['obrasVel', L('Obras a la vez (velocidad máx.)', 'Works at once (max speed)'), 5], ['invVel', L('Velocidad máx. de investigación', 'Max research speed'), 3], ['vipMin', L('Minutos gratis por obra (VIP)', 'Free minutes per work (VIP)'), 30], ['ptsMain', L('Torneo semanal: puntos extra por hora', 'Weekly tournament: extra points per hour'), 20000], ['ptsP', L('Torneo de poder: extra por hora', 'Power tournament: extra per hour'), 20000], ['ptsCamp', L('Campaña: puntos por hora', 'Campaign: points per hour'), 5000], ['ptsTemp', L('Temporada: puntos extra por hora', 'Season: extra points per hour'), 20000], ['poderExtra', L('Poder extra (equipo, caballeros…)', 'Extra power (gear, knights…)'), 3e6]].map(function (c) { return '<label class="tks-num">' + c[1] + ' <input type="number" min="1" data-aj="' + c[0] + '" value="' + (a[c[0]] || c[2]) + '"></label>'; }).join('') + '<p><small>' + L('Ritmo máximo que el servidor da por bueno (entrenar, producir, abrir cofres…). Lo que suba más rápido no cuenta para atacar, enviar ni acelerar, y sale aquí como incidencia.', 'Max rate the server accepts (training, producing, opening chests…). Anything faster does not count for attacking, sending or speeding up, and shows here as an incident.') + '</small></p><button data-guardar="1" class="tks-gu">💾 ' + L('Guardar', 'Save') + '</button>' +
+        (function () { var h = (r.appcheck || {}).hoy || {}, y = (r.appcheck || {}).ayer || {}; return '<h3>🔐 App Check</h3><p><small>' + L('Jugadores que guardan con App Check (la app de verdad) / sin él: hoy ', 'Players saving with App Check (the real app) / without: today ') + '<b>' + (h.con || 0) + ' / ' + (h.sin || 0) + '</b> · ' + L('ayer ', 'yesterday ') + '<b>' + (y.con || 0) + ' / ' + (y.sin || 0) + '</b>. ' +
+          L('Exígelo solo cuando casi todos lo tengan (las apps del móvil necesitan Play Integrity y App Attest dados de alta en Firebase).', 'Require it only when almost everyone has it (phone apps need Play Integrity and App Attest set up in Firebase).') + '</small></p>' +
+          '<div class="tks-modo"><button data-ac="0" class="' + (a.exigirAppCheck ? '' : 'on') + '">' + L('No exigir', 'Do not require') + '</button><button data-ac="1" class="' + (a.exigirAppCheck ? 'on' : '') + '">🔐 ' + L('Exigir', 'Require') + '</button></div>'; })() +
         '<h3>' + L('Incidencias', 'Incidents') + ' (' + (r.lista || []).length + ')</h3>' +
         ((r.lista || []).map(function (x) { return '<div class="tks-inc' + (x.grave ? ' grave' : '') + (x.visto ? ' visto' : '') + '"><b>' + esc(TIPOS[x.tipo] || x.tipo) + '</b> · ' + esc(x.nombre || x.uid) + '<small>' + esc(new Date(x.t).toLocaleString()) + ' · ' + esc(x.uid) + '</small><div>' + esc(x.det) + '</div>' + (x.visto ? '' : '<button data-visto="' + esc(x.id) + '">✓ ' + L('Revisado', 'Reviewed') + '</button>') + '</div>'; }).join('') || '<p>' + L('Nada sospechoso todavía.', 'Nothing suspicious yet.') + '</p>') +
         '<p><small>' + L('No se expulsa a nadie automáticamente: revisa y decide tú.', 'Nobody is banned automatically: review and decide.') + '</small></p>';
@@ -87,7 +113,9 @@
     function cargar() { return llamar({ accion: 'dueno', que: 'ver' }).then(pintar, function (e) { cuerpo.innerHTML = '<p>⚠️ ' + esc(e.noPublicada ? L('El guardián aún no está publicado en el servidor.', 'The guardian is not published yet.') : e.message) + '</p>'; }); }
     d.addEventListener('click', function (ev) {
       var t = ev.target; if (t === d || t.getAttribute('data-x')) { d.remove(); return; }
-      var m = t.closest('[data-modo]'), g = t.closest('[data-guardar]'), vi = t.closest('[data-visto]');
+      var m = t.closest('[data-modo]'), g = t.closest('[data-guardar]'), vi = t.closest('[data-visto]'), acb = t.closest('[data-ac]');
+      if (acb) { if (acb.getAttribute('data-ac') === '1' && !window.confirm(L('¿Exigir App Check? Quien no lo tenga (apps viejas, web sin reCAPTCHA) no podrá guardar.', 'Require App Check? Anyone without it (old apps, web without reCAPTCHA) cannot save.'))) return;
+        llamar({ accion: 'dueno', que: 'ajustes', ajustes: { exigirAppCheck: acb.getAttribute('data-ac') === '1' } }).then(cargar); return; }
       if (m) { if (m.getAttribute('data-modo') === 'aplicar' && !window.confirm(L('¿Activar «Aplicar»? Los jugadores con una versión vieja de la app no podrán guardar hasta que actualicen.', 'Enable «Enforce»? Players on an old app version cannot save until they update.'))) return;
         llamar({ accion: 'dueno', que: 'ajustes', ajustes: { modo: m.getAttribute('data-modo') } }).then(cargar); }
       else if (g) llamar({ accion: 'dueno', que: 'ajustes', ajustes: (function () { var a = { topeGemasDia: +(document.getElementById('tks-tope') || {}).value || 600 }; d.querySelectorAll('[data-aj]').forEach(function (i) { a[i.getAttribute('data-aj')] = +i.value || 0; }); return a; })() }).then(cargar);
@@ -95,5 +123,5 @@
     });
     cargar();
   }
-  window.TkSeguridad = { pedir: pedir, guardar: guardar, enviar: enviar, puntos: puntos, donar: donar, hora: hora, panel: panel, modo: function () { return modo; }, _reiniciar: function () { v = null; modo = null; } };
+  window.TkSeguridad = { puesto: puesto, pedir: pedir, guardar: guardar, enviar: enviar, puntos: puntos, donar: donar, hora: hora, panel: panel, modo: function () { return modo; }, _reiniciar: function () { v = null; modo = null; } };
 })();

@@ -127,6 +127,7 @@ exports.guardarPartida = onCall({ region: 'us-central1', memory: '256MiB', concu
     if (d.accion === 'dueno') return await Guardian.dueno(db, correo, d, Date.now());
     if (d.accion === 'enviar') return await Guardian.enviar(db, req.auth.uid, correo, d, Date.now()); /* fase 2: envíos entre aliados */
     if (d.accion === 'puntos') return await Guardian.puntos(db, req.auth.uid, correo, d, Date.now()); /* fase 4: torneos y temporadas */
+    if (d.accion === 'puesto') return await Guardian.puesto(db, req.auth.uid, correo, d, Date.now()); /* fase 5: premios de torneos */
     if (d.accion === 'regalo') return await Guardian.regalo(db, req.auth.uid, d, Date.now());
     if (d.accion === 'compensacion') return await Guardian.compensacion(db, req.auth.uid, d, Date.now());
     if (d.accion === 'donar') return await Guardian.donar(db, req.auth.uid, correo, d, Date.now()); /* fase 4: donaciones a la alianza */

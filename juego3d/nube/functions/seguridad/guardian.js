@@ -45,6 +45,7 @@ function dia(ms) { return new Date(ms).toISOString().slice(0, 10); }
 function num(v) { v = +v; return isFinite(v) ? v : NaN; }
 function aj(x) { const o = Object.assign({}, AJUSTES); x = x || {}; if (x.modo === 'aplicar' || x.modo === 'observar') o.modo = x.modo;
   ['ptsE'].forEach(function (k) { if (+x[k] === 0) o[k] = 0; });
+  o.exigirAppCheck = x.exigirAppCheck === true; /* fase 5: sin App Check válido no se guarda (el dueño lo enciende cuando las apps lo tengan) */
   ['topeGemasDia', 'recHora', 'tropasHora', 'objHora', 'obrasVel', 'invVel', 'vipMin', 'ptsMain', 'ptsE', 'ptsP', 'ptsCamp', 'ptsTemp', 'poderExtra'].forEach(function (k) { const n = Math.floor(+x[k]); if (n > 0 && n < MAX_NUM) o[k] = n; }); return o; }
 
 /* config/seguridad se lee como mucho una vez por minuto por servidor (ahorra una lectura en cada guardado) */
@@ -166,6 +167,9 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
     const m = Math.floor(ahora / 60000); if (!L.rl || L.rl.m !== m) L.rl = { m: m, n: 0 }; L.rl.n++;
     if (L.rl.n > MAX_MIN) { if (L.rl.n === MAX_MIN + 1) { incidencia(t, db, L, uid, nombre, ahora, 'ritmo', 'Más de ' + MAX_MIN + ' guardados en un minuto', false); t.set(refL, L); } return { ok: false, codigo: 'despacio', v: L.v, ahora: ahora }; }
 
+    /* fase 5: App Check obligatorio (si el dueño lo encendió): sin él, no se guarda */
+    if (A.exigirAppCheck && extra.sinAppCheck && !dueno) { if (ahora - (L.avisoACx || 0) > 86400000) { L.avisoACx = ahora; incidencia(t, db, L, uid, nombre, ahora, 'appcheck', 'Guardado sin App Check (app vieja o modificada)', false); t.set(refL, L); }
+      return { ok: false, codigo: 'appcheck', v: L.v, ahora: ahora }; }
     /* fase 4: una vez por hora se mira el poder que publicó en el mapa (para ver si pasa del que el servidor sabe) */
     let poderPub = null; if (!dueno && ahora - (L.tPod || 0) > 3600000) { try { const dA = await t.get(db.collection('aldeas').doc(uid)); poderPub = dA.exists ? +dA.data().poder || 0 : null; } catch (x) { poderPub = null; } L.tPod = ahora; }
     /* primera vez con el guardián: el punto de partida de las gemas sale de la NUBE (lo último guardado), nunca de lo que manda el teléfono */
@@ -224,7 +228,8 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
     }
     L.poderMax = poderMaximo(L, A); /* fase 4: tope del poder que puede publicar en el mapa y el ranking */
     if (poderPub != null && poderPub > L.poderMax) incidencia(t, db, L, uid, nombre, ahora, 'poder', 'Publica ' + poderPub + ' de poder (lo posible: ' + L.poderMax + ')', poderPub > 2 * L.poderMax);
-    if (extra.sinAppCheck && ahora - (L.avisoAC || 0) > 86400000) { L.avisoAC = ahora; L.sinAC = (L.sinAC || 0) + 1; }
+    if (extra.sinAppCheck && ahora - (L.avisoAC || 0) > 86400000) { L.avisoAC = ahora; L.sinAC = (L.sinAC || 0) + 1; contar(t, db, ahora, 'sin'); }
+    if (!extra.sinAppCheck && ahora - (L.avisoACok || 0) > 86400000) { L.avisoACok = ahora; contar(t, db, ahora, 'con'); }
     L.res = r; L.t = ahora; L.v = (L.v || 0) + 1; L.op = op; L.resp = corregido ? { fix: fix } : {};
     t.set(refJ, { usuario: nombre, partida: JSON.stringify(e), actualizado: ahora, version: 1 });
     t.set(refL, L);
@@ -331,6 +336,39 @@ async function donar(db, uid, correo, datos, ahora) {
   });
 }
 
+/* fase 5: cuántos jugadores guardan cada día con y sin App Check (uno por jugador y día, para saber cuándo se puede exigir) */
+let FV = null; try { FV = require('firebase-admin').firestore.FieldValue; } catch (e) { FV = null; }
+function contar(t, db, ahora, k) { if (!FV) return; t.set(db.collection('config').doc('seguridadDia_' + dia(ahora)), { [k]: FV.increment(1) }, { merge: true }); }
+
+/* ===== FASE 5: PREMIOS DE LOS TORNEOS =====
+   El puesto lo dice el servidor (con los puntos que él mismo escribió), una sola vez por torneo, y lo que da en gemas, oro y relojes
+   entra en el libro. Así nadie se da a sí mismo el premio del 1.º ni lo cobra dos veces. */
+const PREMIO_ORO = { Main: [[1, 200000, 'acel_15m'], [2, 120000], [3, 80000], [10, 40000], [50, 15000], [1e9, 5000]], E: [[1, 150000, 'acel_15m'], [3, 80000], [10, 40000], [50, 12000], [1e9, 3000]] };
+PREMIO_ORO.P = PREMIO_ORO.E;
+const GEMAS_PODIO = [2000, 1200, 800], MIN_GEMAS_TORNEO = 30000;
+async function puesto(db, uid, correo, datos, ahora) {
+  const col = String(datos.col || ''), id = String(datos.id || '');
+  if (col !== 'torneos' && col !== 'temporadas') no('invalid-argument', 'Clasificación no válida.');
+  if (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id)) no('invalid-argument', 'Clasificación no válida.');
+  const pe = periodo(col, id, ahora); if (!pe || !(pe.fin <= ahora)) no('failed-precondition', 'Esa clasificación todavía no ha terminado.');
+  const refL = db.collection('seguridad').doc(uid), puntosCol = db.collection(col).doc(id).collection('puntos');
+  return db.runTransaction(async function (t) {
+    const [dL, dYo, top] = await Promise.all([t.get(refL), t.get(puntosCol.doc(uid)), t.get(puntosCol.orderBy('puntos', 'desc').limit(100))]);
+    const L = Object.assign(libroNuevo(), dL.exists ? dL.data() : {}); L.premios = L.premios || {};
+    const k = col.slice(0, 1) + id, lista = top.docs.map(function (d) { const x = d.data(); return { uid: d.id, nombre: x.nombre, puntos: x.puntos || 0 }; });
+    const i = lista.findIndex(function (x) { return x.uid === uid; }), pos = i >= 0 ? i + 1 : 101, yo = dYo.exists ? dYo.data() : {};
+    const res = { ok: true, pos: pos, puntos: +yo.puntos || 0, liq: +yo.liq || 0, lista: lista.slice(0, 3) };
+    if (L.premios[k]) return Object.assign(res, { repetida: true, pos: L.premios[k].pos }); /* ya lo cobró (en este o en otro aparato) */
+    if (!(res.puntos > 0)) return Object.assign(res, { sinPuntos: true });
+    const tabla = PREMIO_ORO[pe.cat]; let cr = {};
+    if (tabla) { const f = tabla.find(function (q) { return pos <= q[0]; }) || tabla[tabla.length - 1]; cr = { rec: { oro: f[1] }, obj: f[2] ? { [f[2]]: 1 } : {} };
+      if (pe.cat === 'Main' && pos <= 3 && res.puntos >= MIN_GEMAS_TORNEO) cr.gemas = GEMAS_PODIO[pos - 1]; }
+    sumarCredito(L, cr, 'premio ' + col + ' ' + id + ' #' + pos, ahora);
+    L.premios[k] = { pos: pos, t: ahora }; Object.keys(L.premios).forEach(function (q) { if (ahora - (L.premios[q].t || 0) > 60 * DIA_MS) delete L.premios[q]; });
+    t.set(refL, L); return res;
+  });
+}
+
 /* ===== REGALOS Y COMPENSACIONES DEL DUEÑO =====
    (sin disparadores de Firestore: se acreditan cuando el jugador los recibe, en la misma transacción, y así no se cobran dos veces) */
 function premioACredito(p) { p = p || {}; const rec = {}; Object.keys(REC_PARTIDA).forEach(function (k) { const v = p[k] != null ? p[k] : (p.recursos || {})[k]; if (+v > 0) rec[k] = +v; });
@@ -369,8 +407,10 @@ async function dueno(db, correo, datos, ahora) {
   if (q === 'ajustes') { _olvidarAjustes(); const a = aj(Object.assign({}, await leerAjustes(db, 0), datos.ajustes || {})); a.fecha = ahora; await db.collection('config').doc('seguridad').set(a); _olvidarAjustes(); return { ok: true, ajustes: a }; }
   if (q === 'visto') { const id = String(datos.id || ''); if (/^[A-Za-z0-9]{10,40}$/.test(id)) await db.collection('incidencias').doc(id).update({ visto: true }); return { ok: true }; }
   const l = await db.collection('incidencias').orderBy('t', 'desc').limit(100).get();
-  return { ok: true, ajustes: await leerAjustes(db, ahora), lista: l.docs.map(function (d) { const x = d.data(); x.id = d.id; return x; }) };
+  let ac = null; try { const [h, a] = await Promise.all([db.collection('config').doc('seguridadDia_' + dia(ahora)).get(), db.collection('config').doc('seguridadDia_' + dia(ahora - DIA_MS)).get()]);
+    ac = { hoy: h.exists ? h.data() : {}, ayer: a.exists ? a.data() : {} }; } catch (e) { ac = null; }
+  return { ok: true, appcheck: ac, ajustes: await leerAjustes(db, ahora), lista: l.docs.map(function (d) { const x = d.data(); x.id = d.id; return x; }) };
 }
 
-module.exports = { libre: libre, regalo: regalo, compensacion: compensacion, puntos: puntos, donar: donar, poderMaximo: poderMaximo, guardar: guardar, enviar: enviar, sumarCredito: sumarCredito, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, ACEL: ACEL, GEMAS_HORA: GEMAS_HORA, PASA_HERIDOS: PASA_HERIDOS, REC_PARTIDA: REC_PARTIDA,
+module.exports = { puesto: puesto, libre: libre, regalo: regalo, compensacion: compensacion, puntos: puntos, donar: donar, poderMaximo: poderMaximo, guardar: guardar, enviar: enviar, sumarCredito: sumarCredito, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, ACEL: ACEL, GEMAS_HORA: GEMAS_HORA, PASA_HERIDOS: PASA_HERIDOS, REC_PARTIDA: REC_PARTIDA,
   leerAjustes: leerAjustes, libroNuevo: libroNuevo, gastar: gastar, topeTropas: topeTropas, tieneLibro2: tieneLibro2, incidencia: incidencia, sumar: sumar, _olvidarAjustes: _olvidarAjustes };

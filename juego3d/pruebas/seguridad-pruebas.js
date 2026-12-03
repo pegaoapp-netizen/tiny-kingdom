@@ -289,5 +289,24 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
     var r2 = await guardar(db, { gemas: 9e6 }, T0, { uid: 'B' }); assert.ok(r2.fix, 'un jugador normal sí'); });
   await prueba('un socio no puede abrir el panel de seguridad (solo el dueño)', async function () {
     var db = base(); db.datos.config.socios = { uids: ['A'] }; G._olvidarAjustes(); try { await G.dueno(db, JUG, { que: 'ver' }, T0); assert.fail(); } catch (e) { assert.strictEqual(e.codigo, 'permission-denied'); } });
+  /* ===================== FASE 5: PREMIOS DE TORNEOS Y APP CHECK ===================== */
+  function conRanking(db, id, lista) { var c = {}; lista.forEach(function (x) { c[x[0]] = { nombre: x[0], puntos: x[1] }; }); db.datos['torneos/' + id + '/puntos'] = c; return db; }
+  var FIN = (SEM * 7 + 4) * DIA;
+  await prueba('fase 5 · premio del torneo: el puesto lo dice el servidor y las gemas del podio entran en el libro', async function () {
+    var db = conRanking(base(), SEM, [['X', 90000], ['A', 50000], ['Y', 100]]); var r = await G.puesto(db, 'A', JUG, { col: 'torneos', id: String(SEM) }, FIN + 1000);
+    assert.strictEqual(r.pos, 2); assert.strictEqual(r.puntos, 50000); assert.strictEqual(r.lista[0].uid, 'X'); assert.strictEqual(db.datos.seguridad.A.cred, 1200); assert.strictEqual(db.datos.seguridad.A.cr.rec.monedas, 120000); });
+  await prueba('fase 5 · el premio se cobra UNA vez (otro aparato, o pedirlo otra vez)', async function () {
+    var db = conRanking(base(), SEM, [['A', 50000]]); await G.puesto(db, 'A', JUG, { col: 'torneos', id: String(SEM) }, FIN + 1000); var r = await G.puesto(db, 'A', JUG, { col: 'torneos', id: String(SEM) }, FIN + 2000);
+    assert.ok(r.repetida); assert.strictEqual(db.datos.seguridad.A.cred, 2000, 'las gemas del 1.º solo una vez'); });
+  await prueba('fase 5 · sin el mínimo de 30.000 puntos el podio no da gemas; antes de que acabe, no hay premio', async function () {
+    var db = conRanking(base(), SEM, [['A', 900]]); await G.puesto(db, 'A', JUG, { col: 'torneos', id: String(SEM) }, FIN + 1000); assert.ok(!db.datos.seguridad.A.cred);
+    try { await G.puesto(conRanking(base(), SEM, [['A', 1]]), 'A', JUG, { col: 'torneos', id: String(SEM) }, FIN - 1000); assert.fail(); } catch (e) { assert.ok(/no ha terminado/.test(e.message)); } });
+  await prueba('fase 5 · con App Check obligatorio: sin él no se guarda; con él, sí; el dueño siempre', async function () {
+    var db = base(); db.datos.config.seguridad.exigirAppCheck = true; G._olvidarAjustes();
+    var r = await G.guardar(db, 'A', JUG, { accion: 'guardar', partida: partida(), op: op(), usuario: 'P' }, T0, { sinAppCheck: true }); assert.strictEqual(r.codigo, 'appcheck'); assert.strictEqual(incid(db, 'appcheck').length, 1);
+    assert.ok((await G.guardar(db, 'A', JUG, { accion: 'guardar', partida: partida(), op: op(), usuario: 'P' }, T0, { sinAppCheck: false })).ok);
+    assert.ok((await G.guardar(db, 'B', DUENO, { accion: 'guardar', partida: partida(), op: op(), usuario: 'P' }, T0, { sinAppCheck: true })).ok); });
+  await prueba('fase 5 · sin encenderlo, App Check no se exige (las apps aún no lo tienen)', async function () {
+    var db = base(); assert.ok((await G.guardar(db, 'A', JUG, { accion: 'guardar', partida: partida(), op: op(), usuario: 'P' }, T0, { sinAppCheck: true })).ok); });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); if (mal) process.exit(1);
 })();

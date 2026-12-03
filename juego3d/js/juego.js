@@ -7626,16 +7626,23 @@
     Cuentas.puntosTorneo(t.semana, { nombre: Cuentas.nombrePublico(), puntos: Math.round(t.puntos), alianza: estado.alianza || null, actualizado: Date.now() }).catch(function () {});
   }
   // al cambiar de semana: busca tu puesto final y te da el premio (una sola vez)
+  /* mejora-seguridad fase 5: el puesto final lo dice el servidor (una vez); sin servidor publicado, como antes con la lista */
+  function puestoServidor(col, idDoc, top) {
+    var srv = window.TkSeguridad && TkSeguridad.puesto ? TkSeguridad.puesto(col, idDoc) : Promise.resolve('directo');
+    return srv.then(function (r) { if (r && r !== 'directo' && r.ok) return { lista: r.lista || [], pos: r.pos, ya: !!r.repetida, puntos: r.puntos, liq: r.liq };
+      return top().then(function (lista) { var i = lista.map(function (x) { return x.uid; }).indexOf(Cuentas.usuario().uid); return { lista: lista, pos: i >= 0 ? i + 1 : 101 }; }); });
+  }
   function revisarTorneo() {
     var t = torneo(), sem = t.semana;
     if (sem === semanaActual()) { if (t.puntos > 0) publicarTorneo(); return; }
     if (!(t.puntos > 0) || t.cobrada === sem) { t.semana = semanaActual(); t.puntos = 0; return; }
     if (!hayCuenta() || revisarTorneo.andando) return;
     revisarTorneo.andando = true;
-    Cuentas.topTorneo(sem, 100).then(function (lista) {
+    puestoServidor('torneos', sem, function () { return Cuentas.topTorneo(sem, 100); }).then(function (q) {
       revisarTorneo.andando = false;
       if (t.cobrada === sem) return;
-      var yo = Cuentas.usuario().uid, i = lista.map(function (x) { return x.uid; }).indexOf(yo), pos = i >= 0 ? i + 1 : 101;
+      if (q.ya) { t.cobrada = sem; t.semana = semanaActual(); t.puntos = 0; guardar(true); return; } /* ya se cobró en otro aparato */
+      var lista = q.lista, pos = q.pos; if (q.puntos != null) t.puntos = q.puntos; /* los puntos que valen son los del servidor */
       var p = sortearInsignias(premioTorneo(pos)); /* v10.52 */
       t.cobrada = sem; t.semana = semanaActual(); var hechos = t.puntos; t.puntos = 0; guardar(true);
       if (p.gemas && hechos < MIN_GEMAS_TORNEO) { p = JSON.parse(JSON.stringify(p)); delete p.gemas; } // v8.38: las gemas solo con 30.000 puntos o más
@@ -7677,9 +7684,10 @@
     var t = torneoX(k), sem = t.semana;
     if (sem === semanaActual() || !(t.puntos > 0) || t.cobrada === sem || !hayCuenta() || revisarTX['a' + k]) { if (sem !== semanaActual() && (!(t.puntos > 0) || t.cobrada === sem)) { t.semana = semanaActual(); t.puntos = 0; t.base = null; } return; }
     revisarTX['a' + k] = true;
-    Cuentas.topTorneo(k + sem, 100).then(function (lista) {
+    puestoServidor('torneos', k + sem, function () { return Cuentas.topTorneo(k + sem, 100); }).then(function (q) {
       revisarTX['a' + k] = false; if (t.cobrada === sem) return;
-      var yo = Cuentas.usuario().uid, i = lista.map(function (x) { return x.uid; }).indexOf(yo), pos = i >= 0 ? i + 1 : 101, p = sortearInsignias(premioTX(pos)), hechos = t.puntos, cfg = TORNEOS_X[k];
+      if (q.ya) { t.cobrada = sem; t.semana = semanaActual(); t.puntos = 0; t.base = null; guardar(true); return; }
+      var pos = q.pos, p = sortearInsignias(premioTX(pos)), hechos = q.puntos != null ? q.puntos : t.puntos, cfg = TORNEOS_X[k];
       t.cobrada = sem; t.semana = semanaActual(); t.puntos = 0; t.base = null; guardar(true);
       var items = [{ ico: '🪙', n: p.oro, nom: T('r_oro') }]; if (p.objeto && OBJETOS[p.objeto]) items.push({ ico: OBJETOS[p.objeto].icono, n: 1, nom: N(p.objeto) }); if (p.botellas) items.push({ ico: '🧪', n: p.botellas, nom: N('botella') });
       for (var ip = 0; ip < (p.piezas || 0); ip++) items.push({ ico: '🛡️', n: 1, nom: L('Pieza de armadura de héroe', 'Hero armor piece') });
@@ -7751,10 +7759,11 @@
     if (!(t.puntos > 0) || t.cobrada === id) return reiniciar();
     if (!hayCuenta() || revisarTemporada.andando) return;
     revisarTemporada.andando = true;
-    Cuentas.topTemporada(id, 25).then(function (lista) {
+    puestoServidor('temporadas', id, function () { return Cuentas.topTemporada(id, 25); }).then(function (q) {
       revisarTemporada.andando = false;
-      var yo = Cuentas.usuario().uid, i = lista.map(function (x) { return x.uid; }).indexOf(yo), pos = i >= 0 ? i + 1 : 0;
-      var pts = t.puntos, liq = t.liq, pr = pos ? TT.premioRanking(pos) : null, cumple = TT.cumpleMinimo(pts, liq);
+      if (q.ya) return reiniciar();
+      var pos = q.pos <= 25 ? q.pos : 0;
+      var pts = q.puntos != null ? q.puntos : t.puntos, liq = q.liq != null ? q.liq : t.liq, pr = pos ? TT.premioRanking(pos) : null, cumple = TT.cumpleMinimo(pts, liq);
       reiniciar();
       if (!pr) return;
       var items = [];
