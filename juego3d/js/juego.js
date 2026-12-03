@@ -10554,7 +10554,7 @@
     if (estado.investigando) { consejoTemporal(T('inv_ocupada')); sonar('error'); return; }
     if (!academiaLista()) { consejoTemporal(T('inv_necesitas')); sonar('error'); return; }
     var sig = (estado.invest[id] || 0) + 1, am = amatistaInvestigacion(sig);
-    if (am && (estado.amatista || 0) < am && !estado.gemasInfinitas) { consejoTemporal('🔮 ' + L('Te faltan ' + formatoNumero(am - (estado.amatista || 0)) + ' de Amatista rúnica. Se gana en torneos, cofres de mejora III/IV, la Ruleta y combates de nivel alto.', 'You need ' + formatoNumero(am - (estado.amatista || 0)) + ' more Runic amethyst. Win it in tournaments, upgrade chests III/IV, the Wheel and high-level battles.')); sonar('error'); return; }
+    if (am && (estado.amatista || 0) < am && !estado.gemasInfinitas) { consejoTemporal('🔮 ' + L('Te faltan ' + formatoNumero(am - (estado.amatista || 0)) + ' de Amatista rúnica. Se gana en torneos, cofres de mejora III/IV y combates de nivel alto.', 'You need ' + formatoNumero(am - (estado.amatista || 0)) + ' more Runic amethyst. Win it in tournaments, upgrade chests III/IV and high-level battles.')); sonar('error'); return; }
     if (!pagar(costoInvestigacion(sig))) return;
     if (am && !estado.gemasInfinitas) estado.amatista -= am; // v7.97
     estado.investigando = { id: id, nivel: sig, t: 0, total: Math.max(1, Math.round(tiempoInvestigacion(sig) / (1 + bonoCargo('ciencia')))), ultimo: Date.now() }; /* v10.68: Sabio Mayor */
@@ -11837,7 +11837,7 @@
           '<p class="nota">👑 ' + L('Cómo subir: +15 puntos cada día que entras · +1 por cada 10 💎 que gastas · +100 por cada US$ 1 de compra.', 'How to level up: +15 points each day you play · +1 per 10 💎 spent · +100 per US$ 1 purchased.') + '</p>' + // v8.19
           '<div class="pf-vip-l"><b>' + L('Activo en VIP ', 'Active at VIP ') + vn + '</b>' + vipLista(vn).map(function (x) { return '<span>✅ ' + x + '</span>'; }).join('') + '</div>' +
           (vMax ? '' : '<div class="pf-vip-l sig"><b>' + L('En VIP ', 'At VIP ') + (vn + 1) + L(' desbloqueas', ' you unlock') + '</b>' + vipLista(vn + 1).filter(function (x) { return vipLista(vn).indexOf(x) < 0; }).map(function (x) { return '<span>🔒 ' + x + '</span>'; }).join('') + '</div>') +
-          '<p class="nota">' + L('Más puntos VIP: fichas «+100 Puntos VIP» en la Tienda, la Ruleta y los cofres de campamentos y villas.', 'More VIP points: "+100 VIP points" tokens in the Shop, the Wheel and camp/village chests.') + '</p></div>' +
+          '<p class="nota">' + L('Más puntos VIP: fichas «+100 Puntos VIP» en la Tienda y los cofres de campamentos y villas.', 'More VIP points: "+100 VIP points" tokens in the Shop and camp/village chests.') + '</p></div>' +
         '<div class="carta">' + fila(L('Poder', 'Power'), formatoNumero(calcularPoder())) + fila('🛡️ ' + T('poder_tropas'), formatoNumero(dp.tropas)) + fila('🏠 ' + T('poder_edificios'), formatoNumero(dp.edificios)) + fila('📜 ' + L('Investigación', 'Research'), formatoNumero(dp.invest)) + fila('🎽 ' + L('Equipo', 'Gear'), formatoNumero(dp.equipo)) + (dp.caballeros ? fila('🌟 ' + L('Caballeros estelares', 'Star knights'), formatoNumero(dp.caballeros)) : '') + fila('⚔️ ' + T('poder_oleadas'), formatoNumero(dp.oleadas)) + '</div>';
     } else if (pestPerfil === 'reino') {
       var lg = miLugar(), cn = $('tk-ciudad-n'), ciudad = cn && cn.textContent ? cn.textContent : L('Mi reino', 'My kingdom'), c = cargos();
@@ -12975,6 +12975,7 @@
   var RUL_SIN_LLAVE_MAX = 100; // v8.25: una llave segura solo cada 100 tiradas (antes 40) // una llave más o menos cada 13 tiradas, y seguro una cada 20
   var SETS_RULETA = ['sol', 'luna', 'ancla'], RUL_PIEZA = 0; // v8.28: la Ruleta ya no da piezas de armadura // de vez en cuando, una pieza del Alba, Estelar o del Mar Hondo
   function piezaDeSet(set) { if (!armaduraLanzada(set)) { var okS = SETS_RULETA.filter(armaduraLanzada); if (!okS.length) return null; set = okS[Math.floor(Math.random() * okS.length)]; } /* v8.41 */ var tiene = piezas().filter(function (p) { return p.s === set; }).map(function (p) { return p.t; }), faltan = TIPOS_EQ.filter(function (t) { return tiene.indexOf(t) < 0; }); var t = (faltan.length ? faltan : TIPOS_EQ)[Math.floor(Math.random() * (faltan.length || TIPOS_EQ.length))]; var p = darPieza(t, 'mitico'); if (p) p.s = set; return p; }
+  var RUL_EXTRAS = false; // v11.57 (dueño): 9 tiradas = 9 premios; ya no hay regalos sueltos (VIP, Carreta, Amatista) en cada tirada
   var RUL_LLAVE = 0.06; // la llave del Galeón sale de regalo de vez en cuando (6%), y seguro una cada 25 tiradas
   var GALEON = { estrella_mar: 1, caracola: 2, cofre_oro: 2, acel_8h: 1, cofre_tesoro: 1 }; // v7.09: sin gemas (las gemas no se regalan)
   var RUL_FICHAS = 3, RUL_GEMAS = 15; // v8.06: el precio vuelve a como estaba (15 gemas por tirada)
@@ -13087,7 +13088,7 @@
         }
       }
       if (s.k !== 'llave') { estado.mochila[s.k] = (estado.mochila[s.k] || 0) + 1; ganados.push({ ico: OBJETOS[s.k].icono, nom: N(s.k), cat: subcatObjeto(s.k) }); }
-      if (s.k !== 'llave') { // v8.09: si cae en la llave, solo da la llave (sin premios extra)
+      if (RUL_EXTRAS && s.k !== 'llave') { // v8.09: si cae en la llave, solo da la llave (sin premios extra) · v11.57: apagado, cada tirada da un solo premio
       if (Math.random() < 0.12) { estado.mochila.vip_100 = (estado.mochila.vip_100 || 0) + 1; ganados.push({ ico: OBJETOS.vip_100.icono, nom: N('vip_100'), cat: 'reliquia', extra: true }); } // v7.79
       if (Math.random() < 0.1) { estado.mochila.carreta_sum = (estado.mochila.carreta_sum || 0) + 1; ganados.push({ ico: OBJETOS.carreta_sum.icono, nom: N('carreta_sum'), cat: 'tropas', extra: true }); } // v7.86
       var rAm = Math.random(), kAm = rAm < 0.02 ? 'amatista_500' : rAm < 0.1 ? 'amatista_100' : null; // v7.97: Amatista rúnica en la Ruleta Élite
