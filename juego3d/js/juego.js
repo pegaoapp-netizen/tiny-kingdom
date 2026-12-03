@@ -12990,9 +12990,41 @@
     // v7.29: número de tablero aparte de los premios que ya salieron en él (antes «Tablero 4/5» y luego «0/5» confundía)
     return '<div class="rul-tablero"><div class="rul-tab-cab"><b>' + L('Tablero n.º ', 'Board #') + ((r.tableros || 0) + 1) + ' · ' + L('premios ', 'prizes ') + tab.length + '/' + nl.length + '</b><small>' + L('Cada premio sale una vez por tablero. Completa los ' + nl.length + ' para ganar', 'Each prize comes out once per board. Collect all ' + nl.length + ' to win') + ' ' +
       Object.keys(RUL_PREMIO_TABLERO).map(function (k) { return N(k); }).join(' + ') + L(' y empezar otro tablero.', ' and start a new board.') + '</small></div><div class="rul-tab-fila">' +
-      nl.map(function (i) { var k = RULETA[i].k, ya = tab.indexOf(i) >= 0; return '<span class="rul-tab-p' + (ya ? ' ya' : '') + '" title="' + escaparHTML(N(k)) + '">' + OBJETOS[k].icono + (ya ? '<i>✓</i>' : '') + '</span>'; }).join('') +
-      '<span class="rul-tab-p extra">' + OBJETOS.cofre_tesoro.icono + '<i>★</i></span></div></div>';
+      nl.map(function (i) { var k = RULETA[i].k, ya = tab.indexOf(i) >= 0; return '<span data-rulk="' + k + '" data-rulq="1" class="rul-tab-p' + (ya ? ' ya' : '') + '" title="' + escaparHTML(N(k)) + '">' + OBJETOS[k].icono + (ya ? '<i>✓</i>' : '') + '</span>'; }).join('') +
+      '<span class="rul-tab-p extra" data-rulk="' + Object.keys(RUL_PREMIO_TABLERO)[0] + '" data-rulq="' + RUL_PREMIO_TABLERO[Object.keys(RUL_PREMIO_TABLERO)[0]] + '" data-rultab="1">' + OBJETOS.cofre_tesoro.icono + '<i>★</i></span></div></div>';
   }
+  /* v11.56: tocar un premio de la Ruleta (en el timón, en el tablero o el Cofre del Galeón) dice qué es y cuánto da */
+  function infoRuleta(x, y, filas) {
+    var v = document.getElementById('rul-info'); if (!v) { v = document.createElement('div'); v.id = 'rul-info'; document.body.appendChild(v); }
+    v.innerHTML = filas.map(function (f) { var ll = f.k === 'llave', d = ll ? '' : D(f.k); return '<div class="ri-f"><span class="ri-ico">' + (ll ? '<img src="iconos/ui/o_llave.webp" alt="🗝️">' : OBJETOS[f.k] ? OBJETOS[f.k].icono : '') + '</span><span><b>' + escaparHTML(ll ? L('Llave del Galeón', 'Galleon key') : N(f.k)) + '</b> <em>×' + formatoNumero(f.q) + '</em>' + (f.nota ? '<small class="ri-nota">' + f.nota + '</small>' : '') + (d ? '<small>' + escaparHTML(d) + '</small>' : '') + '</span></div>'; }).join('');
+    v.style.display = 'block'; var w = v.offsetWidth, h = v.offsetHeight, W = window.innerWidth, H = window.innerHeight;
+    v.style.left = Math.max(8, Math.min(W - w - 8, x - w / 2)) + 'px'; v.style.top = (y - h - 14 > 8 ? y - h - 14 : Math.min(H - h - 8, y + 18)) + 'px';
+    clearTimeout(infoRuleta.t); infoRuleta.t = setTimeout(function () { v.style.display = 'none'; }, 4500);
+  }
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '#rul-info{position:fixed;z-index:99999;display:none;max-width:min(86vw,300px);padding:8px 11px;border-radius:12px;background:linear-gradient(180deg,#3b2714,#1e1309);border:2px solid #d9a94a;box-shadow:0 6px 18px rgba(0,0,0,.6);color:#fff4d8;font:600 14px/1.25 system-ui,sans-serif;pointer-events:none}' +
+      '#rul-info .ri-f{display:flex;gap:8px;align-items:center}#rul-info .ri-f+.ri-f{margin-top:6px;padding-top:6px;border-top:1px solid rgba(217,169,74,.35)}' +
+      '#rul-info .ri-ico{flex:0 0 34px;font-size:26px;text-align:center}#rul-info .ri-ico img{width:34px;height:34px;object-fit:contain}' +
+      '#rul-info em{font-style:normal;color:#ffd75e;font-weight:900}#rul-info small{display:block;font-weight:500;font-size:12px;color:#e9d9b8;margin-top:2px}#rul-info small.ri-nota{color:#9fe08a}' +
+      'html body #panel.rul-panel .rul-tab-p,html body #panel.rul-panel .rul-rueda,html body #panel.rul-panel .rul-cofre{cursor:pointer}';
+    document.head.appendChild(st);
+    document.addEventListener('click', function (ev) {
+      var p = document.getElementById('panel'); if (!p || !p.classList.contains('rul-panel') || !p.contains(ev.target)) { var v0 = document.getElementById('rul-info'); if (v0) v0.style.display = 'none'; return; }
+      var t = ev.target, x = ev.clientX, y = ev.clientY, b = t.closest('[data-rulk]');
+      if (b) { infoRuleta(x, y, [{ k: b.getAttribute('data-rulk'), q: +b.getAttribute('data-rulq') || 1, nota: b.getAttribute('data-rultab') ? L('Premio por completar el tablero', 'Reward for completing the board') : '' }]); return; }
+      var c = t.closest('.rul-cofre');
+      if (c) { if (c.classList.contains('cerrado')) infoRuleta(x, y, Object.keys(GALEON).map(function (k) { return { k: k, q: GALEON[k] }; })); return; }
+      var r = t.closest('.rul-rueda');
+      if (r && !t.closest('.rul-centro') && !girando) {
+        var q = r.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2, dx = x - cx, dy = y - cy;
+        if (Math.sqrt(dx * dx + dy * dy) < q.width * 0.12) return;
+        var ang = Math.atan2(dx, -dy) * 180 / Math.PI, giro = +r.dataset.giro || 0, paso = 360 / RULETA.length;
+        var i = Math.round((((ang - giro) % 360) + 360) % 360 / paso) % RULETA.length, k = RULETA[i].k;
+        infoRuleta(x, y, [{ k: k, q: 1, nota: k === 'llave' ? L('Junta 5 para abrir el Cofre del Galeón', 'Collect 5 to open the Galleon Chest') : '' }]);
+      }
+    }, true);
+  })();
   function abrirRuleta() {
     var a = eventoActivo('ruleta');
     if (!a) { var p = proximoEvento('ruleta'); consejoTemporal(L('La Ruleta no está abierta. Vuelve el ', 'The Wheel is closed. Back on ') + (p ? new Date(p).toLocaleDateString(estado.idioma === 'en' ? 'en' : 'es', { day: 'numeric', month: 'long' }) : '')); return; }
