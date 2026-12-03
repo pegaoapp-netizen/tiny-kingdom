@@ -10,7 +10,11 @@
   function B() { return window.__tkH2; }
   function L(a, b) { return B() ? B().L(a, b) : a; }
   function esc(t) { return B() ? B().esc(String(t == null ? '' : t)) : String(t); }
-  function ahora() { return Date.now() + (V ? V.dif || 0 : 0); }
+  /* v11.42: el descanso se cuenta con el reloj del teléfono que nunca se para (TkHora.original) + la diferencia con el servidor.
+     Antes se usaba Date, que desde la v11.31 ya es la hora del servidor: la diferencia se sumaba dos veces y, en el iPhone,
+     ese Date se queda parado mientras el juego está en segundo plano, así que los héroes no se despertaban al volver. */
+  function RELOJ() { return (window.TkHora && TkHora.original) || Date; }
+  function ahora() { return RELOJ().now() + (V ? V.dif || 0 : 0); }
   var NOM_ESTADO = { disponible: ['Disponible', 'Available', 'ok'], defendiendo: ['Defendiendo', 'Defending', 'def'], gobernando: ['Gobernando', 'Governing', 'gob'], marchando: ['Marchando', 'Marching', 'fuera'],
     combatiendo: ['Combatiendo', 'Fighting', 'fuera'], explorando: ['Explorando', 'Exploring', 'fuera'], recuperandose: ['💤 Descansando', '💤 Resting', 'rec'] };
   var NOM_CLASE = { inf: ['Infantería', 'Infantry', '🗡️'], cab: ['Caballería', 'Cavalry', '🐎'], dist: ['Tiradores', 'Ranged', '🏹'], asedio: ['Asedio', 'Siege', '🪨'] };
@@ -19,11 +23,11 @@
   /* ---------- servidor ---------- */
   function llamar(accion, datos) {
     var u = window.firebase && firebase.auth && firebase.auth().currentUser; if (!u) return Promise.reject(new Error(L('Sin sesión', 'Not signed in')));
-    var proyecto = (firebase.app().options || {}).projectId, cuerpo = Object.assign({ accion: accion }, datos || {}), t0 = Date.now();
+    var proyecto = (firebase.app().options || {}).projectId, cuerpo = Object.assign({ accion: accion }, datos || {}), t0 = RELOJ().now();
     return u.getIdToken().then(function (tok) { return fetch('https://us-central1-' + proyecto + '.cloudfunctions.net/heroesV2', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ data: cuerpo }) }); })
       .then(function (r) { if (r.status === 404) { apagado = true; throw new Error(L('La Fortaleza nueva aún no está publicada.', 'The new Fortress is not published yet.')); }
         return r.json().then(function (j) { if (!r.ok || j.error) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status)); return j.result; }); })
-      .then(function (v) { if (v && v.apagado) { apagado = true; V = null; return v; } apagado = false; v.dif = v.ahora ? v.ahora - Math.round((t0 + Date.now()) / 2) : 0; V = v; ultimo = Date.now(); cacheEco = null; aplicarPendientes(); if (B() && B().abierto()) pintar(); return v; });
+      .then(function (v) { if (v && v.apagado) { apagado = true; V = null; return v; } apagado = false; v.dif = v.ahora ? v.ahora - Math.round((t0 + RELOJ().now()) / 2) : 0; V = v; ultimo = Date.now(); cacheEco = null; aplicarPendientes(); if (B() && B().abierto()) pintar(); return v; });
   }
   function cargar() { if (pidiendo) return pidiendo; pidiendo = llamar('estado').then(function (v) { pidiendo = null; return v; }, function (e) { pidiendo = null; throw e; }); return pidiendo; }
   function hacer(accion, datos, ok) {
@@ -58,7 +62,7 @@
     document.body.appendChild(d); b.sonar('cuerno'); d.addEventListener('click', function () { d.remove(); }); setTimeout(function () { if (d.parentNode) d.remove(); }, 2800); }
   /* ---------- lo que necesita el resto del juego ---------- */
   function heroe(id) { if (!V) return null; for (var i = 0; i < V.heroes.length; i++) if (V.heroes[i].id === id) return V.heroes[i]; return null; }
-  function estadoReal(h) { if (!h) return 'disponible'; if (h.hasta && h.hasta <= ahora() && ['marchando', 'combatiendo', 'explorando', 'recuperandose'].indexOf(h.estado) >= 0) return 'disponible'; return h.estado; }
+  function estadoReal(h) { if (!h) return 'disponible'; if (h.hasta && h.hasta <= ahora() && ['marchando', 'combatiendo', 'explorando', 'recuperandose'].indexOf(h.estado) >= 0) return h.estado === 'recuperandose' && h.ciudad != null ? (D.H[h.id] && D.H[h.id].esp === 'economia' ? 'gobernando' : 'defendiendo') : 'disponible'; return h.estado; } /* v11.42: el que despierta en su ciudad vuelve a defenderla (o gobernarla), como hace el servidor */
   /* v11.30 (dueño, como el vídeo): ACELERAR EL DESCANSO. El teléfono gasta el reloj o las gemas, el servidor quita el tiempo; si dice que no, se devuelve lo gastado */
   function faltaSeg(id) { var h = heroe(id); return h && estadoReal(h) === 'recuperandose' ? Math.max(0, (h.hasta - ahora()) / 1000) : 0; }
   function acelerarDescanso(id, seg, devolver, pago) {
@@ -230,7 +234,7 @@
       hacer('dueno', { ajustes: Object.assign({}, V.ajustes, aj), exped: ex }, '👑 ' + L('Guardado', 'Saved')); }
   });
   function relojes() { document.querySelectorAll('[data-h2fin]').forEach(function (e) { var s = Math.max(0, Math.round((+e.dataset.h2fin - ahora()) / 1000)); e.textContent = s > 0 ? B().tiempo(s) : '✓'; }); }
-  var vencido = 0; setInterval(function () { var b = B(); if (!b || !b.abierto() || !V) return; relojes(); var n = (V.exps || []).filter(function (x) { return x.fin <= ahora(); }).length + V.heroes.filter(function (h) { return h.hasta && h.hasta <= ahora(); }).length; if (n !== vencido) { vencido = n; pintar(); } }, 1000);
+  var vencido = 0; setInterval(function () { var b = B(); if (!b || !b.abierto() || !V) return; relojes(); var n = (V.exps || []).filter(function (x) { return x.fin <= ahora(); }).length + V.heroes.filter(function (h) { return h.hasta && h.hasta <= ahora(); }).length; if (n !== vencido) { if (n > vencido) cargar().catch(function () {}); vencido = n; pintar(); } }, 1000); /* v11.42: cuando un héroe despierta se pregunta al servidor su estado de verdad */
 
   /* ---------- MARCHA: elegir héroes, ver sus bonos, usar y guardar formaciones ---------- */
   function validos(sel) { if (!V) return []; var c = deCiudad(); return (sel.h2 || []).filter(function (k) { var h = heroe(k); return h && c.indexOf(k) >= 0 && libreParaSalir(h) && k !== sel.heroeH; }).slice(0, V.ajustes.maxAtaque); }
