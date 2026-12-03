@@ -1920,24 +1920,24 @@
   // multiplicadores del héroe y su equipo (fórmula de juegos clásicos): combate = nivel × 3 → +0,5 % ataque y +0,25 % vida por punto
   /* v8.49: SETS DE ATAQUE Y DE DEFENSA. Cada pieza de un set de Ataque da +3 % de ataque al atacar;
      cada pieza de un set de Defensa da +3,45 % (15 % más) de salud y defensa al defender tu ciudad. 6/6 da un extra. */
-  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', dragon: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
+  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', dragon: 'ataque', noel: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
   var BONO_ROL = { ataque: 3, defensa: 3 * 1.15 };
   function rolSet(set) { return SET_ROL[set] || (set ? 'ataque' : ''); }
   function etiquetaRol(set) { var ro = rolSet(set); return ro === 'defensa' ? '🛡️ ' + L('Set de Defensa', 'Defense Set') : ro === 'ataque' ? '⚔️ ' + L('Set de Ataque', 'Attack Set') : ''; }
   function multiplicadoresHeroe(id, modo) {
-    var r = { atk: 0, vida: 0, foeAtk: 0, foeVida: 0, heridos: 0, combate: 0, piezas: 0, set: 0, asedio: 0, muro: 0, marcha: 0, velMarcha: 0, saqueo: 0, liq: 0, dragon: 0 };
+    var r = { atk: 0, vida: 0, foeAtk: 0, foeVida: 0, heridos: 0, combate: 0, piezas: 0, set: 0, asedio: 0, muro: 0, marcha: 0, velMarcha: 0, saqueo: 0, liq: 0, dragon: 0, noel: 0 };
     if (!liderOk(id)) return r; var sid = setDe(id); /* v10.69: también caballeros */
     r.combate = nivelHeroe(id) * 3; r.atk += r.combate * 0.5; r.vida += r.combate * 0.25;
     var pz = piezasDe(id); r.piezas = pz.length;
     pz.forEach(function (p) { var sube = (1 + 0.1 * ((p.n || 1) - 1)) * factorProgPieza(p); /* v11.03: progreso futuro (apagado = ×1) */
-      if (p.s === 'dragon' && SET_DRAGON.piezas[p.t]) { var dg = SET_DRAGON.piezas[p.t]; r.atk += (dg.atk || 0) * sube; r.vida += (dg.vida || 0) * sube; r.foeAtk += dg.foeAtk || 0; r.foeVida += dg.foeVida || 0; r.asedio += dg.asedio || 0; r.muro += dg.muro || 0; r.marcha += dg.marcha || 0; r.velMarcha += dg.velMarcha || 0; r.saqueo += dg.saqueo || 0; r.liq += dg.liq || 0; r.heridos += (dg.heridos || 0) / 100; r.dragon++; return; }
+      var st = setTemp(p.s); if (st && st.piezas[p.t]) { var dg = st.piezas[p.t]; r.atk += (dg.atk || 0) * sube; r.vida += (dg.vida || 0) * sube; r.foeAtk += dg.foeAtk || 0; r.foeVida += dg.foeVida || 0; r.asedio += dg.asedio || 0; r.muro += dg.muro || 0; r.marcha += dg.marcha || 0; r.velMarcha += dg.velMarcha || 0; r.saqueo += dg.saqueo || 0; r.liq += dg.liq || 0; r.heridos += (dg.heridos || 0) / 100; r[st.id] = (r[st.id] || 0) + 1; return; } /* v11.47: Set Dragón y Juego del Rey Noel */
       var e = EQ_KOC[p.r] || EQ_KOC.comun, suyo = (p.s && p.s === sid) ? 1.15 : 1; /* v10.46: su propio juego da un 15 % más */ r.atk += e.pct * sube * suyo; r.vida += e.pct * sube * suyo; r.foeAtk += e.foe; r.foeVida += e.foe; });
     var deSet = pz.filter(function (p) { return p.s === sid; }).length; r.set = deSet;
     if (deSet >= 2) r.vida += 15;
     if (deSet >= 4) r.atk += 25;
     if (deSet >= 6) { r.foeAtk += 15; r.foeVida += 15; r.heridos += 0.1; }
-    SET_DRAGON.bonos.forEach(function (b) { if (r.dragon >= b[0]) for (var k in b[1]) r[k] += b[1][k]; }); // v7.84: bonos de conjunto 2/4/6
-    var cuentaRol = { ataque: 0, defensa: 0 }; pz.forEach(function (p) { if (!p.s || (p.s !== sid && p.s !== 'dragon')) return; /* v10.46: el bono de rol solo en su héroe */ var ro = rolSet(p.s), sb = 1 + 0.1 * ((p.n || 1) - 1); cuentaRol[ro]++; if (ro === 'ataque' && modo !== 'def') r.atk += BONO_ROL.ataque * sb; else if (ro === 'defensa' && modo === 'def') { r.vida += BONO_ROL.defensa * sb; r.foeAtk += BONO_ROL.defensa * sb * 0.5; } }); /* v8.49 */
+    Object.keys(SETS_TEMP).forEach(function (s) { SETS_TEMP[s].bonos.forEach(function (b) { if ((r[s] || 0) >= b[0]) for (var k in b[1]) r[k] += b[1][k]; }); }); // v7.84: bonos de conjunto 2/4/6 (v11.47: de cada set especial)
+    var cuentaRol = { ataque: 0, defensa: 0 }; pz.forEach(function (p) { if (!p.s || (p.s !== sid && !setTemp(p.s))) return; /* v10.46: el bono de rol solo en su héroe */ var ro = rolSet(p.s), sb = 1 + 0.1 * ((p.n || 1) - 1); cuentaRol[ro]++; if (ro === 'ataque' && modo !== 'def') r.atk += BONO_ROL.ataque * sb; else if (ro === 'defensa' && modo === 'def') { r.vida += BONO_ROL.defensa * sb; r.foeAtk += BONO_ROL.defensa * sb * 0.5; } }); /* v8.49 */
     if (cuentaRol.ataque >= 6 && modo !== 'def') r.atk += 10; if (cuentaRol.defensa >= 6 && modo === 'def') { r.vida += 11.5; r.foeAtk += 5.75; } r.rolA = cuentaRol.ataque; r.rolD = cuentaRol.defensa;
     var muC = multCabId(id); if (muC !== 1) { r.atk *= muC; r.vida *= muC; r.combate *= muC; r.marcha *= muC; } /* v10.77: el caballero más nuevo pega y aguanta más */
     return r;
@@ -9309,7 +9309,7 @@
   /* v11.05 (fase 7): figura 3D del caballero (modelos realistas: a caballo, guardián o espadachín según su retrato) y su armadura según sus piezas */
   var FIG_CAB = { k_1: 'caballeria', k_2: 'caballeria', k_3: 'guardian', k_4: 'espadachin', k_5: 'guardian', k_6: 'espadachin', k_7: 'espadachin' };
   function figuraCab(c) { return FIG_CAB[retratoCab(c)] || 'espadachin'; }
-  function tierArmaduraCab(id) { var V0 = { comun: 0, raro: 1, legendario: 2, mitico: 3 }, pz = piezasDe(id); if (!pz.length) return 0; var sum = 0; pz.forEach(function (p) { sum += p.s === 'dragon' ? 4 : (V0[p.r] || 0) + Math.min(1, ((p.n || 1) - 1) / 10); }); return Math.max(0, Math.min(4, Math.round(sum / 6 * 4 / 3))); }
+  function tierArmaduraCab(id) { var V0 = { comun: 0, raro: 1, legendario: 2, mitico: 3 }, pz = piezasDe(id); if (!pz.length) return 0; var sum = 0; pz.forEach(function (p) { sum += setTemp(p.s) ? 4 : (V0[p.r] || 0) + Math.min(1, ((p.n || 1) - 1) / 10); }); return Math.max(0, Math.min(4, Math.round(sum / 6 * 4 / 3))); }
   function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return; var tr = tierArmaduraCab(id), fig = figuraCab(c); visorModelo(cont, 'cab:' + fig + ':' + tr, function () { return M.unidad(fig, 1, tr); }); }
   /* v11.10 (dueño: «el salón de caballeros parecido a este, que el caballero se deslice para pasar al siguiente»):
      cada caballero en su propia pantalla: figura grande en el centro, sus 6 piezas alrededor, sus números arriba,
@@ -9677,10 +9677,10 @@
   Object.keys(EQ).forEach(function (t) { EQ[t].emoji = EQ[t].icono; EQ[t].icono = '<img class="ico-obj" src="iconos/ui/q_' + t + '.webp" alt="' + EQ[t].emoji + '" draggable="false">'; });
   // v6.90: las armaduras de cada héroe (las de torneo) con su propio dibujo: iconos/ui/q_<pieza>_<héroe>.webp
   var EQ_SET_IMG = { sol: { arma: 1, casco: 1, pechera: 1, guantes: 1, botas: 1, amuleto: 1 }, luna: { arma: 1, casco: 1, pechera: 1, guantes: 1, botas: 1, amuleto: 1 } };
-  function icoPieza(p) { if (!p) return ''; if (p.s === 'dragon') return '<img class="ico-obj" src="iconos/ui/q_' + p.t + '_dragon.webp?v=791" alt="🐉" draggable="false">'; if (p.s && EQ_SET_IMG[p.s] && EQ_SET_IMG[p.s][p.t]) return '<img class="ico-obj" src="iconos/ui/q_' + p.t + '_' + p.s + '.webp" alt="' + EQ[p.t].emoji + '" draggable="false">'; return EQ[p.t] ? EQ[p.t].icono : '🧰'; }
+  function icoPieza(p) { if (!p) return ''; var st = setTemp(p.s); if (st) return '<img class="ico-obj" src="iconos/ui/q_' + p.t + '_' + st.id + '.webp' + (st.id === 'dragon' ? '?v=791' : '') + '" alt="' + st.emo + '" draggable="false">'; if (p.s && EQ_SET_IMG[p.s] && EQ_SET_IMG[p.s][p.t]) return '<img class="ico-obj" src="iconos/ui/q_' + p.t + '_' + p.s + '.webp" alt="' + EQ[p.t].emoji + '" draggable="false">'; return EQ[p.t] ? EQ[p.t].icono : '🧰'; }
   // ---------- v7.84: SET DE TEMPORADA 1 · DRAGÓN IMPERIAL (calidad Temporada / Mítico) ----------
   // ranuras del juego: arma · guantes (aquí va el escudo) · casco · pechera (armadura) · botas · amuleto (anillo)
-  var SET_DRAGON = { id: 'dragon', es: 'Set Dragón Imperial', en: 'Imperial Dragon Set', temporada: 1, piezas: {
+  var SET_DRAGON = { id: 'dragon', emo: '🐉', es: 'Set Dragón Imperial', en: 'Imperial Dragon Set', temporada: 1, piezas: {
     arma: { id: 'dragon_arma', es: 'Espada Aliento de Dragón', en: 'Dragon Breath Sword', ran: ['Arma', 'Weapon'], atk: 180, asedio: 60, muro: 10 },
     guantes: { id: 'dragon_escudo', es: 'Égida de Escamas Negras', en: 'Black Scale Aegis', ran: ['Escudo', 'Shield'], vida: 180, foeAtk: 20 },
     casco: { id: 'dragon_casco', es: 'Yelmo del Soberano Dracónico', en: 'Helm of the Draconic Sovereign', ran: ['Casco', 'Helmet'], atk: 120, marcha: 25 },
@@ -9688,48 +9688,61 @@
     botas: { id: 'dragon_botas', es: 'Grebas del Vuelo Imperial', en: 'Greaves of Imperial Flight', ran: ['Botas', 'Boots'], atk: 90, velMarcha: 45 },
     amuleto: { id: 'dragon_anillo', es: 'Sello del Trono de Fuego', en: 'Seal of the Fire Throne', ran: ['Anillo', 'Ring'], atk: 110, vida: 110, saqueo: 30, liq: 15 }
   }, bonos: [[2, { vida: 50, marcha: 15 }], [4, { atk: 80, foeAtk: 15 }], [6, { atk: 150, vida: 150, foeVida: 25 }]] };
+  // ---------- v11.47 (dueño): JUEGO DEL REY NOEL · set especial de ATAQUE, al menos un 15 % más fuerte que el Dragón en todo. Sale cuando el dueño lo lance ----------
+  // ranuras: arma (espada) · casco (yelmo de astas) · pechera (coraza) · guantes · botas · amuleto (aquí va el escudo de la estrella)
+  var SET_NOEL = { id: 'noel', emo: '🎅', es: 'Juego del Rey Noel', en: 'King Noel Set', temporada: 2, piezas: {
+    arma: { id: 'noel_espada', es: 'Espada de la Estrella del Norte', en: 'North Star Sword', ran: ['Espada', 'Sword'], atk: 210, asedio: 70, muro: 12 },
+    guantes: { id: 'noel_guantes', es: 'Guanteletes de Oro y Nieve', en: 'Gold and Snow Gauntlets', ran: ['Guantes', 'Gloves'], atk: 60, vida: 210, foeAtk: 23 },
+    casco: { id: 'noel_casco', es: 'Yelmo de Astas Reales', en: 'Royal Antler Helm', ran: ['Casco', 'Helmet'], atk: 140, marcha: 29 },
+    pechera: { id: 'noel_coraza', es: 'Coraza Escarlata del Rey', en: 'King\'s Scarlet Cuirass', ran: ['Armadura', 'Armor'], atk: 50, vida: 175, foeVida: 23, heridos: 10 },
+    botas: { id: 'noel_botas', es: 'Botas del Trineo Veloz', en: 'Swift Sleigh Boots', ran: ['Botas', 'Boots'], atk: 105, velMarcha: 52 },
+    amuleto: { id: 'noel_escudo', es: 'Escudo de la Estrella de Oro', en: 'Golden Star Shield', ran: ['Escudo', 'Shield'], atk: 130, vida: 130, saqueo: 35, liq: 18 }
+  }, bonos: [[2, { vida: 58, marcha: 18 }], [4, { atk: 95, foeAtk: 18 }], [6, { atk: 175, vida: 175, foeVida: 29 }]] };
+  var SETS_TEMP = { dragon: SET_DRAGON, noel: SET_NOEL };
+  function setTemp(s) { return s && Object.prototype.hasOwnProperty.call(SETS_TEMP, s) ? SETS_TEMP[s] : null; }
+  function setDeCofre(k) { return k === 'cofre_noel' ? 'noel' : 'dragon'; }
   var TXT_DRAGON = { atk: ['Ataque Tropas', 'Troop Attack', '+'], vida: ['Vida Tropas', 'Troop HP', '+'], asedio: ['Ataque Asedio', 'Siege Attack', '+'], muro: ['ignora defensa de muralla', 'ignores wall defense', ''], foeAtk: ['Ataque Enemigo', 'Enemy Attack', '−'], foeVida: ['Vida Enemiga', 'Enemy HP', '−'], marcha: ['Capacidad de Marcha', 'March Size', '+'], velMarcha: ['Velocidad de Marcha', 'March Speed', '+'], heridos: ['heridos en Enfermería', 'wounded to Infirmary', '+'], saqueo: ['Capacidad de Saqueo', 'Loot Capacity', '+'], liq: ['Puntos de Liquidación', 'Kill Points', '+'] };
   function abrirCofreDragon(k) {
-    var v = $('dg-elegir'); if (v) v.remove();
-    if (!armaduraLanzada('dragon') && !esCuentaDueno()) { /* v8.41; v10.62: el aviso sale en una ventana (el mensajito de abajo quedaba tapado por el Inventario y parecía que el botón no hacía nada) */
+    var v = $('dg-elegir'); if (v) v.remove(); var sid = setDeCofre(k), SET = SETS_TEMP[sid]; /* v11.47: sirve para el Dragón y para el Rey Noel */
+    if (!armaduraLanzada(sid) && !esCuentaDueno()) { /* v8.41; v10.62: el aviso sale en una ventana (el mensajito de abajo quedaba tapado por el Inventario y parecía que el botón no hacía nada) */
       var dl = document.createElement('div'); dl.id = 'dg-elegir';
-      dl.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>🔒 ' + N(k) + '</b><button class="mc-x" data-dg="x">✕</button></div><p style="margin:10px 6px">' + L('El ' + SET_DRAGON.es + ' todavía no ha salido. Guarda el cofre: podrás abrirlo cuando salga.', 'The ' + SET_DRAGON.en + ' is not out yet. Keep the chest: you can open it when it comes out.') + '</p><button class="comprar" data-dg="x" style="display:block;margin:0 auto 6px">' + L('Entendido', 'OK') + '</button></div>';
+      dl.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>🔒 ' + N(k) + '</b><button class="mc-x" data-dg="x">✕</button></div><p style="margin:10px 6px">' + L('El ' + SET.es + ' todavía no ha salido. Guarda el cofre: podrás abrirlo cuando salga.', 'The ' + SET.en + ' is not out yet. Keep the chest: you can open it when it comes out.') + '</p><button class="comprar" data-dg="x" style="display:block;margin:0 auto 6px">' + L('Entendido', 'OK') + '</button></div>';
       document.body.appendChild(dl);
       dl.addEventListener('click', function (ev) { if (ev.target === dl || ev.target.closest('[data-dg="x"]')) dl.remove(); });
       sonar('error'); return;
     }
-    var tiene = {}; piezas().forEach(function (p) { if (p.s === 'dragon') tiene[p.t] = (tiene[p.t] || 0) + 1; });
+    var tiene = {}; piezas().forEach(function (p) { if (p.s === sid) tiene[p.t] = (tiene[p.t] || 0) + 1; });
     var d = document.createElement('div'); d.id = 'dg-elegir';
-    d.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>🐉 ' + L('Elige tu pieza', 'Pick your piece') + '</b><small>' + L(SET_DRAGON.es, SET_DRAGON.en) + ' · ' + L('Temporada ', 'Season ') + SET_DRAGON.temporada + ' · ×' + (estado.mochila[k] || 0) + '</small><button class="mc-x" data-dg="x">✕</button></div><div class="dg-lista">' +
-      TIPOS_EQ.map(function (t) { var dg = SET_DRAGON.piezas[t], pz = { t: t, s: 'dragon', r: 'mitico', n: 1 };
+    d.innerHTML = '<div class="dg-ventana"><div class="mc-cab"><b>' + SET.emo + ' ' + L('Elige tu pieza', 'Pick your piece') + '</b><small>' + L(SET.es, SET.en) + ' · ' + L('Temporada ', 'Season ') + SET.temporada + ' · ×' + (estado.mochila[k] || 0) + '</small><button class="mc-x" data-dg="x">✕</button></div><div class="dg-lista">' +
+      TIPOS_EQ.map(function (t) { var dg = SET.piezas[t], pz = { t: t, s: sid, r: 'mitico', n: 1 };
         return '<button class="dg-pieza" data-dg="' + t + '"><span class="dg-ico">' + icoPieza(pz) + '</span><span class="dg-txt"><b>' + L(dg.es, dg.en) + '</b><small>' + L(dg.ran[0], dg.ran[1]) + (tiene[t] ? ' · ' + L('ya tienes ', 'you have ') + tiene[t] : '') + '</small><em>' + textoPieza(pz) + '</em></span></button>'; }).join('') + '</div></div>';
     document.body.appendChild(d);
     d.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-dg]'); if (!b) { if (ev.target === d) d.remove(); return; }
       var t = b.getAttribute('data-dg'); if (t === 'x') { d.remove(); return; }
       if (!(estado.mochila[k] > 0)) { d.remove(); return; }
-      var pz = darPiezaDragon(t); if (!pz) { consejoTemporal(L('Tu cofre de equipo está lleno.', 'Your gear chest is full.')); sonar('error'); return; }
+      var pz = darPiezaDragon(t, sid); if (!pz) { consejoTemporal(L('Tu cofre de equipo está lleno.', 'Your gear chest is full.')); sonar('error'); return; }
       estado.mochila[k]--; sonar('magia'); guardar(true); d.remove(); reabrirPanel();
-      mostrarRecompensas('🐉 ' + L(SET_DRAGON.es, SET_DRAGON.en), [{ ico: icoPieza(pz), n: 1, nom: nombrePieza(pz) }]);
+      mostrarRecompensas(SET.emo + ' ' + L(SET.es, SET.en), [{ ico: icoPieza(pz), n: 1, nom: nombrePieza(pz) }]);
     });
   }
   function textoBonosDragon(o) { return Object.keys(o).map(function (k) { var x = TXT_DRAGON[k]; return x ? (x[2] || '') + o[k] + '% ' + L(x[0], x[1]) : ''; }).filter(Boolean).join(' · '); }
   function piezasDragonDe(id) { return id ? piezasDe(id).filter(function (p) { return p.s === 'dragon'; }).length : 0; }
   function etiquetaDragon(n) { return n >= 6 ? '<span class="et-dragon">🐉 ' + L(SET_DRAGON.es, SET_DRAGON.en) + ' (6/6)</span>' : n >= 2 ? '<span class="et-dragon gris">🐉 ' + L(SET_DRAGON.es, SET_DRAGON.en) + ' (' + n + '/6)</span>' : ''; }
-  function darPiezaDragon(t) {
-    if (!SET_DRAGON.piezas[t]) return null;
-    var pz = darPieza(t, 'mitico'); if (pz) { pz.s = 'dragon'; pz.temp = 1; }
+  function darPiezaDragon(t, sid) {
+    var st = setTemp(sid || 'dragon'); if (!st || !st.piezas[t]) return null;
+    var pz = darPieza(t, 'mitico'); if (pz) { pz.s = st.id; pz.temp = 1; }
     return pz;
   }
   var MULT_RAREZA_EQ = { comun: 1, raro: 1.8, legendario: 3, mitico: 5 }, EQ_NIVEL_MAX = 20, EQ_MAX_PIEZAS = 200; // v8.03: antes 60 (al llenarse se borraban piezas subidas)
   function piezas() { return estado.eqItems || (estado.eqItems = []); }
   /* v10.47 (dueño): cada héroe solo lleva armaduras de su tipo (infantería, magia, arquero, guardián); el Set Dragón y las piezas normales, cualquiera */
   function T_CLASE(c) { var n = { infanteria: ['Infantería', 'Infantry'], magia: ['Magia', 'Magic'], arquero: ['Arqueros', 'Archer'], guardian: ['Guardianes', 'Guardian'] }[c] || [c, c]; return L(n[0], n[1]); }
-  function puedeLlevar(id, p) { if (!p || !p.s || p.s === 'dragon' || !HEROE[p.s] || !HEROE[id]) return true; return HEROE[p.s].clase === HEROE[id].clase; }
-  function nombrePieza(p) { if (p.s === 'dragon' && SET_DRAGON.piezas[p.t]) return L(SET_DRAGON.piezas[p.t].es, SET_DRAGON.piezas[p.t].en) + ' 🐉'; if (p.s && ARMADURA_HEROE[p.s]) return T('eq_' + p.t) + ' ' + ARMADURA_HEROE[p.s][estado.idioma === 'en' ? 'en' : 'es'] + ' ' + (rolSet(p.s) === 'defensa' ? '🛡️' : '⚔️'); if (p.r === 'mitico' && estado.idioma !== 'en') return T('eq_' + p.t) + ' ' + ({ casco: 'mítico', amuleto: 'mítico', guantes: 'míticos', botas: 'míticas' }[p.t] || 'mítica'); /* v9.73 (dueño): «Casco mítico», no «Casco mítica» */ return T('eq_' + p.t) + ' ' + T('eq_r_' + p.r); }
+  function puedeLlevar(id, p) { if (!p || !p.s || setTemp(p.s) || !HEROE[p.s] || !HEROE[id]) return true; return HEROE[p.s].clase === HEROE[id].clase; }
+  function nombrePieza(p) { var st = setTemp(p.s); if (st && st.piezas[p.t]) return L(st.piezas[p.t].es, st.piezas[p.t].en) + ' ' + st.emo; if (p.s && ARMADURA_HEROE[p.s]) return T('eq_' + p.t) + ' ' + ARMADURA_HEROE[p.s][estado.idioma === 'en' ? 'en' : 'es'] + ' ' + (rolSet(p.s) === 'defensa' ? '🛡️' : '⚔️'); if (p.r === 'mitico' && estado.idioma !== 'en') return T('eq_' + p.t) + ' ' + ({ casco: 'mítico', amuleto: 'mítico', guantes: 'míticos', botas: 'míticas' }[p.t] || 'mítica'); /* v9.73 (dueño): «Casco mítico», no «Casco mítica» */ return T('eq_' + p.t) + ' ' + T('eq_r_' + p.r); }
   function valorPieza(p, stat) { var b = EQ[p.t][stat] || 0; return b * MULT_RAREZA_EQ[p.r] * (1 + 0.12 * (p.n - 1)) * multSalidaArmadura(p.s); } /* v8.45 */
   function textoPieza(p) {
-    if (p.s === 'dragon' && SET_DRAGON.piezas[p.t]) { var dp = {}, d0 = SET_DRAGON.piezas[p.t]; Object.keys(TXT_DRAGON).forEach(function (k) { if (d0[k]) dp[k] = d0[k]; }); return textoBonosDragon(dp); }
+    var st = setTemp(p.s); if (st && st.piezas[p.t]) { var dp = {}, d0 = st.piezas[p.t]; Object.keys(TXT_DRAGON).forEach(function (k) { if (d0[k]) dp[k] = d0[k]; }); return textoBonosDragon(dp); }
     var r = [];
     if (EQ[p.t].dano) r.push('⚔ +' + Math.round(valorPieza(p, 'dano')));
     if (EQ[p.t].danoP) r.push('⚔ +' + Math.round(valorPieza(p, 'danoP') * 100) + '%');
@@ -9743,7 +9756,7 @@
   /* v11.03 (fase 2): lo que una pieza aporta EN BATALLA a su caballero (mismo cálculo que multiplicadoresHeroe), para comparar y ver la siguiente mejora */
   function combatePieza(p, id, n) {
     if (!p) return { atk: 0, vida: 0 }; var sube = (1 + 0.1 * ((n || p.n || 1) - 1)) * factorProgPieza(p), mu = id ? multCabId(id) : 1;
-    if (p.s === 'dragon' && SET_DRAGON.piezas[p.t]) { var dg = SET_DRAGON.piezas[p.t]; return { atk: (dg.atk || 0) * sube * mu, vida: (dg.vida || 0) * sube * mu }; }
+    var st = setTemp(p.s); if (st && st.piezas[p.t]) { var dg = st.piezas[p.t]; return { atk: (dg.atk || 0) * sube * mu, vida: (dg.vida || 0) * sube * mu }; }
     var e = EQ_KOC[p.r] || EQ_KOC.comun, suyo = id && p.s && p.s === setDe(id) ? 1.15 : 1, v = e.pct * sube * suyo * mu; return { atk: v, vida: v };
   }
   function txtCombate(c) { return '⚔ +' + formatoNumero(Math.round(c.atk)) + ' % · ❤ +' + formatoNumero(Math.round(c.vida)) + ' %'; }
@@ -9845,7 +9858,7 @@
     var d = document.createElement('div'); d.id = 'eq-info';
     var pide = nivelPide(p), tiene = id ? nivelHeroe(id) : 0, set = p.s;
     var h = '<div class="ei-caja"><button class="ei-x" id="ei-x">✕</button><div class="ei-cab"><span class="ei-ico ' + p.r + '">' + icoPieza(p) + '</span><div><h3>' + nombrePieza(p) + '</h3><small>' + T('eq_r_' + p.r) + ' · ' + T('nivel_corto') + ' ' + p.n + '</small></div></div>' +
-      '<p class="ei-num">' + textoPieza(p) + '</p><p class="nota">' + L(DESC_EQ[p.t][0], DESC_EQ[p.t][1]) + (set ? ' ' + (set === 'dragon' ? '' : L('Es parte del juego de ' + NH(set) + '. La pueden llevar los héroes de ' + T_CLASE(HEROE[set].clase) + ', pero los bonos del juego solo los recibe ' + NH(set) + '.', 'Part of ' + NH(set) + '\'s set. ' + T_CLASE(HEROE[set].clase) + ' heroes can wear it, but only ' + NH(set) + ' gets the set bonuses.')) : '') + '</p>' +
+      '<p class="ei-num">' + textoPieza(p) + '</p><p class="nota">' + L(DESC_EQ[p.t][0], DESC_EQ[p.t][1]) + (set ? ' ' + (setTemp(set) || !HEROE[set] ? '' : L('Es parte del juego de ' + NH(set) + '. La pueden llevar los héroes de ' + T_CLASE(HEROE[set].clase) + ', pero los bonos del juego solo los recibe ' + NH(set) + '.', 'Part of ' + NH(set) + '\'s set. ' + T_CLASE(HEROE[set].clase) + ' heroes can wear it, but only ' + NH(set) + ' gets the set bonuses.')) : '') + '</p>' +
       (id ? '<p class="ei-req ' + (tiene >= pide ? 'ok' : 'no') + '">' + L('Nivel del héroe', 'Hero level') + ' Lv' + tiene + '/Lv' + pide + '</p>' : '');
     if (set) {
       var mias = piezas().filter(function (x) { return x.s === set; }), puestas = mias.filter(function (x) { return x.h === set; }).length;
@@ -9900,13 +9913,13 @@
     h += '<div class="eq-rejilla">' + TIPOS_EQ.map(function (t) {
       var p = piezasDe(id).filter(function (x) { return x.t === t; })[0];
       return '<button class="eq-hueco' + (p ? ' ' + p.r : '') + '" data-accion="eq-hueco" data-id="' + id + '" data-t="' + t + '"' + (e ? '' : ' disabled') + '><span class="eq-ico">' + (p ? icoPieza(p) : EQ[t].icono) + '</span>' +
-        (p ? '<span class="eq-nv">' + p.n + '</span><span class="eq-nom">' + (p.s === 'dragon' && SET_DRAGON.piezas[t] ? L(SET_DRAGON.piezas[t].ran[0], SET_DRAGON.piezas[t].ran[1]) : T('eq_' + t)) + '</span>' : '<span class="eq-nom vacio">' + T('eq_' + t) + '</span>') + '</button>';
+        (p ? '<span class="eq-nv">' + p.n + '</span><span class="eq-nom">' + (setTemp(p.s) && setTemp(p.s).piezas[t] ? L(setTemp(p.s).piezas[t].ran[0], setTemp(p.s).piezas[t].ran[1]) : T('eq_' + t)) + '</span>' : '<span class="eq-nom vacio">' + T('eq_' + t) + '</span>') + '</button>';
     }).join('') + '</div>';
     var b = bonosEquipo(id), partes = [];
     if (b.dano) partes.push('⚔ +' + Math.round(b.dano)); if (b.danoP) partes.push('⚔ +' + Math.round(b.danoP * 100) + '%'); if (b.vida) partes.push('❤ +' + Math.round(b.vida));
     if (b.def) partes.push('🛡 +' + Math.round(b.def * 100) + '%'); if (b.vel) partes.push('🏃 +' + Math.round(b.vel * 100) + '%'); if (b.recarga) partes.push('⏱ -' + Math.round(b.recarga * 100) + '%');
     h += '<p class="nota">' + T('eq_bonos', { t: partes.join(' · ') || '—' }) + ' · ' + T('eq_tienes', { n: piezas().length }) + '</p>';
-    var nd = piezasDragonDe(id); if (nd) { h += '<div class="carta dg-caja">' + (etiquetaDragon(nd) || '<span class="et-dragon gris">🐉 ' + L(SET_DRAGON.es, SET_DRAGON.en) + ' (1/6)</span>') + SET_DRAGON.bonos.map(function (b) { return '<div class="dg-b' + (nd >= b[0] ? ' si' : '') + '">' + (nd >= b[0] ? '✅' : '🔒') + ' ' + b[0] + ' ' + L('piezas', 'pieces') + ': ' + textoBonosDragon(b[1]) + '</div>'; }).join('') + '</div>'; } // v7.84
+    Object.keys(SETS_TEMP).forEach(function (sid) { var SET = SETS_TEMP[sid], nd = id ? piezasDe(id).filter(function (p) { return p.s === sid; }).length : 0; if (nd) { h += '<div class="carta dg-caja">' + '<span class="et-dragon' + (nd >= 6 ? '' : ' gris') + '">' + SET.emo + ' ' + L(SET.es, SET.en) + ' (' + nd + '/6)</span>' + SET.bonos.map(function (b) { return '<div class="dg-b' + (nd >= b[0] ? ' si' : '') + '">' + (nd >= b[0] ? '✅' : '🔒') + ' ' + b[0] + ' ' + L('piezas', 'pieces') + ': ' + textoBonosDragon(b[1]) + '</div>'; }).join('') + '</div>'; } }); // v7.84; v11.47: un recuadro por set especial
     h += '<p class="nota eq-ayuda">' + L('Toca un espacio para elegir pieza. Para quitarla, pulsa dos veces o déjala pulsada.', 'Tap a slot to choose a piece. To remove it, double-tap or press and hold.') + '</p>';
     if (e && !esCab(id) && esCuentaDueno() && window.__panelDueno) h += '<button class="comprar morado" data-accion="eq-dueno-set" data-id="' + id + '">👑 ' + L('Dueño: darme el juego ', 'Owner: give me set ') + (ARMADURA_HEROE[id] ? ARMADURA_HEROE[id][estado.idioma === 'en' ? 'en' : 'es'] : '') + '</button>'; /* v9.46 (dueño): botón de prueba escondido; solo sale con window.__panelDueno = true */
     if (e) h += '<div class="hf-fila"><button class="comprar naranja" data-accion="eq-rapido" data-id="' + id + '">' + T('eq_rapido') + '</button><button class="comprar" data-accion="eq-quitar-todo" data-id="' + id + '">' + T('eq_quitar_todo') + '</button></div>';
@@ -10303,7 +10316,7 @@
   var HEROES_LANZADOS_BASE = ['sol', 'roble', 'trueno', 'pluma'], heroesLanzados = HEROES_LANZADOS_BASE.slice();
   var MEDALLAS_PARA = { comun: 20, raro: 30, legendario: 50, mitico: 100 };
   /* v8.41: también las ARMADURAS (juegos) se lanzan poco a poco; por defecto salen las que ya salían */
-  var ARMADURAS_TODAS = Object.keys(ARMADURA_HEROE).concat(['dragon']), armadurasLanzadas = ARMADURAS_TODAS.slice();
+  var ARMADURAS_TODAS = Object.keys(ARMADURA_HEROE).concat(['dragon', 'noel']), armadurasLanzadas = ARMADURAS_TODAS.filter(function (a) { return a !== 'noel'; }); /* v11.47: el Rey Noel no sale hasta que el dueño lo lance */
   /* v8.45 (decisión del dueño): CADA HÉROE Y CADA ARMADURA QUE SALE ES MÁS FUERTE QUE LOS DE ANTES.
      El orden de las listas lanzadas es el orden en que salieron. El primero queda igual; cada nuevo tiene
      al menos un 15 % más de fuerza que el más fuerte de los anteriores. Lo que no ha salido queda igual (×1). */
@@ -10316,7 +10329,7 @@
   }
   function multSalidaArmadura(set) { var k = set && armadurasLanzadas ? armadurasLanzadas.indexOf(set) : -1; return k > 0 ? Math.pow(SUBE_POR_SALIDA, k) : 1; }
   function armaduraLanzada(set) { return !set || armadurasLanzadas.indexOf(set) >= 0; }
-  function nombreArmadura(set) { return set === 'dragon' ? L(SET_DRAGON.es, SET_DRAGON.en) : L('Juego ', 'Set ') + (ARMADURA_HEROE[set] ? ARMADURA_HEROE[set][estado.idioma === 'en' ? 'en' : 'es'] : set); }
+  function nombreArmadura(set) { var st = setTemp(set); return st ? L(st.es, st.en) : L('Juego ', 'Set ') + (ARMADURA_HEROE[set] ? ARMADURA_HEROE[set][estado.idioma === 'en' ? 'en' : 'es'] : set); }
   function cargarLanzados() { if (!hayCuenta() || !Cuentas.leerConfigJuego) return; Cuentas.leerConfigJuego().then(function (c) { if (!c) return; if (Array.isArray(c.lanzados) && c.lanzados.length) heroesLanzados = c.lanzados.filter(function (id) { return HEROE[id]; }); if (Array.isArray(c.armaduras)) armadurasLanzadas = c.armaduras.filter(function (id) { return ARMADURAS_TODAS.indexOf(id) >= 0; }); if (Array.isArray(c.tropas)) tropasLanzadas = c.tropas.filter(function (k) { return TROPAS[k] && TROPAS[k].lanzable; }); if (Array.isArray(c.villas)) villasLanzadas = c.villas.map(Number).filter(function (n) { return n >= 2 && n <= 5; }); if (c.cab && typeof c.cab === 'object') { cabFechas = {}; Object.keys(c.cab).forEach(function (k) { if (OBJETOS[k] && OBJETOS[k].cab && +c.cab[k] > 0) cabFechas[k] = +c.cab[k]; }); } avisarLanzados(); }).catch(function () {}); }
   setTimeout(function () { if (hayCuenta() && estado.alianza && !alCache) { alCache = alCacheLocal(); var tg = estado.alianza; Promise.all([Cuentas.alianza(tg), Cuentas.miembros(tg)]).then(function (r) { if (r[0] && estado.alianza === tg && !(panelActual && panelActual.tipo === 'alianza')) { var v = alCache || {}; alCache = { al: r[0], miembros: r[1] || [], pedidos: v.pedidos || [], recibidos: v.recibidos || [], enviados: v.enviados || [] }; try { localStorage.setItem(alCacheClave(), JSON.stringify({ al: r[0], miembros: (r[1] || []).slice(0, 120), pedidos: [], recibidos: [], enviados: [] })); } catch (e) {} } }).catch(function () {}); } }, 9000); /* v8.41: la alianza se precarga */
   setTimeout(cargarLanzados, 6000); setInterval(cargarLanzados, 600000);
@@ -13649,13 +13662,14 @@
     var hubo = false, pz = piezas();
     function cuenta(set, t) { return pz.filter(function (p) { return p.s === set && p.t === t; }).length; }
     function poner(set, t, cuantas) { while (cuenta(set, t) < cuantas) { var np = darPieza(t, 'mitico'); if (!np) break; np.s = set; np.n = EQ_NIVEL_MAX; hubo = true; } }
-    TIPOS_EQ.forEach(function (t) { if (SET_DRAGON.piezas[t]) poner('dragon', t, 3); Object.keys(ARMADURA_HEROE).forEach(function (h) { poner(h, t, 1); }); });
-    pz.forEach(function (p) { if ((p.s === 'dragon' || ARMADURA_HEROE[p.s]) && (p.n || 1) < EQ_NIVEL_MAX) { p.n = EQ_NIVEL_MAX; hubo = true; } });
+    TIPOS_EQ.forEach(function (t) { if (SET_DRAGON.piezas[t]) poner('dragon', t, 3); if (SET_NOEL.piezas[t]) poner('noel', t, 1); Object.keys(ARMADURA_HEROE).forEach(function (h) { poner(h, t, 1); }); });
+    pz.forEach(function (p) { if ((setTemp(p.s) || ARMADURA_HEROE[p.s]) && (p.n || 1) < EQ_NIVEL_MAX) { p.n = EQ_NIVEL_MAX; hubo = true; } });
     var mo = estado.mochila || (estado.mochila = {});
     if ((mo.frag_reliquia || 0) < 100000) { mo.frag_reliquia = 100000; hubo = true; }
     ESPECIALES.forEach(function (k) { if ((mo['insig_' + k] || 0) < 5000) { mo['insig_' + k] = 5000; hubo = true; } });
     OBJ_CAB.concat(OBJ_HEROE).forEach(function (k) { if ((mo[k] || 0) < 50) { mo[k] = 50; hubo = true; } }); /* v10.84: + medallas doradas y guías */ /* v10.64 (dueño): la cuenta del dueño tiene 50 de cada objeto de caballero para probarlos */
     if ((mo.cofre_dragon || 0) < 6) { mo.cofre_dragon = 6; hubo = true; }
+    if ((mo.cofre_noel || 0) < 6) { mo.cofre_noel = 6; hubo = true; } /* v11.47: para probar el Rey Noel antes de lanzarlo */
     if (hubo) guardar(true);
     return hubo;
   }

@@ -37,10 +37,10 @@ var PROG_EQ = {
   colecciones: { activo: false, lista: { /* ejemplo: hierro_negro: { es: 'Hierro Negro', en: 'Black Iron', mult: 1.15 } */ } }
 };
 var ESTELAR_MAX = 125;
-  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', dragon: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
+  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', dragon: 'ataque', noel: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
   var BONO_ROL = { ataque: 3, defensa: 3 * 1.15 };
   function rolSet(set) { return SET_ROL[set] || (set ? 'ataque' : ''); }
-  var SET_DRAGON = { id: 'dragon', es: 'Set Dragón Imperial', en: 'Imperial Dragon Set', temporada: 1, piezas: {
+  var SET_DRAGON = { id: 'dragon', emo: '🐉', es: 'Set Dragón Imperial', en: 'Imperial Dragon Set', temporada: 1, piezas: {
     arma: { id: 'dragon_arma', es: 'Espada Aliento de Dragón', en: 'Dragon Breath Sword', ran: ['Arma', 'Weapon'], atk: 180, asedio: 60, muro: 10 },
     guantes: { id: 'dragon_escudo', es: 'Égida de Escamas Negras', en: 'Black Scale Aegis', ran: ['Escudo', 'Shield'], vida: 180, foeAtk: 20 },
     casco: { id: 'dragon_casco', es: 'Yelmo del Soberano Dracónico', en: 'Helm of the Draconic Sovereign', ran: ['Casco', 'Helmet'], atk: 120, marcha: 25 },
@@ -48,6 +48,16 @@ var ESTELAR_MAX = 125;
     botas: { id: 'dragon_botas', es: 'Grebas del Vuelo Imperial', en: 'Greaves of Imperial Flight', ran: ['Botas', 'Boots'], atk: 90, velMarcha: 45 },
     amuleto: { id: 'dragon_anillo', es: 'Sello del Trono de Fuego', en: 'Seal of the Fire Throne', ran: ['Anillo', 'Ring'], atk: 110, vida: 110, saqueo: 30, liq: 15 }
   }, bonos: [[2, { vida: 50, marcha: 15 }], [4, { atk: 80, foeAtk: 15 }], [6, { atk: 150, vida: 150, foeVida: 25 }]] };
+  var SET_NOEL = { id: 'noel', emo: '🎅', es: 'Juego del Rey Noel', en: 'King Noel Set', temporada: 2, piezas: {
+    arma: { id: 'noel_espada', es: 'Espada de la Estrella del Norte', en: 'North Star Sword', ran: ['Espada', 'Sword'], atk: 210, asedio: 70, muro: 12 },
+    guantes: { id: 'noel_guantes', es: 'Guanteletes de Oro y Nieve', en: 'Gold and Snow Gauntlets', ran: ['Guantes', 'Gloves'], atk: 60, vida: 210, foeAtk: 23 },
+    casco: { id: 'noel_casco', es: 'Yelmo de Astas Reales', en: 'Royal Antler Helm', ran: ['Casco', 'Helmet'], atk: 140, marcha: 29 },
+    pechera: { id: 'noel_coraza', es: 'Coraza Escarlata del Rey', en: 'King\'s Scarlet Cuirass', ran: ['Armadura', 'Armor'], atk: 50, vida: 175, foeVida: 23, heridos: 10 },
+    botas: { id: 'noel_botas', es: 'Botas del Trineo Veloz', en: 'Swift Sleigh Boots', ran: ['Botas', 'Boots'], atk: 105, velMarcha: 52 },
+    amuleto: { id: 'noel_escudo', es: 'Escudo de la Estrella de Oro', en: 'Golden Star Shield', ran: ['Escudo', 'Shield'], atk: 130, vida: 130, saqueo: 35, liq: 18 }
+  }, bonos: [[2, { vida: 58, marcha: 18 }], [4, { atk: 95, foeAtk: 18 }], [6, { atk: 175, vida: 175, foeVida: 29 }]] };
+  var SETS_TEMP = { dragon: SET_DRAGON, noel: SET_NOEL };
+  function setTemp(s) { return s && Object.prototype.hasOwnProperty.call(SETS_TEMP, s) ? SETS_TEMP[s] : null; }
   function piezas() { return estado.eqItems || (estado.eqItems = []); }
   function esCab(id) { return typeof id === 'string' && id.indexOf('cb_') === 0; }
   function cab(id) { var l = estado.caballeros || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
@@ -63,19 +73,19 @@ var ESTELAR_MAX = 125;
     if (P.colecciones && P.colecciones.activo && p.col && P.colecciones.lista[p.col]) f *= P.colecciones.lista[p.col].mult || 1;
     return f; }
   function multiplicadoresHeroe(id, modo) {
-    var r = { atk: 0, vida: 0, foeAtk: 0, foeVida: 0, heridos: 0, combate: 0, piezas: 0, set: 0, asedio: 0, muro: 0, marcha: 0, velMarcha: 0, saqueo: 0, liq: 0, dragon: 0 };
+    var r = { atk: 0, vida: 0, foeAtk: 0, foeVida: 0, heridos: 0, combate: 0, piezas: 0, set: 0, asedio: 0, muro: 0, marcha: 0, velMarcha: 0, saqueo: 0, liq: 0, dragon: 0, noel: 0 };
     if (!liderOk(id)) return r; var sid = setDe(id); /* v10.69: también caballeros */
     r.combate = nivelHeroe(id) * 3; r.atk += r.combate * 0.5; r.vida += r.combate * 0.25;
     var pz = piezasDe(id); r.piezas = pz.length;
     pz.forEach(function (p) { var sube = (1 + 0.1 * ((p.n || 1) - 1)) * factorProgPieza(p); /* v11.03: progreso futuro (apagado = ×1) */
-      if (p.s === 'dragon' && SET_DRAGON.piezas[p.t]) { var dg = SET_DRAGON.piezas[p.t]; r.atk += (dg.atk || 0) * sube; r.vida += (dg.vida || 0) * sube; r.foeAtk += dg.foeAtk || 0; r.foeVida += dg.foeVida || 0; r.asedio += dg.asedio || 0; r.muro += dg.muro || 0; r.marcha += dg.marcha || 0; r.velMarcha += dg.velMarcha || 0; r.saqueo += dg.saqueo || 0; r.liq += dg.liq || 0; r.heridos += (dg.heridos || 0) / 100; r.dragon++; return; }
+      var st = setTemp(p.s); if (st && st.piezas[p.t]) { var dg = st.piezas[p.t]; r.atk += (dg.atk || 0) * sube; r.vida += (dg.vida || 0) * sube; r.foeAtk += dg.foeAtk || 0; r.foeVida += dg.foeVida || 0; r.asedio += dg.asedio || 0; r.muro += dg.muro || 0; r.marcha += dg.marcha || 0; r.velMarcha += dg.velMarcha || 0; r.saqueo += dg.saqueo || 0; r.liq += dg.liq || 0; r.heridos += (dg.heridos || 0) / 100; r[st.id] = (r[st.id] || 0) + 1; return; } /* v11.47: Set Dragón y Juego del Rey Noel */
       var e = EQ_KOC[p.r] || EQ_KOC.comun, suyo = (p.s && p.s === sid) ? 1.15 : 1; /* v10.46: su propio juego da un 15 % más */ r.atk += e.pct * sube * suyo; r.vida += e.pct * sube * suyo; r.foeAtk += e.foe; r.foeVida += e.foe; });
     var deSet = pz.filter(function (p) { return p.s === sid; }).length; r.set = deSet;
     if (deSet >= 2) r.vida += 15;
     if (deSet >= 4) r.atk += 25;
     if (deSet >= 6) { r.foeAtk += 15; r.foeVida += 15; r.heridos += 0.1; }
-    SET_DRAGON.bonos.forEach(function (b) { if (r.dragon >= b[0]) for (var k in b[1]) r[k] += b[1][k]; }); // v7.84: bonos de conjunto 2/4/6
-    var cuentaRol = { ataque: 0, defensa: 0 }; pz.forEach(function (p) { if (!p.s || (p.s !== sid && p.s !== 'dragon')) return; /* v10.46: el bono de rol solo en su héroe */ var ro = rolSet(p.s), sb = 1 + 0.1 * ((p.n || 1) - 1); cuentaRol[ro]++; if (ro === 'ataque' && modo !== 'def') r.atk += BONO_ROL.ataque * sb; else if (ro === 'defensa' && modo === 'def') { r.vida += BONO_ROL.defensa * sb; r.foeAtk += BONO_ROL.defensa * sb * 0.5; } }); /* v8.49 */
+    Object.keys(SETS_TEMP).forEach(function (s) { SETS_TEMP[s].bonos.forEach(function (b) { if ((r[s] || 0) >= b[0]) for (var k in b[1]) r[k] += b[1][k]; }); }); // v7.84: bonos de conjunto 2/4/6 (v11.47: de cada set especial)
+    var cuentaRol = { ataque: 0, defensa: 0 }; pz.forEach(function (p) { if (!p.s || (p.s !== sid && !setTemp(p.s))) return; /* v10.46: el bono de rol solo en su héroe */ var ro = rolSet(p.s), sb = 1 + 0.1 * ((p.n || 1) - 1); cuentaRol[ro]++; if (ro === 'ataque' && modo !== 'def') r.atk += BONO_ROL.ataque * sb; else if (ro === 'defensa' && modo === 'def') { r.vida += BONO_ROL.defensa * sb; r.foeAtk += BONO_ROL.defensa * sb * 0.5; } }); /* v8.49 */
     if (cuentaRol.ataque >= 6 && modo !== 'def') r.atk += 10; if (cuentaRol.defensa >= 6 && modo === 'def') { r.vida += 11.5; r.foeAtk += 5.75; } r.rolA = cuentaRol.ataque; r.rolD = cuentaRol.defensa;
     var muC = multCabId(id); if (muC !== 1) { r.atk *= muC; r.vida *= muC; r.combate *= muC; r.marcha *= muC; } /* v10.77: el caballero más nuevo pega y aguanta más */
     return r;
