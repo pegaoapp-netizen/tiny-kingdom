@@ -200,3 +200,7 @@ html body #panel#panel#panel .gp-fila .gp-precio { margin: 2px -4px -8px 0 !impo
   html body #panel#panel#panel .gema-paq.gp-fila { border-width: 21px !important; border-image-width: 21px !important; }
   html body #panel#panel#panel .gp-rz { top: -25px !important; right: 6px !important; }
 }
+/* v11.22 (dueño: «mira cómo queda tapado las gemas»): el título nunca se sale de su cinta; si es largo se corta con «…» */
+html body #panel#panel#panel #panel-titulo .pt-txt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #panel#panel#panel #panel-titulo { min-width: 0; }
+@media (max-width: 480px) { html body #panel#panel#panel #panel-titulo { font-size: 20px !important; padding: 4px 18px 6px !important; } }

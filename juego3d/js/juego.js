@@ -7553,7 +7553,7 @@
     else if (!prevP || (cual && prevP.tipo !== cual.tipo)) panelVolver = null;
     $('panel').classList.remove('cafe', 'desde-abajo', 'co-panel'); var gmV = document.querySelector('#panel .cafe-mas'); if (gmV) gmV.remove(); var icV = document.querySelector('#panel .ve-icono'); if (icV) icV.remove();
     if (menuEdif.el) cerrarMenuEdif();
-    $('panel-titulo').textContent = titulo;
+    $('panel-titulo').innerHTML = '<span class="pt-txt"></span>'; $('panel-titulo').firstChild.textContent = titulo; /* v11.22 (dueño: el nombre largo tapaba las gemas): el título va en su span y se corta con «…» dentro de la cinta */
     $('panel-cuerpo').innerHTML = html;
     $('panel').classList.remove('oculto');
     $('panel').classList.add('desde-abajo'); // v6.88: todas las ventanas suben desde abajo
@@ -9315,7 +9315,7 @@
       (l.length > 1 ? '<div class="cabv-puntos">' + l.map(function (x, q) { return '<i' + (q === k ? ' class="si"' : '') + '></i>'; }).join('') + '<span>' + (k + 1) + ' / ' + l.length + '</span></div>' : '') +
       '<div class="cabv-pest"><button class="' + (cabVista.pest !== 'info' ? 'activa' : '') + '" data-accion="cab-pest" data-p="equipo">🛡️ ' + L('Equipo', 'Gear') + '</button><button class="' + (cabVista.pest === 'info' ? 'activa' : '') + '" data-accion="cab-pest" data-p="info">📜 ' + L('Información', 'Info') + '</button></div>' +
       '<div class="cabv-cuerpo">' + (cabVista.pest === 'info' ? htmlInfoCab(c) : htmlEquipo(id)) + '</div></div>';
-    abrirPanel(escaparHTML(c.nom) + ' · ' + L('Caballero', 'Knight'), html, { tipo: 'heroe', id: id }); try { visorCab(id); } catch (eV) {} /* v11.05 */
+    abrirPanel(c.nom /* v11.22: solo el nombre (con « · Caballero» no cabía) */, html, { tipo: 'heroe', id: id }); try { visorCab(id); } catch (eV) {} /* v11.05 */
     deslizarCab(id);
   }
   /* el dedo arrastra la escena; al soltar lejos pasa al caballero de al lado (con su animación) */
