@@ -13409,10 +13409,11 @@
       '<p class="nota">' + L('Las gemas sirven para Construir ya, Terminar ahora, acelerar y comprar cofres y objetos. Siempre ves el costo antes de gastar.', 'Gems are used to Build now, Finish now, speed up and buy chests and items. You always see the cost before spending.') + '</p><div class="gemas-rejilla">';
     PAQUETES_GEMAS.forEach(function (p, i) {
       /* v11.16 (dueño, su diseño): una fila por paquete: dibujo grande, nombre, gemas y el precio a la derecha */
-      h += '<div class="gema-paq gp-fila"><div class="gp-ico"><img class="gp-img" src="iconos/ui/gp_' + (i + 1) + '.webp" alt="' + ['💎', '💎', '💰', '🧰', '🏆', '👑'][i] + '" draggable="false"></div>' +
-        '<div class="gp-txt"><b>' + p.nombre[estado.idioma === 'en' ? 1 : 0] + '</b><div class="gp-n"><span class="ico gema"></span>' + formatoNumero(p.gemas) + ' ' + L('gemas', 'gems') + '</div>' +
-        (p.extra ? '<span class="gp-extra">+' + p.extra + '% ' + L('extra', 'extra') + '</span>' : '') + '</div>' +
-        '<button class="comprar verde" data-accion="gemas-paq" data-i="' + i + '">US$ ' + p.precio + '</button></div>';
+      /* v11.19 (dueño, su foto de tarjeta): marco doble, etiqueta de rareza arriba a la derecha, gemas grandes y precio dorado; con las gemas que de verdad da cada paquete */
+      var rz = [['comun', 'Común', 'Common'], ['infrecuente', 'Infrecuente', 'Uncommon'], ['raro', 'Raro', 'Rare'], ['epico', 'Épico', 'Epic'], ['legendario', 'Legendario', 'Legendary'], ['mitico', 'Mítico', 'Mythic']][i] || ['comun', 'Común', 'Common'];
+      h += '<div class="gema-paq gp-fila gp-' + rz[0] + '"><span class="gp-rz">' + L(rz[1], rz[2]) + '</span><div class="gp-ico"><img class="gp-img" src="iconos/ui/gp_' + (i + 1) + '.webp" alt="' + ['💎', '💎', '💰', '🧰', '🏆', '👑'][i] + '" draggable="false"></div>' +
+        '<div class="gp-txt"><b>' + p.nombre[estado.idioma === 'en' ? 1 : 0] + '</b><div class="gp-n">' + formatoNumero(p.gemas) + ' ' + L('gemas', 'gems') + '</div>' +
+        '<button class="comprar gp-precio" data-accion="gemas-paq" data-i="' + i + '">US$ ' + p.precio + '</button></div></div>';
     });
     h += '</div><p class="nota" style="opacity:.8">💳 ' + L('Las compras con dinero real todavía no están activas: no se cobra nada.', 'Real-money purchases are not active yet: nothing is charged.') + '</p>';
     abrirPanel(L('Tienda', 'Shop'), h, { tipo: 'gemas' }); $('panel').classList.add('iv-panel', 'tg-panel');

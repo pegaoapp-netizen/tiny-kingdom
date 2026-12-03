@@ -114,3 +114,32 @@ html body #panel#panel#panel .gp-fila .gp-img { filter: drop-shadow(0 2px 2px rg
 html body #panel#panel#panel #panel-volver:not([hidden]) + #panel-titulo { margin-left: 78px !important; margin-right: auto !important; max-width: calc(100% - 78px - 130px); }
 html body #panel#panel#panel #panel-titulo { overflow: visible !important; }
 @media (max-width: 420px) { html body #panel#panel#panel #panel-titulo { padding: 3px 18px 5px !important; font-size: 20px !important; } }
+
+/* ================= v11.19 (dueño: «este estilo de tarjeta, que sean todas, con las gemas de nosotros») =================
+   Marco doble: el borde marrón grueso y una línea fina por dentro. Precios dorados en la Tienda. */
+html body #panel#panel#panel .carta, html body #panel#panel#panel .lista .carta, html body #panel#panel#panel .carta.compacta, html body #panel#panel#panel .fila-miembro, html body #panel#panel#panel .ob-fila,
+html body #panel#panel#panel .rk-fila, html body #panel#panel#panel .cq2-fila, html body #panel#panel#panel .iv-fila, html body #panel#panel#panel .fila-construir, html body #panel#panel#panel .sum-fila,
+html body #panel#panel#panel .salon-fila, html body #panel#panel#panel .al-info, html body #panel#panel#panel .ev-tuyo, html body #panel#panel#panel .ev-cab, html body #panel#panel#panel .gema-paq,
+html body #panel#panel#panel .tg-paq, html body #panel#panel#panel .aj-caja, html body #panel#panel#panel .hv-carta, html body #panel#panel#panel .fila-tienda {
+  background: linear-gradient(180deg, #fffaf0, #f8edd4) !important;
+  box-shadow: inset 0 0 0 3px #fdf6e6, inset 0 0 0 4.5px #a0703c, 0 3px 0 rgba(90,52,22,.30) !important; }
+/* precios dorados (solo en la Tienda) */
+html body #panel#panel#panel.tg-panel button.comprar:not(.rojo):not(:disabled), html body #panel#panel#panel .gp-precio {
+  background: linear-gradient(180deg, #fff3b8 0%, #f6cf55 45%, #dca22a 100%) !important; border: 2px solid #8a5a12 !important; border-radius: 999px !important;
+  color: #3b1d0a !important; -webkit-text-fill-color: #3b1d0a !important; text-shadow: 0 1px 0 rgba(255,255,255,.5) !important; font-weight: 600 !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 2px 0 rgba(90,52,22,.4) !important; }
+/* tarjeta de gemas: etiqueta de rareza, nombre, gemas grandes y el precio debajo a la derecha */
+html body #panel#panel#panel .gema-paq.gp-fila { position: relative; padding: 14px 14px 12px 10px !important; align-items: center; }
+html body #panel#panel#panel .gp-fila .gp-img { width: 88px !important; height: 88px !important; }
+html body #panel#panel#panel .gp-fila .gp-txt b { font-size: 18px !important; padding-right: 72px; }
+html body #panel#panel#panel .gp-fila .gp-n { font-size: 27px !important; font-weight: 700 !important; line-height: 1.1; color: #2a1505 !important; }
+html body #panel#panel#panel .gp-fila .gp-precio { align-self: flex-end; min-width: 120px; margin: 4px 0 0 !important; padding: 6px 16px !important; font-size: 17px !important; }
+html body #panel#panel#panel .gp-rz { position: absolute; top: 6px; right: 8px; padding: 2px 8px; border-radius: 3px; font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: .06em; text-transform: uppercase;
+  border: 1px solid rgba(0,0,0,.25); box-shadow: 0 1px 0 rgba(90,52,22,.3); color: #2d1a0b !important; -webkit-text-fill-color: #2d1a0b !important; }
+html body #panel#panel#panel .gp-comun .gp-rz { background: #9cc8ea !important; }
+html body #panel#panel#panel .gp-infrecuente .gp-rz { background: #b9dc9a !important; }
+html body #panel#panel#panel .gp-raro .gp-rz { background: #c7a8ec !important; }
+html body #panel#panel#panel .gp-epico .gp-rz { background: #f4b48c !important; }
+html body #panel#panel#panel .gp-legendario .gp-rz { background: #f3d77a !important; }
+html body #panel#panel#panel .gp-mitico .gp-rz { background: #ec8f8f !important; }
+@media (max-width: 380px) { html body #panel#panel#panel .gp-fila .gp-img { width: 66px !important; height: 66px !important; } html body #panel#panel#panel .gp-fila .gp-n { font-size: 22px !important; } html body #panel#panel#panel .gp-fila .gp-txt b { font-size: 16px !important; } }
