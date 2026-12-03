@@ -210,3 +210,59 @@ html body #panel#panel#panel#panel #panel-titulo, html body #panel#panel#panel#p
   font-family: 'UnifrakturCook', 'Cinzel', Georgia, serif !important; font-weight: 700 !important; color: #4a2a12 !important; -webkit-text-fill-color: #4a2a12 !important; letter-spacing: .01em; }
 html body #panel#panel#panel#panel #panel-titulo { font-size: clamp(22px, 6.4vw, 30px) !important; }
 @media (max-width: 480px) { html body #panel#panel#panel#panel #panel-titulo { font-size: 21px !important; } }
+
+/* ================= v11.26 (dueño, su foto del Salón: «cambia así») =================
+   SALÓN DE CABALLEROS: pergamino viejo de fondo, pestañas marrón oscuro (la elegida dorada), notas en recuadro marrón,
+   cada caballero en una tarjeta con el marco de esquinas labradas de su dibujo, retrato redondo, barra verde y botones dorados. */
+html body #panel#panel#panel#panel:has(.salon-lista) {
+  background: radial-gradient(ellipse 120% 90% at 50% 40%, #f3dcaa 0%, #e8c68a 55%, #c9965a 100%) !important; }
+html body #panel#panel#panel#panel:has(.salon-lista) .cafe-tabs { display: flex !important; gap: 8px !important; padding: 8px !important; margin: 0 0 12px !important;
+  background: linear-gradient(180deg, #fbf0d6, #efdcb2) !important; border-radius: 4px; box-shadow: 0 2px 4px rgba(90,52,22,.35) !important; }
+html body #panel#panel#panel#panel:has(.salon-lista) .cafe-tabs button { flex: 1 1 0; border-radius: 12px !important; border: 2px solid #2a1607 !important;
+  background: linear-gradient(180deg, #6b4022, #45260f) !important; color: #fff6e0 !important; -webkit-text-fill-color: #fff6e0 !important; font: 600 16px/1.1 'Fredoka', sans-serif !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 3px 0 #2a1607 !important; text-shadow: 0 1px 1px rgba(0,0,0,.5) !important; padding: 9px 6px !important; }
+html body #panel#panel#panel#panel:has(.salon-lista) .cafe-tabs button.activo { background: linear-gradient(180deg, #fff1b0 0%, #f2c650 50%, #d39b24 100%) !important; border-color: #8a5a12 !important;
+  color: #3b1d0a !important; -webkit-text-fill-color: #3b1d0a !important; text-shadow: none !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 0 8px rgba(255,200,60,.7), 0 3px 0 #8a5a12 !important; }
+html body #panel#panel#panel#panel:has(.salon-lista) p.nota { background: rgba(250,235,200,.55) !important; border: 2px solid #8a6034 !important; border-radius: 2px !important;
+  color: #2a1505 !important; font-size: 14px !important; line-height: 1.4 !important; padding: 6px 8px !important; }
+/* la tarjeta del caballero */
+html body #panel#panel#panel#panel .salon-lista { display: flex; flex-direction: column; gap: 12px; }
+html body #panel#panel#panel#panel .salon-fila { display: flex !important; align-items: center; gap: 10px; min-height: 108px; margin: 0 !important;
+  border: 24px solid transparent !important; border-image: url('../iconos/ui/salon_marco.webp?v=1126') 62 fill / 24px stretch !important;
+  background: none !important; border-radius: 0 !important; box-shadow: none !important; filter: drop-shadow(0 2px 2px rgba(70,40,15,.35)); padding: 0 !important; }
+html body #panel#panel#panel#panel .salon-fila .salon-foto { flex: none; margin: -12px 0 -12px -12px; }
+html body #panel#panel#panel#panel .salon-fila .salon-foto img { width: 68px !important; height: 68px !important; border-radius: 50% !important; object-fit: cover;
+  border: 3px solid #3b2410 !important; background: #3b2410; box-shadow: 0 2px 3px rgba(0,0,0,.35); display: block; }
+html body #panel#panel#panel#panel .salon-dat { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html body #panel#panel#panel#panel .salon-dat > b { font: 600 18px/1.15 'Fredoka', sans-serif !important; color: #2a1505 !important; }
+html body #panel#panel#panel#panel .salon-st { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 14.5px !important; color: #2a1505 !important; background: none !important; }
+html body #panel#panel#panel#panel .salon-st span { background: none !important; border: 0 !important; padding: 0 !important; color: #2a1505 !important; }
+html body #panel#panel#panel#panel .salon-st .cab-poder { font-weight: 700 !important; }
+html body #panel#panel#panel#panel .salon-exp { position: relative; height: 20px !important; border-radius: 999px !important; background: #5b3a1c !important;
+  border: 2px solid #c9952e !important; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.4) !important; }
+html body #panel#panel#panel#panel .salon-exp > div { height: 100%; border-radius: 999px; background: linear-gradient(180deg, #8ee06a, #3fae2e 55%, #2b8a20) !important; }
+html body #panel#panel#panel#panel .salon-exp > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 12.5px 'Fredoka', sans-serif !important;
+  color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.7) !important; white-space: nowrap; }
+html body #panel#panel#panel#panel .salon-bts { flex: none; display: flex; flex-direction: column; gap: 6px; margin: -12px -12px -12px 0; }
+html body #panel#panel#panel#panel .salon-bts button { min-width: 112px; min-height: 36px; margin: 0 !important; border-radius: 12px !important; border: 2px solid #9a6a1c !important;
+  background: linear-gradient(180deg, #fbe7a6 0%, #eec865 50%, #d8a43a 100%) !important; color: #2a1505 !important; -webkit-text-fill-color: #2a1505 !important;
+  font: 600 16px 'Fredoka', sans-serif !important; text-shadow: 0 1px 0 rgba(255,255,255,.5) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 3px 0 #8a5a12, 0 4px 4px rgba(0,0,0,.25) !important; }
+html body #panel#panel#panel#panel .salon-bts button:disabled { filter: grayscale(.6); opacity: .7; }
+html body #panel#panel#panel#panel .cab-cand { min-height: 92px; }
+@media (max-width: 420px) {
+  html body #panel#panel#panel#panel .salon-fila { border-width: 20px !important; border-image-width: 20px !important; gap: 8px; }
+  html body #panel#panel#panel#panel .salon-fila .salon-foto img { width: 58px !important; height: 58px !important; }
+  html body #panel#panel#panel#panel .salon-dat > b { font-size: 16px !important; }
+  html body #panel#panel#panel#panel .salon-st { font-size: 13px !important; gap: 2px 7px; }
+  html body #panel#panel#panel#panel .salon-bts button { min-width: 92px; min-height: 32px; font-size: 14.5px !important; }
+}
+/* v11.26 ajustes: pergamino más viejo, retrato redondo sin cortarse, botón de gemas dorado y la ✕ marrón como la foto */
+html body #panel#panel#panel#panel:has(.salon-lista) {
+  background: radial-gradient(ellipse 70% 40% at 30% 30%, rgba(255,240,200,.35), transparent 70%), radial-gradient(ellipse 60% 35% at 75% 75%, rgba(150,95,40,.18), transparent 70%),
+    radial-gradient(ellipse 125% 95% at 50% 45%, #efd29c 0%, #dfb877 55%, #b8813f 100%) !important; }
+html body #panel#panel#panel#panel .salon-fila .salon-foto { width: auto !important; height: auto !important; overflow: visible !important; border-radius: 50% !important; margin: 0 !important; background: none !important; border: 0 !important; }
+html body #panel#panel#panel#panel .salon-bts { margin: -10px -8px -10px 0; }
+html body #panel#panel#panel#panel:has(.salon-lista) .cafe-mas { background: linear-gradient(180deg, #fbe7a6, #e2b14a) !important; border: 2px solid #8a5a12 !important; border-radius: 999px !important;
+  color: #2a1505 !important; -webkit-text-fill-color: #2a1505 !important; font-weight: 600 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 2px 0 #8a5a12 !important; text-shadow: none !important; }
+html body #panel#panel#panel#panel:has(.salon-lista) #panel-cerrar { background: radial-gradient(circle at 40% 35%, #6b4022, #3a1f0b) !important; color: #f6cf55 !important; -webkit-text-fill-color: #f6cf55 !important;
+  border: 2px solid #2a1607 !important; box-shadow: 0 2px 4px rgba(0,0,0,.4) !important; }
