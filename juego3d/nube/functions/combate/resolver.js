@@ -185,7 +185,7 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     bajas(LA, r.res.perdA); bajas(LD, r.res.perdD);
     const bo = r.res.botin || {};
     if (LD && SEG.tieneLibro2(LD)) Object.keys(bo).forEach(function (k) { const c = SEG.REC_PARTIDA[k]; if (c) { LD.rec[c] = Math.max(0, (LD.rec[c] || 0) - Math.floor(+bo[k] || 0)); if (LD.recAnt) LD.recAnt[c] = Math.max(0, (LD.recAnt[c] || 0) - Math.floor(+bo[k] || 0)); } });
-    if (LA) SEG.sumarCredito(LA, { rec: bo }, 'botín ' + id, ahora);
+    if (LA) { SEG.sumarCredito(LA, { rec: bo }, 'botín ' + id, ahora); LA.ev = LA.ev || {}; LA.ev.atk = (LA.ev.atk || 0) + 1; } /* fase 4: el ataque cuenta para el torneo */
     if (LA && cortes.A.length) SEG.incidencia(t, db, LA, String(a.atacante), a.atacanteNombre, ahora, 'tropas', 'Atacó con más tropas de las que tiene: ' + cortes.A.slice(0, 5).join(', '), true);
     if (LD && cortes.D.length) SEG.incidencia(t, db, LD, String(a.defensor), a.defensorNombre, ahora, 'tropas', 'Defendió con más tropas de las que tiene: ' + cortes.D.slice(0, 5).join(', '), true);
     if (LA) t.set(refSA, LA); if (LD) t.set(refSD, LD);

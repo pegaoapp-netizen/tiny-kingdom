@@ -92,17 +92,17 @@ function revisar(L, e, ahora, A, pagado, aplicar) {
     const v = Math.min(pagaSeg, falta); pagaSeg -= v; falta -= v;
     if (falta > 1) p.mal = 'faltan ' + Math.round(falta / 60) + ' min de obra (sin relojes ni gemas que lo paguen)';
   });
-  const out = {};
+  const out = {}; let niveles = 0;
   pedidos.forEach(function (p) {
     out[p.c] = out[p.c] || {};
     if (p.mal) { malas.push({ c: p.c, k: p.k, tipo: p.b.tipo, motivo: p.mal }); out[p.c][p.k] = p.a; return; } /* se queda lo de confianza */
     Object.keys(p.cuesta).forEach(function (r) { costes[r] = (costes[r] || 0) + p.cuesta[r]; });
-    out[p.c][p.k] = { tipo: p.b.tipo, n: p.b.n, o: p.b.o, pg: p.pg };
+    out[p.c][p.k] = { tipo: p.b.tipo, n: p.b.n, o: p.b.o, pg: p.pg }; niveles += Math.max(0, p.b.n - p.a.n);
   });
   /* en «aplicar», lo que no cuadra vuelve a como estaba en la partida que se guarda */
   if (aplicar && malas.length) { const cs = ciudadesDe(e); malas.forEach(function (m) { if (cs[m.c]) devolver(cs[m.c], m.k, out[m.c][m.k]); }); }
   L.ob = out; L.bkObra = Math.max(0, cuboO - usoO); L.bkInv = Math.max(0, cuboI - usoI); L.tOb = ahora;
-  return { costes: costes, malas: malas };
+  return { costes: costes, malas: malas, niveles: niveles };
 }
 /* segundos pagados entre dos guardados: relojes que bajaron (el libro de antes contra lo nuevo) y gemas gastadas */
 function pagadoEntre(moAntes, moAhora, gemasAntes, gemasAhora) {
@@ -114,4 +114,7 @@ function pagadoEntre(moAntes, moAhora, gemasAntes, gemasAhora) {
 }
 function iniciar(L, ant) { L.ob = todas(ant || {}); Object.keys(L.ob).forEach(function (c) { Object.keys(L.ob[c]).forEach(function (k) { const x = L.ob[c][k]; x.pg = Math.max(x.n, x.o ? x.o.nivel : 0); }); }); }
 
-module.exports = { revisar: revisar, pagadoEntre: pagadoEntre, iniciar: iniciar, todas: todas, tiempoMin: tiempoMin, SEG_OBJ: SEG_OBJ };
+/* fase 4: el poder más alto que puede tener (edificios e investigación de confianza) */
+function poderObras(ob) { let p = 0; Object.keys(ob || {}).forEach(function (c) { const x = ob[c] || {}; Object.keys(x).forEach(function (k) { const n = x[k].n || 0;
+  p += k === 'cas' ? n * 800 : k === 'mur' ? n * 600 : esInv(k) ? n * 250 : n * 450; }); }); return p; }
+module.exports = { poderObras: poderObras, PODER: T.poder || {}, revisar: revisar, pagadoEntre: pagadoEntre, iniciar: iniciar, todas: todas, tiempoMin: tiempoMin, SEG_OBJ: SEG_OBJ };

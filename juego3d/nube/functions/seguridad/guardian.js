@@ -26,7 +26,9 @@ function huella(c) { return crypto.createHash('sha256').update(String(c || '').t
 function esDueno(correo) { const c = String(correo || '').toLowerCase(); return !!c && (CORREOS_DUENO.indexOf(c) >= 0 || HUELLAS_DUENO.indexOf(huella(c)) >= 0); }
 
 const TOPE_PARTIDA = 900000, MAX_MIN = 30, MAX_INC_DIA = 20, RELOJ_ADELANTADO = 120000, MAX_NUM = 1e15;
-const AJUSTES = { modo: 'observar', topeGemasDia: 600, recHora: 5e7, tropasHora: 2e5, objHora: 60, obrasVel: 5, invVel: 3, vipMin: 30 };
+const AJUSTES = { modo: 'observar', topeGemasDia: 600, recHora: 5e7, tropasHora: 2e5, objHora: 60, obrasVel: 5, invVel: 3, vipMin: 30,
+  /* fase 4: puntos por hora que se dan por buenos en cada clasificación (además de lo que el servidor ve: tropas, obras, relojes, gemas, ataques) y poder extra (equipo, caballeros…) */
+  ptsMain: 20000, ptsE: 0, ptsP: 20000, ptsCamp: 5000, ptsTemp: 20000, poderExtra: 3e6 };
 const Obras = require('./obras.js'); /* fase 3 */
 /* fase 2: lo que el servidor COBRA (relojes) y sus segundos y precio en gemas (igual que js/datos.js) */
 const ACEL = { acel_1m: [60, 1], acel_5m: [300, 2], acel_15m: [900, 5], acel_1h: [3600, 10], acel_2h5: [9000, 15], acel_8h: [28800, 30], acel_12h: [43200, 35], acel_15h: [54000, 40], acel_24h: [86400, 60] };
@@ -40,7 +42,8 @@ function no(codigo, msg) { throw new Fallo(codigo, msg); }
 function dia(ms) { return new Date(ms).toISOString().slice(0, 10); }
 function num(v) { v = +v; return isFinite(v) ? v : NaN; }
 function aj(x) { const o = Object.assign({}, AJUSTES); x = x || {}; if (x.modo === 'aplicar' || x.modo === 'observar') o.modo = x.modo;
-  ['topeGemasDia', 'recHora', 'tropasHora', 'objHora', 'obrasVel', 'invVel', 'vipMin'].forEach(function (k) { const n = Math.floor(+x[k]); if (n > 0 && n < MAX_NUM) o[k] = n; }); return o; }
+  ['ptsE'].forEach(function (k) { if (+x[k] === 0) o[k] = 0; });
+  ['topeGemasDia', 'recHora', 'tropasHora', 'objHora', 'obrasVel', 'invVel', 'vipMin', 'ptsMain', 'ptsE', 'ptsP', 'ptsCamp', 'ptsTemp', 'poderExtra'].forEach(function (k) { const n = Math.floor(+x[k]); if (n > 0 && n < MAX_NUM) o[k] = n; }); return o; }
 
 /* config/seguridad se lee como mucho una vez por minuto por servidor (ahorra una lectura en cada guardado) */
 let cache = null;
@@ -76,14 +79,14 @@ function relojesDe(e) { const o = {}; Object.keys(e.mochila || {}).forEach(funct
 function cubo(b, porHora, ahora) { const cap = porHora * HORAS_CUBO; if (!b || !(b.t > 0)) return { tok: cap, t: ahora }; return { tok: Math.min(cap, (b.tok || 0) + porHora * Math.max(0, ahora - b.t) / 3600000), t: ahora }; }
 /* nuevo valor de confianza de cada cosa: si baja, se cree; si sube, solo lo que cubren los créditos y el cubo del ritmo */
 function confiar(rep, prev, cred, b, porClave) {
-  const out = {}, exceso = [];
+  const out = {}, exceso = []; let libre = 0; /* libre: lo que subió por el ritmo (entrenar, producir), sin créditos */
   Object.keys(Object.assign({}, prev, rep)).forEach(function (k) {
     const x = Math.max(0, rep[k] || 0), p = Math.max(0, prev[k] || 0); if (x <= p) { if (x > 0) out[k] = x; return; }
     let d = x - p; const c = Math.min(cred[k] || 0, d); if (c) { cred[k] -= c; if (!cred[k]) delete cred[k]; d -= c; }
-    const bk = porClave ? (b[k] = b[k] || { tok: 0 }) : b, u = Math.min(bk.tok, d); bk.tok -= u; d -= u;
+    const bk = porClave ? (b[k] = b[k] || { tok: 0 }) : b, u = Math.min(bk.tok, d); bk.tok -= u; d -= u; libre += u;
     out[k] = x - d; if (d > 0) exceso.push(k + ' +' + Math.round(d));
   });
-  return { out: out, exceso: exceso };
+  return { out: out, exceso: exceso, libre: libre };
 }
 /* gastar algo que el servidor cobra (relojes, recursos de un envío, gemas). Vale lo que había antes del último guardado
    (el teléfono descuenta primero y a veces guarda antes de pedir), y se descuenta de los dos: no se puede gastar dos veces. */
@@ -107,7 +110,7 @@ function numerosRotos(e) {
 }
 function arreglarNumeros(e, malos) { malos.forEach(function (k) { const p = k.split('.'); if (p.length === 2) e[p[0]][p[1]] = 0; else e[k] = 0; }); }
 
-function libroNuevo() { return { v: 0, op: '', gemas: null, gemasAnt: null, cr: { rec: {}, tro: {}, obj: {} }, bk: {}, cred: 0, credTot: 0, dia: '', jHoy: 0, t: 0, res: null, rl: { m: 0, n: 0 }, inc: { dia: '', n: 0 }, avisoReloj: 0 }; }
+function libroNuevo() { return { creado: Date.now(), v: 0, op: '', gemas: null, gemasAnt: null, cr: { rec: {}, tro: {}, obj: {} }, bk: {}, cred: 0, credTot: 0, dia: '', jHoy: 0, t: 0, res: null, rl: { m: 0, n: 0 }, inc: { dia: '', n: 0 }, avisoReloj: 0 }; }
 
 /* apunta una incidencia (como mucho MAX_INC_DIA por jugador y día, para no llenar la base de datos) */
 function incidencia(t, db, L, uid, nombre, ahora, tipo, det, grave) {
@@ -159,6 +162,8 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
     const m = Math.floor(ahora / 60000); if (!L.rl || L.rl.m !== m) L.rl = { m: m, n: 0 }; L.rl.n++;
     if (L.rl.n > MAX_MIN) { if (L.rl.n === MAX_MIN + 1) { incidencia(t, db, L, uid, nombre, ahora, 'ritmo', 'Más de ' + MAX_MIN + ' guardados en un minuto', false); t.set(refL, L); } return { ok: false, codigo: 'despacio', v: L.v, ahora: ahora }; }
 
+    /* fase 4: una vez por hora se mira el poder que publicó en el mapa (para ver si pasa del que el servidor sabe) */
+    let poderPub = null; if (!dueno && ahora - (L.tPod || 0) > 3600000) { try { const dA = await t.get(db.collection('aldeas').doc(uid)); poderPub = dA.exists ? +dA.data().poder || 0 : null; } catch (x) { poderPub = null; } L.tPod = ahora; }
     /* primera vez con el guardián: el punto de partida de las gemas sale de la NUBE (lo último guardado), nunca de lo que manda el teléfono */
     if (L.gemas == null || !tieneLibro2(L) || !L.ob) {
       const dJ = await t.get(refJ); let ant = null; try { ant = dJ.exists ? JSON.parse(dJ.data().partida || '') : null; } catch (x) { ant = null; }
@@ -187,13 +192,16 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
       if (aplicar) { e.gemas = permitido; r.gemas = permitido; fix.gemas = permitido; corregido = true; }
     }
     const sube = r.gemas - base;
-    if (sube > 0 && !dueno) { const deCred = Math.min(L.cred || 0, sube); L.cred = (L.cred || 0) - deCred; L.jHoy += Math.min(sube - deCred, Math.max(0, A.topeGemasDia - L.jHoy)); }
+    if (sube > 0 && !dueno) { const deCred = Math.min(L.cred || 0, sube); L.cred = (L.cred || 0) - deCred; L.ev = L.ev || {}; L.ev.compra = (L.ev.compra || 0) + deCred; L.jHoy += Math.min(sube - deCred, Math.max(0, A.topeGemasDia - L.jHoy)); }
     L.gemas = dueno ? r.gemas : Math.min(r.gemas, permitido); /* en «observar» la partida se guarda tal cual, pero el libro solo cuenta lo posible */
     /* 5) fase 3: obras, castillo, muralla e investigación posibles con la hora del servidor y lo pagado (relojes, gemas) */
     let costes = {};
     if (dueno) { Obras.iniciar(L, e); L.tOb = ahora; }
     else {
       const rv = Obras.revisar(L, e, ahora, A, Obras.pagadoEntre(L.mo, relojesDe(e), L.gemasAnt, r.gemas), aplicar); costes = rv.costes;
+      /* fase 4: lo que el servidor VE que hiciste (para los torneos): niveles, relojes y gemas gastados */
+      L.ev = L.ev || {}; L.ev.obra = (L.ev.obra || 0) + rv.niveles; L.ev.gemas = (L.ev.gemas || 0) + Math.max(0, (L.gemasAnt || 0) - r.gemas);
+      const moN = relojesDe(e); Object.keys(L.mo || {}).forEach(function (k) { const d = (L.mo[k] || 0) - (moN[k] || 0); if (d > 0) L.ev.acel = (L.ev.acel || 0) + d; });
       if (rv.malas.length) { incidencia(t, db, L, uid, nombre, ahora, 'obras', rv.malas.slice(0, 4).map(function (m) { return m.tipo + ' (ciudad ' + (+m.c + 1) + '): ' + m.motivo; }).join(' · '), true);
         if (aplicar) { fix.recargarNube = true; corregido = true; } }
     }
@@ -206,10 +214,12 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
       L.bk.tro = cubo(L.bk.tro, A.tropasHora, ahora); L.bk.obj = cubo(L.bk.obj, A.objHora, ahora); L.bk.rec = L.bk.rec || {};
       RECS.forEach(function (k) { L.bk.rec[k] = cubo(L.bk.rec[k], A.recHora, ahora); });
       const cE = confiar(ej, L.ej || {}, L.cr.tro, L.bk.tro, false), cR = confiar(rc, L.rec || {}, L.cr.rec, L.bk.rec, true), cM = confiar(mo, L.mo || {}, L.cr.obj, L.bk.obj, false);
-      L.ej = cE.out; L.rec = cR.out; L.mo = cM.out;
+      L.ej = cE.out; L.rec = cR.out; L.mo = cM.out; L.ev = L.ev || {}; L.ev.tro = (L.ev.tro || 0) + cE.libre; /* tropas nuevas = entrenadas */
       const raros = [].concat(cE.exceso.length ? ['tropas: ' + cE.exceso.slice(0, 5).join(', ')] : [], cR.exceso.length ? ['recursos: ' + cR.exceso.join(', ')] : [], cM.exceso.length ? ['relojes: ' + cM.exceso.slice(0, 5).join(', ')] : []);
       if (raros.length) incidencia(t, db, L, uid, nombre, ahora, 'sospecha', 'Subida imposible (no se le cuenta para atacar, enviar ni acelerar): ' + raros.join(' · '), false);
     }
+    L.poderMax = poderMaximo(L, A); /* fase 4: tope del poder que puede publicar en el mapa y el ranking */
+    if (poderPub != null && poderPub > L.poderMax) incidencia(t, db, L, uid, nombre, ahora, 'poder', 'Publica ' + poderPub + ' de poder (lo posible: ' + L.poderMax + ')', poderPub > 2 * L.poderMax);
     if (extra.sinAppCheck && ahora - (L.avisoAC || 0) > 86400000) { L.avisoAC = ahora; L.sinAC = (L.sinAC || 0) + 1; }
     L.res = r; L.t = ahora; L.v = (L.v || 0) + 1; L.op = op; L.resp = corregido ? { fix: fix } : {};
     t.set(refJ, { usuario: nombre, partida: JSON.stringify(e), actualizado: ahora, version: 1 });
@@ -250,6 +260,73 @@ async function enviar(db, uid, correo, datos, ahora) {
   });
 }
 
+/* ===== FASE 4: CLASIFICACIONES, TORNEOS Y ALIANZAS ===== */
+function poderMaximo(L, A) { let p = 0; Object.keys(L.ej || {}).forEach(function (k) { p += (L.ej[k] || 0) * (Obras.PODER[k] != null ? Obras.PODER[k] : 600); });
+  return Math.round((p + Obras.poderObras(L.ob)) * 1.1 + A.poderExtra); }
+const DIA_MS = 86400000;
+/* qué clasificación es y cuándo empezó su periodo (las mismas fórmulas que el juego: semana desde el lunes, temporada de 14 días) */
+function periodo(col, id, ahora) {
+  if (col === 'temporadas') return { cat: 'Temp', ini: (+id * 14 - 3) * DIA_MS, fin: (+id * 14 + 11) * DIA_MS };
+  const m = /^([ep]?)([0-9]{4,6})$/.exec(id); if (!m) return null;
+  if (/^91[0-9]{4}$/.test(id)) { const sem = Math.floor((ahora / DIA_MS + 3) / 7); return { cat: 'Camp', ini: (sem * 7 - 3) * DIA_MS, fin: (sem * 7 + 4) * DIA_MS }; }
+  if (id === '900000') return { cat: 'Camp', ini: null, fin: Infinity };
+  const sem = +m[2]; return { cat: m[1] === 'e' ? 'E' : m[1] === 'p' ? 'P' : 'Main', ini: (sem * 7 - 3) * DIA_MS, fin: (sem * 7 + 4) * DIA_MS };
+}
+function ptsDe(cat, d, dPoder) { /* puntos que el servidor ve (los mismos pesos que PUNTOS_TORNEO del juego) */
+  if (cat === 'E') return d.tro || 0;
+  if (cat === 'P') return Math.max(0, dPoder);
+  if (cat === 'Camp') return 0;
+  return 2 * (d.tro || 0) + 5 * (d.acel || 0) + 25 * (d.obra || 0) + 120 * (d.atk || 0) + (d.gemas || 0) + (d.compra || 0);
+}
+function resta(a, b) { const o = {}; Object.keys(a || {}).forEach(function (k) { o[k] = Math.max(0, (a[k] || 0) - ((b || {})[k] || 0)); }); return o; }
+async function puntos(db, uid, correo, datos, ahora) {
+  const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = esDueno(correo);
+  const col = String(datos.col || ''), id = String(datos.id || ''), x = datos.datos || {};
+  if (col !== 'torneos' && col !== 'temporadas') no('invalid-argument', 'Clasificación no válida.');
+  if (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id)) no('invalid-argument', 'Clasificación no válida.');
+  const pe = periodo(col, id, ahora); if (!pe || (pe.fin < ahora - DIA_MS)) no('failed-precondition', 'Esa clasificación ya terminó.');
+  const pide = Math.max(0, Math.min(1e15, Math.floor(+x.puntos || 0)));
+  const refL = db.collection('seguridad').doc(uid), refP = db.collection(col).doc(id).collection('puntos').doc(uid);
+  return db.runTransaction(async function (t) {
+    const [dL, dP] = await Promise.all([t.get(refL), t.get(refP)]);
+    const L = Object.assign(libroNuevo(), dL.exists ? dL.data() : {}); L.pt = L.pt || {}; L.ev = L.ev || {};
+    const k = col.slice(0, 1) + id;
+    /* la primera vez en este periodo: lo que ya tenía publicado vale hasta lo que da el ritmo desde que empezó */
+    const ini = pe.ini != null ? Math.min(ahora, pe.ini) : (L.creado || ahora - 7 * DIA_MS);
+    let pt = L.pt[k]; if (!pt) pt = { p: 0, ev: Object.assign({}, L.ev), pm: L.poderMax || 0, t: Math.max(ini, ahora - 14 * DIA_MS) };
+    const ritmo = A['pts' + pe.cat] || 0, permitido = pt.p + ptsDe(pe.cat, resta(L.ev, pt.ev), (L.poderMax || 0) - (pt.pm || 0)) + ritmo * Math.max(0, ahora - pt.t) / 3600000;
+    let vale = pide;
+    if (!dueno && pide > permitido + 1) { incidencia(t, db, L, uid, x.nombre, ahora, 'puntos', col + ' ' + id + ': pidió ' + pide + ' puntos (lo posible: ' + Math.floor(permitido) + ')', pide > permitido * 2 + 1000);
+      if (aplicar) vale = Math.floor(permitido); }
+    const doc = { nombre: String(x.nombre || '?').slice(0, 30) || '?', puntos: vale, alianza: typeof x.alianza === 'string' ? x.alianza.slice(0, 4) : null, actualizado: ahora };
+    if (col === 'temporadas') doc.liq = Math.max(0, Math.min(vale, Math.floor(+x.liq || 0)));
+    t.set(refP, doc);
+    L.pt[k] = { p: dueno ? vale : Math.min(vale, Math.floor(permitido)), ev: Object.assign({}, L.ev), pm: L.poderMax || 0, t: ahora };
+    Object.keys(L.pt).forEach(function (q) { if (ahora - (L.pt[q].t || 0) > 30 * DIA_MS) delete L.pt[q]; }); /* las viejas se olvidan */
+    if (dL.exists || L.inc.n) t.set(refL, L);
+    return { ok: true, puntos: vale, recortado: vale < pide };
+  });
+}
+/* donar a la alianza: 100.000 de un recurso (del libro), como mucho 10 al día, y la alianza sube 100 de exp. y 100 de mérito */
+const DONAR = { cant: 100000, xp: 100, ma: 100, dia: 10 };
+async function donar(db, uid, correo, datos, ahora) {
+  const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = esDueno(correo), tag = String(datos.tag || ''), r = String(datos.r || '');
+  if (!/^[A-Z0-9]{2,4}$/.test(tag) || !REC_PARTIDA[r]) no('invalid-argument', 'Donación no válida.');
+  const refL = db.collection('seguridad').doc(uid), refA = db.collection('alianzas').doc(tag);
+  return db.runTransaction(async function (t) {
+    const [dL, dA, dYo] = await Promise.all([t.get(refL), t.get(refA), t.get(db.collection('aldeas').doc(uid))]);
+    if (!dA.exists || !dYo.exists || dYo.data().alianza !== tag) no('failed-precondition', 'No eres de esa alianza.');
+    const L = Object.assign(libroNuevo(), dL.exists ? dL.data() : {}), hoy = dia(ahora); if (!L.don || L.don.dia !== hoy) L.don = { dia: hoy, n: 0 };
+    if (!dueno && L.don.n >= DONAR.dia) no('failed-precondition', 'Ya donaste ' + DONAR.dia + ' veces hoy. Vuelve mañana.');
+    if (!dueno && tieneLibro2(L) && !gastar(L, 'rec', REC_PARTIDA[r], DONAR.cant)) { incidencia(t, db, L, uid, '', ahora, 'donar', 'Quiso donar ' + DONAR.cant + ' ' + r + ' sin tenerlos', true);
+      if (aplicar) { t.set(refL, L); return { ok: false, codigo: 'sin-recursos' }; } }
+    if (!dueno && aplicar && !tieneLibro2(L)) no('failed-precondition', 'Guarda tu partida y vuelve a intentarlo.');
+    L.don.n++; const a = dA.data();
+    t.update(refA, { xp: (+a.xp || 0) + DONAR.xp, ma: (+a.ma || 0) + DONAR.ma }); t.set(refL, L);
+    return { ok: true, xp: DONAR.xp, ma: DONAR.ma };
+  });
+}
+
 /* ===== PANEL DEL DUEÑO ===== */
 async function dueno(db, correo, datos, ahora) {
   if (!esDueno(correo)) no('permission-denied', 'Solo el dueño.');
@@ -260,5 +337,5 @@ async function dueno(db, correo, datos, ahora) {
   return { ok: true, ajustes: await leerAjustes(db, ahora), lista: l.docs.map(function (d) { const x = d.data(); x.id = d.id; return x; }) };
 }
 
-module.exports = { guardar: guardar, enviar: enviar, sumarCredito: sumarCredito, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, ACEL: ACEL, GEMAS_HORA: GEMAS_HORA, PASA_HERIDOS: PASA_HERIDOS, REC_PARTIDA: REC_PARTIDA,
+module.exports = { puntos: puntos, donar: donar, poderMaximo: poderMaximo, guardar: guardar, enviar: enviar, sumarCredito: sumarCredito, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, ACEL: ACEL, GEMAS_HORA: GEMAS_HORA, PASA_HERIDOS: PASA_HERIDOS, REC_PARTIDA: REC_PARTIDA,
   leerAjustes: leerAjustes, libroNuevo: libroNuevo, gastar: gastar, topeTropas: topeTropas, tieneLibro2: tieneLibro2, incidencia: incidencia, sumar: sumar, _olvidarAjustes: _olvidarAjustes };

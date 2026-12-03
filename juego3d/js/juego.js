@@ -3542,7 +3542,7 @@
     if (cantRec(r) < DONAR_AL.cant) { consejoTemporal(L('No tienes ', 'You do not have ') + formatoNumero(DONAR_AL.cant) + ' ' + T('r_' + r)); sonar('error'); return; }
     if (r === 'hierro') quitarRec('hierro', DONAR_AL.cant); else { var c = {}; c[r] = DONAR_AL.cant; if (!pagar(c)) return; }
     d.n++;
-    Cuentas.donarAlianza(al.tag, DONAR_AL.xp, DONAR_AL.ma).then(function () {
+    Cuentas.donarAlianza(al.tag, DONAR_AL.xp, DONAR_AL.ma, r).then(function () {
       alLoc().puntos += DONAR_AL.mp; al.xp = (al.xp || 0) + DONAR_AL.xp; al.ma = (al.ma || 0) + DONAR_AL.ma;
       sonar('moneda'); consejoTemporal('🤝 +' + DONAR_AL.xp + ' ' + L('exp. de alianza', 'alliance exp') + ' · +' + DONAR_AL.ma + ' MA · +' + DONAR_AL.mp + ' MP');
       guardar(true); actualizarHUD(); pintarHubAlianza();

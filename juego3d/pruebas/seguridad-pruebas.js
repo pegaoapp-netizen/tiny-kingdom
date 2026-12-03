@@ -13,7 +13,8 @@ function Base(datos) {
   function ref(col, id) { if (!id) id = 'auto' + (++auto) + 'xxxxxxxx'; return { col: col, id: id,
     get: function () { var d = (datos[col] || {})[id]; return Promise.resolve({ exists: !!d, data: function () { return copia(d); } }); },
     set: function (v) { (datos[col] = datos[col] || {})[id] = copia(v); return Promise.resolve(); },
-    update: function (v) { Object.assign(datos[col][id], copia(v)); return Promise.resolve(); } }; }
+    update: function (v) { Object.assign(datos[col][id], copia(v)); return Promise.resolve(); },
+    collection: function (c) { var sub = col + '/' + id + '/' + c, q = consulta(sub); q.doc = function (i2) { return ref(sub, i2); }; return q; } }; }
   function consulta(col, orden, dir, lim) { return { orderBy: function (c, d) { return consulta(col, c, d, lim); }, limit: function (n) { return consulta(col, orden, dir, n); },
     get: function () { var l = Object.keys(datos[col] || {}).map(function (id) { return { id: id, d: datos[col][id] }; }); if (orden) l.sort(function (a, b) { return (a.d[orden] - b.d[orden]) * (dir === 'desc' ? -1 : 1); }); if (lim) l = l.slice(0, lim);
       return Promise.resolve({ docs: l.map(function (x) { return { id: x.id, data: function () { return copia(x.d); } }; }) }); } }; }
@@ -234,5 +235,42 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
   await prueba('fase 3 · las otras ciudades también se vigilan', async function () {
     var vl = function (c) { return { activa: 0, lista: [{ datos: null }, { datos: { castillo: c } }] }; };
     var db = base3({ villas: vl(6) }); await guardar(db, { villas: vl(6) }); var r = await guardar(db, { villas: vl(8) }, T0 + MIN); assert.ok(r.fix.recargarNube); assert.strictEqual(nube(db, 'A').villas.lista[1].datos.castillo, 6); });
+  /* ===================== FASE 4: TORNEOS, TEMPORADAS, PODER Y ALIANZAS ===================== */
+  var SEM = Math.floor((T0 / DIA + 3) / 7), INI = (SEM * 7 - 3) * DIA, H = 3600000;
+  function pts(db, col, id, p, ahora, correo, x) { return G.puntos(db, 'A', correo || JUG, { col: col, id: String(id), datos: Object.assign({ nombre: 'Pepe', puntos: p, alianza: null }, x || {}) }, ahora); }
+  function docPts(db, col, id) { return ((((db.datos[col + '/' + id + '/puntos'] || {})))); }
+  await prueba('fase 4 · torneo semanal: 1.000 millones de puntos inventados → solo lo posible, y lo escribe el servidor', async function () {
+    var db = base(); await guardar(db, {}); var r = await pts(db, 'torneos', SEM, 1e9, T0);
+    var hs = (T0 - INI) / H; assert.ok(r.recortado); assert.ok(r.puntos <= 20000 * hs + 1, r.puntos + ' > ' + 20000 * hs); assert.strictEqual(db.datos['torneos/' + SEM + '/puntos'].A.puntos, r.puntos, 'el documento del ranking lo escribe el servidor con lo posible');
+    assert.strictEqual(incid(db, 'puntos').length, 1); });
+  await prueba('fase 4 · lo que el servidor VE que hiciste cuenta entero (10.000 tropas entrenadas = 20.000 puntos)', async function () {
+    var db = base(); G._olvidarAjustes(); db.datos.config.seguridad.ptsMain = 1; await guardar(db, {}); await pts(db, 'torneos', SEM, 0, T0);
+    await guardar(db, { tropas: { espadachin: 50 + 10000 } }, T0 + 60000); var r = await pts(db, 'torneos', SEM, 20000, T0 + 61000); assert.ok(!r.recortado, JSON.stringify(r)); assert.strictEqual(r.puntos, 20000); });
+  await prueba('fase 4 · torneo de entrenamiento: no más puntos que tropas entrenadas', async function () {
+    var db = base(); await guardar(db, {}); await pts(db, 'torneos', 'e' + SEM, 0, T0); await guardar(db, { tropas: { espadachin: 50 + 300 } }, T0 + 60000);
+    var r = await pts(db, 'torneos', 'e' + SEM, 5000, T0 + 61000); assert.strictEqual(r.puntos, 300); });
+  await prueba('fase 4 · pedir puntos muchas veces no suma el ritmo dos veces', async function () {
+    var db = base(); G._olvidarAjustes(); db.datos.config.seguridad.ptsMain = 3600; await guardar(db, {}); await pts(db, 'torneos', SEM, 0, T0);
+    var a = await pts(db, 'torneos', SEM, 1e6, T0 + 10000), b = await pts(db, 'torneos', SEM, 1e6, T0 + 20000); assert.ok(a.puntos <= 10 && b.puntos <= 20, a.puntos + ' ' + b.puntos); });
+  await prueba('fase 4 · temporada: la liquidación nunca pasa de los puntos; un torneo que ya terminó no se toca', async function () {
+    var db = base(); await guardar(db, {}); var tid = Math.floor((T0 / DIA + 3) / 14), r = await pts(db, 'temporadas', tid, 100, T0, null, { liq: 900 });
+    assert.ok(r.ok); try { await pts(db, 'torneos', SEM - 3, 5, T0); assert.fail(); } catch (e) { assert.ok(/terminó/.test(e.message)); } });
+  await prueba('fase 4 · un ataque resuelto por el juez suma 120 puntos de torneo', async function () {
+    var db = base('aplicar', { jugadores: { A: { partida: partida({ tropas: { espadachin: 1000 } }) } }, ataques: { y1: ataque({ tropasA: { espadachin: 1000 } }) }, aldeas: { D: {}, A: {} } });
+    G._olvidarAjustes(); db.datos.config.seguridad.ptsMain = 1; await guardar(db, { tropas: { espadachin: 1000 } }); await pts(db, 'torneos', SEM, 0, T0);
+    await Juez.resolverEnTransaccion(db, 'y1', T0, 'A'); var r = await pts(db, 'torneos', SEM, 120, T0 + 1000); assert.ok(!r.recortado, JSON.stringify(r)); });
+  await prueba('fase 4 · el dueño pone los puntos que quiera', async function () { var db = base(); await guardar(db, {}, T0, { correo: DUENO }); var r = await pts(db, 'torneos', SEM, 9e12, T0, DUENO); assert.strictEqual(r.puntos, 9e12); });
+  await prueba('fase 4 · el servidor calcula el poder máximo y avisa si el del mapa pasa de él', async function () {
+    var db = base('aplicar', { aldeas: { A: { poder: 9e12 } } }); await guardar(db, {}); var L = db.datos.seguridad.A;
+    assert.ok(L.poderMax > 0 && L.poderMax < 1e8, String(L.poderMax)); assert.strictEqual(incid(db, 'poder').length, 1); });
+  function baseDon() { var db = base(); db.datos.aldeas = { A: { alianza: 'ROJO' } }; db.datos.alianzas = { ROJO: { xp: 0, ma: 0 } }; db.datos.jugadores.A.partida = partida({ monedas: 2e6 }); return db; }
+  function don(db) { return G.donar(db, 'A', JUG, { tag: 'ROJO', r: 'oro' }, T0); }
+  await prueba('fase 4 · donar a la alianza: sale del libro, sube la alianza y como mucho 10 al día', async function () {
+    var db = baseDon(); await guardar(db, { monedas: 2e6 }); for (var i = 0; i < 10; i++) assert.ok((await don(db)).ok);
+    assert.strictEqual(db.datos.alianzas.ROJO.xp, 1000); assert.strictEqual(db.datos.seguridad.A.rec.monedas, 1e6); try { await don(db); assert.fail(); } catch (e) { assert.ok(/10 veces/.test(e.message)); } });
+  await prueba('fase 4 · donar sin recursos o fuera de tu alianza → no; 15 a la vez → solo las que caben', async function () {
+    var db = baseDon(); db.datos.jugadores.A.partida = partida({ monedas: 250000 }); await guardar(db, { monedas: 250000 });
+    var rs = await Promise.all(Array.from({ length: 15 }, function () { return don(db); })); assert.strictEqual(rs.filter(function (r) { return r.ok; }).length, 2); assert.strictEqual(db.datos.alianzas.ROJO.xp, 200);
+    try { await G.donar(db, 'A', JUG, { tag: 'AZUL', r: 'oro' }, T0); assert.fail(); } catch (e) { assert.ok(/alianza/.test(e.message)); } });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); if (mal) process.exit(1);
 })();

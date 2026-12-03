@@ -259,7 +259,8 @@ var Cuentas = (function () {
     // v6.34: torneo semanal
     puntosTorneo: function (semana, datos) {
       if (!usuario) return Promise.resolve();
-      return db.collection('torneos').doc(String(semana)).collection('puntos').doc(usuario.uid).set(datos);
+      var uid = usuario.uid; function directo() { return db.collection('torneos').doc(String(semana)).collection('puntos').doc(uid).set(datos); }
+      return window.TkSeguridad && TkSeguridad.puntos ? TkSeguridad.puntos('torneos', semana, datos).then(function (v) { if (v === 'directo') return directo(); }) : directo(); /* fase 4: los apunta el servidor */
     },
     topTorneo: function (semana, n) {
       return db.collection('torneos').doc(String(semana)).collection('puntos').orderBy('puntos', 'desc').limit(n || 50).get().then(function (q) {
@@ -269,7 +270,8 @@ var Cuentas = (function () {
     // v7.76: torneo de temporada (14 días)
     puntosTemporada: function (id, datos) {
       if (!usuario) return Promise.resolve();
-      return db.collection('temporadas').doc(String(id)).collection('puntos').doc(usuario.uid).set(datos);
+      var uid = usuario.uid; function directo() { return db.collection('temporadas').doc(String(id)).collection('puntos').doc(uid).set(datos); }
+      return window.TkSeguridad && TkSeguridad.puntos ? TkSeguridad.puntos('temporadas', id, datos).then(function (v) { if (v === 'directo') return directo(); }) : directo(); /* fase 4 */
     },
     topTemporada: function (id, n) {
       return db.collection('temporadas').doc(String(id)).collection('puntos').orderBy('puntos', 'desc').limit(n || 50).get().then(function (q) {
@@ -280,7 +282,9 @@ var Cuentas = (function () {
       return db.collection('alianzas').doc(tag).get().then(function (d) { return d.exists ? d.data() : null; });
     },
     // v7.99: DONAR a la alianza: sube la experiencia (nivel) y el Mérito de Alianza que gasta el Canciller en bonificaciones
-    donarAlianza: function (tag, xp, ma) { var FV = firebase.firestore.FieldValue; return db.collection('alianzas').doc(tag).update({ xp: FV.increment(Math.floor(xp)), ma: FV.increment(Math.floor(ma)) }); },
+    donarAlianza: function (tag, xp, ma, r) { var yo = this; function directo() { return yo._donarDirecto(tag, xp, ma); } /* fase 4: con «r» (el recurso) la hace el servidor */
+      return r && window.TkSeguridad && TkSeguridad.donar ? TkSeguridad.donar(tag, r).then(function (v) { if (v === 'directo') return directo(); }) : directo(); },
+    _donarDirecto: function (tag, xp, ma) { var FV = firebase.firestore.FieldValue; return db.collection('alianzas').doc(tag).update({ xp: FV.increment(Math.floor(xp)), ma: FV.increment(Math.floor(ma)) }); },
     mejorarBonifAlianza: function (tag, k, nivel, costo) { var FV = firebase.firestore.FieldValue, u = { ma: FV.increment(-Math.floor(costo)) }; u['bonif.' + k] = nivel; return db.collection('alianzas').doc(tag).update(u); },
     alianzas: function () {
       return db.collection('alianzas').orderBy('creada', 'desc').limit(50).get().then(function (q) {

@@ -50,7 +50,7 @@
   "pantallaCuenta": "fc5b58e6a7d7bf5f",
   "pantallaInicio": "7c4211c0ffd56a0e",
   "js/tk-portada.js": "9d7392121c3fb714",
-  "js/cuentas.js": "aab0ba8456550256"
+  "js/cuentas.js": "4744c2d09f8f4cc3"
  },
  "chat": {
   "perfilJugador": "6ac6b5f0ef3dd60e",
@@ -58,6 +58,6 @@
   "abrirPanelChat": "85474d17205892e5"
  },
  "reglas": {
-  "nube/firestore.rules": "c485bccc2da341d6"
+  "nube/firestore.rules": "16dabd2d67f6f836"
  }
 }

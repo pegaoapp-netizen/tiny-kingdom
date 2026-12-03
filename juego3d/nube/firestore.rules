@@ -37,6 +37,11 @@ service cloud.firestore {
         && request.resource.data.progreso is int && request.resource.data.actualizado is int;
     }
     /* mejora-seguridad: con el guardián en modo «aplicar» la partida solo la escribe el servidor (función guardarPartida) */
+    function poderPosible(uid, p) {
+      return !guardianAplica()
+        || (exists(/databases/$(database)/documents/seguridad/$(uid)) && p <= get(/databases/$(database)/documents/seguridad/$(uid)).data.get('poderMax', 0))
+        || (!exists(/databases/$(database)/documents/seguridad/$(uid)) && p <= 100000);
+    }
     function guardianAplica() {
       return exists(/databases/$(database)/documents/config/seguridad)
         && get(/databases/$(database)/documents/config/seguridad).data.get('modo', 'observar') == 'aplicar';
@@ -68,6 +73,7 @@ service cloud.firestore {
         && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 30
         && request.resource.data.nivel is int && request.resource.data.nivel >= 1 && request.resource.data.nivel <= 100000
         && request.resource.data.poder is int && request.resource.data.poder >= 0 && request.resource.data.poder <= 1000000000000000
+        && poderPosible(uid, request.resource.data.poder) /* mejora-seguridad fase 4: el poder del mapa y el ranking no pasa de lo que el servidor sabe */
         && request.resource.data.x is int && request.resource.data.x >= 0 && request.resource.data.x < 300
         && request.resource.data.y is int && request.resource.data.y >= 0 && request.resource.data.y < 300
         && request.resource.data.actualizado is int
@@ -83,7 +89,7 @@ service cloud.firestore {
     // v6.34: torneo semanal. Cada jugador escribe solo sus puntos de la semana que corre.
     match /torneos/{semana}/puntos/{uid} {
       allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow create, update: if request.auth != null && request.auth.uid == uid && !guardianAplica() /* mejora-seguridad fase 4: con «aplicar» los puntos los escribe el servidor */
         && semana.matches('^[ep]?[0-9]{4,6}$') // v8.48: e = Entrenamiento, p = Poder
         && request.resource.data.keys().hasOnly(['nombre', 'puntos', 'alianza', 'actualizado'])
         && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 30
@@ -94,7 +100,7 @@ service cloud.firestore {
     // v7.76: torneo de temporada (14 días). Cada jugador escribe solo sus puntos.
     match /temporadas/{temp}/puntos/{uid} {
       allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow create, update: if request.auth != null && request.auth.uid == uid && !guardianAplica() /* fase 4 */
         && temp.matches('^[0-9]{3,6}$')
         && request.resource.data.keys().hasOnly(['nombre', 'puntos', 'liq', 'alianza', 'actualizado'])
         && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 30
@@ -119,6 +125,9 @@ service cloud.firestore {
       // v7.17: antes solo dejaba idioma y anuncio, por eso no se podía nombrar un vicecanciller ni ceder la cancillería
       allow update: if request.auth != null && resource.data.lider == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['idioma', 'descripcion', 'rangos', 'lider', 'liderNombre', 'bonif', 'ma', 'expulsados'])
+        /* mejora-seguridad fase 4: con «aplicar», el mérito (ma) solo baja y cada mejora (bonif) cuesta al menos 1.000 de mérito y no pasa de 10 */
+        && (!guardianAplica() || (request.resource.data.get('ma', 0) <= resource.data.get('ma', 0)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['bonif']) || request.resource.data.get('ma', 0) <= resource.data.get('ma', 0) - 1000)))
         && (!('expulsados' in request.resource.data) || (request.resource.data.expulsados is map && request.resource.data.expulsados.size() <= 300))
         && (!('ma' in request.resource.data) || (request.resource.data.ma is int && request.resource.data.ma >= 0))
         && (!('bonif' in request.resource.data) || (request.resource.data.bonif is map && request.resource.data.bonif.size() <= 10))
@@ -134,7 +143,7 @@ service cloud.firestore {
         && request.resource.data.expulsados is map && request.resource.data.expulsados.size() <= 300
         && request.resource.data.expulsados.get(resource.data.lider, 0) == resource.data.get('expulsados', {}).get(resource.data.lider, 0);
       // v7.99: cualquier miembro dona: solo suben la experiencia (xp) y el Mérito de Alianza (ma), poco a poco
-      allow update: if request.auth != null
+      allow update: if request.auth != null && !guardianAplica() /* fase 4: con «aplicar» las donaciones las hace el servidor */
         && exists(/databases/$(database)/documents/aldeas/$(request.auth.uid))
         && get(/databases/$(database)/documents/aldeas/$(request.auth.uid)).data.get('alianza', '') == tag
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['xp', 'ma'])

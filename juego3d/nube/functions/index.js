@@ -126,6 +126,8 @@ exports.guardarPartida = onCall({ region: 'us-central1', memory: '256MiB', concu
   try {
     if (d.accion === 'dueno') return await Guardian.dueno(db, correo, d, Date.now());
     if (d.accion === 'enviar') return await Guardian.enviar(db, req.auth.uid, correo, d, Date.now()); /* fase 2: envíos entre aliados */
+    if (d.accion === 'puntos') return await Guardian.puntos(db, req.auth.uid, correo, d, Date.now()); /* fase 4: torneos y temporadas */
+    if (d.accion === 'donar') return await Guardian.donar(db, req.auth.uid, correo, d, Date.now()); /* fase 4: donaciones a la alianza */
     return await Guardian.guardar(db, req.auth.uid, correo, d, Date.now(), { sinAppCheck: !req.app });
   } catch (e) { if (e instanceof Guardian.Fallo) throw new HttpsError(e.codigo, e.message); console.error('guardarPartida', e); throw new HttpsError('internal', 'No se pudo guardar: inténtalo otra vez.'); }
 });
