@@ -306,7 +306,10 @@ var Cuentas = (function () {
     // v8.04: expulsar de la alianza (Canciller o Vicecanciller)
     expulsarDeAlianza: function (tag, uid) { var d = {}; d['expulsados.' + uid] = Date.now(); return db.collection('alianzas').doc(tag).update(d); },
     ajustesAlianza: function (tag, datos) { return db.collection('alianzas').doc(tag).update(datos); },
-    atacar: function (r) { return db.collection('ataques').add(r); },
+    /* v11.42 (dueño: «mandé y se hicieron dos ataques»): el ataque lleva SIEMPRE el mismo número aunque se reintente; si ya llegó a la nube, no se crea otro */
+    idAtaque: function () { return db.collection('ataques').doc().id; },
+    atacar: function (r, id) { if (!id) return db.collection('ataques').add(r); var ref = db.collection('ataques').doc(id);
+      return ref.set(r).then(function () { return ref; }, function (e) { return ref.get().then(function (s) { if (s.exists) return ref; throw e; }, function () { throw e; }); }); },
     ataquesNuevos: function () {
       if (!usuario) return Promise.resolve([]);
       return db.collection('ataques').where('defensor', '==', usuario.uid).where('visto', '==', false).limit(20).get()

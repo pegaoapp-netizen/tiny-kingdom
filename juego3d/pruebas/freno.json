@@ -1,6 +1,6 @@
 {
  "ataque": {
-  "realizarAtaque": "62c58d9dd7855d91",
+  "realizarAtaque": "63287a4415dcadf8",
   "llegarMarcha": "5c24a68a66cb55ea",
   "decidirAtaque": "a6bc97fda7eae02a",
   "resolverBatalla": "11aef90b52db97a1",
@@ -15,7 +15,7 @@
   "curarHeridos": "f47212689c4104a1"
  },
  "marchas": {
-  "abrirMarcha": "0a9d31599b35158a",
+  "abrirMarcha": "8958ecee92706405",
   "tamanoMarcha": "bab6da31a1fdf96f",
   "maxMarchas": "d286f48a2d43df26",
   "enMarcha": "3aabebf14388695c",
@@ -50,7 +50,7 @@
   "pantallaCuenta": "fc5b58e6a7d7bf5f",
   "pantallaInicio": "7c4211c0ffd56a0e",
   "js/tk-portada.js": "9d7392121c3fb714",
-  "js/cuentas.js": "7a85fa607a16452e"
+  "js/cuentas.js": "b0fd2d5a89bdf9fb"
  },
  "chat": {
   "perfilJugador": "6ac6b5f0ef3dd60e",

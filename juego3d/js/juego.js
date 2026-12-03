@@ -11056,6 +11056,7 @@
       else if (q === 'siguiente') { if (total() <= 0) { $('mc-aviso').textContent = L('Elige al menos una tropa.', 'Choose at least one troop.'); sonar('error'); return; } vista = 'recursos'; }
       else if (q === 'pot') usarPotenciador(b.dataset.k); // v8.18
       else if (q === 'h2' && window.TkHeroes2) TkHeroes2.alternar(sel, b.dataset.id); /* heroes-v2 */
+      else if (q === 'h2acel') { abrirAcelerar('heroe:' + b.dataset.id); var ivA = setInterval(function () { if ($('acelerar-elegir')) return; clearInterval(ivA); if (d.isConnected) pintar(); }, 400); return; } /* v11.42 (dueño: «algo que despierte a esos vagos»): despertar al héroe sin salir de Escoger tropas */
       else if (q === 'h2form' && window.TkHeroes2) TkHeroes2.usarFormacion(sel, b.dataset.id); /* heroes-v2 */
       else if (q === 'carro-max') { var libM = libresVillaT(); estado.carrosAtaque = estado.carrosAtaque || {}; estado.carrosAtaque[b.dataset.t] = libM[b.dataset.t] || 0; }
       else if (q === 'marchar') {
@@ -11218,7 +11219,8 @@
     if (estado.alianza) doc.alA = estado.alianza;
     if (a.alianza) doc.alD = a.alianza;
     sonar('cuerno');
-    Cuentas.atacar(doc).catch(function () { if (doc.retA == null) throw 0; delete doc.retA; return Cuentas.atacar(doc); /* rama combate-v2: reglas viejas sin retA */ }).catch(function () { doc = docSin; return Cuentas.atacar(doc); }).then(function (ref) {
+    var idAt = Cuentas.idAtaque ? Cuentas.idAtaque() : null; /* v11.42: un solo número para este ataque, así un reintento nunca hace dos ataques */
+    Cuentas.atacar(doc, idAt).catch(function () { if (doc.retA == null) throw 0; delete doc.retA; return Cuentas.atacar(doc, idAt); /* rama combate-v2: reglas viejas sin retA */ }).catch(function () { doc = docSin; return Cuentas.atacar(doc, idAt); }).then(function (ref) {
       doc.id = ref.id; marchas.push(doc);
       estado.marchaTropas = estado.marchaTropas || {}; estado.marchaTropas[ref.id] = JSON.parse(JSON.stringify(estado.ultimaMarcha || { tropas: miComposicion(), heroe: liderActual() })); if (window.TkHeroes2 && estado.ultimaMarcha && (estado.ultimaMarcha.h2 || []).length) TkHeroes2.alMarchar(ref.id, estado.ultimaMarcha.h2); if (window.TkCab2) TkCab2.alMarchar(ref.id, estado.ultimaMarcha); /* v11.06: el servidor apunta qué caballeros van */ /* heroes-v2: el servidor aparta a los héroes para esta marcha */ estado.marchaTropas[ref.id].dur = viaje; // v7.51: duración base del viaje (los aceleradores de la ida no acortan la vuelta)
       estado.destinos = estado.destinos || {}; estado.destinos[ref.id] = { x: a.x, y: a.y };
