@@ -12757,7 +12757,9 @@
   };
   var EV_INICIO_UTC = 15, EV_HORAS = 11;
   // eventos sueltos (fuera del calendario): la Ruleta de estreno, del 19 de noviembre (5 pm NY) al 20 (5 am NY)
-  var EVENTOS_EXTRA = [{ k: 'ruleta', ini: Date.UTC(2026, 10, 19, 22, 0), fin: Date.UTC(2026, 10, 24, 10, 0) }]; // v6.88: Ruleta de estreno alargada para seguir probando
+  var EVENTOS_EXTRA = [{ k: 'ruleta', ini: Date.UTC(2026, 10, 19, 22, 0), fin: Date.UTC(2026, 10, 24, 10, 0) },
+    /* v11.54 (dueño): Azar Premium y Ruleta 12 horas a la vez para revisarlos antes de las tiendas (3 dic 2 pm NY → 4 dic 2:30 am NY) */
+    { k: 'ruleta', ini: Date.UTC(2026, 11, 3, 19, 0), fin: Date.UTC(2026, 11, 4, 7, 30) }, { k: 'premium', ini: Date.UTC(2026, 11, 3, 19, 0), fin: Date.UTC(2026, 11, 4, 7, 30) }]; // v6.88: Ruleta de estreno alargada para seguir probando
   function forzarEventos() { return /[?&]eventos=1/.test(location.search); }
   // devuelve { fin, id } si el evento está activo ahora, o null
   function eventoActivo(k) {
