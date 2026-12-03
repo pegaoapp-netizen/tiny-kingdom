@@ -430,6 +430,9 @@ var Cuentas = (function () {
     leerConfigJuego: function () { return db.collection('config').doc('heroes').get().then(function (d) { return d.exists ? d.data() : null; }); }, /* v8.41 */
     guardarConfigHeroes: function (l, arm, tr, vi, cab) { var o = { lanzados: (l || []).slice(0, 30).map(String), fecha: Date.now() }; if (Array.isArray(arm)) o.armaduras = arm.slice(0, 40).map(String); if (Array.isArray(tr)) o.tropas = tr.slice(0, 40).map(String); if (Array.isArray(vi)) o.villas = vi.slice(0, 4).map(Number); /* v10.52 */ if (cab && typeof cab === 'object') { o.cab = {}; Object.keys(cab).slice(0, 80).forEach(function (k) { var v = Math.round(+cab[k]); if (v > 0) o.cab[String(k)] = v; }); } /* v10.66: fechas de los objetos de caballero */ return db.collection('config').doc('heroes').set(o); },
     premioSoporteListo: function (id) { return db.collection('soporte').doc(id).update({ premioListo: Date.now() }); }, // v8.23
+    /* v11.40: chat con Soporte: el jugador suma su mensaje (y la respuesta de la IA) al final; el dueño suma las suyas */
+    seguirSoporte: function (id, hilo, premio) { var o = { hilo: hilo, ult: Date.now() }; if (premio) o.iaPremio = String(premio).slice(0, 400); return db.collection('soporte').doc(id).update(o); },
+    seguirSoporteDueno: function (id, hiloEq) { return db.collection('soporte').doc(id).update({ hiloEq: hiloEq, ult: Date.now() }); },
     borrarSoporte: function (id) { return db.collection('soporte').doc(id).delete(); },
     regalosRecibidos: function () {
       if (!usuario) return Promise.resolve([]);

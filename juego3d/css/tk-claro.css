@@ -311,3 +311,10 @@ html body #panel#panel#panel#panel .cg-elegir .cg-foto.vacio::after { content: '
   html body #panel#panel#panel#panel .cg-dat > b { font-size: 16.5px !important; } html body #panel#panel#panel#panel .cg-dat > small { font-size: 13.5px !important; }
   html body #panel#panel#panel#panel .cafe-tabs button { font-size: 14.5px !important; }
 }
+
+/* ================= v11.40: CHAT CON SOPORTE (los mensajes del jugador a la derecha, la caja para responder abajo) ================= */
+html body #panel#panel#panel .sp-yo { align-self: flex-end; max-width: 88%; background: #fff3c4 !important; border-right: 4px solid #c9962a; border-radius: 6px; padding: 6px 8px; }
+html body #panel#panel#panel .sp-yo p { margin: 4px 0 0; }
+html body #panel#panel#panel .sp-seguir { display: flex; gap: 8px; align-items: flex-end; margin-top: 4px; }
+html body #panel#panel#panel .sp-seguir textarea { flex: 1 1 auto; min-height: 44px; resize: vertical; font-size: 16px !important; }
+html body #panel#panel#panel .sp-seguir button { flex: 0 0 auto; min-height: 44px; padding: 6px 12px !important; }

@@ -12054,25 +12054,80 @@
     return '<div class="sp-resp sp-auto"><b>🤖 ' + L('Respuesta automática', 'Automatic answer') + '</b>' + (l.length ? l.map(function (x) { return '<p>' + x + '</p>'; }).join('') : '<p>' + L('¡Gracias por escribir! Tu mensaje ya le llegó al equipo de Brother Kingdom. La respuesta sale aquí mismo y te llega al Correo.', 'Thanks for writing! Your message reached the Brother Kingdom team. The answer shows up here and in your Mail.') + '</p>') + '</div>';
   }
   var relojSoporte = null;
+  /* v11.40 (dueño: «¿cómo se sostiene una conversación con ella?»): CHAT CON SOPORTE. Cada mensaje es una conversación:
+     el jugador responde abajo, la IA lee todo lo hablado antes de contestar y el dueño también puede meterse.
+     hilo = lo que escribe el jugador y lo que contesta la IA (solo se agrega al final); hiloEq = las respuestas del dueño */
+  var TOPE_HILO = 40;
+  function hiloSoporte(m) {
+    var l = [{ d: 'j', t: m.texto, f: m.fecha || 0 }];
+    if (m.iaResp) l.push({ d: 'ia', t: m.iaResp, f: (m.fecha || 0) + 1 });
+    if (m.respuesta) l.push({ d: m.ia ? 'ia' : 'eq', t: m.respuesta, f: m.respondido || (m.fecha || 0) + 2 });
+    (m.hilo || []).forEach(function (x) { if (x && x.t) l.push({ d: x.d === 'ia' ? 'ia' : 'j', t: x.t, f: +x.f || 0 }); });
+    (m.hiloEq || []).forEach(function (x) { if (x && x.t) l.push({ d: 'eq', t: x.t, f: +x.f || 0 }); });
+    return l.sort(function (a, b) { return a.f - b.f; });
+  }
+  function htmlHiloSoporte(m, dueno) {
+    var l = hiloSoporte(m);
+    return l.map(function (x, i) {
+      if (i === 0) return '<p class="sp-cuerpo">' + escaparHTML(x.t) + '</p>';
+      if (x.d === 'j') return '<div class="sp-yo"><b>' + (dueno ? '👤 ' + escaparHTML(m.nombre || '?') : '👤 ' + L('Tú', 'You')) + '</b> <small>' + fechaCorta(x.f) + '</small><p>' + escaparHTML(x.t) + '</p></div>';
+      if (x.d === 'ia') return '<div class="sp-resp sp-auto"><b>🤖 ' + (dueno ? L('Respondió la IA', 'Answered by AI') : L('Respuesta', 'Answer')) + '</b><p>' + escaparHTML(x.t) + '</p></div>';
+      return '<div class="sp-resp"><b>🛟 ' + (dueno ? L('Tu respuesta', 'Your answer') : L('Respuesta de Soporte', 'Support answer')) + '</b> <small>' + fechaCorta(x.f) + '</small><p>' + escaparHTML(x.t) + '</p></div>';
+    }).join('');
+  }
+  /* el refresco de cada 20 s no borra lo que el jugador está escribiendo */
+  function conTextos(e, pintar) {
+    var vals = {}, foco = document.activeElement && document.activeElement.id;
+    e.querySelectorAll('textarea[id]').forEach(function (t) { if (t.value) vals[t.id] = t.value; });
+    pintar();
+    Object.keys(vals).forEach(function (k) { var t = document.getElementById(k); if (t) t.value = vals[k]; });
+    if (foco && document.getElementById(foco) && e.contains(document.getElementById(foco))) document.getElementById(foco).focus();
+  }
   function pintarSoporteMios() {
     var e = $('sp-lista'); if (!e) return;
+    conTextos(e, function () {
     e.innerHTML = soporteCache.length ? soporteCache.map(function (m) {
-      return '<div class="carta sp-msg"><div class="sp-cab"><b>' + nombreTipoSoporte(m.tipo) + '</b><small>' + fechaCorta(m.fecha) + '</small></div><p class="sp-cuerpo">' + escaparHTML(m.texto) + '</p>' +
-        (m.respuesta ? '<div class="sp-resp"><b>🛟 ' + L('Respuesta de Soporte', 'Support answer') + '</b> <small>' + fechaCorta(m.respondido) + '</small><p>' + escaparHTML(m.respuesta) + '</p></div>' : (m.iaResp ? '<div class="sp-resp sp-auto"><b>🤖 ' + L('Respuesta', 'Answer') + '</b><p>' + escaparHTML(m.iaResp) + '</p></div>' : htmlAyudaSoporte(m.texto)) + '<p class="sp-espera">⏳ ' + L('El equipo también lo va a leer y te contesta aquí.', 'The team will also read it and answer here.') + '</p>') + '</div>';
+      var hay = m.respuesta || m.iaResp || (m.hilo && m.hilo.length), lleno = (m.hilo || []).length >= TOPE_HILO - 1;
+      return '<div class="carta sp-msg"><div class="sp-cab"><b>' + nombreTipoSoporte(m.tipo) + '</b><small>' + fechaCorta(m.fecha) + '</small></div>' + htmlHiloSoporte(m, false) +
+        (hay ? '' : htmlAyudaSoporte(m.texto)) + (m.respuesta || (m.hiloEq && m.hiloEq.length) ? '' : '<p class="sp-espera">⏳ ' + L('El equipo también lo va a leer y te contesta aquí.', 'The team will also read it and answer here.') + '</p>') +
+        (lleno ? '<p class="nota">' + L('Esta conversación ya está llena: si necesitas algo más, escribe un mensaje nuevo en Escribir.', 'This conversation is full: if you need anything else, write a new message in Write.') + '</p>'
+          : '<div class="sp-seguir"><textarea class="sp-resp-txt" id="spj-' + escaparHTML(m.id) + '" maxlength="600" rows="2" placeholder="' + L('Escribe tu respuesta…', 'Write your reply…') + '"></textarea>' +
+            '<button class="comprar azul" data-accion="sp-seguir" data-id="' + escaparHTML(m.id) + '">💬 ' + L('Responder', 'Reply') + '</button></div>') + '</div>';
     }).join('') : '<p class="iv-vacio">' + L('Todavía no le has escrito a Soporte.', 'You have not written to Support yet.') + '</p>';
+    });
+  }
+  var spUltSeguir = 0;
+  function seguirSoporte(b) {
+    var id = b.getAttribute('data-id'), t = $('spj-' + id), txt = t ? t.value.replace(/\s+/g, ' ').trim() : '';
+    var m = soporteCache.filter(function (x) { return x.id === id; })[0]; if (!m) return;
+    if (txt.length < 2) { sonar('error'); consejoTemporal(L('Escribe un poco más.', 'Write a bit more.')); return; }
+    if (Date.now() - spUltSeguir < 5000) { sonar('error'); consejoTemporal(L('Espera un momento.', 'Wait a moment.')); return; }
+    spUltSeguir = Date.now(); b.disabled = true; var btxt = b.innerHTML; b.innerHTML = '🤖 ' + L('Pensando…', 'Thinking…'); t.disabled = true;
+    var historial = hiloSoporte(m).slice(-16).map(function (x) { return { d: x.d, t: String(x.t).slice(0, 600) }; });
+    var pIA = window.TKSoporteIA ? TKSoporteIA.preguntar(txt, m.tipo, Cuentas.nombrePublico(), historial) : Promise.resolve(null);
+    pIA.then(function (ia) {
+      var ahora = Date.now(), nuevo = (m.hilo || []).slice(); nuevo.push({ d: 'j', t: txt.slice(0, 600), f: ahora });
+      if (ia && ia.respuesta) nuevo.push({ d: 'ia', t: String(ia.respuesta).slice(0, 600), f: ahora + 1 });
+      return Cuentas.seguirSoporte(id, nuevo, ia && ia.necesitaPremio ? (ia.motivoPremio || 'Revisar').slice(0, 400) : null).then(function () {
+        m.hilo = nuevo; t.value = ''; sonar('moneda'); pintarSoporteMios();
+        var c = $('spj-' + id); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+    }).catch(function (er) { b.disabled = false; b.innerHTML = btxt; t.disabled = false; consejoTemporal(L('No se pudo enviar', 'Could not send') + ' (' + ((er && er.code) || '?') + ')'); sonar('error'); });
   }
   function pintarSoporteBandeja() {
     var e = $('sp-lista'); if (!e) return;
+    conTextos(e, function () {
     var sin = soporteDueno.filter(function (m) { return !m.respuesta && !m.iaResp; }).length;
     e.innerHTML = '<p class="nota"><b>' + soporteDueno.length + '</b> ' + L('mensajes', 'messages') + ' · <b>' + sin + '</b> ' + L('sin responder', 'unanswered') + '</p>' + soporteDueno.map(function (m) {
       return '<div class="carta sp-msg' + (m.respuesta ? ' sp-hecho' : '') + '"><div class="sp-cab"><b>' + escaparHTML(m.nombre || '?') + '</b><small>' + nombreTipoSoporte(m.tipo) + ' · ' + fechaCorta(m.fecha) + ' · v' + escaparHTML(m.version || '') + '</small></div>' +
-        '<p class="sp-cuerpo">' + escaparHTML(m.texto) + '</p>' + (m.equipo ? '<p class="sp-equipo">📱 ' + escaparHTML(m.equipo) + '</p>' : '') +
-        (m.iaResp ? '<div class="sp-resp sp-auto"><b>🤖 ' + L('Respondió la IA', 'Answered by AI') + '</b><p>' + escaparHTML(m.iaResp) + '</p></div>' : '') + (m.respuesta ? '<div class="sp-resp' + (m.ia ? ' sp-auto' : '') + '"><b>' + (m.ia ? '🤖 ' + L('Respondió la IA', 'Answered by AI') : L('Tu respuesta', 'Your answer')) + '</b><p>' + escaparHTML(m.respuesta) + '</p></div>' : (m.iaError ? '<p class="nota aviso-rojo">' + L('La IA no pudo contestar este: respóndelo tú.', 'The AI could not answer this one: answer it yourself.') + '</p>' : '')) +
+        (m.equipo ? '<p class="sp-equipo">📱 ' + escaparHTML(m.equipo) + '</p>' : '') + htmlHiloSoporte(m, true) /* v11.40: la conversación entera */ +
+        (m.respuesta || m.iaResp ? '' : (m.iaError ? '<p class="nota aviso-rojo">' + L('La IA no pudo contestar este: respóndelo tú.', 'The AI could not answer this one: answer it yourself.') + '</p>' : '')) +
         ((m.premioPendiente || m.iaPremio) ? '<div class="sp-premio' + (m.premioListo ? ' listo' : '') + '"><b>🎁 ' + (m.premioListo ? L('Premio dado', 'Prize given') : L('La IA dice que hay que dar premio', 'The AI says a prize is needed')) + '</b><p>' + escaparHTML(m.premioPendiente || m.iaPremio) + '</p>' + (m.premioListo ? '' : '<div class="sp-bts"><button class="comprar verde" data-accion="comp-elegir" data-uid="' + escaparHTML(m.de || '') + '" data-n="' + escaparHTML(m.nombre || '') + '">🎁 ' + L('Compensar', 'Compensate') + '</button><button class="comprar azul" data-accion="sp-premio-listo" data-id="' + escaparHTML(m.id) + '">✅ ' + L('Ya di el premio', 'Prize given') + '</button></div>') + '</div>' : '') + // v8.23
 
         '<textarea class="sp-resp-txt" id="spr-' + escaparHTML(m.id) + '" maxlength="600" rows="3" placeholder="' + L('Escribe la respuesta…', 'Write the answer…') + '"></textarea>' +
         '<div class="sp-bts"><button class="comprar azul" data-accion="sp-responder" data-id="' + escaparHTML(m.id) + '">' + (m.respuesta ? L('Responder otra vez', 'Answer again') : L('Responder', 'Answer')) + '</button><button class="comprar rojo" data-accion="sp-borrar" data-id="' + escaparHTML(m.id) + '">' + L('Borrar', 'Delete') + '</button></div></div>';
     }).join('');
+    });
   }
   function enviarSoporte(b) {
     var t = $('sp-texto'), txt = t ? t.value.replace(/\s+/g, ' ').trim() : '';
@@ -12096,7 +12151,8 @@
     if (!hayCuenta() || !Cuentas.misSoportes) return;
     Cuentas.misSoportes().then(function (l) {
       var vistos = estado.soporteVisto || (estado.soporteVisto = {}), hubo = false;
-      l.forEach(function (m) { if (m.respuesta && vistos[m.id] !== m.respondido) { vistos[m.id] = m.respondido; hubo = true; nuevoCorreo('sistema', '🛟 ' + L('Soporte te respondió', 'Support answered you'), L('Soporte', 'Support'), '<p><b>' + L('Tu mensaje:', 'Your message:') + '</b> ' + escaparHTML(m.texto) + '</p><p><b>' + L('Respuesta:', 'Answer:') + '</b> ' + escaparHTML(m.respuesta) + '</p>'); } });
+      l.forEach(function (m) { if (m.respuesta && vistos[m.id] !== m.respondido) { vistos[m.id] = m.respondido; hubo = true; nuevoCorreo('sistema', '🛟 ' + L('Soporte te respondió', 'Support answered you'), L('Soporte', 'Support'), '<p><b>' + L('Tu mensaje:', 'Your message:') + '</b> ' + escaparHTML(m.texto) + '</p><p><b>' + L('Respuesta:', 'Answer:') + '</b> ' + escaparHTML(m.respuesta) + '</p>'); }
+        (m.hiloEq || []).forEach(function (x) { var k = m.id + '_' + x.f; if (!x || !x.t || vistos[k]) return; vistos[k] = 1; hubo = true; nuevoCorreo('sistema', '🛟 ' + L('Soporte te respondió', 'Support answered you'), L('Soporte', 'Support'), '<p><b>' + L('Respuesta:', 'Answer:') + '</b> ' + escaparHTML(x.t) + '</p><p>' + L('Sigue la conversación en 🛟 Soporte › Mis mensajes.', 'Continue the conversation in 🛟 Support › My messages.') + '</p>'); }); /* v11.40 */ });
       if (hubo) { guardar(true); sonar('moneda'); consejoTemporal('🛟 ' + L('Soporte te respondió: mira tu Correo.', 'Support answered: check your Mail.')); }
     }).catch(function () {});
   }
@@ -14275,8 +14331,9 @@
     else if (a === 'sp-vista') { sonar('click'); abrirSoporte(b.getAttribute('data-v')); }
     else if (a === 'sp-tipo') { sonar('click'); soporteTipo = b.getAttribute('data-t'); var tx = $('sp-texto') ? $('sp-texto').value : ''; abrirSoporte('escribir'); if ($('sp-texto')) $('sp-texto').value = tx; }
     else if (a === 'sp-enviar') enviarSoporte(b);
+    else if (a === 'sp-seguir') seguirSoporte(b); // v11.40
     else if (a === 'sp-premio-listo') { var idp = b.getAttribute('data-id'); b.disabled = true; Cuentas.premioSoporteListo(idp).then(function () { soporteDueno.forEach(function (x) { if (x.id === idp) x.premioListo = Date.now(); }); sonar('moneda'); pintarSoporteBandeja(); }).catch(function (er) { b.disabled = false; consejoTemporal(L('No se pudo guardar', 'Could not save') + ' (' + ((er && er.code) || '?') + ')'); sonar('error'); }); } // v8.23
-    else if (a === 'sp-responder') { var idr = b.getAttribute('data-id'), tr = $('spr-' + idr), vr = tr ? tr.value.trim() : ''; if (!vr) { sonar('error'); return; } b.disabled = true; Cuentas.responderSoporte(idr, vr).then(function () { sonar('moneda'); consejoTemporal('✅ ' + L('Respuesta enviada.', 'Answer sent.')); abrirSoporte('bandeja'); }).catch(function (er) { b.disabled = false; consejoTemporal(L('No se pudo responder', 'Could not answer') + ' (' + ((er && er.code) || '?') + ')'); sonar('error'); }); }
+    else if (a === 'sp-responder') { var idr = b.getAttribute('data-id'), tr = $('spr-' + idr), vr = tr ? tr.value.trim() : ''; if (!vr) { sonar('error'); return; } b.disabled = true; var mr = soporteDueno.filter(function (x) { return x.id === idr; })[0] || {}; (mr.respuesta || (mr.hilo && mr.hilo.length) ? Cuentas.seguirSoporteDueno(idr, (mr.hiloEq || []).concat([{ t: vr.slice(0, 600), f: Date.now() }])) : Cuentas.responderSoporte(idr, vr)).then(function () { sonar('moneda'); consejoTemporal('✅ ' + L('Respuesta enviada.', 'Answer sent.')); abrirSoporte('bandeja'); }).catch(function (er) { b.disabled = false; consejoTemporal(L('No se pudo responder', 'Could not answer') + ' (' + ((er && er.code) || '?') + ')'); sonar('error'); }); }
     else if (a === 'sp-borrar') { var idb = b.getAttribute('data-id'); b.disabled = true; Cuentas.borrarSoporte(idb).then(function () { abrirSoporte('bandeja'); }).catch(function () { b.disabled = false; sonar('error'); }); }
     else if (a === 'rc-mejora') { sonar('click'); cerrarPanel(); irAVista(b.getAttribute('data-r') === 'oro' && !edificiosDe('mina').length ? 'ciudad' : 'campos'); consejoTemporal(L('Toca un campo para mejorarlo.', 'Tap a field to upgrade it.')); }
     else if (a === 'ref-volver') { sonar('click'); if (refSel) abrirEnviarRefuerzo(refSel.uid, refSel.nombre, refPedido); }

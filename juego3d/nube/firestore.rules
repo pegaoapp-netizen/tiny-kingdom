@@ -520,6 +520,23 @@ service cloud.firestore {
         && request.resource.data.respuesta is string && request.resource.data.respuesta.size() <= 600
         && request.resource.data.respondido is int
         && request.resource.data.get('ia', false) == false;
+      // v11.40: CHAT. El jugador solo AGREGA al final de «hilo» su mensaje y la respuesta de la IA (no puede cambiar lo de antes ni escribir como el equipo)
+      function hiloOk(x) { return x is map && x.keys().hasOnly(['d', 't', 'f']) && x.d in ['j', 'ia'] && x.t is string && x.t.size() >= 1 && x.t.size() <= 600 && x.f is int; }
+      allow update: if request.auth != null && resource.data.de == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hilo', 'ult', 'iaPremio'])
+        && request.resource.data.hilo is list
+        && request.resource.data.hilo.size() <= 40
+        && request.resource.data.hilo.size() >= resource.data.get('hilo', []).size() + 1
+        && request.resource.data.hilo.size() <= resource.data.get('hilo', []).size() + 2
+        && (resource.data.get('hilo', []).size() == 0 || request.resource.data.hilo[0:resource.data.get('hilo', []).size()] == resource.data.get('hilo', []))
+        && hiloOk(request.resource.data.hilo[resource.data.get('hilo', []).size()])
+        && hiloOk(request.resource.data.hilo[request.resource.data.hilo.size() - 1])
+        && request.resource.data.ult is int
+        && (!('iaPremio' in request.resource.data) || (request.resource.data.iaPremio is string && request.resource.data.iaPremio.size() <= 400));
+      // v11.40: el dueño suma sus respuestas a la conversación
+      allow update: if esDueno()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiloEq', 'ult'])
+        && request.resource.data.hiloEq is list && request.resource.data.hiloEq.size() <= 40;
       // v8.23: el dueño marca que ya dio el premio que pidió la IA
       allow update: if esDueno()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['premioListo'])
