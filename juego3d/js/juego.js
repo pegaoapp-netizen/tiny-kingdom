@@ -12147,6 +12147,18 @@
     /* v11.05 (fase 7): el héroe en 3D, con su modelo y sus animaciones, en el visor que gira (el mismo de la ficha clásica) */
     visor3D: function (cont, id) { var h = HEROE[id]; if (!h || !cont) return false; var nv = nivelHeroe(id) || 1; visorModelo(cont, 'h:' + id + ':' + M.tierHeroe(nv) + ':' + M.etapaArmadura(nv) + ':' + M.tieneGLB(id), function () { return M.heroe(h, nv); }); return true; }
   };
+  /* mejora-seguridad: lo que corrige el guardián del servidor se aplica aquí (gemas imposibles, marcas de dueño, números rotos) */
+  window.__tkSeg = {
+    aplicar: function (fix) {
+      if (!fix) return;
+      if (fix.gemas != null && isFinite(+fix.gemas)) estado.gemas = Math.max(0, Math.floor(+fix.gemas));
+      ['dueno', 'oroInfinito', 'gemasInfinitas'].forEach(function (k) { if (fix[k] === false) estado[k] = false; });
+      if (fix.recargar) { var bien = function (n) { n = +n; return isFinite(n) && n >= 0 && n <= 1e15; };
+        ['gemas', 'monedas', 'comida', 'madera', 'piedra', 'hierro'].forEach(function (k) { if (k in estado && !bien(estado[k])) estado[k] = 0; });
+        ['mochila', 'tropas'].forEach(function (g) { Object.keys(estado[g] || {}).forEach(function (k) { if (!bien(estado[g][k])) estado[g][k] = 0; }); }); }
+      guardar(); actualizarHUD();
+    }
+  };
   /* v11.06: puente para el registro de caballeros del servidor (js/tk-caballeros2.js) */
   window.__tkCab = {
     listo: function () { return !!(window.Cuentas && Cuentas.usuario && Cuentas.usuario() && Cuentas.nubeLeida && Cuentas.nubeLeida() && !cambiandoVilla); },
@@ -14003,6 +14015,7 @@
     if (window.Cuentas && Cuentas.usuario()) {
       cu += ajFila(escaparHTML(Cuentas.nombre()) + ' ☁️', esCuentaDueno() ? '👑 ' + T('cuenta_dueno') : T('cuenta_de'), ajBtn('cerrar-sesion', T('cerrar_sesion'), 'aj-suave'));
       if (hayCuenta()) cu += ajFila('✒️ ' + L('Tu nombre', 'Your name') + ': ' + escaparHTML(Cuentas.nombrePublico() || ''), cuentaDelEquipo() ? L('Como eres del equipo, cambiarlo es gratis.', 'As a team member, changing it is free.') : L('Gasta 1 «Cambio de nombre». Tienes: ', 'Uses 1 «Name change». You have: ') + ((estado.mochila && estado.mochila.cambio_nombre) || 0), ajBtn('ajustes-nombre', L('Cambiar', 'Change')));
+      if (esCuentaDueno() && window.TkSeguridad) cu += ajFila('🛡️ ' + L('Seguridad', 'Security'), L('Guardián del servidor e incidencias (solo el dueño).', 'Server guardian and incidents (owner only).'), ajBtn('seguridad', L('Abrir', 'Open')));
       if (hayCuenta()) cu += ajFila('♻️ ' + L('Copia de seguridad', 'Backup'), respaldo ? L('Última: ', 'Last: ') + new Date(respaldo.actualizado).toLocaleString() : L('Se hace sola cada 30 minutos.', 'Made automatically every 30 minutes.'), respaldo ? ajBtn('recuperar-reino', L('Recuperar', 'Restore'), 'aj-suave') : '');
       cu += '<div class="aj-fila aj-fin"><button type="button" class="aj-borrar" data-accion="ver-borrar-cuenta">' + T('borrar_cuenta') + '</button>' +
         '<div id="caja-borrar" style="display:none;margin-top:8px;width:100%"><p class="aviso-rojo">' + T('borrar_cuenta_txt') + '</p>' +
@@ -14286,6 +14299,7 @@
     else if (a === 'cg-elegir') { sonar('click'); elegirCargo(b.getAttribute('data-cargo')); }
     else if (a === 'altar') { invocarAltar(b.getAttribute('data-t')); }
     else if (a === 'recuperar-reino') { sonar('click'); ofrecerRecuperar(); }
+    else if (a === 'seguridad') { sonar('click'); if (window.TkSeguridad) TkSeguridad.panel(); } /* mejora-seguridad */
     else if (a === 'villa-ir') cambiarVilla(+b.getAttribute('data-i'));
     else if (a === 'villas-enviar') { sonar('click'); abrirEnvioVillas(); }
     else if (a === 'ev-dest') { envioSel.a = +b.getAttribute('data-i'); sonar('click'); abrirEnvioVillas(); }

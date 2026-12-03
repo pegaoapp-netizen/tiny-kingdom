@@ -80,6 +80,7 @@ var Cuentas = (function () {
 
   if (disponible) {
     auth.onAuthStateChanged(function (u) {
+      if (window.TkSeguridad) { TkSeguridad._reiniciar(); if (u) TkSeguridad.hora().catch(function () {}); } /* mejora-seguridad: hora del servidor al entrar */
       usuario = u;
       listo = true;
       avisar(u);
@@ -147,14 +148,14 @@ var Cuentas = (function () {
       if (!usuario || !pendiente) return Promise.resolve();
       // v7.40 ARREGLO: si no se pudo leer tu reino de la nube, no se escribe encima (antes un reino nuevo podía borrar el de verdad)
       if (!nubeLeida) return Promise.resolve();
-      var e = pendiente; pendiente = null;
-      var texto = partidaCorta(e);
-      return db.collection('jugadores').doc(usuario.uid).set({
-        usuario: nombreDe(usuario).slice(0, 60),
-        partida: texto,
-        actualizado: Math.floor(e.actualizado || Date.now()),
-        version: 1
-      }).then(function () { errorGuardar = ''; }).catch(function (err) { errorGuardar = (err && err.code) || 'error'; try { console.warn('No se pudo guardar en la nube', err); } catch (x) {} });
+      var e = pendiente, yo = this; pendiente = null;
+      var doc = { usuario: nombreDe(usuario).slice(0, 60), partida: partidaCorta(e), actualizado: Math.floor(e.actualizado || Date.now()), version: 1 };
+      var uid = usuario.uid;
+      function directo() { return db.collection('jugadores').doc(uid).set(doc); }
+      /* mejora-seguridad: primero el guardián del servidor; «directo» solo mientras no esté publicado o en modo observar */
+      var p = window.TkSeguridad ? TkSeguridad.guardar(doc).then(function (via) { if (via === 'directo') return directo(); }) : directo();
+      return p.then(function () { errorGuardar = ''; }).catch(function (err) { errorGuardar = (err && err.code) || 'error'; try { console.warn('No se pudo guardar en la nube', err); } catch (x) {}
+        if (!pendiente && usuario && usuario.uid === uid) { pendiente = e; clearTimeout(timer); timer = setTimeout(yo.guardarYa.bind(yo), 20000); } }); /* no se pierde: se reintenta */
     },
     // v7.92: compras verificadas por el servidor que aún no se entregaron
     comprasPendientes: function () {

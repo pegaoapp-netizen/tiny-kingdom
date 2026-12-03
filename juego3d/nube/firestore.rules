@@ -23,6 +23,12 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cobrada', 'cobradaEn']);
     }
     // v7.85: copia de seguridad del reino (solo su dueño la lee y la escribe)
+    /* mejora-seguridad: libro de cuentas del guardián (gemas que entraron, versión). El jugador lo lee; solo el servidor lo escribe. */
+    match /seguridad/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /incidencias/{id} { allow read, write: if false; } // solo el servidor; el dueño las ve en su panel (función guardarPartida, accion dueno)
     match /respaldos/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
@@ -30,9 +36,14 @@ service cloud.firestore {
         && request.resource.data.partida is string && request.resource.data.partida.size() < 900000
         && request.resource.data.progreso is int && request.resource.data.actualizado is int;
     }
+    /* mejora-seguridad: con el guardián en modo «aplicar» la partida solo la escribe el servidor (función guardarPartida) */
+    function guardianAplica() {
+      return exists(/databases/$(database)/documents/config/seguridad)
+        && get(/databases/$(database)/documents/config/seguridad).data.get('modo', 'observar') == 'aplicar';
+    }
     match /jugadores/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow create, update: if request.auth != null && request.auth.uid == uid && !guardianAplica()
         && request.resource.data.keys().hasOnly(['usuario', 'partida', 'actualizado', 'version'])
         && request.resource.data.partida is string
         && request.resource.data.partida.size() < 900000 // v7.40: antes 20000 y los reinos grandes no se guardaban en la nube

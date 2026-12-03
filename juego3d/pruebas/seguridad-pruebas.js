@@ -1,0 +1,125 @@
+// Brother Kingdom · PRUEBAS DE SEGURIDAD del guardián de la partida (rama mejora-seguridad). No se publica.
+// Simula tramposos contra el MISMO código del servidor (nube/functions/seguridad/guardian.js) con una base de datos en memoria.
+// Uso: node juego3d/pruebas/seguridad-pruebas.js   (sale con 1 si algo falla)
+'use strict';
+var assert = require('assert'), G = require('../nube/functions/seguridad/guardian.js');
+var DUENO = 'maikelr@jugador.tinykingdom.app', JUG = 'pepe@jugador.tinykingdom.app';
+var DIA = 86400000, T0 = Date.UTC(2026, 11, 3, 10, 0, 0);
+
+/* base de datos de mentira: transacciones en fila (como Firestore, que las serializa), docs con id automático, orderBy y limit */
+function Base(datos) {
+  datos = datos || {}; var cola = Promise.resolve(), auto = 0;
+  function copia(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+  function ref(col, id) { if (!id) id = 'auto' + (++auto) + 'xxxxxxxx'; return { col: col, id: id,
+    get: function () { var d = (datos[col] || {})[id]; return Promise.resolve({ exists: !!d, data: function () { return copia(d); } }); },
+    set: function (v) { (datos[col] = datos[col] || {})[id] = copia(v); return Promise.resolve(); },
+    update: function (v) { Object.assign(datos[col][id], copia(v)); return Promise.resolve(); } }; }
+  function consulta(col, orden, dir, lim) { return { orderBy: function (c, d) { return consulta(col, c, d, lim); }, limit: function (n) { return consulta(col, orden, dir, n); },
+    get: function () { var l = Object.keys(datos[col] || {}).map(function (id) { return { id: id, d: datos[col][id] }; }); if (orden) l.sort(function (a, b) { return (a.d[orden] - b.d[orden]) * (dir === 'desc' ? -1 : 1); }); if (lim) l = l.slice(0, lim);
+      return Promise.resolve({ docs: l.map(function (x) { return { id: x.id, data: function () { return copia(x.d); } }; }) }); } }; }
+  return { datos: datos,
+    collection: function (c) { var q = consulta(c); q.doc = function (id) { return ref(c, id); }; return q; },
+    runTransaction: function (fn) { var r = cola.then(function () { var cambios = [];
+      var t = { get: function (rf) { return rf.get(); }, set: function (rf, v) { cambios.push([rf, v]); }, update: function (rf, v) { cambios.push([rf, v, 1]); } };
+      return fn(t).then(function (res) { cambios.forEach(function (c) { if (c[2]) c[0].update(c[1]); else c[0].set(c[1]); }); return res; }); });
+      cola = r.catch(function () {}); return r; } };
+}
+function partida(x) { return JSON.stringify(Object.assign({ gemas: 100, monedas: 5000, comida: 3000, madera: 3000, piedra: 1000, mochila: { acel_15m: 2 }, tropas: { espadachin: 50 }, actualizado: T0, dueno: false, oroInfinito: false, gemasInfinitas: false }, x || {})); }
+function nube(db, uid) { return JSON.parse(db.datos.jugadores[uid].partida); }
+function incid(db, tipo) { return Object.keys(db.datos.incidencias || {}).map(function (k) { return db.datos.incidencias[k]; }).filter(function (x) { return !tipo || x.tipo === tipo; }); }
+function base(modo, extra) { G._olvidarAjustes(); return Base(Object.assign({ config: { seguridad: { modo: modo || 'aplicar' } }, jugadores: { A: { partida: partida(), actualizado: T0 - 60000 } } }, extra || {})); }
+var n = 0; function op() { return 'op' + (++n) + 'abcdefgh'; }
+function guardar(db, x, ahora, opts) { opts = opts || {}; return G.guardar(db, opts.uid || 'A', opts.correo || JUG, { accion: 'guardar', partida: partida(x), op: opts.op || op(), v: opts.v, usuario: 'Pepe' }, ahora || T0); }
+
+module.exports = { Base: Base, partida: partida };
+if (require.main !== module) return;
+var ok = 0, mal = 0;
+function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { ok++; console.log('✓ ' + nom); }, function (e) { mal++; console.log('✗ ' + nom + ' → ' + (e && e.stack || e)); }); }
+
+(async function () {
+  await prueba('teléfono trucado: 999.999 gemas → el servidor deja solo lo posible y avisa al teléfono', async function () {
+    var db = base(); var r = await guardar(db, { gemas: 999999 });
+    assert.ok(r.ok); assert.strictEqual(r.fix.gemas, 100 + 600, 'base 100 + 600 del día'); assert.strictEqual(nube(db, 'A').gemas, 700);
+    assert.ok(incid(db, 'gemas').length === 1 && incid(db, 'gemas')[0].grave);
+    var r2 = await guardar(db, { gemas: 999999 }, T0 + 60000); assert.strictEqual(r2.fix.gemas, 700, 'el tope del día ya se gastó'); });
+  await prueba('marcas de dueño (gemasInfinitas, oroInfinito, dueno) en una cuenta normal → se quitan', async function () {
+    var db = base(); var r = await guardar(db, { gemasInfinitas: true, oroInfinito: true, dueno: true });
+    var p = nube(db, 'A'); assert.ok(!p.gemasInfinitas && !p.oroInfinito && !p.dueno); assert.strictEqual(r.fix.gemasInfinitas, false); assert.ok(incid(db, 'dueno')[0].grave); });
+  await prueba('el dueño de verdad (por su correo) conserva sus marcas y sus gemas', async function () {
+    var db = base(); var r = await guardar(db, { gemasInfinitas: true, dueno: true, gemas: 5e6 }, T0, { correo: DUENO });
+    assert.ok(!r.fix); var p = nube(db, 'A'); assert.ok(p.gemasInfinitas && p.dueno); assert.strictEqual(p.gemas, 5e6); assert.strictEqual(incid(db).length, 0); });
+  await prueba('compra verificada de 300 gemas: entran enteras; repetir el truco de sumar otras 300 no cuela', async function () {
+    var db = base(); await db.runTransaction(function (t) { return G.acreditar(t, db, 'A', 300, 'compra', T0); });
+    var r = await guardar(db, { gemas: 400 }); assert.ok(!r.fix); assert.strictEqual(nube(db, 'A').gemas, 400);
+    assert.strictEqual(db.datos.seguridad.A.cred, 0, 'el crédito se gastó');
+    var r2 = await guardar(db, { gemas: 1300 + 400 }, T0 + 1000); assert.strictEqual(r2.fix.gemas, 400 + 600, 'solo el tope de juego del día'); });
+  await prueba('tope diario de gemas jugando: se renueva con la HORA DEL SERVIDOR, no la del teléfono', async function () {
+    var db = base(); await guardar(db, { gemas: 700 });
+    var r = await guardar(db, { gemas: 800, actualizado: T0 + 5 * DIA }, T0 + 2000); assert.strictEqual(r.fix.gemas, 700, 'el teléfono dice que pasaron 5 días: no cuenta');
+    var r2 = await guardar(db, { gemas: 800 }, T0 + DIA); assert.ok(!r2.fix, 'al día siguiente (hora del servidor) sí'); });
+  await prueba('reloj del teléfono adelantado: se apunta y la partida queda con la hora del servidor', async function () {
+    var db = base(); await guardar(db, { actualizado: T0 + 3 * DIA }); assert.strictEqual(nube(db, 'A').actualizado, T0); assert.strictEqual(incid(db, 'hora').length, 1); });
+  await prueba('gastar gemas y luego subir una copia vieja con más gemas → no se recuperan', async function () {
+    var db = base(); await guardar(db, { gemas: 700 }); await guardar(db, { gemas: 100 }, T0 + 1000); /* gastó 600 */
+    var r = await guardar(db, { gemas: 700 }, T0 + 2000); assert.strictEqual(r.fix.gemas, 100, 'el tope del día ya se usó: no vuelven'); });
+  await prueba('petición repetida (se cortó internet y se reintenta): cuenta UNA vez', async function () {
+    var db = base(); await db.runTransaction(function (t) { return G.acreditar(t, db, 'A', 300, 'compra', T0); });
+    var o = op(), r1 = await guardar(db, { gemas: 400 }, T0, { op: o }), r2 = await guardar(db, { gemas: 400 }, T0 + 500, { op: o });
+    assert.ok(r1.ok && r2.ok && r2.repetida); assert.strictEqual(db.datos.seguridad.A.v, 1); assert.strictEqual(db.datos.seguridad.A.cred, 0); });
+  await prueba('petición vieja reenviada (otra versión) → rechazada sin escribir', async function () {
+    var db = base(); var r1 = await guardar(db, {}, T0, { v: 0 }); var antes = db.datos.jugadores.A.partida;
+    var r2 = await guardar(db, { gemas: 50 }, T0 + 1000, { v: 0 }); assert.strictEqual(r2.ok, false); assert.strictEqual(r2.codigo, 'conflicto'); assert.strictEqual(r2.v, r1.v);
+    assert.strictEqual(db.datos.jugadores.A.partida, antes); });
+  await prueba('20 guardados a la vez (dos aparatos, la misma compra): las gemas no se duplican', async function () {
+    var db = base(); await db.runTransaction(function (t) { return G.acreditar(t, db, 'A', 1000, 'compra', T0); });
+    var rs = await Promise.all(Array.from({ length: 20 }, function () { return guardar(db, { gemas: 1100 }, T0, { v: 0 }); }));
+    assert.strictEqual(rs.filter(function (r) { return r.ok; }).length, 1, 'solo uno entra'); assert.strictEqual(db.datos.seguridad.A.v, 1);
+    var r = await guardar(db, { gemas: 2100 }, T0 + 1000, { v: 1 }); assert.strictEqual(r.fix.gemas, 1100 + 600, 'la compra no se cobra dos veces'); });
+  await prueba('números rotos (NaN, negativos, gigantes) → a 0 y aviso para arreglar el teléfono', async function () {
+    var db = base(); var x = JSON.parse(partida()); x.monedas = -5; x.comida = 1e300; x.mochila.acel_1h = -3; var txt = JSON.stringify(x).replace('-5', 'NaN');
+    try { await G.guardar(db, 'A', JUG, { accion: 'guardar', partida: txt, op: op(), usuario: 'P' }, T0); assert.fail('JSON con NaN no es válido'); } catch (e) { assert.ok(/rota/.test(e.message)); }
+    var r = await G.guardar(db, 'A', JUG, { accion: 'guardar', partida: JSON.stringify(x), op: op(), usuario: 'P' }, T0);
+    var p = nube(db, 'A'); assert.ok(r.fix.recargar); assert.strictEqual(p.monedas, 0); assert.strictEqual(p.comida, 0); assert.strictEqual(p.mochila.acel_1h, 0); });
+  await prueba('partida rota o gigante → se rechaza y la de la nube NO se pisa', async function () {
+    var db = base(), antes = db.datos.jugadores.A.partida;
+    for (var txt of ['{roto', 'x'.repeat(900001), '[1,2]']) { try { await G.guardar(db, 'A', JUG, { accion: 'guardar', partida: txt, op: op() }, T0); assert.fail('debía fallar'); } catch (e) { assert.ok(e instanceof G.Fallo); } }
+    assert.strictEqual(db.datos.jugadores.A.partida, antes); });
+  await prueba('sin id de operación → rechazado (no se aceptan peticiones sin marca)', async function () {
+    var db = base(); try { await G.guardar(db, 'A', JUG, { accion: 'guardar', partida: partida() }, T0); assert.fail(); } catch (e) { assert.ok(/id de la operación/.test(e.message)); } });
+  await prueba('demasiadas peticiones: más de 30 por minuto → «despacio» y una sola incidencia', async function () {
+    var db = base(); var rs = []; for (var i = 0; i < 35; i++) rs.push(await guardar(db, {}, T0 + i));
+    assert.strictEqual(rs.filter(function (r) { return r.codigo === 'despacio'; }).length, 5); assert.strictEqual(incid(db, 'ritmo').length, 1);
+    assert.ok((await guardar(db, {}, T0 + 61000)).ok, 'al minuto siguiente vuelve a guardar'); });
+  await prueba('migración: el punto de partida de las gemas sale de la NUBE, no de lo que manda el teléfono', async function () {
+    var db = base('aplicar', { jugadores: { A: { partida: partida({ gemas: 250 }) } } });
+    var r = await guardar(db, { gemas: 90000 }); assert.strictEqual(r.fix.gemas, 250 + 600); assert.strictEqual(db.datos.seguridad.A.gemas, 850); });
+  await prueba('migración: un saldo enorme ya guardado queda apuntado para revisar (no se borra sin pruebas)', async function () {
+    var db = base('aplicar', { jugadores: { A: { partida: partida({ gemas: 5e6 }) } } }); var r = await guardar(db, { gemas: 5e6 });
+    assert.ok(!r.fix); assert.strictEqual(incid(db, 'revisar').length, 1); });
+  await prueba('subidas imposibles de recursos, objetos o tropas → incidencia para el dueño (no se toca la partida)', async function () {
+    var db = base(); await guardar(db, {}); var r = await guardar(db, { monedas: 9e9, mochila: { acel_15m: 99999 }, tropas: { espadachin: 9e6 } }, T0 + 60000);
+    assert.ok(!r.fix); var s = incid(db, 'sospecha'); assert.strictEqual(s.length, 1); assert.ok(/monedas/.test(s[0].det) && /objetos/.test(s[0].det) && /tropas/.test(s[0].det)); });
+  await prueba('modo observar: guarda TODO como antes (no corrige) pero apunta y el libro solo cuenta lo posible', async function () {
+    var db = base('observar'); var r = await guardar(db, { gemas: 999999, gemasInfinitas: true });
+    assert.ok(!r.fix); assert.strictEqual(nube(db, 'A').gemas, 999999); assert.strictEqual(db.datos.seguridad.A.gemas, 700); assert.strictEqual(incid(db, 'gemas').length, 1);
+    G._olvidarAjustes(); db.datos.config.seguridad.modo = 'aplicar';
+    var r2 = await guardar(db, { gemas: 999999 }, T0 + 1000); assert.strictEqual(r2.fix.gemas, 700, 'al pasar a «aplicar» el tramposo no conserva lo de «observar»'); });
+  await prueba('incidencias: como mucho 20 por jugador y día (no se llena la base de datos)', async function () {
+    var db = base(); for (var i = 0; i < 40; i++) await guardar(db, { gemas: 1e7, dueno: true }, T0 + i * 61000);
+    assert.strictEqual(incid(db).length, 20); });
+  await prueba('panel del dueño: un jugador normal no puede ver incidencias ni cambiar el modo', async function () {
+    var db = base(); for (var q of ['ver', 'ajustes']) { try { await G.dueno(db, JUG, { que: q, ajustes: { modo: 'observar' } }, T0); assert.fail(); } catch (e) { assert.strictEqual(e.codigo, 'permission-denied'); } }
+    assert.strictEqual(db.datos.config.seguridad.modo, 'aplicar'); });
+  await prueba('panel del dueño: ve las incidencias (la más nueva primero), cambia el modo y el tope', async function () {
+    var db = base(); await guardar(db, { gemas: 1e7 }); await guardar(db, { dueno: true }, T0 + 5000);
+    var v = await G.dueno(db, DUENO, { que: 'ver' }, T0 + 9000); assert.strictEqual(v.lista[0].tipo, 'dueno');
+    await G.dueno(db, DUENO, { que: 'ajustes', ajustes: { modo: 'observar', topeGemasDia: 50, raro: 1 } }, T0); var c = db.datos.config.seguridad;
+    assert.strictEqual(c.modo, 'observar'); assert.strictEqual(c.topeGemasDia, 50); assert.ok(!('raro' in c));
+    await G.dueno(db, DUENO, { que: 'ajustes', ajustes: { modo: 'borrarTodo' } }, T0); assert.strictEqual(db.datos.config.seguridad.modo, 'observar', 'modo raro → se ignora'); });
+  await prueba('«hora»: el teléfono recibe la hora del servidor, su versión y el modo', async function () {
+    var db = base(); await guardar(db, {}); var r = await G.guardar(db, 'A', JUG, { accion: 'hora' }, T0 + 777); assert.strictEqual(r.ahora, T0 + 777); assert.strictEqual(r.v, 1); assert.strictEqual(r.modo, 'aplicar'); });
+  await prueba('cada jugador tiene su libro: las compras de uno no le valen a otro', async function () {
+    var db = base('aplicar', { jugadores: { A: { partida: partida() }, B: { partida: partida() } } }); await db.runTransaction(function (t) { return G.acreditar(t, db, 'A', 5000, 'compra', T0); });
+    var r = await guardar(db, { gemas: 5100 }, T0, { uid: 'B' }); assert.strictEqual(r.fix.gemas, 700); });
+  console.log('\n' + ok + ' bien, ' + mal + ' mal'); if (mal) process.exit(1);
+})();

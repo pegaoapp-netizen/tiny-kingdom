@@ -16,6 +16,7 @@ const admin = require('firebase-admin');
 admin.initializeApp();
 const db = admin.firestore();
 
+const Guardian = require('./seguridad/guardian.js');
 const REVENUECAT_SECRET = defineSecret('REVENUECAT_SECRET');
 const STRIPE_SECRET = defineSecret('STRIPE_SECRET');
 const STRIPE_WEBHOOK_SECRET = defineSecret('STRIPE_WEBHOOK_SECRET');
@@ -33,6 +34,7 @@ async function crearCompra(id, datos) {
   return db.runTransaction(async (t) => {
     const ya = await t.get(ref);
     if (ya.exists) return false; // ya se registró: no se entrega dos veces
+    await Guardian.acreditar(t, db, datos.uid, datos.gemas, 'compra ' + id, Date.now()); /* mejora-seguridad: el libro de gemas del servidor sabe que entraron */
     t.set(ref, Object.assign({ cobrada: false, fecha: Date.now() }, datos));
     return true;
   });
@@ -114,3 +116,26 @@ exports.caballerosV2 = onCall({ region: 'us-central1' }, async (req) => {
   try { return await Caballeros2.accion(db, req.auth.uid, req.data || {}, Date.now()); }
   catch (e) { if (e instanceof Caballeros2.Fallo) throw new HttpsError(e.codigo, e.message); console.error('caballerosV2', e); throw new HttpsError('internal', 'No se pudo hacer: inténtalo otra vez.'); }
 });
+
+/* mejora-seguridad: GUARDIÁN DE LA PARTIDA (seguridad/guardian.js). El teléfono guarda su partida a través de aquí:
+ * hora del servidor, gemas con libro de cuentas, sin marcas de dueño trucadas, sin peticiones repetidas, e incidencias para el dueño.
+ * App Check se comprueba si viene (no se exige todavía: los jugadores sin él no se quedan fuera; se cuenta en el libro). */
+exports.guardarPartida = onCall({ region: 'us-central1', memory: '256MiB', concurrency: 80 }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
+  const d = req.data || {}, correo = (req.auth.token || {}).email || '';
+  try {
+    if (d.accion === 'dueno') return await Guardian.dueno(db, correo, d, Date.now());
+    return await Guardian.guardar(db, req.auth.uid, correo, d, Date.now(), { sinAppCheck: !req.app });
+  } catch (e) { if (e instanceof Guardian.Fallo) throw new HttpsError(e.codigo, e.message); console.error('guardarPartida', e); throw new HttpsError('internal', 'No se pudo guardar: inténtalo otra vez.'); }
+});
+/* regalos del dueño con gemas: el libro de cuentas del jugador las sabe (así el guardián no las recorta) */
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+function acreditarDoc(col) {
+  return onDocumentCreated({ document: col + '/{id}', region: 'us-central1' }, async (ev) => {
+    const x = ev.data && ev.data.data(); if (!x || !x.para || x.para === 'todos') return;
+    const g = Math.floor(+(x.gemas || (x.premio && x.premio.gemas) || 0)); if (g <= 0) return;
+    await db.runTransaction((t) => Guardian.acreditar(t, db, String(x.para), g, col + ' ' + ev.params.id, Date.now()));
+  });
+}
+exports.acreditarRegalo = acreditarDoc('regalos');
+exports.acreditarCompensacion = acreditarDoc('compensaciones');

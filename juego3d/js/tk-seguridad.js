@@ -1,0 +1,86 @@
+/* Brother Kingdom · GUARDADO SEGURO Y PANEL DE SEGURIDAD DEL DUEÑO (rama mejora-seguridad, dic 2026)
+ * La partida ya no se escribe directamente en la nube: se manda a la función guardarPartida del servidor (nube/functions/seguridad/guardian.js),
+ * que pone la hora del servidor, cuadra las gemas con su libro de cuentas, quita trampas y apunta lo sospechoso.
+ * Si el servidor corrige algo (por ejemplo, gemas que no pueden existir), aquí se aplica a la partida del teléfono.
+ * Cada guardado lleva un id único: si se corta internet y se reintenta, no cuenta dos veces.
+ * Mientras la función no esté publicada (o en modo «observar» si no contesta), se guarda como antes.
+ */
+(function () {
+  'use strict';
+  var v = null, modo = null, pidiendoHora = null;
+  function L(a, b) { try { return (window.__juego && __juego.idioma && __juego.idioma() === 'en') ? b : a; } catch (e) { return a; } }
+  function opId() { var s = ''; try { var a = new Uint8Array(12); crypto.getRandomValues(a); for (var i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2); } catch (e) { s = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); } return 'g' + s; }
+  function llamar(datos) {
+    var u = window.firebase && firebase.auth && firebase.auth().currentUser; if (!u) return Promise.reject(new Error('sin sesión'));
+    var proyecto = (firebase.app().options || {}).projectId, t0 = Date.now();
+    var ac = window.__tkAppCheck && __tkAppCheck.C ? __tkAppCheck.C.getToken(__tkAppCheck.ac, false).then(function (r) { return r.token; }, function () { return ''; }) : Promise.resolve('');
+    return Promise.all([u.getIdToken(), ac]).then(function (x) {
+      var h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + x[0] }; if (x[1]) h['X-Firebase-AppCheck'] = x[1];
+      return fetch('https://us-central1-' + proyecto + '.cloudfunctions.net/guardarPartida', { method: 'POST', headers: h, body: JSON.stringify({ data: datos }) });
+    }).then(function (r) {
+      if (r.status === 404) { var e404 = new Error('no publicada'); e404.noPublicada = true; throw e404; }
+      return r.json().then(function (j) { if (!r.ok || j.error) { var e = new Error((j.error && j.error.message) || ('HTTP ' + r.status)); e.servidor = true; throw e; } return j.result; });
+    }).then(function (res) { if (res && res.ahora && window.TkHora) TkHora.sincronizar(res.ahora, Date.now() - t0); return res; });
+  }
+  function hora() {
+    if (pidiendoHora) return pidiendoHora;
+    pidiendoHora = llamar({ accion: 'hora' }).then(function (r) { pidiendoHora = null; v = r.v; modo = r.modo; return r; }, function (e) { pidiendoHora = null; throw e; });
+    return pidiendoHora;
+  }
+  function aplicarFix(fix) { if (fix && window.__tkSeg && __tkSeg.aplicar) try { __tkSeg.aplicar(fix); } catch (e) {} }
+  /* devuelve 'servidor' (guardado por el guardián) o 'directo' (el guardián aún no está: que cuentas.js guarde como antes) */
+  function guardar(doc) {
+    var op = opId(), intentos = 0;
+    function uno() {
+      intentos++;
+      return llamar({ accion: 'guardar', partida: doc.partida, usuario: doc.usuario, op: op, v: v }).then(function (r) {
+        if (r.ok) { v = r.v; aplicarFix(r.fix); return 'servidor'; }
+        if (r.codigo === 'conflicto' && intentos < 3) { v = r.v; return uno(); } /* otro aparato guardó antes: se guarda encima (como antes), las gemas siguen cuadradas */
+        if (r.codigo === 'despacio') return 'servidor'; /* se guardará en el siguiente */
+        throw new Error(r.codigo || 'no guardado');
+      }, function (e) {
+        if (e.noPublicada) return modo === 'aplicar' ? Promise.reject(e) : 'directo';
+        if (!e.servidor && intentos < 2) return new Promise(function (ok) { setTimeout(ok, 3000); }).then(uno); /* se cortó: el mismo id, no cuenta doble */
+        if (modo !== 'aplicar' && !e.servidor) return 'directo';
+        throw e;
+      });
+    }
+    return (v == null ? hora().catch(function (e) { if (e.noPublicada) { modo = 'apagado'; return null; } throw e; }) : Promise.resolve()).then(function () { return modo === 'apagado' ? 'directo' : uno(); });
+  }
+
+  /* ---------- PANEL DEL DUEÑO: modo, topes e incidencias ---------- */
+  var TIPOS = { gemas: '💎 Gemas imposibles', dueno: '👑 Marcas de dueño', numeros: '🔢 Números rotos', hora: '⏰ Reloj adelantado', sospecha: '⚠️ Subida sospechosa', ritmo: '🔁 Demasiadas peticiones', revisar: '🔎 Revisar saldo' };
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function panel() {
+    var d = document.getElementById('tk-seg'); if (d) d.remove();
+    d = document.createElement('div'); d.id = 'tk-seg'; d.innerHTML = '<div class="tks-caja"><div class="tks-cab"><b>🛡️ ' + L('Seguridad', 'Security') + '</b><button data-x="1">✕</button></div><div class="tks-cuerpo">⏳</div></div>';
+    if (!document.getElementById('tks-css')) { var s = document.createElement('style'); s.id = 'tks-css';
+      s.textContent = '#tk-seg{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:10px}.tks-caja{width:100%;max-width:520px;max-height:92vh;display:flex;flex-direction:column;background:#f3e6c8;color:#3a2410;border:3px solid #6b4a22;border-radius:14px;box-shadow:0 6px 24px #000}' +
+        '.tks-cab{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#6b4a22;color:#ffe9b8;font-size:18px;border-radius:10px 10px 0 0}.tks-cab button{background:none;border:0;color:#fff;font-size:22px}.tks-cuerpo{overflow:auto;padding:10px 12px;font-size:14px}' +
+        '.tks-modo{display:flex;gap:6px;margin:6px 0}.tks-modo button{flex:1;min-height:44px;border-radius:10px;border:2px solid #6b4a22;background:#fff7e0;font:inherit;font-weight:700}.tks-modo button.on{background:#3f8a26;color:#fff}' +
+        '.tks-inc{margin:6px 0;padding:8px;border-radius:10px;background:#fffaf0;border:1px solid #c9a86a}.tks-inc.grave{border-color:#b3261e;background:#fdeceb}.tks-inc.visto{opacity:.55}.tks-inc small{display:block;color:#7a5a30}.tks-inc button{margin-top:4px;min-height:34px;border-radius:8px;border:1px solid #6b4a22;background:#fff;font:inherit}' +
+        '.tks-num{display:flex;justify-content:space-between;align-items:center;margin:6px 0}.tks-num input{width:110px;min-height:40px;font:inherit;background:#fff;color:#3a2410;border:2px solid #6b4a22;border-radius:8px;padding:4px 8px}.tks-gu{width:100%;min-height:44px;border-radius:10px;border:2px solid #6b4a22;background:#3f8a26;color:#fff;font:inherit;font-weight:700}'; document.head.appendChild(s); }
+    document.body.appendChild(d);
+    var cuerpo = d.querySelector('.tks-cuerpo');
+    function pintar(r) {
+      var a = r.ajustes || {};
+      cuerpo.innerHTML = '<p>' + L('Modo del guardián:', 'Guardian mode:') + '</p><div class="tks-modo"><button data-modo="observar" class="' + (a.modo !== 'aplicar' ? 'on' : '') + '">👁️ ' + L('Observar', 'Observe') + '</button><button data-modo="aplicar" class="' + (a.modo === 'aplicar' ? 'on' : '') + '">🛡️ ' + L('Aplicar', 'Enforce') + '</button></div>' +
+        '<p><small>' + L('Observar: guarda todo y solo apunta lo sospechoso. Aplicar: corrige gemas, marcas de dueño y números rotos, y nadie puede escribir su partida sin pasar por el servidor (los jugadores con la app vieja dejan de guardar hasta que actualicen).', 'Observe: saves everything and only logs. Enforce: fixes gems, owner flags and broken numbers, and nobody can write their save without the server (old app versions stop saving until updated).') + '</small></p>' +
+        '<label class="tks-num">' + L('Gemas ganadas jugando por día (máx.)', 'Gems earned by playing per day (max)') + ' <input type="number" min="1" id="tks-tope" value="' + (a.topeGemasDia || 600) + '"></label><button data-guardar="1" class="tks-gu">💾 ' + L('Guardar', 'Save') + '</button>' +
+        '<h3>' + L('Incidencias', 'Incidents') + ' (' + (r.lista || []).length + ')</h3>' +
+        ((r.lista || []).map(function (x) { return '<div class="tks-inc' + (x.grave ? ' grave' : '') + (x.visto ? ' visto' : '') + '"><b>' + esc(TIPOS[x.tipo] || x.tipo) + '</b> · ' + esc(x.nombre || x.uid) + '<small>' + esc(new Date(x.t).toLocaleString()) + ' · ' + esc(x.uid) + '</small><div>' + esc(x.det) + '</div>' + (x.visto ? '' : '<button data-visto="' + esc(x.id) + '">✓ ' + L('Revisado', 'Reviewed') + '</button>') + '</div>'; }).join('') || '<p>' + L('Nada sospechoso todavía.', 'Nothing suspicious yet.') + '</p>') +
+        '<p><small>' + L('No se expulsa a nadie automáticamente: revisa y decide tú.', 'Nobody is banned automatically: review and decide.') + '</small></p>';
+    }
+    function cargar() { return llamar({ accion: 'dueno', que: 'ver' }).then(pintar, function (e) { cuerpo.innerHTML = '<p>⚠️ ' + esc(e.noPublicada ? L('El guardián aún no está publicado en el servidor.', 'The guardian is not published yet.') : e.message) + '</p>'; }); }
+    d.addEventListener('click', function (ev) {
+      var t = ev.target; if (t === d || t.getAttribute('data-x')) { d.remove(); return; }
+      var m = t.closest('[data-modo]'), g = t.closest('[data-guardar]'), vi = t.closest('[data-visto]');
+      if (m) { if (m.getAttribute('data-modo') === 'aplicar' && !window.confirm(L('¿Activar «Aplicar»? Los jugadores con una versión vieja de la app no podrán guardar hasta que actualicen.', 'Enable «Enforce»? Players on an old app version cannot save until they update.'))) return;
+        llamar({ accion: 'dueno', que: 'ajustes', ajustes: { modo: m.getAttribute('data-modo') } }).then(cargar); }
+      else if (g) llamar({ accion: 'dueno', que: 'ajustes', ajustes: { topeGemasDia: +(document.getElementById('tks-tope') || {}).value || 600 } }).then(cargar);
+      else if (vi) { vi.disabled = true; llamar({ accion: 'dueno', que: 'visto', id: vi.getAttribute('data-visto') }).then(cargar); }
+    });
+    cargar();
+  }
+  window.TkSeguridad = { guardar: guardar, hora: hora, panel: panel, modo: function () { return modo; }, _reiniciar: function () { v = null; modo = null; } };
+})();
