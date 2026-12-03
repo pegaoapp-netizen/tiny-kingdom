@@ -27,7 +27,10 @@ var HEROES = [
   { id: 'titan', rareza: 'mitico', clase: 'guardian', hab: 'escudo', vida: 2900, dano: 48, alcance: 1.6,
     look: { ropa: 0x6a7480, ropa2: 0x2a2f38, pelo: 0x9a9a9a, peinado: 'corto', barba: 0x9a9a9a, sombrero: 'casco', arma: 'hacha', escudo: 0xe0b040, capa: 0x2a2f38 } },
   { id: 'aguila', rareza: 'mitico', clase: 'arquero', hab: 'lluvia', vida: 1150, dano: 66, alcance: 10, distancia: true,
-    look: { ropa: 0x1f3a6a, ropa2: 0xe0b040, pelo: 0xf0eee8, peinado: 'trenza', arma: 'arco', ojos: 0x3a8ad8, capa: 0xe0b040 } }
+    look: { ropa: 0x1f3a6a, ropa2: 0xe0b040, pelo: 0xf0eee8, peinado: 'trenza', arma: 'arco', ojos: 0x3a8ad8, capa: 0xe0b040 } },
+  // v11.49 (dueño): SIR NIEVE, héroe mítico de ataque del invierno. Un 20 % más fuerte que el más fuerte de antes (León Dorado). Sale cuando el dueño lo lance
+  { id: 'sirnieve', rareza: 'mitico', clase: 'infanteria', hab: 'golpe', vida: 2200, dano: 90, alcance: 1.8,
+    look: { ropa: 0x8fb4e0, ropa2: 0xdfe8f4, pelo: 0x3a2a20, peinado: 'corto', sombrero: 'casco', arma: 'espada', ojos: 0x5a9ae8, capa: 0xeaf2ff } }
 ];
 var HEROE = {}; HEROES.forEach(function (h) { HEROE[h.id] = h; });
 var EQ_KOC = { comun: { pct: 20, foe: 0 }, raro: { pct: 60, foe: 0 }, legendario: { pct: 120, foe: 3 }, mitico: { pct: 300, foe: 6 } };
@@ -37,7 +40,7 @@ var PROG_EQ = {
   colecciones: { activo: false, lista: { /* ejemplo: hierro_negro: { es: 'Hierro Negro', en: 'Black Iron', mult: 1.15 } */ } }
 };
 var ESTELAR_MAX = 125;
-  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
+  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', sirnieve: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
   var BONO_ROL = { ataque: 3, defensa: 3 * 1.15 };
   function rolSet(set) { return SET_ROL[set] || (set ? 'ataque' : ''); }
   var SET_DRAGON = { id: 'dragon', emo: '🐉', es: 'Set Dragón Imperial', en: 'Imperial Dragon Set', temporada: 1, piezas: {
