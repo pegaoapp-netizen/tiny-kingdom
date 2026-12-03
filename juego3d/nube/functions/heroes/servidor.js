@@ -150,9 +150,21 @@ async function accion(db, uid, correo, datos, ahora) {
       hist(f, ahora, 'premio', x.c);
     }
     else if (q === 'acelerar') { /* v11.30 (dueño, como el vídeo): quitar tiempo al descanso de un héroe con relojes o gemas (el teléfono ya los gastó) */
-      const id = String(datos.heroe || ''), o = f.oc[id], seg = Math.max(1, Math.min(86400, Math.floor(+datos.seg || 0)));
+      const id = String(datos.heroe || ''), o = f.oc[id];
       if (!f.h[id] || !D.H[id]) no('Héroe no válido.');
       if (!o || o.q !== 'rec' || !(o.hasta > ahora)) no('Ese héroe ya no está descansando.');
+      /* mejora-seguridad fase 2: el servidor COBRA el reloj o las gemas en el libro de confianza y decide cuánto tiempo quita */
+      const SEG = require('../seguridad/guardian.js'), refS = db.collection('seguridad').doc(uid), dS = await t.get(refS), aplica = (await SEG.leerAjustes(db, ahora)).modo === 'aplicar';
+      const LS = Object.assign(SEG.libroNuevo(), dS.exists ? dS.data() : {}), pago = datos.pago || {}, k = String(pago.obj || ''), falta = Math.ceil((o.hasta - ahora) / 1000);
+      let seg = 0, ok = true, que = '';
+      if (k && SEG.ACEL[k] && pago.gemas) { seg = SEG.ACEL[k][0]; que = k + ' comprado'; ok = dueno || SEG.gastar(LS, 'gemas', '', SEG.ACEL[k][1]); }
+      else if (k && SEG.ACEL[k]) { seg = SEG.ACEL[k][0]; que = k; ok = dueno || (SEG.tieneLibro2(LS) && SEG.gastar(LS, 'mo', k, 1)); }
+      else if (pago.gemas) { seg = falta + 5; que = 'gemas'; ok = dueno || SEG.gastar(LS, 'gemas', '', Math.max(1, Math.ceil(falta / 3600 * SEG.GEMAS_HORA))); }
+      else if (aplica && !dueno) no('Falta con qué pagar.');
+      else seg = Math.max(1, Math.min(86400, Math.floor(+datos.seg || 0))); /* teléfono viejo (sin «pago»), solo mientras el guardián observa */
+      if (!ok && aplica) no('No tienes con qué pagar ese acelerador.'); /* bloqueado: no se toca nada */
+      if (!ok) SEG.incidencia(t, db, LS, uid, '', ahora, 'acelerar', 'Aceleró un héroe sin pagar (' + que + ')', true);
+      if (dS.exists) t.set(refS, LS);
       o.hasta -= seg * 1000; if (o.hasta <= ahora + 1000) delete f.oc[id];
       hist(f, ahora, 'acel', id + ' · −' + Math.round(seg / 60) + ' min');
     }

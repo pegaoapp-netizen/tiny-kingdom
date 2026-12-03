@@ -6,7 +6,8 @@
 'use strict';
 const M = require('./motor.js');
 const H2 = require('../heroes/servidor.js'), HD = require('../heroes/datos.js'); /* heroes-v2 */
-const CAB = require('../caballeros/servidor.js'); /* v11.06: los bonos de los caballeros los calcula el servidor con su registro */
+const CAB = require('../caballeros/servidor.js');
+const SEG = require('../seguridad/guardian.js'); /* mejora-seguridad fase 2: las tropas de cada lado no pueden pasar de su libro de confianza */ /* v11.06: los bonos de los caballeros los calcula el servidor con su registro */
 
 /* rama combate-v2: true = el servidor decide con el motor v2 (js/tk-combate2.js). false = motor v1, como en main. */
 const MOTOR_V2 = true;
@@ -159,15 +160,35 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     let h2 = null; try { h2 = await H2.leerParaBatalla(t, db, a, ahora); } catch (e) { h2 = null; }
     /* v11.06: CABALLEROS DEL SERVIDOR. Con registro, el juez usa sus propios bonos (no los que manda el teléfono). Si algo falla, como antes. */
     let cb = null; try { cb = await CAB.leerParaBatalla(t, db, a, ahora); } catch (e) { cb = null; }
-    let aJ = a, aldeaJ = aldea;
-    if (cb && cb.fuenteA !== 'telefono') { aJ = Object.assign({}, a); if (cb.mhA) aJ.mhA = cb.mhA; else delete aJ.mhA; }
-    if (cb && cb.fuenteD !== 'telefono' && aldea && aldea.espia) { aldeaJ = Object.assign({}, aldea, { espia: Object.assign({}, aldea.espia) }); if (cb.hd) aldeaJ.espia.hd = Object.assign({ h: (aldea.espia.hd && aldea.espia.hd.h) || '' }, cb.hd); else delete aldeaJ.espia.hd; }
-    const r = decidir(aJ, aldeaJ, dfm.exists ? dfm.data() : null, ddf.exists ? ddf.data() : null, ahora, h2);
+    /* mejora-seguridad fase 2: libro de confianza de los dos (ejército y recursos que el servidor da por buenos) */
+    const refSA = db.collection('seguridad').doc(String(a.atacante)), refSD = db.collection('seguridad').doc(String(a.defensor));
+    let LA = null, LD = null, segAplica = false;
+    try { const sx = await Promise.all([t.get(refSA), t.get(refSD)]); LA = sx[0].exists ? Object.assign(SEG.libroNuevo(), sx[0].data()) : null; LD = sx[1].exists ? Object.assign(SEG.libroNuevo(), sx[1].data()) : null; segAplica = (await SEG.leerAjustes(db, ahora)).modo === 'aplicar'; } catch (e) { LA = LD = null; }
+    let aJ = a, aldeaJ = aldea, ddfJ = ddf.exists ? ddf.data() : null;
+    const cortes = { A: [], D: [] };
+    const cA = SEG.topeTropas(LA, a.tropasA); if (cA && cA.cort.length) { cortes.A = cA.cort; if (segAplica) aJ = Object.assign({}, a, { tropasA: cA.t }); }
+    if (LD && SEG.tieneLibro2(LD)) {
+      if (ddfJ && ddfJ.disp) { const cD = SEG.topeTropas(LD, ddfJ.disp); if (cD.cort.length) { cortes.D = cD.cort; if (segAplica) ddfJ = Object.assign({}, ddfJ, { disp: cD.t }); } }
+      if (aldea && aldea.espia && aldea.espia.tropas) { const cE = SEG.topeTropas(LD, aldea.espia.tropas); if (cE.cort.length) { cortes.D = cortes.D.concat(cE.cort); if (segAplica) aldeaJ = Object.assign({}, aldea, { espia: Object.assign({}, aldea.espia, { tropas: cE.t }) }); } }
+    }
+    if (cb && cb.fuenteA !== 'telefono') { aJ = Object.assign({}, aJ); if (cb.mhA) aJ.mhA = cb.mhA; else delete aJ.mhA; }
+    if (cb && cb.fuenteD !== 'telefono' && aldea && aldea.espia) { aldeaJ = Object.assign({}, aldeaJ, { espia: Object.assign({}, aldeaJ.espia) }); if (cb.hd) aldeaJ.espia.hd = Object.assign({ h: (aldea.espia.hd && aldea.espia.hd.h) || '' }, cb.hd); else delete aldeaJ.espia.hd; }
+    const r = decidir(aJ, aldeaJ, dfm.exists ? dfm.data() : null, ddfJ, ahora, h2);
+    if (cortes.A.length || cortes.D.length) r.res.segTope = { A: cortes.A.slice(0, 8), D: cortes.D.slice(0, 8), aplicado: segAplica };
     if (cb) r.res.cabJuez = { A: cb.fuenteA, D: cb.fuenteD };
     r.res.resueltoEn = ahora;
     if (h2 && (h2.hA.length || h2.hD.length)) { const expH = H2.despuesDeBatalla(t, h2, a, r.res, ahora, valorEj); r.res.heroes2 = H2.informe(h2, expH); }
     const cDef = r.res.cambiosDefensa; delete r.res.cambiosDefensa;
     t.update(ref, r.res);
+    /* fase 2: el libro de confianza se entera de la batalla: bajas (las que no van a la enfermería) y botín */
+    function bajas(L, perd) { if (!L || !SEG.tieneLibro2(L)) return; Object.keys(perd || {}).forEach(function (k) { L.ej[k] = Math.max(0, (L.ej[k] || 0) - Math.floor((+perd[k] || 0) * SEG.PASA_HERIDOS)); }); }
+    bajas(LA, r.res.perdA); bajas(LD, r.res.perdD);
+    const bo = r.res.botin || {};
+    if (LD && SEG.tieneLibro2(LD)) Object.keys(bo).forEach(function (k) { const c = SEG.REC_PARTIDA[k]; if (c) { LD.rec[c] = Math.max(0, (LD.rec[c] || 0) - Math.floor(+bo[k] || 0)); if (LD.recAnt) LD.recAnt[c] = Math.max(0, (LD.recAnt[c] || 0) - Math.floor(+bo[k] || 0)); } });
+    if (LA) SEG.sumarCredito(LA, { rec: bo }, 'botín ' + id, ahora);
+    if (LA && cortes.A.length) SEG.incidencia(t, db, LA, String(a.atacante), a.atacanteNombre, ahora, 'tropas', 'Atacó con más tropas de las que tiene: ' + cortes.A.slice(0, 5).join(', '), true);
+    if (LD && cortes.D.length) SEG.incidencia(t, db, LD, String(a.defensor), a.defensorNombre, ahora, 'tropas', 'Defendió con más tropas de las que tiene: ' + cortes.D.slice(0, 5).join(', '), true);
+    if (LA) t.set(refSA, LA); if (LD) t.set(refSD, LD);
     if (cDef && ddf.exists) t.update(refDF, cDef);
     if (aldea && Object.keys(r.cambiosAldea).length) t.update(refD, r.cambiosAldea);
     /* PUNTOS DE LIQUIDACIÓN VERIFICADOS: solo el servidor los suma (liquidacion/{uid}); el ranking lee de aquí */

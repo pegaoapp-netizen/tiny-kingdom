@@ -26,7 +26,11 @@ function huella(c) { return crypto.createHash('sha256').update(String(c || '').t
 function esDueno(correo) { const c = String(correo || '').toLowerCase(); return !!c && (CORREOS_DUENO.indexOf(c) >= 0 || HUELLAS_DUENO.indexOf(huella(c)) >= 0); }
 
 const TOPE_PARTIDA = 900000, MAX_MIN = 30, MAX_INC_DIA = 20, RELOJ_ADELANTADO = 120000, MAX_NUM = 1e15;
-const AJUSTES = { modo: 'observar', topeGemasDia: 600, topeRecMin: 2e7, topeObjMin: 2000, topeTropasMin: 2e5 };
+const AJUSTES = { modo: 'observar', topeGemasDia: 600, recHora: 5e7, tropasHora: 2e5, objHora: 60 };
+/* fase 2: lo que el servidor COBRA (relojes) y sus segundos y precio en gemas (igual que js/datos.js) */
+const ACEL = { acel_1m: [60, 1], acel_5m: [300, 2], acel_15m: [900, 5], acel_1h: [3600, 10], acel_2h5: [9000, 15], acel_8h: [28800, 30], acel_12h: [43200, 35], acel_15h: [54000, 40], acel_24h: [86400, 60] };
+const RE_OBJ = /^(acel_|inv_|acelerador$)/, GEMAS_HORA = 20, HORAS_CUBO = 6, PASA_HERIDOS = 0.6;
+const REC_PARTIDA = { oro: 'monedas', comida: 'comida', madera: 'madera', piedra: 'piedra', hierro: 'hierro' };
 const RECS = ['monedas', 'comida', 'madera', 'piedra', 'hierro'];
 const MARCAS = ['dueno', 'oroInfinito', 'gemasInfinitas'];
 
@@ -35,13 +39,14 @@ function no(codigo, msg) { throw new Fallo(codigo, msg); }
 function dia(ms) { return new Date(ms).toISOString().slice(0, 10); }
 function num(v) { v = +v; return isFinite(v) ? v : NaN; }
 function aj(x) { const o = Object.assign({}, AJUSTES); x = x || {}; if (x.modo === 'aplicar' || x.modo === 'observar') o.modo = x.modo;
-  ['topeGemasDia', 'topeRecMin', 'topeObjMin', 'topeTropasMin'].forEach(function (k) { const n = Math.floor(+x[k]); if (n > 0 && n < MAX_NUM) o[k] = n; }); return o; }
+  ['topeGemasDia', 'recHora', 'tropasHora', 'objHora'].forEach(function (k) { const n = Math.floor(+x[k]); if (n > 0 && n < MAX_NUM) o[k] = n; }); return o; }
 
 /* config/seguridad se lee como mucho una vez por minuto por servidor (ahorra una lectura en cada guardado) */
 let cache = null;
 async function leerAjustes(db, ahora) {
   if (cache && ahora - cache.t < 60000) return cache.a;
-  const d = await db.collection('config').doc('seguridad').get(); cache = { t: ahora, a: aj(d.exists ? d.data() : null) }; return cache.a;
+  let d = null; try { d = await db.collection('config').doc('seguridad').get(); } catch (e) { return cache ? cache.a : aj(null); } /* sin poder leer: lo último que se supo */
+  cache = { t: ahora, a: aj(d.exists ? d.data() : null) }; return cache.a;
 }
 function _olvidarAjustes() { cache = null; }
 
@@ -51,6 +56,47 @@ function resumen(e) {
   const r = { gemas: Math.max(0, num(e.gemas) || 0), obj: suma(e.mochila), tro: suma(e.tropas) };
   RECS.forEach(function (k) { r[k] = Math.max(0, num(e[k]) || 0); }); return r;
 }
+/* ===== FASE 2: LIBRO DE CONFIANZA =====
+   El servidor lleva su propia copia de lo que importa: el ejército (todas las ciudades, en marcha, heridos y en cola), los recursos
+   y los relojes. Solo sube con lo que el servidor sabe que entró (compras, regalos, envíos, botín) o con un ritmo máximo por hora
+   (entrenar, producir, abrir cofres…). Lo que use el servidor (atacar, defender, enviar recursos, acelerar héroes) sale de AQUÍ,
+   no de lo que diga el teléfono: un teléfono trucado ve sus números, pero no le sirven. */
+function sumar(o, m, f) { Object.keys(m || {}).forEach(function (k) { const n = num(m[k]); if (n > 0 && n <= MAX_NUM && /^[a-z0-9_]{1,40}$/.test(k)) o[k] = (o[k] || 0) + Math.floor(n * (f || 1)); }); return o; }
+function ciudades(e) { return [e].concat(((e.villas || {}).lista || []).map(function (v) { return v && v.datos; }).filter(function (x) { return x && typeof x === 'object'; })); }
+function ejercito(e) {
+  const o = {};
+  ciudades(e).forEach(function (x) { sumar(o, x.tropas); sumar(o, x.reserva); sumar(o, x.heridos);
+    Object.keys(x.marchaTropas || {}).forEach(function (id) { const m = x.marchaTropas[id]; sumar(o, m && m.tropas); });
+    (Array.isArray(x.colaEntreno) ? x.colaEntreno : []).forEach(function (q) { if (Array.isArray(q) && typeof q[0] === 'string') sumar(o, { [q[0]]: (+q[1] || 0) * (+q[6] || 1) }); }); });
+  return o;
+}
+function recursosDe(e) { const o = {}; ciudades(e).forEach(function (x) { RECS.forEach(function (k) { sumar(o, { [k]: x[k] }); }); }); return o; }
+function relojesDe(e) { const o = {}; Object.keys(e.mochila || {}).forEach(function (k) { if (RE_OBJ.test(k)) sumar(o, { [k]: e.mochila[k] }); }); return o; }
+function cubo(b, porHora, ahora) { const cap = porHora * HORAS_CUBO; if (!b || !(b.t > 0)) return { tok: cap, t: ahora }; return { tok: Math.min(cap, (b.tok || 0) + porHora * Math.max(0, ahora - b.t) / 3600000), t: ahora }; }
+/* nuevo valor de confianza de cada cosa: si baja, se cree; si sube, solo lo que cubren los créditos y el cubo del ritmo */
+function confiar(rep, prev, cred, b, porClave) {
+  const out = {}, exceso = [];
+  Object.keys(Object.assign({}, prev, rep)).forEach(function (k) {
+    const x = Math.max(0, rep[k] || 0), p = Math.max(0, prev[k] || 0); if (x <= p) { if (x > 0) out[k] = x; return; }
+    let d = x - p; const c = Math.min(cred[k] || 0, d); if (c) { cred[k] -= c; if (!cred[k]) delete cred[k]; d -= c; }
+    const bk = porClave ? (b[k] = b[k] || { tok: 0 }) : b, u = Math.min(bk.tok, d); bk.tok -= u; d -= u;
+    out[k] = x - d; if (d > 0) exceso.push(k + ' +' + Math.round(d));
+  });
+  return { out: out, exceso: exceso };
+}
+/* gastar algo que el servidor cobra (relojes, recursos de un envío, gemas). Vale lo que había antes del último guardado
+   (el teléfono descuenta primero y a veces guarda antes de pedir), y se descuenta de los dos: no se puede gastar dos veces. */
+function gastar(L, que, k, n) {
+  n = Math.max(0, Math.floor(+n || 0)); if (!n) return true;
+  if (que === 'gemas') { const hay = Math.max(L.gemas || 0, L.gemasAnt == null ? 0 : L.gemasAnt); if (n > hay) return false; L.gemas = Math.max(0, (L.gemas || 0) - n); L.gemasAnt = Math.max(0, (L.gemasAnt || 0) - n); return true; }
+  const cur = L[que] || (L[que] = {}), ant = L[que + 'Ant'] || (L[que + 'Ant'] = {}), hay = Math.max(cur[k] || 0, ant[k] || 0);
+  if (n > hay) return false; cur[k] = Math.max(0, (cur[k] || 0) - n); ant[k] = Math.max(0, (ant[k] || 0) - n); return true;
+}
+function tieneLibro2(L) { return !!(L && L.ej && L.rec && L.mo); }
+function iniciarLibro2(L, ant) { L.ej = ejercito(ant || {}); L.rec = recursosDe(ant || {}); L.mo = relojesDe(ant || {}); L.cr = L.cr || { rec: {}, tro: {}, obj: {} }; L.bk = L.bk || {}; }
+/* tope de tropas de un lado de la batalla con su libro (null = sin libro: como antes) */
+function topeTropas(L, t) { if (!tieneLibro2(L)) return null; const o = {}, cort = []; Object.keys(t || {}).forEach(function (k) { const n = Math.max(0, Math.floor(+t[k] || 0)), m = Math.min(n, L.ej[k] || 0); if (m > 0) o[k] = m; if (m < n) cort.push(k + ' ' + n + '→' + m); }); return { t: o, cort: cort }; }
+
 /* números rotos (NaN, negativos o gigantes) en lo importante */
 function numerosRotos(e) {
   const malos = [];
@@ -60,7 +106,7 @@ function numerosRotos(e) {
 }
 function arreglarNumeros(e, malos) { malos.forEach(function (k) { const p = k.split('.'); if (p.length === 2) e[p[0]][p[1]] = 0; else e[k] = 0; }); }
 
-function libroNuevo() { return { v: 0, op: '', gemas: null, cred: 0, credTot: 0, dia: '', jHoy: 0, t: 0, res: null, rl: { m: 0, n: 0 }, inc: { dia: '', n: 0 }, avisoReloj: 0 }; }
+function libroNuevo() { return { v: 0, op: '', gemas: null, gemasAnt: null, cr: { rec: {}, tro: {}, obj: {} }, bk: {}, cred: 0, credTot: 0, dia: '', jHoy: 0, t: 0, res: null, rl: { m: 0, n: 0 }, inc: { dia: '', n: 0 }, avisoReloj: 0 }; }
 
 /* apunta una incidencia (como mucho MAX_INC_DIA por jugador y día, para no llenar la base de datos) */
 function incidencia(t, db, L, uid, nombre, ahora, tipo, det, grave) {
@@ -69,11 +115,19 @@ function incidencia(t, db, L, uid, nombre, ahora, tipo, det, grave) {
 }
 
 /* sumar gemas que el servidor sabe que entraron (compras verificadas, regalos del dueño). Se usa dentro de otra transacción. */
-async function acreditar(t, db, uid, gemas, motivo, ahora) {
-  gemas = Math.max(0, Math.floor(+gemas || 0)); if (!gemas || !uid) return;
-  const ref = db.collection('seguridad').doc(String(uid)), d = await t.get(ref), L = Object.assign(libroNuevo(), d.exists ? d.data() : {});
-  L.cred = (L.cred || 0) + gemas; L.credTot = (L.credTot || 0) + gemas; L.ultCred = { g: gemas, m: String(motivo || '').slice(0, 60), t: ahora };
-  t.set(ref, L);
+/* «gemas» puede ser un número o { gemas, rec: {oro…}, tro: {tipo: n}, obj: {clave: n} } (regalos, compras con objetos, envíos) */
+function sumarCredito(L, que, motivo, ahora) {
+  const x = typeof que === 'object' && que ? que : { gemas: que };
+  const gemas = Math.max(0, Math.floor(+x.gemas || 0)), rec = {}, tro = sumar({}, x.tro), obj = sumar({}, x.obj);
+  Object.keys(x.rec || {}).forEach(function (k) { if (REC_PARTIDA[k]) sumar(rec, { [REC_PARTIDA[k]]: x.rec[k] }); });
+  if (!gemas && !Object.keys(rec).length && !Object.keys(tro).length && !Object.keys(obj).length) return false;
+  L.cr = L.cr || { rec: {}, tro: {}, obj: {} };
+  L.cred = (L.cred || 0) + gemas; L.credTot = (L.credTot || 0) + gemas; sumar(L.cr.rec, rec); sumar(L.cr.tro, tro); sumar(L.cr.obj, obj);
+  L.ultCred = { g: gemas, m: String(motivo || '').slice(0, 60), t: ahora }; return true;
+}
+async function acreditar(t, db, uid, que, motivo, ahora) {
+  if (!uid) return; const ref = db.collection('seguridad').doc(String(uid)), d = await t.get(ref);
+  const L = Object.assign(libroNuevo(), d.exists ? d.data() : {}); if (sumarCredito(L, que, motivo, ahora)) t.set(ref, L);
 }
 
 /* ===== GUARDAR ===== datos: { accion, partida (texto), op (id único), v (versión que tiene el teléfono), usuario } */
@@ -105,10 +159,11 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
     if (L.rl.n > MAX_MIN) { if (L.rl.n === MAX_MIN + 1) { incidencia(t, db, L, uid, nombre, ahora, 'ritmo', 'Más de ' + MAX_MIN + ' guardados en un minuto', false); t.set(refL, L); } return { ok: false, codigo: 'despacio', v: L.v, ahora: ahora }; }
 
     /* primera vez con el guardián: el punto de partida de las gemas sale de la NUBE (lo último guardado), nunca de lo que manda el teléfono */
-    if (L.gemas == null) {
+    if (L.gemas == null || !tieneLibro2(L)) {
       const dJ = await t.get(refJ); let ant = null; try { ant = dJ.exists ? JSON.parse(dJ.data().partida || '') : null; } catch (x) { ant = null; }
-      const r0 = ant ? resumen(ant) : resumen({ gemas: 20 }); L.gemas = r0.gemas; L.res = r0;
-      if (r0.gemas > 20000 && !dueno) incidencia(t, db, L, uid, nombre, ahora, 'revisar', 'Empieza con ' + r0.gemas + ' gemas guardadas (compras verificadas: ' + (L.credTot || 0) + ')', false);
+      if (L.gemas == null) { const r0 = ant ? resumen(ant) : resumen({ gemas: 20 }); L.gemas = r0.gemas; L.res = r0;
+        if (r0.gemas > 20000 && !dueno) incidencia(t, db, L, uid, nombre, ahora, 'revisar', 'Empieza con ' + r0.gemas + ' gemas guardadas (compras verificadas: ' + (L.credTot || 0) + ')', false); }
+      if (!tieneLibro2(L)) iniciarLibro2(L, ant);
     }
     if (L.dia !== dia(ahora)) { L.dia = dia(ahora); L.jHoy = 0; }
     const fix = {}; let corregido = false;
@@ -123,6 +178,7 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
     /* 3) números rotos */
     const malos = numerosRotos(e); if (malos.length) { incidencia(t, db, L, uid, nombre, ahora, 'numeros', 'Valores imposibles: ' + malos.slice(0, 8).join(', '), true); if (aplicar) { arreglarNumeros(e, malos); corregido = true; fix.recargar = true; } }
     /* 4) gemas con libro de cuentas */
+    L.gemasAnt = L.gemas;
     const r = resumen(e), base = L.gemas || 0, juego = Math.max(0, A.topeGemasDia - L.jHoy), permitido = base + (L.cred || 0) + juego;
     if (!dueno && r.gemas > permitido) {
       incidencia(t, db, L, uid, nombre, ahora, 'gemas', 'Gemas ' + base + ' → ' + r.gemas + ' (lo posible: ' + permitido + ')', r.gemas > permitido + 100);
@@ -131,19 +187,55 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
     const sube = r.gemas - base;
     if (sube > 0 && !dueno) { const deCred = Math.min(L.cred || 0, sube); L.cred = (L.cred || 0) - deCred; L.jHoy += Math.min(sube - deCred, Math.max(0, A.topeGemasDia - L.jHoy)); }
     L.gemas = dueno ? r.gemas : Math.min(r.gemas, permitido); /* en «observar» la partida se guarda tal cual, pero el libro solo cuenta lo posible */
-    /* 5) vigilancia (solo se apunta): subidas imposibles de recursos, objetos o tropas en poco tiempo */
-    if (L.res && !dueno) {
-      const min = Math.max(1, (ahora - (L.t || ahora)) / 60000), raros = [];
-      RECS.forEach(function (k) { const d = r[k] - (L.res[k] || 0); if (d > A.topeRecMin * min && d > 3 * (L.res[k] || 0)) raros.push(k + ' +' + Math.round(d)); });
-      if (r.obj - (L.res.obj || 0) > A.topeObjMin * min) raros.push('objetos +' + Math.round(r.obj - L.res.obj));
-      if (r.tro - (L.res.tro || 0) > A.topeTropasMin * min) raros.push('tropas +' + Math.round(r.tro - L.res.tro));
-      if (raros.length) incidencia(t, db, L, uid, nombre, ahora, 'sospecha', 'En ' + Math.round(min) + ' min: ' + raros.join(', '), false);
+    /* 5) libro de confianza (fase 2): ejército, recursos y relojes. El servidor usa ESTOS números (batallas, envíos, acelerar). */
+    L.recAnt = L.rec; L.moAnt = L.mo; L.cr = L.cr || { rec: {}, tro: {}, obj: {} }; L.bk = L.bk || {};
+    const ej = ejercito(e), rc = recursosDe(e), mo = relojesDe(e);
+    if (dueno) { L.ej = ej; L.rec = rc; L.mo = mo; }
+    else {
+      L.bk.tro = cubo(L.bk.tro, A.tropasHora, ahora); L.bk.obj = cubo(L.bk.obj, A.objHora, ahora); L.bk.rec = L.bk.rec || {};
+      RECS.forEach(function (k) { L.bk.rec[k] = cubo(L.bk.rec[k], A.recHora, ahora); });
+      const cE = confiar(ej, L.ej || {}, L.cr.tro, L.bk.tro, false), cR = confiar(rc, L.rec || {}, L.cr.rec, L.bk.rec, true), cM = confiar(mo, L.mo || {}, L.cr.obj, L.bk.obj, false);
+      L.ej = cE.out; L.rec = cR.out; L.mo = cM.out;
+      const raros = [].concat(cE.exceso.length ? ['tropas: ' + cE.exceso.slice(0, 5).join(', ')] : [], cR.exceso.length ? ['recursos: ' + cR.exceso.join(', ')] : [], cM.exceso.length ? ['relojes: ' + cM.exceso.slice(0, 5).join(', ')] : []);
+      if (raros.length) incidencia(t, db, L, uid, nombre, ahora, 'sospecha', 'Subida imposible (no se le cuenta para atacar, enviar ni acelerar): ' + raros.join(' · '), false);
     }
     if (extra.sinAppCheck && ahora - (L.avisoAC || 0) > 86400000) { L.avisoAC = ahora; L.sinAC = (L.sinAC || 0) + 1; }
     L.res = r; L.t = ahora; L.v = (L.v || 0) + 1; L.op = op; L.resp = corregido ? { fix: fix } : {};
     t.set(refJ, { usuario: nombre, partida: JSON.stringify(e), actualizado: ahora, version: 1 });
     t.set(refL, L);
     return Object.assign({ ok: true, v: L.v, ahora: ahora, nuevo: nuevo }, L.resp);
+  });
+}
+
+/* ===== ENVÍOS ENTRE ALIADOS (fase 2) =====
+   Antes el teléfono creaba envios/{id} con lo que quisiera (hasta 100 millones de cada cosa) sin que nadie mirase si los tenía.
+   Ahora lo crea el servidor: mismos aliados, y los recursos salen del libro de confianza del que envía y se le apuntan al que recibe. */
+async function enviar(db, uid, correo, datos, ahora) {
+  const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = esDueno(correo), e = datos.envio || {};
+  const para = String(e.para || ''), op = String(datos.op || '');
+  if (!/^[A-Za-z0-9]{10,40}$/.test(para) || para === uid) no('invalid-argument', 'Destino no válido.');
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(op)) no('invalid-argument', 'Falta el id de la operación.');
+  const rec = {}; let tot = 0;
+  Object.keys(REC_PARTIDA).forEach(function (k) { const n = Math.max(0, Math.min(1e8, Math.floor(+((e.recursos || {})[k]) || 0))); rec[k] = n; tot += n; });
+  if (!tot) no('invalid-argument', 'Elige cuánto quieres mandar.');
+  const refL = db.collection('seguridad').doc(uid), refE = db.collection('envios').doc('e' + op.slice(1, 40));
+  return db.runTransaction(async function (t) {
+    const refP = db.collection('seguridad').doc(para); /* todas las lecturas antes de escribir (Firestore lo exige) */
+    const [dE, dL, dA, dB, dP] = await Promise.all([t.get(refE), t.get(refL), t.get(db.collection('aldeas').doc(uid)), t.get(db.collection('aldeas').doc(para)), t.get(refP)]);
+    if (dE.exists) return { ok: true, repetida: true, id: refE.id };
+    const al = dA.exists ? dA.data().alianza : null;
+    if (!al || !dB.exists || dB.data().alianza !== al) no('failed-precondition', 'Solo se envía a jugadores de tu misma alianza.');
+    const L = Object.assign(libroNuevo(), dL.exists ? dL.data() : {}), faltan = [];
+    if (!dueno && tieneLibro2(L)) Object.keys(rec).forEach(function (k) { if (rec[k] && !gastar(L, 'rec', REC_PARTIDA[k], rec[k])) faltan.push(k); });
+    else if (!dueno && aplicar) no('failed-precondition', 'Guarda tu partida y vuelve a intentarlo.');
+    if (faltan.length) { incidencia(t, db, L, uid, e.deNombre, ahora, 'envio', 'Quiso enviar sin tenerlo: ' + faltan.map(function (k) { return k + ' ' + rec[k]; }).join(', '), true);
+      if (aplicar) { t.set(refL, L); return { ok: false, codigo: 'sin-recursos', faltan: faltan }; } }
+    const llega = Math.max(ahora + 5000, Math.min(ahora + 7200000, Math.floor(+e.llega || ahora)));
+    const doc = { de: uid, deNombre: String(e.deNombre || '?').slice(0, 30), para: para, recursos: rec, alianza: al, fecha: ahora, llega: llega };
+    if (e.carretas != null) doc.carretas = Math.max(0, Math.min(1e6, Math.floor(+e.carretas || 0)));
+    t.set(refE, doc); if (dL.exists || tieneLibro2(L)) t.set(refL, L);
+    const LP = Object.assign(libroNuevo(), dP.exists ? dP.data() : {}); if (sumarCredito(LP, { rec: rec }, 'envío de ' + uid, ahora)) t.set(refP, LP);
+    return { ok: true, id: refE.id };
   });
 }
 
@@ -157,4 +249,5 @@ async function dueno(db, correo, datos, ahora) {
   return { ok: true, ajustes: await leerAjustes(db, ahora), lista: l.docs.map(function (d) { const x = d.data(); x.id = d.id; return x; }) };
 }
 
-module.exports = { guardar: guardar, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, _olvidarAjustes: _olvidarAjustes };
+module.exports = { guardar: guardar, enviar: enviar, sumarCredito: sumarCredito, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, ACEL: ACEL, GEMAS_HORA: GEMAS_HORA, PASA_HERIDOS: PASA_HERIDOS, REC_PARTIDA: REC_PARTIDA,
+  leerAjustes: leerAjustes, libroNuevo: libroNuevo, gastar: gastar, topeTropas: topeTropas, tieneLibro2: tieneLibro2, incidencia: incidencia, sumar: sumar, _olvidarAjustes: _olvidarAjustes };

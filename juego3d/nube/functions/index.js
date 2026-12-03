@@ -125,6 +125,7 @@ exports.guardarPartida = onCall({ region: 'us-central1', memory: '256MiB', concu
   const d = req.data || {}, correo = (req.auth.token || {}).email || '';
   try {
     if (d.accion === 'dueno') return await Guardian.dueno(db, correo, d, Date.now());
+    if (d.accion === 'enviar') return await Guardian.enviar(db, req.auth.uid, correo, d, Date.now()); /* fase 2: envíos entre aliados */
     return await Guardian.guardar(db, req.auth.uid, correo, d, Date.now(), { sinAppCheck: !req.app });
   } catch (e) { if (e instanceof Guardian.Fallo) throw new HttpsError(e.codigo, e.message); console.error('guardarPartida', e); throw new HttpsError('internal', 'No se pudo guardar: inténtalo otra vez.'); }
 });

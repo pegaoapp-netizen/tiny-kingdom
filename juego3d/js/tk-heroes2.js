@@ -61,11 +61,11 @@
   function estadoReal(h) { if (!h) return 'disponible'; if (h.hasta && h.hasta <= ahora() && ['marchando', 'combatiendo', 'explorando', 'recuperandose'].indexOf(h.estado) >= 0) return 'disponible'; return h.estado; }
   /* v11.30 (dueño, como el vídeo): ACELERAR EL DESCANSO. El teléfono gasta el reloj o las gemas, el servidor quita el tiempo; si dice que no, se devuelve lo gastado */
   function faltaSeg(id) { var h = heroe(id); return h && estadoReal(h) === 'recuperandose' ? Math.max(0, (h.hasta - ahora()) / 1000) : 0; }
-  function acelerarDescanso(id, seg, devolver) {
+  function acelerarDescanso(id, seg, devolver, pago) {
     var h = heroe(id); if (!h || !faltaSeg(id)) { if (devolver) devolver(); return; }
     h.hasta -= seg * 1000; if (h.hasta <= ahora() + 1000) { h.hasta = 0; h.estado = h.ciudad != null ? (D.H[id] && D.H[id].esp === 'economia' ? 'gobernando' : 'defendiendo') : 'disponible'; }
     if (B() && B().abierto()) pintar();
-    llamar('acelerar', { heroe: id, seg: Math.round(seg) }).catch(function (e) { if (devolver) devolver(); if (B()) { B().consejo('⚠️ ' + e.message + ' · ' + L('Te devolvimos lo gastado.', 'What you spent was refunded.')); B().sonar('error'); } cargar().catch(function () {}); });
+    llamar('acelerar', { heroe: id, seg: Math.round(seg), pago: pago || null }).catch(function (e) { if (devolver) devolver(); if (B()) { B().consejo('⚠️ ' + e.message + ' · ' + L('Te devolvimos lo gastado.', 'What you spent was refunded.')); B().sonar('error'); } cargar().catch(function () {}); });
   }
   function botonAcel(h) { return estadoReal(h) === 'recuperandose' && h.hasta > ahora() ? '<button class="comprar mini verde h2-acel" data-h2acel="' + h.id + '">⏩ ' + L('Acelerar', 'Speed up') + '</button>' : ''; }
   function estaFuera(h) { var e = estadoReal(h); return e === 'marchando' || e === 'combatiendo' || e === 'explorando'; }

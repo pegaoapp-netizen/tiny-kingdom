@@ -48,8 +48,17 @@
     return (v == null ? hora().catch(function (e) { if (e.noPublicada) { modo = 'apagado'; return null; } throw e; }) : Promise.resolve()).then(function () { return modo === 'apagado' ? 'directo' : uno(); });
   }
 
+  /* fase 2: envío de recursos a un aliado a través del servidor. 'servidor' = creado; 'directo' = el guardián aún no está publicado */
+  function enviar(e) {
+    var op = opId(), intentos = 0;
+    function uno() { intentos++;
+      return llamar({ accion: 'enviar', envio: e, op: op }).then(function (r) { if (r.ok) return 'servidor'; var x = new Error(r.codigo === 'sin-recursos' ? L('El servidor no ve esos recursos en tu reino.', 'The server does not see those resources in your kingdom.') : (r.codigo || 'no enviado')); x.servidor = true; throw x; },
+        function (x) { if (x.noPublicada) return modo === 'aplicar' ? Promise.reject(x) : 'directo'; if (!x.servidor && intentos < 2) return new Promise(function (ok) { setTimeout(ok, 3000); }).then(uno); throw x; }); }
+    return (modo == null ? hora().catch(function (x) { if (x.noPublicada) { modo = 'apagado'; return null; } throw x; }) : Promise.resolve()).then(function () { return modo === 'apagado' ? 'directo' : uno(); });
+  }
+
   /* ---------- PANEL DEL DUEÑO: modo, topes e incidencias ---------- */
-  var TIPOS = { gemas: '💎 Gemas imposibles', dueno: '👑 Marcas de dueño', numeros: '🔢 Números rotos', hora: '⏰ Reloj adelantado', sospecha: '⚠️ Subida sospechosa', ritmo: '🔁 Demasiadas peticiones', revisar: '🔎 Revisar saldo' };
+  var TIPOS = { gemas: '💎 Gemas imposibles', dueno: '👑 Marcas de dueño', numeros: '🔢 Números rotos', hora: '⏰ Reloj adelantado', sospecha: '⚠️ Subida sospechosa', ritmo: '🔁 Demasiadas peticiones', revisar: '🔎 Revisar saldo', tropas: '⚔️ Tropas que no tiene', envio: '🛒 Envío sin recursos', acelerar: '⏩ Acelerar sin pagar' };
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function panel() {
     var d = document.getElementById('tk-seg'); if (d) d.remove();
@@ -66,7 +75,8 @@
       var a = r.ajustes || {};
       cuerpo.innerHTML = '<p>' + L('Modo del guardián:', 'Guardian mode:') + '</p><div class="tks-modo"><button data-modo="observar" class="' + (a.modo !== 'aplicar' ? 'on' : '') + '">👁️ ' + L('Observar', 'Observe') + '</button><button data-modo="aplicar" class="' + (a.modo === 'aplicar' ? 'on' : '') + '">🛡️ ' + L('Aplicar', 'Enforce') + '</button></div>' +
         '<p><small>' + L('Observar: guarda todo y solo apunta lo sospechoso. Aplicar: corrige gemas, marcas de dueño y números rotos, y nadie puede escribir su partida sin pasar por el servidor (los jugadores con la app vieja dejan de guardar hasta que actualicen).', 'Observe: saves everything and only logs. Enforce: fixes gems, owner flags and broken numbers, and nobody can write their save without the server (old app versions stop saving until updated).') + '</small></p>' +
-        '<label class="tks-num">' + L('Gemas ganadas jugando por día (máx.)', 'Gems earned by playing per day (max)') + ' <input type="number" min="1" id="tks-tope" value="' + (a.topeGemasDia || 600) + '"></label><button data-guardar="1" class="tks-gu">💾 ' + L('Guardar', 'Save') + '</button>' +
+        '<label class="tks-num">' + L('Gemas ganadas jugando por día (máx.)', 'Gems earned by playing per day (max)') + ' <input type="number" min="1" id="tks-tope" value="' + (a.topeGemasDia || 600) + '"></label>' +
+        [['recHora', L('Recursos por hora (cada uno)', 'Resources per hour (each)'), 5e7], ['tropasHora', L('Tropas nuevas por hora', 'New troops per hour'), 2e5], ['objHora', L('Relojes nuevos por hora', 'New speed-ups per hour'), 60]].map(function (c) { return '<label class="tks-num">' + c[1] + ' <input type="number" min="1" data-aj="' + c[0] + '" value="' + (a[c[0]] || c[2]) + '"></label>'; }).join('') + '<p><small>' + L('Ritmo máximo que el servidor da por bueno (entrenar, producir, abrir cofres…). Lo que suba más rápido no cuenta para atacar, enviar ni acelerar, y sale aquí como incidencia.', 'Max rate the server accepts (training, producing, opening chests…). Anything faster does not count for attacking, sending or speeding up, and shows here as an incident.') + '</small></p><button data-guardar="1" class="tks-gu">💾 ' + L('Guardar', 'Save') + '</button>' +
         '<h3>' + L('Incidencias', 'Incidents') + ' (' + (r.lista || []).length + ')</h3>' +
         ((r.lista || []).map(function (x) { return '<div class="tks-inc' + (x.grave ? ' grave' : '') + (x.visto ? ' visto' : '') + '"><b>' + esc(TIPOS[x.tipo] || x.tipo) + '</b> · ' + esc(x.nombre || x.uid) + '<small>' + esc(new Date(x.t).toLocaleString()) + ' · ' + esc(x.uid) + '</small><div>' + esc(x.det) + '</div>' + (x.visto ? '' : '<button data-visto="' + esc(x.id) + '">✓ ' + L('Revisado', 'Reviewed') + '</button>') + '</div>'; }).join('') || '<p>' + L('Nada sospechoso todavía.', 'Nothing suspicious yet.') + '</p>') +
         '<p><small>' + L('No se expulsa a nadie automáticamente: revisa y decide tú.', 'Nobody is banned automatically: review and decide.') + '</small></p>';
@@ -77,10 +87,10 @@
       var m = t.closest('[data-modo]'), g = t.closest('[data-guardar]'), vi = t.closest('[data-visto]');
       if (m) { if (m.getAttribute('data-modo') === 'aplicar' && !window.confirm(L('¿Activar «Aplicar»? Los jugadores con una versión vieja de la app no podrán guardar hasta que actualicen.', 'Enable «Enforce»? Players on an old app version cannot save until they update.'))) return;
         llamar({ accion: 'dueno', que: 'ajustes', ajustes: { modo: m.getAttribute('data-modo') } }).then(cargar); }
-      else if (g) llamar({ accion: 'dueno', que: 'ajustes', ajustes: { topeGemasDia: +(document.getElementById('tks-tope') || {}).value || 600 } }).then(cargar);
+      else if (g) llamar({ accion: 'dueno', que: 'ajustes', ajustes: (function () { var a = { topeGemasDia: +(document.getElementById('tks-tope') || {}).value || 600 }; d.querySelectorAll('[data-aj]').forEach(function (i) { a[i.getAttribute('data-aj')] = +i.value || 0; }); return a; })() }).then(cargar);
       else if (vi) { vi.disabled = true; llamar({ accion: 'dueno', que: 'visto', id: vi.getAttribute('data-visto') }).then(cargar); }
     });
     cargar();
   }
-  window.TkSeguridad = { guardar: guardar, hora: hora, panel: panel, modo: function () { return modo; }, _reiniciar: function () { v = null; modo = null; } };
+  window.TkSeguridad = { guardar: guardar, enviar: enviar, hora: hora, panel: panel, modo: function () { return modo; }, _reiniciar: function () { v = null; modo = null; } };
 })();

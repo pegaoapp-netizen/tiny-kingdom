@@ -306,7 +306,7 @@ service cloud.firestore {
     function recursoValido(v) { return v is int && v >= 0 && v <= 100000000; } // v7.99: carretas masivas
     match /envios/{id} {
       allow read: if request.auth != null && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
-      allow create: if request.auth != null
+      allow create: if request.auth != null && !guardianAplica() /* mejora-seguridad fase 2: con «aplicar» los envíos los crea el servidor */
         && request.resource.data.keys().hasOnly(['de', 'deNombre', 'para', 'recursos', 'alianza', 'fecha', 'llega', 'carretas'])
         && request.resource.data.de == request.auth.uid
         && request.resource.data.para is string && request.resource.data.para != request.auth.uid

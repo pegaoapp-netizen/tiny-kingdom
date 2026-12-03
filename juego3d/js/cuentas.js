@@ -379,7 +379,9 @@ var Cuentas = (function () {
     tomarCasilla: function (id, datos) { var dd = {}; for (var k in datos) dd[k] = datos[k]; dd.mapa = MAPA_TAM; return db.collection('casillas').doc(id).set(dd); },
     soltarCasilla: function (id) { return db.collection('casillas').doc(id).delete(); },
     // envíos de recursos dentro de la hermandad
-    enviarRecursos: function (e) { return db.collection('envios').add(e); },
+    enviarRecursos: function (e) { /* mejora-seguridad fase 2: el envío lo crea el servidor (comprueba que tienes lo que mandas) */
+      function directo() { return db.collection('envios').add(e); }
+      return window.TkSeguridad && TkSeguridad.enviar ? TkSeguridad.enviar(e).then(function (via) { if (via === 'directo') return directo(); }) : directo(); },
     enviosRecibidos: function () {
       if (!usuario) return Promise.resolve([]);
       return db.collection('envios').where('para', '==', usuario.uid).limit(20).get().then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }); });

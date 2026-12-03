@@ -5359,8 +5359,8 @@
     var s = slots[+String(que).split(':')[1]];
     return s && s.obra ? (s.obra.total - s.obra.t) / velObras() : 0;
   }
-  function aplicarAcelerador(que, seg, devolver) {
-    if (esHer(que)) { if (window.TkHeroes2 && TkHeroes2.acelerar) TkHeroes2.acelerar(que.slice(6), seg, devolver); return; } /* v11.30: lo apunta el servidor; si falla, se devuelve lo gastado */
+  function aplicarAcelerador(que, seg, devolver, pago) {
+    if (esHer(que)) { if (window.TkHeroes2 && TkHeroes2.acelerar) TkHeroes2.acelerar(que.slice(6), seg, devolver, pago); return; } /* mejora-seguridad: el servidor cobra «pago» en su libro */ /* v11.30: lo apunta el servidor; si falla, se devuelve lo gastado */
     // v6.47: el acelerador quita exactamente su tiempo del reloj que ve el jugador
     if (que === 'castillo' && estado.obraCastillo) { var oc = estado.obraCastillo; oc.t = Math.min(oc.total, oc.t + seg * velObras()); return; }
     if (que === 'muralla' && obraMuralla) { obraMuralla.t = Math.min(obraMuralla.total, obraMuralla.t + seg * velObras()); return; }
@@ -5484,7 +5484,7 @@
         var k2 = cy.getAttribute('data-ac-cyu'), it = TIENDA.filter(function (x) { return x.id === k2; })[0];
         var okC; gemasOk = true; try { okC = !!it && pagar(0, it.gemas); } finally { gemasOk = false; } if (!okC) return; /* v9.97: al primer toque (el precio ya sale en el botón) */
         sonar('moneda'); sonar('magia');
-        aplicarAcelerador(que, OBJETOS[k2].segundos, function () { estado.gemas = (estado.gemas || 0) + it.gemas; actualizarHUD(); guardar(true); });
+        aplicarAcelerador(que, OBJETOS[k2].segundos, function () { estado.gemas = (estado.gemas || 0) + it.gemas; actualizarHUD(); guardar(true); }, { obj: k2, gemas: it.gemas });
         despues(antes, N(k2) + ' (−' + it.gemas + ' ' + L('gemas', 'gems') + ')');
         return;
       }
@@ -5493,7 +5493,7 @@
       if (!(estado.mochila[k] > 0) || antes <= 0) return;
       if (k === 'acelerador') { usarObjeto('acelerador'); cerrar(); return; }
       estado.mochila[k]--;
-      aplicarAcelerador(que, OBJETOS[k].segundos, function () { estado.mochila[k] = (estado.mochila[k] || 0) + 1; actualizarHUD(); guardar(true); });
+      aplicarAcelerador(que, OBJETOS[k].segundos, function () { estado.mochila[k] = (estado.mochila[k] || 0) + 1; actualizarHUD(); guardar(true); }, { obj: k });
       sonar('magia'); despues(antes, N(k));
     });
   }
@@ -13025,7 +13025,7 @@
   }
   function terminarConGemas(que) {
     if (esHer(que)) { var fh = faltaDe(que), gh = gemasParaTerminar(fh); if (fh <= 0 || !pagar(0, gh)) return; /* v11.30 */
-      aplicarAcelerador(que, Math.ceil(fh) + 5, function () { estado.gemas = (estado.gemas || 0) + gh; actualizarHUD(); guardar(true); }); sonar('magia'); actualizarHUD(); guardar(true); return; }
+      aplicarAcelerador(que, Math.ceil(fh) + 5, function () { estado.gemas = (estado.gemas || 0) + gh; actualizarHUD(); guardar(true); }, { gemas: gh }); sonar('magia'); actualizarHUD(); guardar(true); return; }
     if (que === 'invest') {
       var ii = estado.investigando;
       if (!ii) return;

@@ -20,7 +20,7 @@ function Base(datos) {
   return { datos: datos,
     collection: function (c) { var q = consulta(c); q.doc = function (id) { return ref(c, id); }; return q; },
     runTransaction: function (fn) { var r = cola.then(function () { var cambios = [];
-      var t = { get: function (rf) { return rf.get(); }, set: function (rf, v) { cambios.push([rf, v]); }, update: function (rf, v) { cambios.push([rf, v, 1]); } };
+      var t = { get: function (rf) { if (cambios.length) return Promise.reject(new Error('Firestore: lectura después de escribir en la transacción')); return rf.get(); }, set: function (rf, v) { cambios.push([rf, v]); }, update: function (rf, v) { cambios.push([rf, v, 1]); } };
       return fn(t).then(function (res) { cambios.forEach(function (c) { if (c[2]) c[0].update(c[1]); else c[0].set(c[1]); }); return res; }); });
       cola = r.catch(function () {}); return r; } };
 }
@@ -98,7 +98,7 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
     assert.ok(!r.fix); assert.strictEqual(incid(db, 'revisar').length, 1); });
   await prueba('subidas imposibles de recursos, objetos o tropas → incidencia para el dueño (no se toca la partida)', async function () {
     var db = base(); await guardar(db, {}); var r = await guardar(db, { monedas: 9e9, mochila: { acel_15m: 99999 }, tropas: { espadachin: 9e6 } }, T0 + 60000);
-    assert.ok(!r.fix); var s = incid(db, 'sospecha'); assert.strictEqual(s.length, 1); assert.ok(/monedas/.test(s[0].det) && /objetos/.test(s[0].det) && /tropas/.test(s[0].det)); });
+    assert.ok(!r.fix); var s = incid(db, 'sospecha'); assert.strictEqual(s.length, 1); assert.ok(/monedas/.test(s[0].det) && /relojes/.test(s[0].det) && /tropas/.test(s[0].det)); });
   await prueba('modo observar: guarda TODO como antes (no corrige) pero apunta y el libro solo cuenta lo posible', async function () {
     var db = base('observar'); var r = await guardar(db, { gemas: 999999, gemasInfinitas: true });
     assert.ok(!r.fix); assert.strictEqual(nube(db, 'A').gemas, 999999); assert.strictEqual(db.datos.seguridad.A.gemas, 700); assert.strictEqual(incid(db, 'gemas').length, 1);
@@ -121,5 +121,68 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
   await prueba('cada jugador tiene su libro: las compras de uno no le valen a otro', async function () {
     var db = base('aplicar', { jugadores: { A: { partida: partida() }, B: { partida: partida() } } }); await db.runTransaction(function (t) { return G.acreditar(t, db, 'A', 5000, 'compra', T0); });
     var r = await guardar(db, { gemas: 5100 }, T0, { uid: 'B' }); assert.strictEqual(r.fix.gemas, 700); });
+  /* ===================== FASE 2 ===================== */
+  var Juez = require('../nube/functions/combate/resolver.js'), H2 = require('../nube/functions/heroes/servidor.js');
+  function ataque(x) { return Object.assign({ atacante: 'A', atacanteNombre: 'Pepe', defensor: 'D', defensorNombre: 'Def', fuerza: 1, defensa: 1, botin: { oro: 3000, comida: 0, madera: 0, piedra: 0 }, llega: T0 - 1000, resuelto: false, gano: false, bajas: 0, cobrado: false, visto: false, fecha: T0 - 60000, tropasA: { espadachin: 1e9 } }, x || {}); }
+  await prueba('fase 2 · el libro de confianza no se cree 9 millones de tropas de golpe (solo el ritmo máximo)', async function () {
+    var db = base(); await guardar(db, {}); await guardar(db, { tropas: { espadachin: 9e6 } }, T0 + 60000);
+    var L = db.datos.seguridad.A; assert.ok(L.ej.espadachin < 9e6 && L.ej.espadachin <= 50 + 2e5 * 6, 'como mucho el cubo de 6 h: ' + L.ej.espadachin); assert.ok(/tropas/.test(incid(db, 'sospecha')[0].det)); });
+  await prueba('fase 2 · atacar con 1.000 millones de tropas que no tienes → el juez pelea solo con las tuyas', async function () {
+    var db = base('aplicar', { jugadores: { A: { partida: partida({ tropas: { espadachin: 1000 } }) }, D: { partida: partida({ tropas: { arquero: 500 } }) } }, ataques: { x1: ataque() }, aldeas: { D: { espia: { tropas: { arquero: 500 } } }, A: {} } });
+    await guardar(db, { tropas: { espadachin: 1000 } }); await guardar(db, { tropas: { arquero: 500 } }, T0, { uid: 'D' });
+    var r = await Juez.resolverEnTransaccion(db, 'x1', T0, 'A'); assert.strictEqual(r.estado, 'resuelto');
+    var at = db.datos.ataques.x1; assert.ok(at.segTope && at.segTope.aplicado); assert.ok((at.iniA ? at.iniA.espadachin : 1000) <= 1000);
+    assert.ok(incid(db, 'tropas').length >= 1); assert.ok(db.datos.seguridad.A.ej.espadachin <= 1000, 'y las bajas se descuentan del libro'); });
+  await prueba('fase 2 · defensor que publica 10 millones de arqueros que no tiene → se recorta a los suyos', async function () {
+    var db = base('aplicar', { jugadores: { A: { partida: partida({ tropas: { espadachin: 5000 } }) }, D: { partida: partida({ tropas: { arquero: 100 } }) } }, ataques: { x2: ataque({ tropasA: { espadachin: 5000 } }) }, aldeas: { D: { espia: { tropas: { arquero: 1e7 } } }, A: {} } });
+    await guardar(db, { tropas: { espadachin: 5000 } }); await guardar(db, { tropas: { arquero: 100 } }, T0, { uid: 'D' });
+    await Juez.resolverEnTransaccion(db, 'x2', T0, 'A'); var at = db.datos.ataques.x2; assert.ok(at.segTope.D.length); assert.ok(/arquero 10000000→100/.test(at.segTope.D[0])); });
+  await prueba('fase 2 · modo observar: la batalla no cambia, pero se apunta', async function () {
+    var db = base('observar', { jugadores: { A: { partida: partida({ tropas: { espadachin: 10 } }) } }, ataques: { x3: ataque({ tropasA: { espadachin: 9e5 } }) }, aldeas: { D: {}, A: {} } });
+    await guardar(db, { tropas: { espadachin: 10 } }); await Juez.resolverEnTransaccion(db, 'x3', T0, 'A');
+    assert.strictEqual(db.datos.ataques.x3.segTope.aplicado, false); assert.strictEqual(incid(db, 'tropas').length, 1); });
+  function conAlianza(db) { db.datos.aldeas = { A: { alianza: 'ROJO' }, B: { alianza: 'ROJO' }, C: { alianza: 'AZUL' } }; return db; }
+  function envio(db, rec, opts) { opts = opts || {}; return G.enviar(db, 'A', JUG, { envio: { para: opts.para || 'Bxxxxxxxxxxx', recursos: rec, deNombre: 'Pepe', llega: T0 + 60000 }, op: opts.op || op() }, T0); }
+  function basEnvio(modo) { var db = base(modo, { jugadores: { A: { partida: partida({ monedas: 5000 }) } } }); db.datos.aldeas = { A: { alianza: 'ROJO' }, Bxxxxxxxxxxx: { alianza: 'ROJO' }, Cxxxxxxxxxxx: { alianza: 'AZUL' } }; return db; }
+  await prueba('fase 2 · envío a un aliado: lo crea el servidor, sale del libro del que envía y le cuenta al que recibe', async function () {
+    var db = basEnvio(); await guardar(db, {}); var r = await envio(db, { oro: 4000 }); assert.ok(r.ok);
+    var e = db.datos.envios[r.id]; assert.strictEqual(e.de, 'A'); assert.strictEqual(e.recursos.oro, 4000); assert.strictEqual(e.alianza, 'ROJO');
+    assert.strictEqual(db.datos.seguridad.A.rec.monedas, 1000); assert.strictEqual(db.datos.seguridad.Bxxxxxxxxxxx.cr.rec.monedas, 4000); });
+  await prueba('fase 2 · enviar lo que no tienes (o lo mismo dos veces) → rechazado y apuntado', async function () {
+    var db = basEnvio(); await guardar(db, {}); assert.ok((await envio(db, { oro: 4000 })).ok);
+    var r = await envio(db, { oro: 4000 }); assert.strictEqual(r.ok, false); assert.strictEqual(r.codigo, 'sin-recursos'); assert.strictEqual(incid(db, 'envio').length, 1);
+    var r2 = await envio(db, { oro: 1e8 }); assert.strictEqual(r2.ok, false); assert.strictEqual(Object.keys(db.datos.envios).length, 1); });
+  await prueba('fase 2 · el mismo envío repetido (se cortó internet) se crea UNA vez', async function () {
+    var db = basEnvio(); await guardar(db, {}); var o = op(); var a = await envio(db, { oro: 1000 }, { op: o }), b = await envio(db, { oro: 1000 }, { op: o });
+    assert.ok(a.ok && b.repetida); assert.strictEqual(Object.keys(db.datos.envios).length, 1); assert.strictEqual(db.datos.seguridad.A.rec.monedas, 4000); });
+  await prueba('fase 2 · 5 envíos a la vez por más de lo que hay → solo pasan los que caben', async function () {
+    var db = basEnvio(); await guardar(db, {}); var rs = await Promise.all([1, 2, 3, 4, 5].map(function () { return envio(db, { oro: 2000 }); }));
+    assert.strictEqual(rs.filter(function (r) { return r.ok; }).length, 2); assert.strictEqual(db.datos.seguridad.A.rec.monedas, 1000); });
+  await prueba('fase 2 · jugador honrado: descuenta, guarda y luego envía → no se le rechaza', async function () {
+    var db = basEnvio(); await guardar(db, {}); await guardar(db, { monedas: 1000 }, T0 + 1000); assert.ok((await envio(db, { oro: 4000 })).ok); });
+  await prueba('fase 2 · enviar fuera de tu alianza → no', async function () {
+    var db = basEnvio(); await guardar(db, {}); try { await envio(db, { oro: 10 }, { para: 'Cxxxxxxxxxxx' }); assert.fail(); } catch (e) { assert.ok(/alianza/.test(e.message)); } });
+  await prueba('fase 2 · el que recibe el envío puede sumarlo entero aunque pase del ritmo por hora', async function () {
+    var db = basEnvio(); db.datos.jugadores.Bxxxxxxxxxxx = { partida: partida() }; G._olvidarAjustes(); db.datos.config.seguridad.recHora = 1; await guardar(db, {}); await guardar(db, {}, T0, { uid: 'Bxxxxxxxxxxx' });
+    await envio(db, { oro: 4000 }); await guardar(db, { monedas: 5000 + 4000 }, T0 + 1000, { uid: 'Bxxxxxxxxxxx' }); assert.strictEqual(db.datos.seguridad.Bxxxxxxxxxxx.rec.monedas, 9000); assert.strictEqual(incid(db, 'sospecha').length, 0); });
+  /* héroe descansando que se acelera (v11.30) */
+  function conHeroe(db, min) { var id = Object.keys(require('../nube/functions/heroes/datos.js').H)[0]; db.datos.config.heroes2 = { activo: true }; db.datos.heroes2 = { A: { v: 1, sync: T0, t: T0, h: { [id]: { nv: 5, exp: 0 } }, oc: { [id]: { q: 'rec', ref: 'a', hasta: T0 + min * 60000 } }, ciu: {}, def: {}, gob: {}, marchas: {}, exps: {}, pend: {}, hist: [], form: {} } }; return id; }
+  function acel(db, id, pago, correo) { return H2.accion(db, 'A', correo || JUG, { accion: 'acelerar', heroe: id, seg: 99999, pago: pago }, T0); }
+  await prueba('fase 2 · acelerar un héroe con un reloj: el servidor lo cobra; sin reloj, no', async function () {
+    var db = base('aplicar', { jugadores: { A: { partida: partida({ mochila: { acel_15m: 1 } }) } } }); var id = conHeroe(db, 40); await guardar(db, { mochila: { acel_15m: 1 } });
+    var v = await acel(db, id, { obj: 'acel_15m' }); var h = v.heroes.filter(function (x) { return x.id === id; })[0]; assert.strictEqual(Math.round((h.hasta - T0) / 60000), 25, 'quita 15 min, no lo que diga el teléfono');
+    assert.strictEqual(db.datos.seguridad.A.mo.acel_15m || 0, 0); try { await acel(db, id, { obj: 'acel_15m' }); assert.fail(); } catch (e) { assert.ok(/pagar/.test(e.message)); } });
+  await prueba('fase 2 · «Finalizar ahora» cobra las gemas que tocan; sin gemas, no', async function () {
+    var db = base('aplicar', { jugadores: { A: { partida: partida({ gemas: 5 }) } } }); var id = conHeroe(db, 45); await guardar(db, { gemas: 5 });
+    try { await acel(db, id, { gemas: 15 }); assert.fail(); } catch (e) { assert.ok(/pagar/.test(e.message)); }
+    db.datos.seguridad.A.gemas = 100; var v = await acel(db, id, { gemas: 15 }); assert.strictEqual(v.heroes.filter(function (x) { return x.id === id; })[0].estado, 'disponible'); assert.strictEqual(db.datos.seguridad.A.gemas, 85); });
+  await prueba('fase 2 · teléfono viejo (sin pago): en «aplicar» no acelera; en «observar» sí y se apunta', async function () {
+    var db = base('aplicar'); var id = conHeroe(db, 30); await guardar(db, {}); try { await acel(db, id, null); assert.fail(); } catch (e) { assert.ok(/pagar/.test(e.message)); }
+    G._olvidarAjustes(); db.datos.config.seguridad.modo = 'observar'; var v = await acel(db, id, { obj: 'acel_1h' }); assert.ok(v.heroes.length); assert.strictEqual(incid(db, 'acelerar').length, 1); });
+  await prueba('fase 2 · regalo del dueño con tropas y recursos: entra entero en el libro', async function () {
+    var db = base(); await guardar(db, {}); await db.runTransaction(function (t) { return G.acreditar(t, db, 'A', { tro: { espadachin: 5e6 }, rec: { oro: 9e9 } }, 'regalo', T0); });
+    await guardar(db, { tropas: { espadachin: 50 + 5e6 }, monedas: 5000 + 9e9 }, T0 + 1000); var L = db.datos.seguridad.A; assert.strictEqual(L.ej.espadachin, 50 + 5e6); assert.strictEqual(L.rec.monedas, 5000 + 9e9); assert.strictEqual(incid(db, 'sospecha').length, 0); });
+  await prueba('fase 2 · el dueño de verdad no tiene topes', async function () {
+    var db = base(); await guardar(db, {}, T0, { correo: DUENO }); await guardar(db, { tropas: { espadachin: 1e12 } }, T0 + 1000, { correo: DUENO }); assert.strictEqual(db.datos.seguridad.A.ej.espadachin, 1e12); });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); if (mal) process.exit(1);
 })();
