@@ -1,6 +1,6 @@
 /* Brother Kingdom · RELOJ DEL JUEGO (v11.40, dic 2026)
  * Una pestañita con la hora (HH:MM) colgando debajo de la fila de recursos, en el centro, como en los juegos de castillos.
- * Usa Date, que tk-hora.js ya pone con la hora del servidor (no se puede engañar cambiando la hora del teléfono).
+ * Es la misma hora para todos los jugadores (hora del servidor, UTC). Usa Date, que tk-hora.js ya pone con la hora del servidor (no se puede engañar cambiando la hora del teléfono).
  * Solo añade su propio elemento (#tk-reloj); no toca la barra de arriba ni ningún otro sistema.
  */
 (function () {
@@ -24,10 +24,10 @@
     var tk = document.getElementById('tk-arriba');
     if (!tk) return;
     if (!el || el.parentNode !== tk) {
-      el = document.createElement('div'); el.id = 'tk-reloj'; el.title = 'Hora del juego';
+      el = document.createElement('div'); el.id = 'tk-reloj'; el.title = 'Hora del juego (igual para todos)';
       tk.appendChild(el); ultimo = '';
     }
-    var d = new Date(), t = dos(d.getHours()) + ':' + dos(d.getMinutes());
+    var d = new Date(), t = dos(d.getUTCHours()) + ':' + dos(d.getUTCMinutes());
     if (t !== ultimo) { el.textContent = t; ultimo = t; }
   }
   tic();
