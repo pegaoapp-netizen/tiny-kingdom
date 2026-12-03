@@ -37,7 +37,7 @@ var PROG_EQ = {
   colecciones: { activo: false, lista: { /* ejemplo: hierro_negro: { es: 'Hierro Negro', en: 'Black Iron', mult: 1.15 } */ } }
 };
 var ESTELAR_MAX = 125;
-  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', dragon: 'ataque', noel: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
+  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
   var BONO_ROL = { ataque: 3, defensa: 3 * 1.15 };
   function rolSet(set) { return SET_ROL[set] || (set ? 'ataque' : ''); }
   var SET_DRAGON = { id: 'dragon', emo: '🐉', es: 'Set Dragón Imperial', en: 'Imperial Dragon Set', temporada: 1, piezas: {
@@ -56,7 +56,15 @@ var ESTELAR_MAX = 125;
     botas: { id: 'noel_botas', es: 'Botas del Trineo Veloz', en: 'Swift Sleigh Boots', ran: ['Botas', 'Boots'], atk: 105, velMarcha: 52 },
     amuleto: { id: 'noel_escudo', es: 'Escudo de la Estrella de Oro', en: 'Golden Star Shield', ran: ['Escudo', 'Shield'], atk: 130, vida: 130, saqueo: 35, liq: 18 }
   }, bonos: [[2, { vida: 58, marcha: 18 }], [4, { atk: 95, foeAtk: 18 }], [6, { atk: 175, vida: 175, foeVida: 29 }]] };
-  var SETS_TEMP = { dragon: SET_DRAGON, noel: SET_NOEL };
+  var SET_NIEVE = { id: 'nieve', emo: '❄️', es: 'Juego de la Nieve Eterna', en: 'Eternal Snow Set', temporada: 3, piezas: {
+    arma: { id: 'nieve_espada', es: 'Espada del Glaciar Eterno', en: 'Eternal Glacier Sword', ran: ['Espada', 'Sword'], atk: 242, asedio: 81, muro: 14 },
+    guantes: { id: 'nieve_garras', es: 'Garras de Hielo', en: 'Ice Claw Gauntlets', ran: ['Guantes', 'Gloves'], atk: 69, vida: 242, foeAtk: 27 },
+    casco: { id: 'nieve_casco', es: 'Yelmo del Copo Real', en: 'Royal Snowflake Helm', ran: ['Casco', 'Helmet'], atk: 161, marcha: 34 },
+    pechera: { id: 'nieve_coraza', es: 'Coraza de Escarcha', en: 'Frost Cuirass', ran: ['Armadura', 'Armor'], atk: 58, vida: 202, foeVida: 27, heridos: 12 },
+    botas: { id: 'nieve_botas', es: 'Botas de la Ventisca', en: 'Blizzard Boots', ran: ['Botas', 'Boots'], atk: 121, velMarcha: 60 },
+    amuleto: { id: 'nieve_emblema', es: 'Emblema de la Nieve Eterna', en: 'Eternal Snow Emblem', ran: ['Emblema', 'Emblem'], atk: 150, vida: 150, saqueo: 41, liq: 21 }
+  }, bonos: [[2, { vida: 67, marcha: 21 }], [4, { atk: 110, foeAtk: 21 }], [6, { atk: 210, vida: 202, foeVida: 34 }]] };
+  var SETS_TEMP = { dragon: SET_DRAGON, noel: SET_NOEL, nieve: SET_NIEVE };
   function setTemp(s) { return s && Object.prototype.hasOwnProperty.call(SETS_TEMP, s) ? SETS_TEMP[s] : null; }
   function piezas() { return estado.eqItems || (estado.eqItems = []); }
   function esCab(id) { return typeof id === 'string' && id.indexOf('cb_') === 0; }
@@ -73,7 +81,7 @@ var ESTELAR_MAX = 125;
     if (P.colecciones && P.colecciones.activo && p.col && P.colecciones.lista[p.col]) f *= P.colecciones.lista[p.col].mult || 1;
     return f; }
   function multiplicadoresHeroe(id, modo) {
-    var r = { atk: 0, vida: 0, foeAtk: 0, foeVida: 0, heridos: 0, combate: 0, piezas: 0, set: 0, asedio: 0, muro: 0, marcha: 0, velMarcha: 0, saqueo: 0, liq: 0, dragon: 0, noel: 0 };
+    var r = { atk: 0, vida: 0, foeAtk: 0, foeVida: 0, heridos: 0, combate: 0, piezas: 0, set: 0, asedio: 0, muro: 0, marcha: 0, velMarcha: 0, saqueo: 0, liq: 0, dragon: 0, noel: 0, nieve: 0 };
     if (!liderOk(id)) return r; var sid = setDe(id); /* v10.69: también caballeros */
     r.combate = nivelHeroe(id) * 3; r.atk += r.combate * 0.5; r.vida += r.combate * 0.25;
     var pz = piezasDe(id); r.piezas = pz.length;

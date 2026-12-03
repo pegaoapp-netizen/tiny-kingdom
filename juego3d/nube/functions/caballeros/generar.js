@@ -1,5 +1,5 @@
 // Brother Kingdom · genera caballeros/calculo.js para el servidor A PARTIR del código del juego (js/juego.js y js/datos.js).
-// Así el juez calcula los bonos de los caballeros (nivel, nivel estelar, fuerza de salida, piezas, juegos, Set Dragón, Rey Noel) con
+// Así el juez calcula los bonos de los caballeros (nivel, nivel estelar, fuerza de salida, piezas, juegos, Set Dragón, Rey Noel, Nieve Eterna) con
 // exactamente la misma cuenta que el teléfono, pero con los datos del registro del servidor (caballeros2/{uid}).
 // Uso (desde juego3d):  node nube/functions/caballeros/generar.js            → escribe calculo.js
 //                       node nube/functions/caballeros/generar.js --comprobar → falla si calculo.js no está al día
@@ -11,7 +11,7 @@ function bloque(src, firma, abre) { var i = src.indexOf(firma); if (i < 0) throw
 function linea(src, ini) { var i = src.indexOf(ini); if (i < 0) throw new Error('No encuentro en el juego: ' + ini); return src.slice(i, src.indexOf('\n', i)); }
 var cuerpo = [
   bloque(datos, 'var HEROES = [', '['), linea(datos, 'var HEROE = {}; HEROES.forEach'), linea(datos, 'var EQ_KOC = {'), bloque(datos, 'var PROG_EQ = {'), linea(datos, 'var ESTELAR_MAX ='),
-  linea(juego, '  var SET_ROL = {'), linea(juego, '  var BONO_ROL = {'), linea(juego, '  function rolSet(set)'), bloque(juego, '  var SET_DRAGON = {'), bloque(juego, '  var SET_NOEL = {'), linea(juego, '  var SETS_TEMP = {'), linea(juego, '  function setTemp(s)'),
+  linea(juego, '  var SET_ROL = {'), linea(juego, '  var BONO_ROL = {'), linea(juego, '  function rolSet(set)'), bloque(juego, '  var SET_DRAGON = {'), bloque(juego, '  var SET_NOEL = {'), bloque(juego, '  var SET_NIEVE = {'), linea(juego, '  var SETS_TEMP = {'), linea(juego, '  function setTemp(s)'),
   bloque(juego, '  function piezas() {'), bloque(juego, '  function esCab(id) {'), bloque(juego, '  function cab(id) {'), bloque(juego, '  function multCab(c) {'), bloque(juego, '  function multCabId(id) {'),
   bloque(juego, '  function setDe(id) {'), bloque(juego, '  function liderOk(id) {'), bloque(juego, '  function nivelHeroe(id) {'), bloque(juego, '  function piezasDe(id) {'), bloque(juego, '  function factorProgPieza(p) {'),
   bloque(juego, '  function multiplicadoresHeroe(id, modo) {'), bloque(juego, '  function sumarComandantes(m, lista, modo) {')

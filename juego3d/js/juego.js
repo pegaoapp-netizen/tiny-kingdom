@@ -1920,12 +1920,12 @@
   // multiplicadores del héroe y su equipo (fórmula de juegos clásicos): combate = nivel × 3 → +0,5 % ataque y +0,25 % vida por punto
   /* v8.49: SETS DE ATAQUE Y DE DEFENSA. Cada pieza de un set de Ataque da +3 % de ataque al atacar;
      cada pieza de un set de Defensa da +3,45 % (15 % más) de salud y defensa al defender tu ciudad. 6/6 da un extra. */
-  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', dragon: 'ataque', noel: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
+  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
   var BONO_ROL = { ataque: 3, defensa: 3 * 1.15 };
   function rolSet(set) { return SET_ROL[set] || (set ? 'ataque' : ''); }
   function etiquetaRol(set) { var ro = rolSet(set); return ro === 'defensa' ? '🛡️ ' + L('Set de Defensa', 'Defense Set') : ro === 'ataque' ? '⚔️ ' + L('Set de Ataque', 'Attack Set') : ''; }
   function multiplicadoresHeroe(id, modo) {
-    var r = { atk: 0, vida: 0, foeAtk: 0, foeVida: 0, heridos: 0, combate: 0, piezas: 0, set: 0, asedio: 0, muro: 0, marcha: 0, velMarcha: 0, saqueo: 0, liq: 0, dragon: 0, noel: 0 };
+    var r = { atk: 0, vida: 0, foeAtk: 0, foeVida: 0, heridos: 0, combate: 0, piezas: 0, set: 0, asedio: 0, muro: 0, marcha: 0, velMarcha: 0, saqueo: 0, liq: 0, dragon: 0, noel: 0, nieve: 0 };
     if (!liderOk(id)) return r; var sid = setDe(id); /* v10.69: también caballeros */
     r.combate = nivelHeroe(id) * 3; r.atk += r.combate * 0.5; r.vida += r.combate * 0.25;
     var pz = piezasDe(id); r.piezas = pz.length;
@@ -9698,9 +9698,19 @@
     botas: { id: 'noel_botas', es: 'Botas del Trineo Veloz', en: 'Swift Sleigh Boots', ran: ['Botas', 'Boots'], atk: 105, velMarcha: 52 },
     amuleto: { id: 'noel_escudo', es: 'Escudo de la Estrella de Oro', en: 'Golden Star Shield', ran: ['Escudo', 'Shield'], atk: 130, vida: 130, saqueo: 35, liq: 18 }
   }, bonos: [[2, { vida: 58, marcha: 18 }], [4, { atk: 95, foeAtk: 18 }], [6, { atk: 175, vida: 175, foeVida: 29 }]] };
-  var SETS_TEMP = { dragon: SET_DRAGON, noel: SET_NOEL };
+  // ---------- v11.48 (dueño): JUEGO DE LA NIEVE ETERNA · set especial de ATAQUE, al menos un 15 % más fuerte que el Rey Noel en todo. Sale cuando el dueño lo lance ----------
+  // ranuras: arma (espada de hielo) · casco · pechera (coraza) · guantes (garras) · botas · amuleto (aquí va el emblema del copo de nieve)
+  var SET_NIEVE = { id: 'nieve', emo: '❄️', es: 'Juego de la Nieve Eterna', en: 'Eternal Snow Set', temporada: 3, piezas: {
+    arma: { id: 'nieve_espada', es: 'Espada del Glaciar Eterno', en: 'Eternal Glacier Sword', ran: ['Espada', 'Sword'], atk: 242, asedio: 81, muro: 14 },
+    guantes: { id: 'nieve_garras', es: 'Garras de Hielo', en: 'Ice Claw Gauntlets', ran: ['Guantes', 'Gloves'], atk: 69, vida: 242, foeAtk: 27 },
+    casco: { id: 'nieve_casco', es: 'Yelmo del Copo Real', en: 'Royal Snowflake Helm', ran: ['Casco', 'Helmet'], atk: 161, marcha: 34 },
+    pechera: { id: 'nieve_coraza', es: 'Coraza de Escarcha', en: 'Frost Cuirass', ran: ['Armadura', 'Armor'], atk: 58, vida: 202, foeVida: 27, heridos: 12 },
+    botas: { id: 'nieve_botas', es: 'Botas de la Ventisca', en: 'Blizzard Boots', ran: ['Botas', 'Boots'], atk: 121, velMarcha: 60 },
+    amuleto: { id: 'nieve_emblema', es: 'Emblema de la Nieve Eterna', en: 'Eternal Snow Emblem', ran: ['Emblema', 'Emblem'], atk: 150, vida: 150, saqueo: 41, liq: 21 }
+  }, bonos: [[2, { vida: 67, marcha: 21 }], [4, { atk: 110, foeAtk: 21 }], [6, { atk: 210, vida: 202, foeVida: 34 }]] };
+  var SETS_TEMP = { dragon: SET_DRAGON, noel: SET_NOEL, nieve: SET_NIEVE };
   function setTemp(s) { return s && Object.prototype.hasOwnProperty.call(SETS_TEMP, s) ? SETS_TEMP[s] : null; }
-  function setDeCofre(k) { return k === 'cofre_noel' ? 'noel' : 'dragon'; }
+  function setDeCofre(k) { return k === 'cofre_noel' ? 'noel' : k === 'cofre_nieve' ? 'nieve' : 'dragon'; }
   var TXT_DRAGON = { atk: ['Ataque Tropas', 'Troop Attack', '+'], vida: ['Vida Tropas', 'Troop HP', '+'], asedio: ['Ataque Asedio', 'Siege Attack', '+'], muro: ['ignora defensa de muralla', 'ignores wall defense', ''], foeAtk: ['Ataque Enemigo', 'Enemy Attack', '−'], foeVida: ['Vida Enemiga', 'Enemy HP', '−'], marcha: ['Capacidad de Marcha', 'March Size', '+'], velMarcha: ['Velocidad de Marcha', 'March Speed', '+'], heridos: ['heridos en Enfermería', 'wounded to Infirmary', '+'], saqueo: ['Capacidad de Saqueo', 'Loot Capacity', '+'], liq: ['Puntos de Liquidación', 'Kill Points', '+'] };
   function abrirCofreDragon(k) {
     var v = $('dg-elegir'); if (v) v.remove(); var sid = setDeCofre(k), SET = SETS_TEMP[sid]; /* v11.47: sirve para el Dragón y para el Rey Noel */
@@ -10316,7 +10326,7 @@
   var HEROES_LANZADOS_BASE = ['sol', 'roble', 'trueno', 'pluma'], heroesLanzados = HEROES_LANZADOS_BASE.slice();
   var MEDALLAS_PARA = { comun: 20, raro: 30, legendario: 50, mitico: 100 };
   /* v8.41: también las ARMADURAS (juegos) se lanzan poco a poco; por defecto salen las que ya salían */
-  var ARMADURAS_TODAS = Object.keys(ARMADURA_HEROE).concat(['dragon', 'noel']), armadurasLanzadas = ARMADURAS_TODAS.filter(function (a) { return a !== 'noel'; }); /* v11.47: el Rey Noel no sale hasta que el dueño lo lance */
+  var ARMADURAS_TODAS = Object.keys(ARMADURA_HEROE).concat(['dragon', 'noel', 'nieve']), armadurasLanzadas = ARMADURAS_TODAS.filter(function (a) { return a !== 'noel' && a !== 'nieve'; }); /* v11.47: el Rey Noel (y v11.48 la Nieve Eterna) no salen hasta que el dueño los lance */
   /* v8.45 (decisión del dueño): CADA HÉROE Y CADA ARMADURA QUE SALE ES MÁS FUERTE QUE LOS DE ANTES.
      El orden de las listas lanzadas es el orden en que salieron. El primero queda igual; cada nuevo tiene
      al menos un 15 % más de fuerza que el más fuerte de los anteriores. Lo que no ha salido queda igual (×1). */
@@ -13662,14 +13672,15 @@
     var hubo = false, pz = piezas();
     function cuenta(set, t) { return pz.filter(function (p) { return p.s === set && p.t === t; }).length; }
     function poner(set, t, cuantas) { while (cuenta(set, t) < cuantas) { var np = darPieza(t, 'mitico'); if (!np) break; np.s = set; np.n = EQ_NIVEL_MAX; hubo = true; } }
-    TIPOS_EQ.forEach(function (t) { if (SET_DRAGON.piezas[t]) poner('dragon', t, 3); if (SET_NOEL.piezas[t]) poner('noel', t, 1); Object.keys(ARMADURA_HEROE).forEach(function (h) { poner(h, t, 1); }); });
+    TIPOS_EQ.forEach(function (t) { if (SET_DRAGON.piezas[t]) poner('dragon', t, 3); if (SET_NOEL.piezas[t]) poner('noel', t, 1); if (SET_NIEVE.piezas[t]) poner('nieve', t, 1); Object.keys(ARMADURA_HEROE).forEach(function (h) { poner(h, t, 1); }); });
     pz.forEach(function (p) { if ((setTemp(p.s) || ARMADURA_HEROE[p.s]) && (p.n || 1) < EQ_NIVEL_MAX) { p.n = EQ_NIVEL_MAX; hubo = true; } });
     var mo = estado.mochila || (estado.mochila = {});
     if ((mo.frag_reliquia || 0) < 100000) { mo.frag_reliquia = 100000; hubo = true; }
     ESPECIALES.forEach(function (k) { if ((mo['insig_' + k] || 0) < 5000) { mo['insig_' + k] = 5000; hubo = true; } });
     OBJ_CAB.concat(OBJ_HEROE).forEach(function (k) { if ((mo[k] || 0) < 50) { mo[k] = 50; hubo = true; } }); /* v10.84: + medallas doradas y guías */ /* v10.64 (dueño): la cuenta del dueño tiene 50 de cada objeto de caballero para probarlos */
     if ((mo.cofre_dragon || 0) < 6) { mo.cofre_dragon = 6; hubo = true; }
-    if ((mo.cofre_noel || 0) < 6) { mo.cofre_noel = 6; hubo = true; } /* v11.47: para probar el Rey Noel antes de lanzarlo */
+    if ((mo.cofre_noel || 0) < 6) { mo.cofre_noel = 6; hubo = true; }
+    if ((mo.cofre_nieve || 0) < 6) { mo.cofre_nieve = 6; hubo = true; } /* v11.48: para probar la Nieve Eterna antes de lanzarla */ /* v11.47: para probar el Rey Noel antes de lanzarlo */
     if (hubo) guardar(true);
     return hubo;
   }
