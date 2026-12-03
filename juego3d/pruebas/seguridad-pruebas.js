@@ -184,5 +184,55 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
     await guardar(db, { tropas: { espadachin: 50 + 5e6 }, monedas: 5000 + 9e9 }, T0 + 1000); var L = db.datos.seguridad.A; assert.strictEqual(L.ej.espadachin, 50 + 5e6); assert.strictEqual(L.rec.monedas, 5000 + 9e9); assert.strictEqual(incid(db, 'sospecha').length, 0); });
   await prueba('fase 2 · el dueño de verdad no tiene topes', async function () {
     var db = base(); await guardar(db, {}, T0, { correo: DUENO }); await guardar(db, { tropas: { espadachin: 1e12 } }, T0 + 1000, { correo: DUENO }); assert.strictEqual(db.datos.seguridad.A.ej.espadachin, 1e12); });
+  /* ===================== FASE 3: OBRAS E INVESTIGACIÓN ===================== */
+  var MIN = 60000;
+  function base3(x, modo) { return base(modo || 'aplicar', { jugadores: { A: { partida: partida(x) } } }); }
+  await prueba('fase 3 · subir el castillo de 6 a 8 en un minuto sin pagar → no cuela (vuelve al 6 y el teléfono recarga)', async function () {
+    var db = base3({ castillo: 6 }); await guardar(db, { castillo: 6 }); var r = await guardar(db, { castillo: 8 }, T0 + MIN);
+    assert.ok(r.fix && r.fix.recargarNube); assert.strictEqual(nube(db, 'A').castillo, 6); assert.ok(/castillo/.test(incid(db, 'obras')[0].det)); });
+  await prueba('fase 3 · lo mismo pagado con un reloj de 8 horas → vale', async function () {
+    var db = base3({ castillo: 6, mochila: { acel_8h: 1 } }); await guardar(db, { castillo: 6, mochila: { acel_8h: 1 } });
+    var r = await guardar(db, { castillo: 8, mochila: {} }, T0 + MIN); assert.ok(!r.fix, JSON.stringify(r)); assert.strictEqual(nube(db, 'A').castillo, 8); assert.strictEqual(incid(db, 'obras').length, 0); });
+  await prueba('fase 3 · «Finalizar ahora» con gemas: el tiempo se paga con las gemas gastadas; sin gastarlas, no', async function () {
+    var db = base3({ castillo: 6, gemas: 100 }); await guardar(db, { castillo: 6, gemas: 100 });
+    assert.ok((await guardar(db, { castillo: 7, gemas: 100 }, T0 + 1000)).fix, 'nivel 7: 4320 s - 30 min VIP = 2520 s sin pagar');
+    assert.ok(!(await guardar(db, { castillo: 7, gemas: 100 - 14 }, T0 + 2000)).fix, '14 gemas = 2520 s'); });
+  await prueba('fase 3 · jugador honrado: empieza la granja, espera de verdad (hora del servidor) y termina → sin incidencias', async function () {
+    var db = base3({ edificios: [{ tipo: 'granja', nivel: 1 }] }); await guardar(db, { edificios: [{ tipo: 'granja', nivel: 1 }] });
+    await guardar(db, { edificios: [{ tipo: 'granja', nivel: 1 }], obras: [{ tipo: 'granja', nivel: 2, t: 0, total: 108 }], monedas: 5000 - 96 }, T0 + 1000);
+    await guardar(db, { edificios: [{ tipo: 'granja', nivel: 1 }], obras: [{ tipo: 'granja', nivel: 2, t: 60, total: 108 }], monedas: 5000 - 96 }, T0 + 61000);
+    var r = await guardar(db, { edificios: [{ tipo: 'granja', nivel: 2 }], obras: [null], monedas: 5000 - 96 }, T0 + 120000);
+    assert.ok(!r.fix); assert.strictEqual(incid(db).length, 0); assert.strictEqual(db.datos.seguridad.A.ob['0'].s0.n, 2); });
+  await prueba('fase 3 · obra trucada que dura 1 segundo → incidencia', async function () {
+    var db = base3({ edificios: [{ tipo: 'granja', nivel: 5 }] }); await guardar(db, { edificios: [{ tipo: 'granja', nivel: 5 }] });
+    var r = await guardar(db, { edificios: [{ tipo: 'granja', nivel: 5 }], obras: [{ tipo: 'granja', nivel: 6, t: 0, total: 1 }] }, T0 + 1000);
+    assert.ok(r.fix.recargarNube); assert.ok(/mínimo/.test(incid(db, 'obras')[0].det)); assert.strictEqual(nube(db, 'A').obras[0], null); });
+  await prueba('fase 3 · cambiar la hora del teléfono 5 días no termina la obra (cuenta la del servidor)', async function () {
+    var db = base3({ castillo: 6, obraCastillo: { nivel: 7, t: 0, total: 14400 } }); await guardar(db, { castillo: 6, obraCastillo: { nivel: 7, t: 0, total: 14400 } });
+    var r = await guardar(db, { castillo: 7, obraCastillo: null, actualizado: T0 + 5 * DIA }, T0 + 2 * MIN); assert.ok(r.fix.recargarNube); assert.strictEqual(nube(db, 'A').castillo, 6); });
+  await prueba('fase 3 · con el juego cerrado de verdad 2 días, la obra sí termina', async function () {
+    var db = base3({ castillo: 6, obraCastillo: { nivel: 7, t: 0, total: 14400 } }); await guardar(db, { castillo: 6, obraCastillo: { nivel: 7, t: 0, total: 14400 } });
+    var r = await guardar(db, { castillo: 7, obraCastillo: null }, T0 + 2 * DIA); assert.ok(!r.fix); assert.strictEqual(nube(db, 'A').castillo, 7); });
+  await prueba('fase 3 · investigación a toda velocidad sin pagar → no; con relojes de investigación → sí', async function () {
+    var db = base3({ invest: { agricultura: 3 }, investigando: { id: 'agricultura', nivel: 4, t: 0, total: 3600 } }); await guardar(db, { invest: { agricultura: 3 }, investigando: { id: 'agricultura', nivel: 4, t: 0, total: 3600 } });
+    var r = await guardar(db, { invest: { agricultura: 4 }, investigando: null }, T0 + MIN); assert.ok(r.fix.recargarNube); assert.strictEqual(nube(db, 'A').invest.agricultura, 3);
+    var db2 = base('aplicar', { jugadores: { A: { partida: partida({ mochila: { inv_1h: 1 }, invest: { agricultura: 3 }, investigando: { id: 'agricultura', nivel: 4, t: 0, total: 3600 } }) } } }); await guardar(db2, { mochila: { inv_1h: 1 }, invest: { agricultura: 3 }, investigando: { id: 'agricultura', nivel: 4, t: 0, total: 3600 } });
+    assert.ok(!(await guardar(db2, { mochila: {}, invest: { agricultura: 4 }, investigando: null }, T0 + MIN)).fix); });
+  await prueba('fase 3 · subir 10 niveles de golpe → incidencia aunque tenga relojes', async function () {
+    var db = base('aplicar', { jugadores: { A: { partida: partida({ mochila: { acel_24h: 50 }, edificios: [{ tipo: 'granja', nivel: 1 }] }) } } }); await guardar(db, { mochila: { acel_24h: 50 }, edificios: [{ tipo: 'granja', nivel: 1 }] });
+    var r = await guardar(db, { mochila: {}, edificios: [{ tipo: 'granja', nivel: 11 }] }, T0 + MIN); assert.ok(/de golpe/.test(incid(db, 'obras')[0].det)); });
+  await prueba('fase 3 · construir sin pagar los recursos: el libro se los descuenta (solo lo cubre el ritmo de producción)', async function () {
+    var db = base3({ edificios: [{ tipo: 'granja', nivel: 1 }] }); G._olvidarAjustes(); db.datos.config.seguridad.recHora = 1; await guardar(db, { edificios: [{ tipo: 'granja', nivel: 1 }] });
+    await guardar(db, { edificios: [{ tipo: 'granja', nivel: 1 }], obras: [{ tipo: 'granja', nivel: 2, t: 0, total: 108 }] }, T0 + 1000); /* no bajó el oro */
+    assert.ok(db.datos.seguridad.A.rec.monedas <= 4904 + 6, 'el libro cuenta ~96 de oro menos: ' + db.datos.seguridad.A.rec.monedas); });
+  await prueba('fase 3 · modo observar: la partida se guarda tal cual, se apunta y el libro no se lo cree', async function () {
+    var db = base3({ castillo: 6 }, 'observar'); await guardar(db, { castillo: 6 }); var r = await guardar(db, { castillo: 8 }, T0 + MIN);
+    assert.ok(!r.fix); assert.strictEqual(nube(db, 'A').castillo, 8); assert.strictEqual(db.datos.seguridad.A.ob['0'].cas.n, 6); assert.strictEqual(incid(db, 'obras').length, 1); });
+  await prueba('fase 3 · las tablas del servidor son las mismas que las del juego (js/datos.js)', function () { require('child_process').execFileSync('node', [require('path').join(__dirname, 'tablas-seguridad.js'), '--ver']); });
+  await prueba('fase 3 · el dueño construye lo que quiera', async function () {
+    var db = base(); await guardar(db, {}, T0, { correo: DUENO }); var r = await guardar(db, { castillo: 25 }, T0 + 1000, { correo: DUENO }); assert.ok(!r.fix); assert.strictEqual(incid(db).length, 0); });
+  await prueba('fase 3 · las otras ciudades también se vigilan', async function () {
+    var vl = function (c) { return { activa: 0, lista: [{ datos: null }, { datos: { castillo: c } }] }; };
+    var db = base3({ villas: vl(6) }); await guardar(db, { villas: vl(6) }); var r = await guardar(db, { villas: vl(8) }, T0 + MIN); assert.ok(r.fix.recargarNube); assert.strictEqual(nube(db, 'A').villas.lista[1].datos.castillo, 6); });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); if (mal) process.exit(1);
 })();

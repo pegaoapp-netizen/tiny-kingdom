@@ -12151,6 +12151,12 @@
   window.__tkSeg = {
     aplicar: function (fix) {
       if (!fix) return;
+      /* fase 3: una obra o investigación imposible: el servidor dejó tu reino como estaba; se carga el de la nube y se vuelve a abrir */
+      if (fix.recargarNube && window.Cuentas && Cuentas.cargarPartida) { cambiandoVilla = true; /* que no se guarde encima lo de este teléfono */
+        consejoTemporal('🛡️ ' + L('El servidor corrigió tu reino. Se vuelve a cargar…', 'The server corrected your kingdom. Reloading…'));
+        Cuentas.cargarPartida().then(function (r) { if (r && r.estado) { try { localStorage.setItem(claveLocal(), JSON.stringify(r.estado)); } catch (e) {} } setTimeout(function () { location.reload(); }, 1500); },
+          function () { cambiandoVilla = false; });
+        return; }
       if (fix.gemas != null && isFinite(+fix.gemas)) estado.gemas = Math.max(0, Math.floor(+fix.gemas));
       ['dueno', 'oroInfinito', 'gemasInfinitas'].forEach(function (k) { if (fix[k] === false) estado[k] = false; });
       if (fix.recargar) { var bien = function (n) { n = +n; return isFinite(n) && n >= 0 && n <= 1e15; };

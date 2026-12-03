@@ -26,7 +26,8 @@ function huella(c) { return crypto.createHash('sha256').update(String(c || '').t
 function esDueno(correo) { const c = String(correo || '').toLowerCase(); return !!c && (CORREOS_DUENO.indexOf(c) >= 0 || HUELLAS_DUENO.indexOf(huella(c)) >= 0); }
 
 const TOPE_PARTIDA = 900000, MAX_MIN = 30, MAX_INC_DIA = 20, RELOJ_ADELANTADO = 120000, MAX_NUM = 1e15;
-const AJUSTES = { modo: 'observar', topeGemasDia: 600, recHora: 5e7, tropasHora: 2e5, objHora: 60 };
+const AJUSTES = { modo: 'observar', topeGemasDia: 600, recHora: 5e7, tropasHora: 2e5, objHora: 60, obrasVel: 5, invVel: 3, vipMin: 30 };
+const Obras = require('./obras.js'); /* fase 3 */
 /* fase 2: lo que el servidor COBRA (relojes) y sus segundos y precio en gemas (igual que js/datos.js) */
 const ACEL = { acel_1m: [60, 1], acel_5m: [300, 2], acel_15m: [900, 5], acel_1h: [3600, 10], acel_2h5: [9000, 15], acel_8h: [28800, 30], acel_12h: [43200, 35], acel_15h: [54000, 40], acel_24h: [86400, 60] };
 const RE_OBJ = /^(acel_|inv_|acelerador$)/, GEMAS_HORA = 20, HORAS_CUBO = 6, PASA_HERIDOS = 0.6;
@@ -39,7 +40,7 @@ function no(codigo, msg) { throw new Fallo(codigo, msg); }
 function dia(ms) { return new Date(ms).toISOString().slice(0, 10); }
 function num(v) { v = +v; return isFinite(v) ? v : NaN; }
 function aj(x) { const o = Object.assign({}, AJUSTES); x = x || {}; if (x.modo === 'aplicar' || x.modo === 'observar') o.modo = x.modo;
-  ['topeGemasDia', 'recHora', 'tropasHora', 'objHora'].forEach(function (k) { const n = Math.floor(+x[k]); if (n > 0 && n < MAX_NUM) o[k] = n; }); return o; }
+  ['topeGemasDia', 'recHora', 'tropasHora', 'objHora', 'obrasVel', 'invVel', 'vipMin'].forEach(function (k) { const n = Math.floor(+x[k]); if (n > 0 && n < MAX_NUM) o[k] = n; }); return o; }
 
 /* config/seguridad se lee como mucho una vez por minuto por servidor (ahorra una lectura en cada guardado) */
 let cache = null;
@@ -159,11 +160,12 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
     if (L.rl.n > MAX_MIN) { if (L.rl.n === MAX_MIN + 1) { incidencia(t, db, L, uid, nombre, ahora, 'ritmo', 'Más de ' + MAX_MIN + ' guardados en un minuto', false); t.set(refL, L); } return { ok: false, codigo: 'despacio', v: L.v, ahora: ahora }; }
 
     /* primera vez con el guardián: el punto de partida de las gemas sale de la NUBE (lo último guardado), nunca de lo que manda el teléfono */
-    if (L.gemas == null || !tieneLibro2(L)) {
+    if (L.gemas == null || !tieneLibro2(L) || !L.ob) {
       const dJ = await t.get(refJ); let ant = null; try { ant = dJ.exists ? JSON.parse(dJ.data().partida || '') : null; } catch (x) { ant = null; }
       if (L.gemas == null) { const r0 = ant ? resumen(ant) : resumen({ gemas: 20 }); L.gemas = r0.gemas; L.res = r0;
         if (r0.gemas > 20000 && !dueno) incidencia(t, db, L, uid, nombre, ahora, 'revisar', 'Empieza con ' + r0.gemas + ' gemas guardadas (compras verificadas: ' + (L.credTot || 0) + ')', false); }
       if (!tieneLibro2(L)) iniciarLibro2(L, ant);
+      if (!L.ob) { Obras.iniciar(L, ant); L.tOb = ahora; }
     }
     if (L.dia !== dia(ahora)) { L.dia = dia(ahora); L.jHoy = 0; }
     const fix = {}; let corregido = false;
@@ -187,8 +189,17 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
     const sube = r.gemas - base;
     if (sube > 0 && !dueno) { const deCred = Math.min(L.cred || 0, sube); L.cred = (L.cred || 0) - deCred; L.jHoy += Math.min(sube - deCred, Math.max(0, A.topeGemasDia - L.jHoy)); }
     L.gemas = dueno ? r.gemas : Math.min(r.gemas, permitido); /* en «observar» la partida se guarda tal cual, pero el libro solo cuenta lo posible */
-    /* 5) libro de confianza (fase 2): ejército, recursos y relojes. El servidor usa ESTOS números (batallas, envíos, acelerar). */
+    /* 5) fase 3: obras, castillo, muralla e investigación posibles con la hora del servidor y lo pagado (relojes, gemas) */
+    let costes = {};
+    if (dueno) { Obras.iniciar(L, e); L.tOb = ahora; }
+    else {
+      const rv = Obras.revisar(L, e, ahora, A, Obras.pagadoEntre(L.mo, relojesDe(e), L.gemasAnt, r.gemas), aplicar); costes = rv.costes;
+      if (rv.malas.length) { incidencia(t, db, L, uid, nombre, ahora, 'obras', rv.malas.slice(0, 4).map(function (m) { return m.tipo + ' (ciudad ' + (+m.c + 1) + '): ' + m.motivo; }).join(' · '), true);
+        if (aplicar) { fix.recargarNube = true; corregido = true; } }
+    }
+    /* 6) libro de confianza (fase 2): ejército, recursos y relojes. El servidor usa ESTOS números (batallas, envíos, acelerar). */
     L.recAnt = L.rec; L.moAnt = L.mo; L.cr = L.cr || { rec: {}, tro: {}, obj: {} }; L.bk = L.bk || {};
+    if (!dueno) { const pr = Object.assign({}, L.rec || {}); Object.keys(costes).forEach(function (k) { if (k in pr || costes[k]) pr[k] = Math.max(0, (pr[k] || 0) - costes[k]); }); L.rec = pr; } /* lo que costaron las obras sale del libro */
     const ej = ejercito(e), rc = recursosDe(e), mo = relojesDe(e);
     if (dueno) { L.ej = ej; L.rec = rc; L.mo = mo; }
     else {
