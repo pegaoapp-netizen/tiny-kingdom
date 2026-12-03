@@ -308,5 +308,25 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
     assert.ok((await G.guardar(db, 'B', DUENO, { accion: 'guardar', partida: partida(), op: op(), usuario: 'P' }, T0, { sinAppCheck: true })).ok); });
   await prueba('fase 5 · sin encenderlo, App Check no se exige (las apps aún no lo tienen)', async function () {
     var db = base(); assert.ok((await G.guardar(db, 'A', JUG, { accion: 'guardar', partida: partida(), op: op(), usuario: 'P' }, T0, { sinAppCheck: true })).ok); });
+  /* ===================== ENTRENAMIENTO ===================== */
+  var COLA = [['espadachin', 1000, 0, 7]];
+  await prueba('entrenamiento · 1.000 espadachines que salen del cuartel en 1 minuto → no pelean hasta que pase su tiempo', async function () {
+    var db = base(); await guardar(db, {}); await guardar(db, { colaEntreno: COLA }, T0 + 1000);
+    assert.strictEqual(incid(db, 'entreno').length, 0, 'meterlos en la cola es normal');
+    await guardar(db, { tropas: { espadachin: 1050 }, colaEntreno: [] }, T0 + 61000); var L = db.datos.seguridad.A;
+    assert.strictEqual(incid(db, 'entreno').length, 1); assert.ok(L.lis.espadachin < 100, 'listas: ' + L.lis.espadachin); assert.strictEqual(L.ej.espadachin, 1050); });
+  await prueba('entrenamiento · esperando de verdad (2 horas del servidor) salen todos sin avisos', async function () {
+    var db = base(); await guardar(db, {}); await guardar(db, { colaEntreno: COLA }, T0 + 1000); await guardar(db, { tropas: { espadachin: 1050 }, colaEntreno: [] }, T0 + 2 * H);
+    assert.strictEqual(incid(db, 'entreno').length, 0); assert.strictEqual(db.datos.seguridad.A.lis.espadachin, 1050); });
+  await prueba('entrenamiento · con relojes gastados la cola se adelanta y vale', async function () {
+    var db = base('aplicar', { jugadores: { A: { partida: partida({ mochila: { acel_1h: 2 } }) } } }); await guardar(db, { mochila: { acel_1h: 2 } }); await guardar(db, { mochila: { acel_1h: 2 }, colaEntreno: COLA }, T0 + 1000);
+    await guardar(db, { mochila: {}, tropas: { espadachin: 1050 }, colaEntreno: [] }, T0 + 61000); assert.strictEqual(incid(db, 'entreno').length, 0); assert.strictEqual(db.datos.seguridad.A.lis.espadachin, 1050); });
+  await prueba('entrenamiento · el juez solo deja pelear a las tropas listas', async function () {
+    var db = base('aplicar', { ataques: { z1: ataque({ tropasA: { espadachin: 1050 } }) }, aldeas: { D: {}, A: {} } }); await guardar(db, {}); await guardar(db, { colaEntreno: COLA }, T0 + 1000);
+    await guardar(db, { tropas: { espadachin: 1050 }, colaEntreno: [] }, T0 + 61000); await Juez.resolverEnTransaccion(db, 'z1', T0 + 62000, 'A');
+    assert.ok(db.datos.ataques.z1.luchA < 100, 'lucharon ' + db.datos.ataques.z1.luchA); });
+  await prueba('entrenamiento · las colas que ya existían antes del guardián no se bloquean', async function () {
+    var db = base('aplicar', { jugadores: { A: { partida: partida({ colaEntreno: COLA }) } } }); await guardar(db, { colaEntreno: COLA }); await guardar(db, { tropas: { espadachin: 1050 }, colaEntreno: [] }, T0 + 1000);
+    assert.strictEqual(incid(db, 'entreno').length, 0); });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); if (mal) process.exit(1);
 })();

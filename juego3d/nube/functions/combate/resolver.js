@@ -181,7 +181,7 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     const cDef = r.res.cambiosDefensa; delete r.res.cambiosDefensa;
     t.update(ref, r.res);
     /* fase 2: el libro de confianza se entera de la batalla: bajas (las que no van a la enfermería) y botín */
-    function bajas(L, perd) { if (!L || !SEG.tieneLibro2(L)) return; Object.keys(perd || {}).forEach(function (k) { L.ej[k] = Math.max(0, (L.ej[k] || 0) - Math.floor((+perd[k] || 0) * SEG.PASA_HERIDOS)); }); }
+    function bajas(L, perd) { if (!L || !SEG.tieneLibro2(L)) return; Object.keys(perd || {}).forEach(function (k) { const q = Math.floor((+perd[k] || 0) * SEG.PASA_HERIDOS); L.ej[k] = Math.max(0, (L.ej[k] || 0) - q); if (L.lis) L.lis[k] = Math.max(0, (L.lis[k] || 0) - q); }); }
     bajas(LA, r.res.perdA); bajas(LD, r.res.perdD);
     const bo = r.res.botin || {};
     if (LD && SEG.tieneLibro2(LD)) Object.keys(bo).forEach(function (k) { const c = SEG.REC_PARTIDA[k]; if (c) { LD.rec[c] = Math.max(0, (LD.rec[c] || 0) - Math.floor(+bo[k] || 0)); if (LD.recAnt) LD.recAnt[c] = Math.max(0, (LD.recAnt[c] || 0) - Math.floor(+bo[k] || 0)); } });

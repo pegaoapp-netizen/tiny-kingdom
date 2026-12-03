@@ -32,6 +32,7 @@ const AJUSTES = { modo: 'observar', topeGemasDia: 600, recHora: 5e7, tropasHora:
   /* fase 4: puntos por hora que se dan por buenos en cada clasificación (además de lo que el servidor ve: tropas, obras, relojes, gemas, ataques) y poder extra (equipo, caballeros…) */
   ptsMain: 20000, ptsE: 0, ptsP: 20000, ptsCamp: 5000, ptsTemp: 20000, poderExtra: 3e6 };
 const Obras = require('./obras.js'); /* fase 3 */
+const Entreno = require('./entreno.js'); /* entrenamiento: las tropas que salen antes de tiempo no pelean */
 /* fase 2: lo que el servidor COBRA (relojes) y sus segundos y precio en gemas (igual que js/datos.js) */
 const ACEL = { acel_1m: [60, 1], acel_5m: [300, 2], acel_15m: [900, 5], acel_1h: [3600, 10], acel_2h5: [9000, 15], acel_8h: [28800, 30], acel_12h: [43200, 35], acel_15h: [54000, 40], acel_24h: [86400, 60] };
 const RE_OBJ = /^(acel_|inv_|acelerador$)/, GEMAS_HORA = 20, HORAS_CUBO = 6, PASA_HERIDOS = 0.6;
@@ -104,7 +105,7 @@ function gastar(L, que, k, n) {
 function tieneLibro2(L) { return !!(L && L.ej && L.rec && L.mo); }
 function iniciarLibro2(L, ant) { L.ej = ejercito(ant || {}); L.rec = recursosDe(ant || {}); L.mo = relojesDe(ant || {}); L.cr = L.cr || { rec: {}, tro: {}, obj: {} }; L.bk = L.bk || {}; }
 /* tope de tropas de un lado de la batalla con su libro (null = sin libro: como antes) */
-function topeTropas(L, t) { if (!tieneLibro2(L)) return null; const o = {}, cort = []; Object.keys(t || {}).forEach(function (k) { const n = Math.max(0, Math.floor(+t[k] || 0)), m = Math.min(n, L.ej[k] || 0); if (m > 0) o[k] = m; if (m < n) cort.push(k + ' ' + n + '→' + m); }); return { t: o, cort: cort }; }
+function topeTropas(L, t) { if (!tieneLibro2(L)) return null; const base = L.lis || L.ej, o = {}, cort = []; Object.keys(t || {}).forEach(function (k) { const n = Math.max(0, Math.floor(+t[k] || 0)), m = Math.min(n, base[k] || 0); if (m > 0) o[k] = m; if (m < n) cort.push(k + ' ' + n + '→' + m); }); return { t: o, cort: cort }; }
 
 /* números rotos (NaN, negativos o gigantes) en lo importante */
 function numerosRotos(e) {
@@ -217,12 +218,14 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
     L.recAnt = L.rec; L.moAnt = L.mo; L.cr = L.cr || { rec: {}, tro: {}, obj: {} }; L.bk = L.bk || {};
     if (!dueno) { const pr = Object.assign({}, L.rec || {}); Object.keys(costes).forEach(function (k) { if (k in pr || costes[k]) pr[k] = Math.max(0, (pr[k] || 0) - costes[k]); }); L.rec = pr; } /* lo que costaron las obras sale del libro */
     const ej = ejercito(e), rc = recursosDe(e), mo = relojesDe(e);
-    if (dueno) { L.ej = ej; L.rec = rc; L.mo = mo; }
+    if (dueno) { L.ej = ej; L.rec = rc; L.mo = mo; L.lis = Entreno.listas(e); L.ord = {}; }
     else {
       L.bk.tro = cubo(L.bk.tro, A.tropasHora, ahora); L.bk.obj = cubo(L.bk.obj, A.objHora, ahora); L.bk.rec = L.bk.rec || {};
       RECS.forEach(function (k) { L.bk.rec[k] = cubo(L.bk.rec[k], A.recHora, ahora); });
       const cE = confiar(ej, L.ej || {}, L.cr.tro, L.bk.tro, false), cR = confiar(rc, L.rec || {}, L.cr.rec, L.bk.rec, true), cM = confiar(mo, L.mo || {}, L.cr.obj, L.bk.obj, false);
       L.ej = cE.out; L.rec = cR.out; L.mo = cM.out; L.ev = L.ev || {}; L.ev.tro = (L.ev.tro || 0) + cE.libre; /* tropas nuevas = entrenadas */
+      const en = Entreno.revisar(L, e, L.ej, ahora, L.moAnt, mo, !L.ord); L.lis = en.lis;
+      if (en.bloqueadas.length) incidencia(t, db, L, uid, nombre, ahora, 'entreno', 'Tropas que salieron del cuartel antes de tiempo (no pelean hasta que pase su tiempo): ' + en.bloqueadas.slice(0, 5).map(function (b) { return b.tipo + ' ' + b.n; }).join(', '), true);
       const raros = [].concat(cE.exceso.length ? ['tropas: ' + cE.exceso.slice(0, 5).join(', ')] : [], cR.exceso.length ? ['recursos: ' + cR.exceso.join(', ')] : [], cM.exceso.length ? ['relojes: ' + cM.exceso.slice(0, 5).join(', ')] : []);
       if (raros.length) incidencia(t, db, L, uid, nombre, ahora, 'sospecha', 'Subida imposible (no se le cuenta para atacar, enviar ni acelerar): ' + raros.join(' · '), false);
     }

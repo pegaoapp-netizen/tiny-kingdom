@@ -14,6 +14,12 @@ function generar() {
   var PT = m ? vm.runInNewContext('(' + m[1] + ')') : {}, TR = vm.runInContext('typeof TROPAS !== "undefined" ? TROPAS : {}', c);
   Object.keys(TR).forEach(function (k) { var d = TR[k]; if (d && d.vida != null) o.poder[k] = Math.round(d.vida * 2 + (d.dano || 0) * 25); });
   Object.keys(PT).forEach(function (k) { o.poder[k] = PT[k]; });
+  /* entrenamiento: segundos por tropa, horas máximas de una orden (según sus estrellas) y la rapidez más alta posible del cuartel */
+  var horas = +(jj.match(/var LOTE_MAX_HORAS = ([0-9.]+)/) || [0, 24])[1], est = vm.runInNewContext('(' + (jj.match(/var LOTE_HORAS_ESTRELLAS = (\{[^}]*\})/) || [0, '{1:1}'])[1] + ')'),
+    rango = vm.runInNewContext('(' + (jj.match(/var TROPA_RANGO_ESTRELLAS = (\{[^}]*\})/) || [0, '{}'])[1] + ')'), maxEnt = 0;
+  vm.runInContext('typeof INVESTIGACION !== "undefined" ? INVESTIGACION : {}', c) && Object.values(vm.runInContext('INVESTIGACION', c)).forEach(function (l) { l.forEach(function (x) { if (x.id === 'entreno') maxEnt = x.max * x.cada; }); });
+  o.ent = { rap: Math.max.apply(null, X.EDIFICIOS.cuartel.rapidez) * (1 + maxEnt), t: {} };
+  Object.keys(TR).forEach(function (k) { if (TR[k] && TR[k].tiempo) o.ent.t[k] = [TR[k].tiempo, horas * (est[rango[k] || 1] || 1)]; });
   function t(d) { return { costo: (d.costo || []).slice(), madera: (d.madera || []).slice(), piedra: (d.piedra || []).slice(), tiempo: (d.tiempo || []).slice() }; }
   Object.keys(X.EDIFICIOS).forEach(function (k) { o.ed[k] = t(X.EDIFICIOS[k]); });
   o.cas = t(X.MEJORA_CASTILLO); o.mur = t(X.MURALLA);

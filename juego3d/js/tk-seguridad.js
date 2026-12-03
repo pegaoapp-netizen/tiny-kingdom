@@ -84,7 +84,7 @@
     .then(function () { return modo === 'apagado' ? 'directo' : llamar({ accion: 'puesto', col: col, id: String(id) }).catch(function (x) { if (x.noPublicada && modo !== 'aplicar') return 'directo'; throw x; }); }); }
 
   /* ---------- PANEL DEL DUEÑO: modo, topes e incidencias ---------- */
-  var TIPOS = { gemas: '💎 Gemas imposibles', dueno: '👑 Marcas de dueño', numeros: '🔢 Números rotos', hora: '⏰ Reloj adelantado', sospecha: '⚠️ Subida sospechosa', ritmo: '🔁 Demasiadas peticiones', appcheck: '🔐 Sin App Check', revisar: '🔎 Revisar saldo', tropas: '⚔️ Tropas que no tiene', envio: '🛒 Envío sin recursos', acelerar: '⏩ Acelerar sin pagar', obras: '🏗️ Obra o investigación imposible', puntos: '🏆 Puntos de torneo imposibles', poder: '💪 Poder inventado', donar: '🤝 Donación sin recursos' };
+  var TIPOS = { gemas: '💎 Gemas imposibles', dueno: '👑 Marcas de dueño', numeros: '🔢 Números rotos', hora: '⏰ Reloj adelantado', sospecha: '⚠️ Subida sospechosa', ritmo: '🔁 Demasiadas peticiones', appcheck: '🔐 Sin App Check', entreno: '⚔️ Entrenamiento demasiado rápido', revisar: '🔎 Revisar saldo', tropas: '⚔️ Tropas que no tiene', envio: '🛒 Envío sin recursos', acelerar: '⏩ Acelerar sin pagar', obras: '🏗️ Obra o investigación imposible', puntos: '🏆 Puntos de torneo imposibles', poder: '💪 Poder inventado', donar: '🤝 Donación sin recursos' };
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function panel() {
     var d = document.getElementById('tk-seg'); if (d) d.remove();
