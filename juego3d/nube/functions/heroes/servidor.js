@@ -157,10 +157,10 @@ async function accion(db, uid, correo, datos, ahora) {
       const SEG = require('../seguridad/guardian.js'), refS = db.collection('seguridad').doc(uid), dS = await t.get(refS), aplica = (await SEG.leerAjustes(db, ahora)).modo === 'aplicar';
       const LS = Object.assign(SEG.libroNuevo(), dS.exists ? dS.data() : {}), pago = datos.pago || {}, k = String(pago.obj || ''), falta = Math.ceil((o.hasta - ahora) / 1000);
       let seg = 0, ok = true, que = '';
-      if (k && SEG.ACEL[k] && pago.gemas) { seg = SEG.ACEL[k][0]; que = k + ' comprado'; ok = dueno || SEG.gastar(LS, 'gemas', '', SEG.ACEL[k][1]); }
-      else if (k && SEG.ACEL[k]) { seg = SEG.ACEL[k][0]; que = k; ok = dueno || (SEG.tieneLibro2(LS) && SEG.gastar(LS, 'mo', k, 1)); }
-      else if (pago.gemas) { seg = falta + 5; que = 'gemas'; ok = dueno || SEG.gastar(LS, 'gemas', '', Math.max(1, Math.ceil(falta / 3600 * SEG.GEMAS_HORA))); }
-      else if (aplica && !dueno) no('Falta con qué pagar.');
+      if (k && SEG.ACEL[k] && pago.gemas) { seg = SEG.ACEL[k][0]; que = k + ' comprado'; ok = pro || SEG.gastar(LS, 'gemas', '', SEG.ACEL[k][1]); }
+      else if (k && SEG.ACEL[k]) { seg = SEG.ACEL[k][0]; que = k; ok = pro || (SEG.tieneLibro2(LS) && SEG.gastar(LS, 'mo', k, 1)); }
+      else if (pago.gemas) { seg = falta + 5; que = 'gemas'; ok = pro || SEG.gastar(LS, 'gemas', '', Math.max(1, Math.ceil(falta / 3600 * SEG.GEMAS_HORA))); }
+      else if (aplica && !pro) no('Falta con qué pagar.');
       else seg = Math.max(1, Math.min(86400, Math.floor(+datos.seg || 0))); /* teléfono viejo (sin «pago»), solo mientras el guardián observa */
       if (!ok && aplica) no('No tienes con qué pagar ese acelerador.'); /* bloqueado: no se toca nada */
       if (!ok) SEG.incidencia(t, db, LS, uid, '', ahora, 'acelerar', 'Aceleró un héroe sin pagar (' + que + ')', true);

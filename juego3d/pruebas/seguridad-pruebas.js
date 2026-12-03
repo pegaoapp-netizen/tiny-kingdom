@@ -282,5 +282,12 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
     var db = base(); await guardar(db, {}); db.datos.compensaciones = { cp123456: { para: 'todos', premio: { gemas: 2000, objetos: { acel_1h: 3 } }, vence: T0 + DIA } };
     await G.compensacion(db, 'A', { id: 'cp123456' }, T0); var r2 = await G.compensacion(db, 'A', { id: 'cp123456' }, T0); assert.ok(r2.repetida);
     assert.strictEqual(db.datos.seguridad.A.cred, 2000); var r = await guardar(db, { gemas: 2100 }, T0 + 1000); assert.ok(!r.fix); });
+  await prueba('los socios del equipo (config/socios) no se vigilan, igual que el dueño; los demás sí', async function () {
+    var db = base(); db.datos.config.socios = { uids: ['A'], duenos: [] }; G._olvidarAjustes(); await guardar(db, {});
+    var r = await guardar(db, { gemas: 9e6, gemasInfinitas: true, castillo: 20, tropas: { espadachin: 1e9 } }, T0 + 1000); assert.ok(!r.fix); assert.strictEqual(incid(db).length, 0);
+    assert.strictEqual((await pts(db, 'torneos', SEM, 9e9, T0 + 2000)).puntos, 9e9);
+    var r2 = await guardar(db, { gemas: 9e6 }, T0, { uid: 'B' }); assert.ok(r2.fix, 'un jugador normal sí'); });
+  await prueba('un socio no puede abrir el panel de seguridad (solo el dueño)', async function () {
+    var db = base(); db.datos.config.socios = { uids: ['A'] }; G._olvidarAjustes(); try { await G.dueno(db, JUG, { que: 'ver' }, T0); assert.fail(); } catch (e) { assert.strictEqual(e.codigo, 'permission-denied'); } });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); if (mal) process.exit(1);
 })();

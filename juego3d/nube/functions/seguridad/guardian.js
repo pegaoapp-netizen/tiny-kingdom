@@ -23,6 +23,8 @@ const CORREOS_DUENO = ['maikelr@jugador.tinykingdom.app', 'maikelramirez55@jugad
 const HUELLAS_DUENO = ['04ffb008e35525eb03d5dea75e79bb0d8217c5aab3a3a8953ed15953563508c4', 'fd78fd09b2cd76c82a80675a4c758b65306b2309aaff68e598a4e344e7024bad', 'bc81ce5c754b6d193233a82763f34d3c63953a8f9f05d9060e46d2a9111790e2'];
 const crypto = require('crypto');
 function huella(c) { return crypto.createHash('sha256').update(String(c || '').toLowerCase()).digest('hex'); }
+/* libre de vigilancia: el dueño (por su correo) y los socios del equipo (config/socios) */
+function libre(A, uid, correo) { return esDueno(correo) || ((A && A.socios) || []).indexOf(String(uid)) >= 0; }
 function esDueno(correo) { const c = String(correo || '').toLowerCase(); return !!c && (CORREOS_DUENO.indexOf(c) >= 0 || HUELLAS_DUENO.indexOf(huella(c)) >= 0); }
 
 const TOPE_PARTIDA = 900000, MAX_MIN = 30, MAX_INC_DIA = 20, RELOJ_ADELANTADO = 120000, MAX_NUM = 1e15;
@@ -49,8 +51,10 @@ function aj(x) { const o = Object.assign({}, AJUSTES); x = x || {}; if (x.modo =
 let cache = null;
 async function leerAjustes(db, ahora) {
   if (cache && ahora - cache.t < 60000) return cache.a;
-  let d = null; try { d = await db.collection('config').doc('seguridad').get(); } catch (e) { return cache ? cache.a : aj(null); } /* sin poder leer: lo último que se supo */
-  cache = { t: ahora, a: aj(d.exists ? d.data() : null) }; return cache.a;
+  let d = null, ds = null; try { [d, ds] = await Promise.all([db.collection('config').doc('seguridad').get(), db.collection('config').doc('socios').get().catch(function () { return null; })]); } catch (e) { return cache ? cache.a : aj(null); } /* sin poder leer: lo último que se supo */
+  const a = aj(d.exists ? d.data() : null), xs = ds && ds.exists ? ds.data() : {};
+  a.socios = [].concat(xs.uids || [], xs.duenos || []).map(String); /* el dueño pidió que a los socios no se les vigile (igual que a él) */
+  cache = { t: ahora, a: a }; return cache.a;
 }
 function _olvidarAjustes() { cache = null; }
 
@@ -137,7 +141,7 @@ async function acreditar(t, db, uid, que, motivo, ahora) {
 /* ===== GUARDAR ===== datos: { accion, partida (texto), op (id único), v (versión que tiene el teléfono), usuario } */
 async function guardar(db, uid, correo, datos, ahora, extra) {
   extra = extra || {};
-  const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = esDueno(correo);
+  const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = libre(A, uid, correo);
   const accion = String(datos.accion || 'guardar');
   const refL = db.collection('seguridad').doc(uid), refJ = db.collection('jugadores').doc(uid);
 
@@ -232,7 +236,7 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
    Antes el teléfono creaba envios/{id} con lo que quisiera (hasta 100 millones de cada cosa) sin que nadie mirase si los tenía.
    Ahora lo crea el servidor: mismos aliados, y los recursos salen del libro de confianza del que envía y se le apuntan al que recibe. */
 async function enviar(db, uid, correo, datos, ahora) {
-  const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = esDueno(correo), e = datos.envio || {};
+  const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = libre(A, uid, correo), e = datos.envio || {};
   const para = String(e.para || ''), op = String(datos.op || '');
   if (!/^[A-Za-z0-9]{10,40}$/.test(para) || para === uid) no('invalid-argument', 'Destino no válido.');
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(op)) no('invalid-argument', 'Falta el id de la operación.');
@@ -280,7 +284,7 @@ function ptsDe(cat, d, dPoder) { /* puntos que el servidor ve (los mismos pesos 
 }
 function resta(a, b) { const o = {}; Object.keys(a || {}).forEach(function (k) { o[k] = Math.max(0, (a[k] || 0) - ((b || {})[k] || 0)); }); return o; }
 async function puntos(db, uid, correo, datos, ahora) {
-  const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = esDueno(correo);
+  const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = libre(A, uid, correo);
   const col = String(datos.col || ''), id = String(datos.id || ''), x = datos.datos || {};
   if (col !== 'torneos' && col !== 'temporadas') no('invalid-argument', 'Clasificación no válida.');
   if (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id)) no('invalid-argument', 'Clasificación no válida.');
@@ -310,7 +314,7 @@ async function puntos(db, uid, correo, datos, ahora) {
 /* donar a la alianza: 100.000 de un recurso (del libro), como mucho 10 al día, y la alianza sube 100 de exp. y 100 de mérito */
 const DONAR = { cant: 100000, xp: 100, ma: 100, dia: 10 };
 async function donar(db, uid, correo, datos, ahora) {
-  const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = esDueno(correo), tag = String(datos.tag || ''), r = String(datos.r || '');
+  const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = libre(A, uid, correo), tag = String(datos.tag || ''), r = String(datos.r || '');
   if (!/^[A-Z0-9]{2,4}$/.test(tag) || !REC_PARTIDA[r]) no('invalid-argument', 'Donación no válida.');
   const refL = db.collection('seguridad').doc(uid), refA = db.collection('alianzas').doc(tag);
   return db.runTransaction(async function (t) {
@@ -368,5 +372,5 @@ async function dueno(db, correo, datos, ahora) {
   return { ok: true, ajustes: await leerAjustes(db, ahora), lista: l.docs.map(function (d) { const x = d.data(); x.id = d.id; return x; }) };
 }
 
-module.exports = { regalo: regalo, compensacion: compensacion, puntos: puntos, donar: donar, poderMaximo: poderMaximo, guardar: guardar, enviar: enviar, sumarCredito: sumarCredito, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, ACEL: ACEL, GEMAS_HORA: GEMAS_HORA, PASA_HERIDOS: PASA_HERIDOS, REC_PARTIDA: REC_PARTIDA,
+module.exports = { libre: libre, regalo: regalo, compensacion: compensacion, puntos: puntos, donar: donar, poderMaximo: poderMaximo, guardar: guardar, enviar: enviar, sumarCredito: sumarCredito, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, ACEL: ACEL, GEMAS_HORA: GEMAS_HORA, PASA_HERIDOS: PASA_HERIDOS, REC_PARTIDA: REC_PARTIDA,
   leerAjustes: leerAjustes, libroNuevo: libroNuevo, gastar: gastar, topeTropas: topeTropas, tieneLibro2: tieneLibro2, incidencia: incidencia, sumar: sumar, _olvidarAjustes: _olvidarAjustes };
