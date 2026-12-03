@@ -13320,7 +13320,7 @@
   }
   // v6.62: TIENDA con tres pestañas: Paquetes, Gemas y Objetos (todo en español, café oscuro como las fotos)
   function tabsTienda(act) {
-    return '<div class="iv-modos tg-tabs">' + [['gemas', L('Gemas', 'Gems')], ['paquetes', L('Paquetes', 'Bundles')], ['objetos', L('Objetos', 'Items')]] /* v11.16 (dueño): Gemas primero, como su diseño */.map(function (t) { return '<button data-accion="tienda-tab" data-t="' + t[0] + '" class="' + (act === t[0] ? 'activo' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    return (window.TKTienda ? TKTienda.cabecera(estado.idioma) : '') /* v11.20 (dueño, su foto): cabecera con el caballero, el cofre y el reloj */ + '<div class="iv-modos tg-tabs">' + [['gemas', L('Gemas', 'Gems')], ['paquetes', L('Paquetes', 'Bundles')], ['objetos', L('Objetos', 'Items')]] /* v11.16 (dueño): Gemas primero, como su diseño */.map(function (t) { return '<button data-accion="tienda-tab" data-t="' + t[0] + '" class="' + (act === t[0] ? 'activo' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
   }
   var PAQUETES_OFERTA = [
     { id: 'constructor', ico: '🔨', nombre: ['Paquete del Constructor', "Builder's bundle"], gemas: 60, cosas: [['acel_1h', 3], ['madera_500k', 1], ['piedra_500k', 1]], precio: '2,99', valor: 5 }, // v7.92: tk_pack_constructor
@@ -13405,8 +13405,8 @@
     { id: 'p6', nombre: ['Tesoro real', 'Royal treasure'], gemas: 12600, extra: 530, precio: '99,99' }
   ];
   function abrirTiendaGemas() {
-    var h = tabsTienda('gemas') + htmlBonoGemas() /* v9.91 */ + '<div class="tienda-saldo grande"><span>' + L('Tus gemas', 'Your gems') + '</span><b><span class="ico gema"></span> ' + (estado.gemasInfinitas ? '∞' : formatoNumero(estado.gemas || 0)) + '</b></div>' +
-      '<p class="nota">' + L('Las gemas sirven para Construir ya, Terminar ahora, acelerar y comprar cofres y objetos. Siempre ves el costo antes de gastar.', 'Gems are used to Build now, Finish now, speed up and buy chests and items. You always see the cost before spending.') + '</p><div class="gemas-rejilla">';
+    /* v11.20 (dueño: «te mandé una foto de lo que quiero»): como su foto: cabecera, pestañas y las tarjetas; la barra del cofre de regalo va debajo */
+    var h = tabsTienda('gemas') + '<div class="gemas-rejilla">';
     PAQUETES_GEMAS.forEach(function (p, i) {
       /* v11.16 (dueño, su diseño): una fila por paquete: dibujo grande, nombre, gemas y el precio a la derecha */
       /* v11.19 (dueño, su foto de tarjeta): marco doble, etiqueta de rareza arriba a la derecha, gemas grandes y precio dorado; con las gemas que de verdad da cada paquete */
@@ -13415,7 +13415,7 @@
         '<div class="gp-txt"><b>' + p.nombre[estado.idioma === 'en' ? 1 : 0] + '</b><div class="gp-n">' + formatoNumero(p.gemas) + ' ' + L('gemas', 'gems') + '</div>' +
         '<button class="comprar gp-precio" data-accion="gemas-paq" data-i="' + i + '">US$ ' + p.precio + '</button></div></div>';
     });
-    h += '</div><p class="nota" style="opacity:.8">💳 ' + L('Las compras con dinero real todavía no están activas: no se cobra nada.', 'Real-money purchases are not active yet: nothing is charged.') + '</p>';
+    h += '</div>' + htmlBonoGemas() /* v9.91 */ + '<p class="tt-pie">' + L('Pago seguro • Oferta limitada', 'Secure payment • Limited offer') + '<br>💳 ' + L('Las compras con dinero real todavía no están activas: no se cobra nada.', 'Real-money purchases are not active yet: nothing is charged.') + '</p>';
     abrirPanel(L('Tienda', 'Shop'), h, { tipo: 'gemas' }); $('panel').classList.add('iv-panel', 'tg-panel');
   }
   // v7.92: dinero real por Pagos (Google Play / App Store en la app, Stripe en la web). La entrega llega por compras/{id}.
