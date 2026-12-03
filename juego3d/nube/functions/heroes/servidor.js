@@ -45,6 +45,7 @@ function estadoDe(f, id, ahora) {
 }
 function limpiar(f, ahora) {
   Object.keys(f.oc || {}).forEach(function (k) { if (!(f.oc[k].hasta > ahora)) delete f.oc[k]; });
+  Object.keys(f.oc || {}).forEach(function (k) { if (f.oc[k].q === 'rec' && f.oc[k].hasta > ahora + 15 * 60000) f.oc[k].hasta = ahora + 15 * 60000; }); /* v11.44: ningún descanso pasa de 15 min (también los que ya estaban puestos) */
   Object.keys(f.marchas || {}).forEach(function (k) { if (!(f.marchas[k].llega > ahora - VIEJO)) delete f.marchas[k]; });
 }
 function lista(f, l) { return l.filter(function (id) { return f.h[id]; }).map(function (id) { return { id: id, nv: D.nivelOk(f.h[id].nv) }; }); }

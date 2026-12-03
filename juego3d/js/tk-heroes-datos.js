@@ -25,7 +25,7 @@
     maxAtaque: 3, maxDefensa: 3, maxGobierno: 2,
     maxCiudad: 3,        // v11.04 (dueño): cada ciudad tiene 3 héroes en su Fortaleza; solo esos defienden, gobiernan, marchan y exploran desde ella
     maxExpediciones: 2,
-    recGana: 15, recPierde: 45, // minutos de recuperación del atacante después de la batalla
+    recGana: 10, recPierde: 15, // minutos de recuperación del atacante después de la batalla (v11.44: el dueño pidió 15 min como mucho)
     expBatalla: 120, expPorMil: 4, expBatallaMax: 2500, // experiencia de batalla: base + 4 por cada 1.000 de poder enemigo vencido
     rareza: { comun: 0.7, raro: 0.85, legendario: 1, mitico: 1.15 }, // mítico = +15 % (regla del dueño)
     poderNivel: 60
@@ -87,7 +87,7 @@
   var ECO = ['cosecha', 'lenadores', 'canteros', 'impuestos', 'obras'];
   var PIEZAS = ['arma', 'casco', 'pechera', 'guantes', 'botas', 'amuleto'];
 
-  function aj(a) { var o = {}; for (var k in AJUSTES) o[k] = AJUSTES[k]; if (a) for (var q in a) if (q in AJUSTES && typeof a[q] === typeof AJUSTES[q]) o[q] = a[q]; return o; }
+  function aj(a) { var o = {}; for (var k in AJUSTES) o[k] = AJUSTES[k]; if (a) for (var q in a) if (q in AJUSTES && typeof a[q] === typeof AJUSTES[q]) o[q] = a[q]; o.recGana = Math.max(0, Math.min(15, +o.recGana || 0)); o.recPierde = Math.max(0, Math.min(15, +o.recPierde || 0)); return o; } /* v11.44: el descanso nunca pasa de 15 min */
   function expNivel(n) { return Math.round(50 * Math.pow(Math.max(1, n), 1.6)); }
   function nivelOk(n, A) { n = Math.floor(+n || 1); return Math.max(1, Math.min((A || AJUSTES).nivelMax, n)); }
   /* suma experiencia y sube de nivel; devuelve los niveles ganados */
