@@ -12989,10 +12989,10 @@
   function htmlTableroRuleta(r) {
     var tab = r.tablero || [], nl = rulNoLlaves();
     // v7.29: número de tablero aparte de los premios que ya salieron en él (antes «Tablero 4/5» y luego «0/5» confundía)
-    return '<div class="rul-tablero"><div class="rul-tab-cab"><b>' + L('Tablero n.º ', 'Board #') + ((r.tableros || 0) + 1) + ' · ' + L('premios ', 'prizes ') + tab.length + '/' + nl.length + '</b><small>' + L('Cada premio sale una vez por tablero. Completa los ' + nl.length + ' para ganar', 'Each prize comes out once per board. Collect all ' + nl.length + ' to win') + ' ' +
-      Object.keys(RUL_PREMIO_TABLERO).map(function (k) { return N(k); }).join(' + ') + L(' y empezar otro tablero.', ' and start a new board.') + '</small></div><div class="rul-tab-fila">' +
+    return '<div class="rul-tablero"><div class="rul-tab-cab"><b>' + L('Tablero n.º ', 'Board #') + ((r.tableros || 0) + 1) + ' · ' + L('premios ', 'prizes ') + tab.length + '/' + nl.length + '</b><small>' + (Object.keys(RUL_PREMIO_TABLERO).length ? L('Cada premio sale una vez por tablero. Completa los ' + nl.length + ' para ganar', 'Each prize comes out once per board. Collect all ' + nl.length + ' to win') + ' ' +
+      Object.keys(RUL_PREMIO_TABLERO).map(function (k) { return N(k); }).join(' + ') + L(' y empezar otro tablero.', ' and start a new board.') : L('Cada premio sale una vez por tablero. Cuando salen los ' + nl.length + ', empieza otro tablero.', 'Each prize comes out once per board. When all ' + nl.length + ' are out, a new board starts.')) + '</small></div><div class="rul-tab-fila">' +
       nl.map(function (i) { var k = RULETA[i].k, ya = tab.indexOf(i) >= 0; return '<span data-rulk="' + k + '" data-rulq="1" class="rul-tab-p' + (ya ? ' ya' : '') + '" title="' + escaparHTML(N(k)) + '">' + OBJETOS[k].icono + (ya ? '<i>✓</i>' : '') + '</span>'; }).join('') +
-      '<span class="rul-tab-p extra" data-rulk="' + Object.keys(RUL_PREMIO_TABLERO)[0] + '" data-rulq="' + RUL_PREMIO_TABLERO[Object.keys(RUL_PREMIO_TABLERO)[0]] + '" data-rultab="1">' + OBJETOS.cofre_tesoro.icono + '<i>★</i></span></div></div>';
+      (Object.keys(RUL_PREMIO_TABLERO).length ? '<span class="rul-tab-p extra" data-rulk="' + Object.keys(RUL_PREMIO_TABLERO)[0] + '" data-rulq="' + RUL_PREMIO_TABLERO[Object.keys(RUL_PREMIO_TABLERO)[0]] + '" data-rultab="1">' + OBJETOS[Object.keys(RUL_PREMIO_TABLERO)[0]].icono + '<i>★</i></span>' : '') + '</div></div>';
   }
   /* v11.56: tocar un premio de la Ruleta (en el timón, en el tablero o el Cofre del Galeón) dice qué es y cuánto da */
   function infoRuleta(x, y, filas) {
@@ -13051,7 +13051,7 @@
   // v7.10: RULETA SIN REPETICIÓN. Los 5 premios del timón (sin contar las llaves) no se repiten hasta que salen todos;
   // la probabilidad se reparte solo entre los que faltan. Al vaciar el tablero hay un premio extra y vuelve a empezar.
   // Las llaves salen igual que antes (misma probabilidad y seguro una cada ${RUL_SIN_LLAVE_MAX} tiradas), así el Galeón no sale más seguido.
-  var RUL_LLAVES_IDX = [0, 3, 5], RUL_PREMIO_TABLERO = { cofre_tesoro: 1 }; // sin Caracola: saldría cada 5 o 6 tiradas y rompería la subida de edificios
+  var RUL_LLAVES_IDX = [0, 3, 5], RUL_PREMIO_TABLERO = {}; /* v11.58 (dueño): sin regalo al completar el tablero: un solo premio por tirada (antes { cofre_tesoro: 1 }) */ // sin Caracola: saldría cada 5 o 6 tiradas y rompería la subida de edificios
   function rulNoLlaves() { var l = []; RULETA.forEach(function (x, i) { if (x.k !== 'llave') l.push(i); }); return l; }
   function sortearSinRepetir(r) {
     var tot = RULETA.reduce(function (a, x) { return a + x.p; }, 0), pLlave = RUL_LLAVES_IDX.reduce(function (a, i) { return a + RULETA[i].p; }, 0) / tot;
