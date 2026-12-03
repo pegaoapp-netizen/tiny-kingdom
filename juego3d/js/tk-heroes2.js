@@ -12,7 +12,7 @@
   function esc(t) { return B() ? B().esc(String(t == null ? '' : t)) : String(t); }
   function ahora() { return Date.now() + (V ? V.dif || 0 : 0); }
   var NOM_ESTADO = { disponible: ['Disponible', 'Available', 'ok'], defendiendo: ['Defendiendo', 'Defending', 'def'], gobernando: ['Gobernando', 'Governing', 'gob'], marchando: ['Marchando', 'Marching', 'fuera'],
-    combatiendo: ['Combatiendo', 'Fighting', 'fuera'], explorando: ['Explorando', 'Exploring', 'fuera'], recuperandose: ['Recuperándose', 'Recovering', 'rec'] };
+    combatiendo: ['Combatiendo', 'Fighting', 'fuera'], explorando: ['Explorando', 'Exploring', 'fuera'], recuperandose: ['💤 Descansando', '💤 Resting', 'rec'] };
   var NOM_CLASE = { inf: ['Infantería', 'Infantry', '🗡️'], cab: ['Caballería', 'Cavalry', '🐎'], dist: ['Tiradores', 'Ranged', '🏹'], asedio: ['Asedio', 'Siege', '🪨'] };
   var NOM_ECO = { cosecha: ['Comida', 'Food', '🌾'], lenadores: ['Madera', 'Wood', '🪵'], canteros: ['Piedra', 'Stone', '🪨'], impuestos: ['Impuestos', 'Taxes', '🪙'], obras: ['Obras más rápidas', 'Faster works', '🔨'] };
 
@@ -59,6 +59,15 @@
   /* ---------- lo que necesita el resto del juego ---------- */
   function heroe(id) { if (!V) return null; for (var i = 0; i < V.heroes.length; i++) if (V.heroes[i].id === id) return V.heroes[i]; return null; }
   function estadoReal(h) { if (!h) return 'disponible'; if (h.hasta && h.hasta <= ahora() && ['marchando', 'combatiendo', 'explorando', 'recuperandose'].indexOf(h.estado) >= 0) return 'disponible'; return h.estado; }
+  /* v11.30 (dueño, como el vídeo): ACELERAR EL DESCANSO. El teléfono gasta el reloj o las gemas, el servidor quita el tiempo; si dice que no, se devuelve lo gastado */
+  function faltaSeg(id) { var h = heroe(id); return h && estadoReal(h) === 'recuperandose' ? Math.max(0, (h.hasta - ahora()) / 1000) : 0; }
+  function acelerarDescanso(id, seg, devolver) {
+    var h = heroe(id); if (!h || !faltaSeg(id)) { if (devolver) devolver(); return; }
+    h.hasta -= seg * 1000; if (h.hasta <= ahora() + 1000) { h.hasta = 0; h.estado = h.ciudad != null ? (D.H[id] && D.H[id].esp === 'economia' ? 'gobernando' : 'defendiendo') : 'disponible'; }
+    if (B() && B().abierto()) pintar();
+    llamar('acelerar', { heroe: id, seg: Math.round(seg) }).catch(function (e) { if (devolver) devolver(); if (B()) { B().consejo('⚠️ ' + e.message + ' · ' + L('Te devolvimos lo gastado.', 'What you spent was refunded.')); B().sonar('error'); } cargar().catch(function () {}); });
+  }
+  function botonAcel(h) { return estadoReal(h) === 'recuperandose' && h.hasta > ahora() ? '<button class="comprar mini verde h2-acel" data-h2acel="' + h.id + '">⏩ ' + L('Acelerar', 'Speed up') + '</button>' : ''; }
   function estaFuera(h) { var e = estadoReal(h); return e === 'marchando' || e === 'combatiendo' || e === 'explorando'; }
   function libreParaSalir(h) { var e = estadoReal(h); return h.lanzado && (e === 'disponible' || e === 'defendiendo' || e === 'gobernando'); }
   function fuera(f) { if (!V) return f; V.heroes.forEach(function (h) { if (estaFuera(h)) f[h.id] = 1; }); return f; }
@@ -118,7 +127,7 @@
     return '<button class="volver-mini" data-h2tab="heroes">‹ ' + L('Héroes', 'Heroes') + '</button>' +
       '<div class="h2-ficha ' + hh.rz + '">' + (ver3D ? '<div class="h2-ficha-foto h2-3d" id="h2-visor"><small>' + L('Arrastra para girar', 'Drag to rotate') + '</small></div>' : '<div class="h2-ficha-foto">' + B().foto(id) + '</div>') + '<div class="h2-ficha-dat"><h3>' + esc(B().nombre(id)) + '</h3>' +
       '<p class="h2-esp">' + es.ico + ' ' + L(es.es, es.en) + ' · ' + L({ comun: 'Común', raro: 'Raro', legendario: 'Legendario', mitico: 'Mítico' }[hh.rz], { comun: 'Common', raro: 'Rare', legendario: 'Legendary', mitico: 'Mythic' }[hh.rz]) + '</p>' +
-      '<p>' + L('Nivel ', 'Level ') + '<b>' + h.nv + '</b> / ' + A.nivelMax + ' · 💪 <b>' + B().num(h.poder) + '</b></p>' + barra(h) + pill(h) +
+      '<p>' + L('Nivel ', 'Level ') + '<b>' + h.nv + '</b> / ' + A.nivelMax + ' · 💪 <b>' + B().num(h.poder) + '</b></p>' + barra(h) + pill(h) + botonAcel(h) +
       '<button class="comprar mini azul" data-h2-3d="' + id + '">' + (ver3D ? '🖼️ ' + L('Ver retrato', 'View portrait') : '🧍 ' + L('Ver en 3D', 'View in 3D')) + '</button></div></div>' +
       '<p class="nota">' + L(es.des_es, es.des_en) + '</p>' +
       bloque('⚔️ ' + L('Al atacar', 'When attacking'), gA, 'C') + bloque('🛡️ ' + L('Al defender', 'When defending'), gD, 'C') + bloque('💰 ' + L('Gobernando una ciudad', 'Governing a city'), gE, 'E') + bloque('🧭 ' + L('En expediciones', 'On expeditions'), gX, 'X') +
@@ -154,7 +163,7 @@
         var h = heroe(id) || { id: id, nv: 1, poder: 0 }, hh = D.H[id], es = espDe(id), eco = hh.esp === 'economia', g = D.bonosGrupo([{ id: id, nv: h.nv }], eco ? 'E' : 'D', A), lb = lineasBonos(g, eco ? 'E' : 'C').slice(0, 2);
         return '<div class="h2-hueco ' + hh.rz + '"><button class="h2-hueco-foto" data-h2ver="' + id + '">' + B().foto(id) + '<i class="h2-nv">' + h.nv + '</i></button><b class="h2-nom">' + esc(B().nombre(id)) + '</b><small class="h2-esp">' + es.ico + ' ' + L(es.es, es.en) + ' · 💪 ' + B().num(h.poder) + '</small>' +
           pill(h) + '<small class="h2-papel">' + (eco ? '💰 ' + L('Gobierna', 'Governs') : '🛡️ ' + L('Defiende', 'Defends')) + '</small>' + lb.map(function (x) { return '<small class="h2-hb">' + x + '</small>'; }).join('') +
-          '<button class="comprar mini naranja" data-h2retirar="' + id + '"' + (estaFuera(h) ? ' disabled' : '') + '>' + L('Retirar', 'Remove') + '</button></div>'; }).join('') + '</div>' +
+          botonAcel(h) + '<button class="comprar mini naranja" data-h2retirar="' + id + '"' + (estaFuera(h) ? ' disabled' : '') + '>' + L('Retirar', 'Remove') + '</button></div>'; }).join('') + '</div>' +
       '<h4 class="h2-sub">🛡️ ' + L('Defensa de la ciudad', 'City defense') + '</h4><div class="h2-prev">' + (lineasBonos(gD, 'C').map(function (x) { return '<span>' + x + '</span>'; }).join('') || '<span>' + L('Sin héroes defendiendo ahora.', 'No heroes defending now.') + '</span>') + '</div>' +
       (Object.keys(gE.eco).length ? '<h4 class="h2-sub">💰 ' + L('Gobierno', 'Government') + '</h4><div class="h2-prev">' + lineasBonos(gE, 'E').map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
       (v !== '0' ? '<p class="nota">' + L('Hoy los ataques llegan a tu ciudad principal: la defensa de esta ciudad contará cuando pueda ser atacada.', 'Attacks currently reach your main city: this city\'s defense counts once it can be attacked.') + '</p>' : '') +
@@ -175,7 +184,7 @@
       (ks.length ? ks.map(function (k) { var f = V.form[k]; return '<div class="h2-exp"><div><b>' + esc(k) + '</b><small>' + (f.h || []).map(function (x) { return esc(B().nombre(x)); }).join(', ') + ' · ' + esc(f.form) + '</small></div><button class="comprar mini rojo" data-h2borrarform="' + esc(k) + '">🗑️</button></div>'; }).join('') : '<p class="nota">' + L('Todavía no tienes formaciones.', 'No formations yet.') + '</p>');
   }
   function htmlHist() {
-    var ico = { nuevo: '🆕', marcha: '🏇', exp: '🧭', premio: '🎁', batalla: '⚔️', defensa: '🛡️' };
+    var ico = { nuevo: '🆕', marcha: '🏇', exp: '🧭', premio: '🎁', batalla: '⚔️', defensa: '🛡️', acel: '⏩' };
     return (V.hist || []).slice().reverse().map(function (x) { return '<p class="h2-hist">' + (ico[x.tipo] || '•') + ' <small>' + new Date(x.t).toLocaleString() + '</small> ' + esc(x.txt.replace(/\b(\w+)\b/g, function (m) { return D.H[m] ? B().nombre(m) : D.EXPED[m] ? L(D.EXPED[m].es, D.EXPED[m].en) : m; })) + '</p>'; }).join('') || '<p class="nota">' + L('Sin movimientos todavía.', 'Nothing yet.') + '</p>';
   }
   function htmlDueno() {
@@ -199,8 +208,9 @@
   function abrir(tab) { if (tab && /^(heroes|exp|ciudad|form|hist)$/.test(tab)) pestana = tab; else if (!tab && (pestana === 'ficha' || pestana === 'elegir')) pestana = 'ciudad'; estilos(); if (!V) { B().abrir(L('Fortaleza de héroes', 'Heroes Fortress'), '<p class="nota">⏳ ' + L('Cargando…', 'Loading…') + '</p>'); cargar().then(pintar, function (e) { B().consejo('⚠️ ' + e.message); B().fortalezaVieja(); }); return; } pintar(); if (Date.now() - ultimo > 20000) cargar().catch(function () {}); }
   function toggle(l, id, max) { var i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else if (l.length < max) l.push(id); else { B().consejo(L('Como mucho ', 'At most ') + max); B().sonar('error'); } }
   document.addEventListener('click', function (ev) {
-    var b = B(); if (!b || !b.abierto() || !V) return; var t = ev.target.closest && ev.target.closest('[data-h2tab],[data-h2ver],[data-h2-3d],[data-h2exp],[data-h2exph],[data-h2enviar],[data-h2cobrar],[data-h2hueco],[data-h2asignar],[data-h2retirar],[data-h2borrarform],[data-h2activar],[data-h2cabob],[data-h2guardardueno],[data-h2vieja]'); if (!t) return;
+    var b = B(); if (!b || !b.abierto() || !V) return; var t = ev.target.closest && ev.target.closest('[data-h2tab],[data-h2ver],[data-h2-3d],[data-h2exp],[data-h2exph],[data-h2enviar],[data-h2cobrar],[data-h2hueco],[data-h2asignar],[data-h2retirar],[data-h2borrarform],[data-h2activar],[data-h2cabob],[data-h2guardardueno],[data-h2vieja],[data-h2acel]'); if (!t) return;
     var d = t.dataset; b.sonar('click');
+    if (d.h2acel) { if (b.acelerar) b.acelerar(d.h2acel); return; } /* v11.30 */
     if (d.h2tab) { pestana = d.h2tab; pintar(); }
     else if (d.h2ver) { pestana = 'ficha'; fichaId = d.h2ver; ver3D = false; pintar(); }
     else if (d['h2-3d']) { ver3D = !ver3D; pintar(); } /* v11.05: el héroe en 3D dentro de su ficha */
@@ -287,7 +297,7 @@
       '.h2-nv{position:absolute;left:6px;top:6px;min-width:26px;padding:2px 6px;border-radius:14px;background:radial-gradient(#f6d27a,#a87420);color:#2a1606;font:700 14px/1.2 inherit;font-style:normal;box-shadow:0 1px 3px #000}' +
       '.h2-nom{font-size:15px;color:#ffe9b8}.h2-esp{font-size:12.5px;color:#e8cf9a}.h2-poder{font-size:13px}.h2-neg{color:#ff8a7a!important}.h2-off{opacity:.55}' +
       '.h2-barra{position:relative;width:100%;height:17px;border-radius:8px;text-align:center;background:#120c06;border:1px solid #6b4a22;overflow:hidden}.h2-barra i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#3d8f3a,#8fd35a)}.h2-barra span{position:relative;display:block;font-size:11px;line-height:15px;color:#fff;text-shadow:0 1px 1px #000}' +
-      '.h2-pill{display:inline-block;padding:3px 9px;border-radius:12px;font-size:12px;font-weight:700}.h2-pill i{font-style:normal;margin-left:4px}.h2-ok{background:#2f6b2c;color:#e4ffd8}.h2-def{background:#2c4f7a;color:#dbeaff}.h2-gob{background:#7a5a1c;color:#ffeec4}.h2-fuera{background:#7a2c22;color:#ffe0d8}.h2-rec{background:#5a3a7a;color:#efe0ff}' +
+      '.h2-acel{margin:4px 0;min-height:36px;width:100%;box-shadow:0 0 10px rgba(110,210,80,.45)}.h2-pill{display:inline-block;padding:3px 9px;border-radius:12px;font-size:12px;font-weight:700}.h2-pill i{font-style:normal;margin-left:4px}.h2-ok{background:#2f6b2c;color:#e4ffd8}.h2-def{background:#2c4f7a;color:#dbeaff}.h2-gob{background:#7a5a1c;color:#ffeec4}.h2-fuera{background:#7a2c22;color:#ffe0d8}.h2-rec{background:#5a3a7a;color:#efe0ff}' +
       '.h2-ficha{display:flex;gap:12px;padding:10px;border:2px solid #6b4a22;border-radius:12px;background:linear-gradient(180deg,#3a2614,#1d130a);margin:8px 0}.h2-ficha-foto{width:42%;max-width:190px;aspect-ratio:3/4;border-radius:10px;overflow:hidden;flex:none}.h2-ficha-dat{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}.h2-ficha-dat h3{margin:0;color:#ffe9b8;font-size:19px}.h2-ficha-dat p{margin:0}' +
       '.h2-bloque{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(20,12,6,.55);border:1px solid #5a3c1c}.h2-bloque h4{margin:0 0 4px;color:#f3d48a;font-size:15px}.h2-bloque p{margin:3px 0;font-size:13.5px;line-height:1.35}' +
       '.h2-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.h2-chip{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px 4px 4px;border-radius:24px;border:2px solid #6b4a22;background:#24170b;color:#f3e6c8;font:inherit;text-align:left}.h2-chip b{font-size:13px;display:block}.h2-chip small{font-size:11.5px;color:#e8cf9a;display:block}.h2-chip.on{background:linear-gradient(180deg,#5a7a2a,#2f4a14);box-shadow:0 0 0 2px #b8e07a}.h2-chip.ocupado{opacity:.5}' +
@@ -315,6 +325,6 @@
   }
 
   try { estilos(); } catch (e) {} /* v11.02: los estilos de la marcha nueva se ponen al cargar */
-  window.TkHeroes2 = { disponible: function () { return !!V && !apagado && !!window.TkH2D; }, abrir: abrir, cargar: cargar, htmlMarcha: htmlMarcha, htmlTarjetas: htmlTarjetas, htmlBonos: htmlBonos, alternar: alternar, usarFormacion: usarFormacion, validos: validos,
+  window.TkHeroes2 = { falta: faltaSeg, acelerar: acelerarDescanso, disponible: function () { return !!V && !apagado && !!window.TkH2D; }, abrir: abrir, cargar: cargar, htmlMarcha: htmlMarcha, htmlTarjetas: htmlTarjetas, htmlBonos: htmlBonos, alternar: alternar, usarFormacion: usarFormacion, validos: validos,
     alMarchar: alMarchar, alCancelar: alCancelar, fuera: fuera, bonoEco: bonoEco, htmlInforme: htmlInforme, _vista: function () { return V; } };
 })();

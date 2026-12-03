@@ -149,6 +149,13 @@ async function accion(db, uid, correo, datos, ahora) {
       delete f.exps[id]; x.h.forEach(function (h) { if (f.oc[h] && f.oc[h].ref === id) delete f.oc[h]; });
       hist(f, ahora, 'premio', x.c);
     }
+    else if (q === 'acelerar') { /* v11.30 (dueño, como el vídeo): quitar tiempo al descanso de un héroe con relojes o gemas (el teléfono ya los gastó) */
+      const id = String(datos.heroe || ''), o = f.oc[id], seg = Math.max(1, Math.min(86400, Math.floor(+datos.seg || 0)));
+      if (!f.h[id] || !D.H[id]) no('Héroe no válido.');
+      if (!o || o.q !== 'rec' || !(o.hasta > ahora)) no('Ese héroe ya no está descansando.');
+      o.hasta -= seg * 1000; if (o.hasta <= ahora + 1000) delete f.oc[id];
+      hist(f, ahora, 'acel', id + ' · −' + Math.round(seg / 60) + ' min');
+    }
     else if (q === 'confirmar') { (Array.isArray(datos.ids) ? datos.ids : []).slice(0, 20).map(String).filter(function (s) { return /^[A-Za-z0-9_-]{2,40}$/.test(s); }).forEach(function (k) { delete f.pend[k]; }); }
     else if (q === 'formacion') {
       const nom = String(datos.nombre || '').replace(/[^\wáéíóúñÁÉÍÓÚÑ \-]/g, '').trim().slice(0, 20);

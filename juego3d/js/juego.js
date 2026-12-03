@@ -5355,10 +5355,12 @@
     if (que === 'entreno') return faltaEntreno();
     if (esEnt(que)) return faltaOrden(+que.split(':')[1]);
     if (que === 'invest') return faltaInvestigacion();
+    if (esHer(que)) return window.TkHeroes2 && TkHeroes2.falta ? TkHeroes2.falta(que.slice(6)) : 0; /* v11.30: héroe descansando */
     var s = slots[+String(que).split(':')[1]];
     return s && s.obra ? (s.obra.total - s.obra.t) / velObras() : 0;
   }
-  function aplicarAcelerador(que, seg) {
+  function aplicarAcelerador(que, seg, devolver) {
+    if (esHer(que)) { if (window.TkHeroes2 && TkHeroes2.acelerar) TkHeroes2.acelerar(que.slice(6), seg, devolver); return; } /* v11.30: lo apunta el servidor; si falla, se devuelve lo gastado */
     // v6.47: el acelerador quita exactamente su tiempo del reloj que ve el jugador
     if (que === 'castillo' && estado.obraCastillo) { var oc = estado.obraCastillo; oc.t = Math.min(oc.total, oc.t + seg * velObras()); return; }
     if (que === 'muralla' && obraMuralla) { obraMuralla.t = Math.min(obraMuralla.total, obraMuralla.t + seg * velObras()); return; }
@@ -5377,6 +5379,7 @@
     if (que === 'muralla') return obraMuralla ? L('Muralla', 'Wall') + ' (' + L('Nv ', 'Lv ') + obraMuralla.nivel + ')' : '';
     if (que === 'invest') return L('Investigación', 'Research');
     if (que === 'entreno') return L('Entrenamiento', 'Training');
+    if (esHer(que)) { var hid = que.slice(6); return '💤 ' + (HEROE[hid] ? NH(hid) : hid) + ' · ' + L('Descansando', 'Resting'); }
     if (esEnt(que)) { var lo = infoCola().ordenes, o = +que.split(':')[1]; for (var j = 0; j < lo.length; j++) if (lo[j].o === o) return L('Cola ', 'Queue ') + (j + 1) + '/' + MAX_ORDENES + ': ' + N(lo[j].tipo) + ' ×' + formatoNumero(lo[j].n); return ''; }
     var s = slots[+String(que).split(':')[1]];
     return s && s.obra ? N(s.obra.tipo) + ' (' + L('Nv ', 'Lv ') + s.obra.nivel + ')' : '';
@@ -5433,9 +5436,9 @@
         (it ? '<button class="comprar mini verde ac-cyu" data-ac-cyu="' + k + '"' + (gem >= it.gemas ? '' : ' disabled') + '><small>' + L('Compra y usa', 'Buy & use') + '</small><span><span class="ico gema"></span>' + it.gemas + '</span></button>' : '') + '</div></div>';
     }).join('');
     var real = (estado.mochila && estado.mochila.acelerador) || 0;
-    if (real && !listo) filas += '<div class="ac-fila"><span class="ac-ico">⏩</span><div class="ac-txt"><b>' + N('acelerador') + '</b><span>' + T('acel_todo') + ' · ×' + real + '</span></div><div class="ac-bts"><button class="comprar mini naranja" data-ac="acelerador">' + L('Usar', 'Use') + '</button></div></div>';
+    if (real && !listo && !esHer(que)) filas += '<div class="ac-fila"><span class="ac-ico">⏩</span><div class="ac-txt"><b>' + N('acelerador') + '</b><span>' + T('acel_todo') + ' · ×' + real + '</span></div><div class="ac-bts"><button class="comprar mini naranja" data-ac="acelerador">' + L('Usar', 'Use') + '</button></div></div>';
     var gFin = listo ? 0 : gemasParaTerminar(falta);
-    var gratis = !listo && !esEnt(que) && que !== 'invest' && falta <= vipMinGratis() * 60; // v7.79: VIP termina gratis los últimos minutos de una obra
+    var gratis = !listo && !esEnt(que) && !esHer(que) && que !== 'invest' && falta <= vipMinGratis() * 60; // v7.79: VIP termina gratis los últimos minutos de una obra
     d.innerHTML = '<div class="ac-caja"><div class="ac-cab"><button class="ac-volver" id="ac-volver">◀ ' + L('Volver', 'Back') + '</button><h3>⏩ ' + L('Acelerar', 'Speed up') + '</h3><button class="cerrar" id="ac-cerrar">✕</button></div>' + /* v10.20 (dueño): volver sin salir del cuartel */
       '<p class="ac-nom">' + escaparHTML(nom) + '</p>' +
       (listo ? '<div class="ac-terminado">✅ ' + L('¡Terminado!', 'Finished!') + '</div>' : '<div class="ac-reloj" id="ac-reloj">⏱ ' + fmtTiempo(falta) + '</div>') +
@@ -5454,7 +5457,7 @@
     if ($('ac-ok')) $('ac-ok').addEventListener('click', function (ev) { ev.stopPropagation(); sonar('click'); cerrar(); });
     if (!listo) relojAcel = setInterval(function () {
       if (!document.body.contains(d)) { clearInterval(relojAcel); relojAcel = null; return; }
-      var f = faltaDe(que); if (f <= 0.5 || (!gratis && !esEnt(que) && que !== 'invest' && f <= vipMinGratis() * 60)) { abrirAcelerar(que, resultado); return; }
+      var f = faltaDe(que); if (f <= 0.5 || (!gratis && !esEnt(que) && !esHer(que) && que !== 'invest' && f <= vipMinGratis() * 60)) { abrirAcelerar(que, resultado); return; }
       var r = $('ac-reloj'); if (r) r.textContent = '⏱ ' + fmtTiempo(f);
       var g = $('ac-fin-g'); if (g) g.textContent = gemasParaTerminar(f);
     }, 500);
@@ -5481,7 +5484,7 @@
         var k2 = cy.getAttribute('data-ac-cyu'), it = TIENDA.filter(function (x) { return x.id === k2; })[0];
         var okC; gemasOk = true; try { okC = !!it && pagar(0, it.gemas); } finally { gemasOk = false; } if (!okC) return; /* v9.97: al primer toque (el precio ya sale en el botón) */
         sonar('moneda'); sonar('magia');
-        aplicarAcelerador(que, OBJETOS[k2].segundos);
+        aplicarAcelerador(que, OBJETOS[k2].segundos, function () { estado.gemas = (estado.gemas || 0) + it.gemas; actualizarHUD(); guardar(true); });
         despues(antes, N(k2) + ' (−' + it.gemas + ' ' + L('gemas', 'gems') + ')');
         return;
       }
@@ -5490,7 +5493,7 @@
       if (!(estado.mochila[k] > 0) || antes <= 0) return;
       if (k === 'acelerador') { usarObjeto('acelerador'); cerrar(); return; }
       estado.mochila[k]--;
-      aplicarAcelerador(que, OBJETOS[k].segundos);
+      aplicarAcelerador(que, OBJETOS[k].segundos, function () { estado.mochila[k] = (estado.mochila[k] || 0) + 1; actualizarHUD(); guardar(true); });
       sonar('magia'); despues(antes, N(k));
     });
   }
@@ -10555,6 +10558,7 @@
     return true;
   }
   function esEnt(que) { return que === 'entreno' || String(que).indexOf('entreno:') === 0; }
+  function esHer(que) { return String(que).indexOf('heroe:') === 0; } /* v11.30: descanso de un héroe de la Fortaleza */
   function faltaEntreno() {
     if (!colaEntreno.length) return 0;
     var r = rapidezEntreno() * velReal(), c0 = colaEntreno[0];
@@ -12139,6 +12143,7 @@
     pieza: function (t, r) { return darPieza(t, r); }, nomPieza: function (t) { return T('eq_' + t); },
     guardarNube: function () { guardar(false); return window.Cuentas && Cuentas.guardarYa ? Cuentas.guardarYa().then(function () { return !(Cuentas.errorGuardar && Cuentas.errorGuardar()); }) : Promise.resolve(false); },
     recompensas: function (t, items) { mostrarRecompensas(t, items); }, hud: function () { actualizarHUD(); },
+    acelerar: function (id) { abrirAcelerar('heroe:' + id); }, /* v11.30: la ventana Acelerar (gemas, Finalizar ahora y relojes) para un héroe que descansa */
     /* v11.05 (fase 7): el héroe en 3D, con su modelo y sus animaciones, en el visor que gira (el mismo de la ficha clásica) */
     visor3D: function (cont, id) { var h = HEROE[id]; if (!h || !cont) return false; var nv = nivelHeroe(id) || 1; visorModelo(cont, 'h:' + id + ':' + M.tierHeroe(nv) + ':' + M.etapaArmadura(nv) + ':' + M.tieneGLB(id), function () { return M.heroe(h, nv); }); return true; }
   };
@@ -13007,6 +13012,8 @@
     return html;
   }
   function terminarConGemas(que) {
+    if (esHer(que)) { var fh = faltaDe(que), gh = gemasParaTerminar(fh); if (fh <= 0 || !pagar(0, gh)) return; /* v11.30 */
+      aplicarAcelerador(que, Math.ceil(fh) + 5, function () { estado.gemas = (estado.gemas || 0) + gh; actualizarHUD(); guardar(true); }); sonar('magia'); actualizarHUD(); guardar(true); return; }
     if (que === 'invest') {
       var ii = estado.investigando;
       if (!ii) return;
