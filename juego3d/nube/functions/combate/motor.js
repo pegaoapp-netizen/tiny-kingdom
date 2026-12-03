@@ -302,9 +302,13 @@ var TkCombate2 = (function (raiz) {
      El alcance sigue decidiendo QUIÉN puede disparar y cuándo; el escudo decide A QUIÉN le cae el daño. */
   var TIER = { explorador: 1, miliciano: 1, jinete: 1, arquero: 1, espadachin: 2, caballeria: 2, ballestero: 2, balista: 2,
     guardian: 3, caballeria_pesada: 3, arquero_largo: 3, ariete: 3, catapulta: 3, tirador_elite: 4, torre_asedio: 4, carreta: 1,
-    centinela_real: 1, oraculo_carmesi: 2, sombra_silenciosa: 2, arqueras_alba: 2, saetas_nocturnas: 2,
+    centinela_real: 0, oraculo_carmesi: 2, sombra_silenciosa: 2, arqueras_alba: 2, saetas_nocturnas: 2,
     carro_hierro: 5, torre_brecha: 5, lanzallamas_real: 5, carro_cuchillas: 6, muro_escudos: 6, trabuco_brasas: 6, paladin_abismo: 7, guerrero_abismo: 7, dragon_asedio: 7 }; /* v10.52: el Centinela Real es escudo (T1); las otras especiales, T2 */
-  function porEscudo(p, q) { return ((TIER[p.tipo] || 1) - (TIER[q.tipo] || 1)) || ((CAPA[p.tipo] || 3) - (CAPA[q.tipo] || 3)); }
+  /* v11.28 (dueño): el CENTINELA REAL recibe los golpes ANTES QUE TODAS las demás tropas (Tier 0) y defiende mejor la villa (+25 % de vida al defender);
+     el ORÁCULO CARMESÍ golpea mucho más fuerte las defensas de la ciudad (×3) y las ataca primero, como el ariete */
+  var VIDA_DEFENSA = { centinela_real: 1.25 }, ROMPE_DEFENSAS = { oraculo_carmesi: 3 };
+  function tierDe(k) { return TIER[k] != null ? TIER[k] : 1; } /* v11.28: el 0 del Centinela cuenta (antes «|| 1» lo volvía 1) */
+  function porEscudo(p, q) { return (tierDe(p.tipo) - tierDe(q.tipo)) || ((CAPA[p.tipo] || 3) - (CAPA[q.tipo] || 3)); }
   /* precisión por enfrentamiento (piedra, papel, tijera): inf > cab > dist > inf */
   var GANA = { inf: 'cab', cab: 'dist', dist: 'inf' }, CONTRA = { inf: 3.2, cab: 1.9, dist: 1.8 }, PIERDE = 0.8;
   function precision(de, a) {
@@ -345,7 +349,7 @@ var TkCombate2 = (function (raiz) {
         var c = K[k], asd = ASEDIO[k] ? 1 + Math.min(10, (m.asedio || 0) / 100) : 1;
         return { tipo: k, n: +comp[k], ini: +comp[k], pos: pos, lado: lado, vel: c.velocidad, dist: !!c.distancia,
           rango: c.rango + (extraVida > 1 && c.distancia ? 20 * Math.min(100, op.muralla || 0) * ignMuro : 0),
-          atk: c.ataque * REGLAS.factorDano * s.a * asd * hClase(lado, k, 'atk') * (0.9 + azar() * 0.2), vida: c.vida * s.v * extraVida * hClase(lado, k, 'vida') * (lado === 'D' && MAQUINA[k] ? 0.4 : 1) };
+          atk: c.ataque * REGLAS.factorDano * s.a * asd * hClase(lado, k, 'atk') * (0.9 + azar() * 0.2), vida: c.vida * s.v * extraVida * hClase(lado, k, 'vida') * (lado === 'D' && MAQUINA[k] ? 0.4 : 1) * (lado === 'D' && VIDA_DEFENSA[k] ? VIDA_DEFENSA[k] : 1) };
       });
     }
     var A = grupos(atk, 0, sA, mA, 1, 'A'), D = grupos(def, REGLAS.distancia, sD, mD, muro, 'D');
@@ -402,7 +406,7 @@ var TkCombate2 = (function (raiz) {
       });
     }
     function xmDe(x, o, pie) {
-      return (o.tipo === 'defensas' ? (ASEDIO[x.tipoAt] ? (x.tipoAt === 'ariete' ? 6 : 2.5) * x.muroX : 0.5) : precision(x.tipoAt, o.tipo))
+      return (o.tipo === 'defensas' ? (ASEDIO[x.tipoAt] ? (x.tipoAt === 'ariete' ? 6 : 2.5) * x.muroX : ROMPE_DEFENSAS[x.tipoAt] || 0.5) : precision(x.tipoAt, o.tipo))
         * armadura(o.tipo, x.tipoAt)
         * (buffRec[o.lado].hasta >= rActual ? buffRec[o.lado].x : 1)
         * (o.tipo === 'ariete' && o.lado === 'A' && x.distAt ? 0.5 : 1) /* el ariete avanza bajo su techo solo cuando ataca */
@@ -417,7 +421,7 @@ var TkCombate2 = (function (raiz) {
            el ariete la golpea primero, los demás después de las tropas */
         var tr = x.enemigos.filter(function (e) { return e.n > 0.5 && e.tipo !== 'defensas'; }).sort(porEscudo);
         var mu = x.enemigos.filter(function (e) { return e.n > 0.5 && e.tipo === 'defensas' && Math.abs(e.pos - x.posAt) <= x.rangoAt + 1e-6; });
-        var l = x.tipoAt === 'ariete' ? mu.concat(tr) : tr.concat(mu);
+        var l = x.tipoAt === 'ariete' || ROMPE_DEFENSAS[x.tipoAt] ? mu.concat(tr) : tr.concat(mu);
         return { x: x, l: l, i: 0, dmg: x.dano };
       });
       for (var vuelta = 0; vuelta < 40; vuelta++) {
