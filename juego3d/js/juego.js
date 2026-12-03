@@ -12707,13 +12707,16 @@
       '<p class="az-tienes">' + /* v9.81: «Tienes: X fichas» ya sale grande encima de los botones */ (estado.gemasInfinitas ? '' : '🎁 ' + L('Gratis hoy: ', 'Free today: ') + fichasGratisHoy() + ' / ' + gratisPorNivel() + ' · ') + L('Nv 1-9: 1 gratis al día · Nv 10-19: 2 · Nv 20+: 3. Las gratis se pierden si no las usas hoy.', 'Lv 1-9: 1 free a day · Lv 10-19: 2 · Lv 20+: 3. Free ones expire at the end of the day.') + '</p>' +
       '<p class="az-elige">👆 ' + L('Tú eliges: toca un cofre cerrado para abrirlo.', 'You choose: tap a closed chest to open it.') + '</p>' + /* v8.44 */
       '<div class="az-botones">' + (azarGrid.every(function (x) { return x; }) ? '<button class="az-b verde" data-accion="azar-nuevo">🔄 ' + L('Tablero nuevo', 'New board') + '</button>' : '') +
-      (prem ? '<button class="az-b verde" data-accion="azar-fichas"><span class="ico gema"></span>20 · ' + L('10 fichas', '10 tokens') + '</button>' : /* v9.49 (dueño): «de una ficha» y «de 10 fichas» (antes «Abrir los 9») */
+      (prem ? /* v11.59 (dueño): el Premium vende 6 fichas (una jugada) y 54 (un tablero entero), a 5 gemas cada una */
+        '<div class="az-saldo">' + ICONO_FICHA + ' ' + L('Tienes: ', 'You have: ') + '<b>' + txtFichas(fichasRealesAzar()) + '</b> ' + L(fichasRealesAzar() === 1 ? 'ficha' : 'fichas', fichasRealesAzar() === 1 ? 'token' : 'tokens') + '</div>' +
+        '<div class="az-compra"><button class="az-b verde" data-accion="azar-comprar" data-n="6"><small><span class="ico gema"></span> ' + PRECIO_FICHA * 6 + '</small>' + L('Comprar 6 fichas', 'Buy 6 tokens') + '</button>' +
+        '<button class="az-b verde" data-accion="azar-comprar" data-n="54"><small><span class="ico gema"></span> ' + PRECIO_FICHA * 54 + '</small>' + L('Comprar 54 fichas', 'Buy 54 tokens') + '</button></div>' : /* v9.49 (dueño): «de una ficha» y «de 10 fichas» (antes «Abrir los 9») */
         '<div class="az-saldo">' + ICONO_FICHA + ' ' + L('Tienes: ', 'You have: ') + '<b>' + txtFichas(fichasRealesAzar()) + '</b> ' + L(fichasRealesAzar() === 1 ? 'ficha' : 'fichas', fichasRealesAzar() === 1 ? 'token' : 'tokens') + '</div>' + /* v9.50 (dueño): que diga las fichas que tienes */
         '<button class="az-b azul" data-accion="azar-varios" data-n="1"' + (n >= 1 ? '' : ' disabled') + '>' + L('Abrir 1', 'Open 1') + ' · ' + ICONO_FICHA + ' 1</button>' +
         '<button class="az-b azul" data-accion="azar-varios" data-n="9"' + (n >= 9 ? '' : ' disabled') + '>' + L('Abrir 9', 'Open 9') + ' · ' + ICONO_FICHA + ' 9</button>' + /* v9.90 (dueño): 9, un tablero entero */
         '<button class="az-b azul" data-accion="azar-varios" data-n="50"' + (n >= 50 ? '' : ' disabled') + '>' + L('Abrir 50', 'Open 50') + ' · ' + ICONO_FICHA + ' 50</button>' +
         '<div class="az-compra"><button class="az-b verde" data-accion="azar-comprar" data-n="1"><small><span class="ico gema"></span> ' + PRECIO_FICHA + '</small>' + L('Comprar 1 ficha', 'Buy 1 token') + '</button>' + /* v9.50: comprar fichas con gemas aquí mismo */
-        '<button class="az-b verde" data-accion="azar-comprar" data-n="10"><small><span class="ico gema"></span> ' + PRECIO_FICHA * 10 + '</small>' + L('Comprar 10 fichas', 'Buy 10 tokens') + '</button></div>') + '</div>';
+        '<button class="az-b verde" data-accion="azar-comprar" data-n="9"><small><span class="ico gema"></span> ' + PRECIO_FICHA * 9 + '</small>' + L('Comprar 9 fichas', 'Buy 9 tokens') + '</button></div>') + '</div>';
     abrirPanel(L('Azar', 'Lucky'), html, { tipo: 'azar' });
     $('panel').classList.add('iv-panel', 'az-panel');
     /* v9.99 (dueño, opción B): con 1 cofre abierto, el tablero se queda así (premio + los demás en gris) hasta que tocas «Vale» */
@@ -12794,9 +12797,9 @@
     if (window.tkAzarRevelar) { setTimeout(function () { window.tkAzarRevelar(lista, { titulo: L('¡Has ganado!', 'You won!') + ' · ' + L('Azar', 'Lucky') + ' ×' + cant, vale: L('Vale', 'OK'), salta: L('Toca para verlo todo', 'Tap to see everything') }); }, 500); return; }
     setTimeout(function () { mostrarRecompensas(L('Azar', 'Lucky') + ' ×' + cant, lista); }, 700);
   }
-  var PRECIO_FICHA = 2; /* v9.50: 1 ficha de Azar = 2 gemas (igual que «10 fichas de Azar» de la Tienda: 20 gemas) */
+  var PRECIO_FICHA = 5; /* v11.59 (dueño): 5 gemas por ficha, como su ejemplo */ /* antes (v9.50) eran 2 gemas; la Tienda «10 fichas de Azar» pasa a 50 */
   function comprarFichasAzar(cant) {
-    cant = cant === 10 ? 10 : 1;
+    cant = [1, 6, 9, 54].indexOf(cant) >= 0 ? cant : 1; /* v11.59: los paquetes del Azar (1 y 9) y del Premium (6 y 54) */
     if (!pagar(0, PRECIO_FICHA * cant)) return;
     estado.fichas = (estado.fichas || 0) + cant; sonar('moneda'); guardar(true); abrirAzar();
     consejoTemporal('✅ +' + cant + ' ' + L(cant === 1 ? 'ficha de Azar' : 'fichas de Azar', cant === 1 ? 'Lucky token' : 'Lucky tokens'));
