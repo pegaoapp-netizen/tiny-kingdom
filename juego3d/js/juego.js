@@ -7706,6 +7706,7 @@
     if (htmlTX.pag === undefined || htmlTX.pag >= pags || htmlTX.kAnt !== k) htmlTX.pag = i >= 0 ? Math.floor(i / POR) : 0; htmlTX.kAnt = k;
     var miPr = misP > 0 ? premioTX(i >= 0 ? i + 1 : 101) : null;
     function txtPr(p) { return '🪙 ' + formatoNumero(p.oro) + (p.objeto && OBJETOS[p.objeto] ? ' · ' + OBJETOS[p.objeto].icono + ' ' + N(p.objeto) : '') + (p.piezas ? ' · 🛡️ ×' + p.piezas + ' ' + L('pieza mítica', 'mythic piece') : '') + (p.reliquia ? ' · 🧩 ' + formatoNumero(p.reliquia) : '') + (p.insignias ? ' · 🎖️ ×' + p.insignias : '') + Object.keys(cabPremio(p.cab)).map(function (k) { return OBJETOS[k] ? ' · ' + OBJETOS[k].icono + ' ' + N(k) + ' ×' + p.cab[k] : ''; }).join(''); } /* v10.52 · v10.64 */
+    htmlTX.txtPr = txtPr; /* v11.45 */
     htmlTX.premios = PREMIOS_TX.map(function (p, j) { var desde = j ? PREMIOS_TX[j - 1].hasta + 1 : 1; return '<div class="fila-miembro"><b>' + (p.hasta >= 1e9 ? L('Los demás', 'Everyone else') : desde === p.hasta ? '#' + desde : '#' + desde + ' – ' + p.hasta) + '</b><span class="chip">' + txtPr(p) + '</span></div>'; }).join('') + '<p class="nota">' + L('Necesitas al menos 1 punto. El premio llega solo cuando entras la semana siguiente.', 'You need at least 1 point. The prize arrives when you log in next week.') + '</p>';
     return '<div class="ev-cab"><div class="ev-ico">' + cfg.ico + '</div><div class="ev-dat"><b>' + L(cfg.es, cfg.en) + '</b><small>' + L(cfg.des[0], cfg.des[1]) + '</small><div class="ev-reloj"><span>' + L('Termina en', 'Ends in') + '</span><b>⏳ ' + fmtLargo(faltan) + '</b></div></div></div>' +
       '<button class="ev-ver" data-accion="tx-premios">🎁 ' + L('Ver premios', 'See prizes') + '</button>' +
@@ -7715,7 +7716,7 @@
   function tablaTX() {
     var l = htmlTX.lista || [], pg = htmlTX.pag || 0, POR = 8, pags = Math.max(1, Math.ceil(l.length / POR)), yo = htmlTX.yo, i = htmlTX.i;
     return '<div class="ev-tabla"><div class="ev-th"><span>' + L('Puesto', 'Place') + '</span><span>' + L('Nombre', 'Name') + '</span><span>' + L('Puntos', 'Points') + '</span></div>' +
-      (l.length ? l.slice(pg * POR, pg * POR + POR).map(function (a, j) { var n = pg * POR + j + 1; return '<div class="ev-tr' + (a.uid === yo ? ' yo' : '') + (n % 2 ? '' : ' par') + '"><span>' + (['🥇', '🥈', '🥉'][n - 1] || n) + '</span><span><b>' + escaparHTML(a.nombre || '?') + '</b>' + (a.alianza ? '<small>[' + escaparHTML(a.alianza) + ']</small>' : '') + '</span><span>' + formatoNumero(a.puntos || 0) + '</span></div>'; }).join('') : '<p class="iv-vacio">' + L('Nadie tiene puntos todavía. ¡Sé el primero!', 'No one has points yet. Be the first!') + '</p>') +
+      (l.length ? l.slice(pg * POR, pg * POR + POR).map(function (a, j) { var n = pg * POR + j + 1; return '<div class="ev-tr' + (a.uid === yo ? ' yo' : '') + (n % 2 ? '' : ' par') + '" data-accion="tkt-pos" data-k="tx" data-n="' + n + '"><span>' + (['🥇', '🥈', '🥉'][n - 1] || n) + '</span><span><b>' + escaparHTML(a.nombre || '?') + '</b>' + (a.alianza ? '<small>[' + escaparHTML(a.alianza) + ']</small>' : '') + '</span><span>' + formatoNumero(a.puntos || 0) + '</span></div>'; }).join('') : '<p class="iv-vacio">' + L('Nadie tiene puntos todavía. ¡Sé el primero!', 'No one has points yet. Be the first!') + '</p>') +
       '<div class="ev-yo"><span>' + (i >= 0 ? i + 1 : (htmlTX.misP > 0 ? '100+' : '—')) + '</span><span><b>' + escaparHTML(Cuentas.nombrePublico ? Cuentas.nombrePublico() : L('Tú', 'You')) + '</b></span><span>' + formatoNumero(htmlTX.misP || 0) + '</span></div></div>' +
       '<div class="ev-pie"><small>' + L('Última actualización: ', 'Last update: ') + new Date().toTimeString().slice(0, 5) + '</small></div>' +
       '<div class="ev-pag"><button data-accion="tx-pag" data-p="0">⏮</button><button data-accion="tx-pag" data-p="' + Math.max(0, pg - 1) + '">◀</button><span>' + (pg + 1) + ' / ' + pags + '</span><button data-accion="tx-pag" data-p="' + Math.min(pags - 1, pg + 1) + '">▶</button><button data-accion="tx-pag" data-p="' + (pags - 1) + '">⏭</button></div>';
@@ -7823,6 +7824,7 @@
       ['🥈🥉 #2 – 3', 'plata', [pr(cofreD, '×4', nomD), pr(IMGt('r_oro'), '500k', L('oro', 'gold')), pr(IMGt('m_azar'), '×10', L('fichas', 'tokens'))]],
       ['#4 – 10', 'bronce', [pr(cofreD, '×2', nomD), pr(IMGt('r_oro'), '250k', L('oro', 'gold'))]],
       ['#11 – 25', '', [pr(cofreD, '×1', nomD), pr(IMGt('o_cofre_equipo'), '×2', L('Cofre de equipo', 'Gear chest'))]]];
+    htmlTemporada.podio = podioT; /* v11.45 */
     var premiosHTML = podioT.map(function (q) { return '<div class="tq-pod' + (q[1] ? ' tq-' + q[1] : ' tq-normal') + '"><div class="tq-pos">' + q[0] + '</div><div class="tq-prs">' + q[2].join('') + '</div></div>'; }).join('');
     var premios = [['🥇 1', L('🐉 6 cofres del Dragón (Set completo) + 1M 🪙 + título', '🐉 6 Dragon chests (full Set) + 1M 🪙 + title')], ['🥈🥉 2–3', L('🐉 4 cofres del Dragón + 500k 🪙 + 10 fichas', '🐉 4 Dragon chests + 500k 🪙 + 10 tokens')], ['4 – 10', L('🐉 2 cofres del Dragón + 250k 🪙', '🐉 2 Dragon chests + 250k 🪙')], ['11 – 25', L('🐉 1 cofre del Dragón + 2 cofres de equipo', '🐉 1 Dragon chest + 2 gear chests')]];
     return '<div class="carta rk-tuyo"><b>👑 ' + (es ? C.nombre.es : C.nombre.en) + '</b><span class="chip">' + L('Día ', 'Day ') + TT.dia() + '/14</span>' +
@@ -7839,14 +7841,33 @@
       '<p class="nota">' + L('Si no llegas al mínimo, aunque quedes #1 solo recibes oro y aceleradores, no el Set.', 'If you don\'t reach the minimum, even at #1 you only get gold and speed-ups, not the Set.') + '</p></div></div>' +
       '<div class="tm-sec" data-s="clasif"' + (htmlTemporada.sub === 'clasif' ? '' : ' hidden') + '>' +
       '<div class="carta" style="margin-top:8px"><h3>' + L('Clasificación', 'Standings') + '</h3>' +
-      (lista.length ? lista.map(function (a, k) { var ok = TT.cumpleMinimo(a.puntos, a.liq); return filaRanking(k + 1, a.nombre, a.alianza, '<span class="chip">⭐ ' + formatoNumero(a.puntos || 0) + '</span><span class="chip">' + (ok ? '✅ Set' : '❌') + '</span>', a.uid === yo); }).join('') : '<p>' + L('Nadie tiene puntos todavía. ¡Sé el primero!', 'No one has points yet. Be the first!') + '</p>') + '</div></div>';
+      (lista.length ? lista.map(function (a, k) { var ok = TT.cumpleMinimo(a.puntos, a.liq); return filaRanking(k + 1, a.nombre, a.alianza, '<span class="chip">⭐ ' + formatoNumero(a.puntos || 0) + '</span><span class="chip">' + (ok ? '✅ Set' : '❌') + '</span>', a.uid === yo, 'data-accion="tkt-pos" data-k="temporada" data-n="' + (k + 1) + '"'); }).join('') : '<p>' + L('Nadie tiene puntos todavía. ¡Sé el primero!', 'No one has points yet. Be the first!') + '</p>') + '</div></div>';
   }
-  function filaRanking(pos, nombre, al, extra, yo) {
-    return '<div class="fila-miembro rk-fila' + (yo ? ' yo' : '') + '"><b class="rk-pos">' + (['🥇', '🥈', '🥉'][pos - 1] || '#' + pos) + '</b>' +
+  function filaRanking(pos, nombre, al, extra, yo, attr) {
+    return '<div class="fila-miembro rk-fila' + (yo ? ' yo' : '') + '"' + (attr ? ' ' + attr : '') + '><b class="rk-pos">' + (['🥇', '🥈', '🥉'][pos - 1] || '#' + pos) + '</b>' +
       (al ? '<span class="etiqueta-al">' + escaparHTML(al) + '</span>' : '') + '<b class="rk-nom">' + escaparHTML(nombre || '?') + (yo ? ' · ' + L('Tú', 'You') : '') + '</b>' + extra + '</div>';
   }
   function abrirPanelRanking(tab) {
-    tab = tab || abrirPanelRanking.tab || (bloqueo('temporada') ? 'poder' : 'temporada'); abrirPanelRanking.tab = tab;
+    tab = tab || abrirPanelRanking.tab || 'lista'; abrirPanelRanking.tab = tab; /* v11.45 (dueño): empieza en la LISTA de torneos */
+    var NOM_RK = { poder: '💪 ' + L('Poder', 'Power'), temporada: '👑 ' + L('Temporada', 'Season'), torneo: '🏆 ' + L('Torneo semanal', 'Weekly tournament'), 'tx-e': '🛡️ ' + L('Entrenamiento', 'Training'), 'tx-p': '📈 ' + L('Subir poder', 'Power up'), liquidacion: '⚔️ ' + L('Liquidación', 'Kills'), alianzas: '🛡️ ' + L('Alianzas', 'Alliances'), campana: '🗺️ ' + L('Campaña', 'Campaign') };
+    if (window.TkTorneos) {
+      if (tab === 'lista') {
+        var finS = finDeSemana(semanaActual()), lockT = bloqueo('temporada'), finT = 0; try { finT = lockT ? 0 : TT.fin(TT.idTemporada()); } catch (eT) {}
+        var gruposT = [{ titulo: L('Torneos con premios', 'Tournaments with prizes'), items: [
+          { id: 'torneo', nom: L('Torneo semanal', 'Weekly tournament'), img: 'iconos/ui/m_ranking.webp', fin: finS, sub: L('Premios para el podio y para todos los que sumen', 'Prizes for the podium and everyone who scores'), c1: '#3b5fb0', c2: '#142a5c', punto: true },
+          { id: 'tx-e', nom: L('Torneo de Entrenamiento', 'Training tournament'), img: 'iconos/ui/m_entrenar.webp', fin: finS, sub: L('Entrena tropas para sumar', 'Train troops to score'), c1: '#2f7a3a', c2: '#123d1a' },
+          { id: 'tx-p', nom: L('Torneo de Subir poder', 'Power-up tournament'), ico: '📈', fin: finS, sub: L('Sube tu poder para sumar', 'Raise your power to score'), c1: '#8a3a2a', c2: '#45150c' },
+          { id: 'temporada', nom: L('Torneo de Temporada', 'Season tournament'), ico: '👑', fin: finT || 0, cerrado: lockT ? L('Bloqueado', 'Locked') : '', sub: lockT ? '🔒 ' + L('Castillo nivel ', 'Castle level ') + DESBLOQUEO.temporada.castillo : L('14 días · Set del Dragón', '14 days · Dragon Set'), c1: '#7a4fb0', c2: '#2e1652' }] },
+          { titulo: L('Clasificaciones', 'Standings'), items: [
+          { id: 'poder', nom: L('Poder', 'Power'), ico: '💪', c1: '#9a6b1e', c2: '#4a300a' },
+          { id: 'liquidacion', nom: L('Liquidación', 'Kills'), ico: '⚔️', c1: '#7a2a2a', c2: '#3a0e0e' },
+          { id: 'alianzas', nom: L('Alianzas', 'Alliances'), img: 'iconos/ui/m_alianza.webp', c1: '#2a5a7a', c2: '#0e2a3a' },
+          { id: 'campana', nom: L('Campaña', 'Campaign'), img: 'iconos/ui/m_campana.webp', c1: '#5a6a2a', c2: '#26300e' }] }];
+        abrirPanel('🏆 ' + L('Torneos', 'Tournaments'), '<p class="nota">' + L('Toca un torneo para ver su clasificación. En la tabla, toca el nombre de un jugador para ver los premios de su puesto.', 'Tap a tournament to see its standings. In the table, tap a player name to see that place\'s prizes.') + '</p>' +
+          TkTorneos.lista(gruposT, { termina: L('Termina en', 'Ends in'), siempre: L('Siempre abierta', 'Always open') }), { tipo: 'ranking' });
+        return;
+      }
+    }
     var tabs = '<div class="subtabs rk-tabs"><button class="' + (tab === 'poder' ? 'activo' : '') + '" data-accion="rk-tab" data-t="poder">💪 ' + L('Poder', 'Power') + '</button>' +
       '<button class="' + (tab === 'temporada' ? 'activo' : '') + '" data-accion="rk-tab" data-t="temporada">👑 ' + L('Temporada', 'Season') + '</button>' +
       '<button class="' + (tab === 'torneo' ? 'activo' : '') + '" data-accion="rk-tab" data-t="torneo">🏆 ' + L('Torneo semanal', 'Weekly tournament') + '</button>' +
@@ -7855,6 +7876,7 @@
       '<button class="' + (tab === 'liquidacion' ? 'activo' : '') + '" data-accion="rk-tab" data-t="liquidacion">⚔️ ' + L('Liquidación', 'Kills') + '</button>' +
       '<button class="' + (tab === 'alianzas' ? 'activo' : '') + '" data-accion="rk-tab" data-t="alianzas">🛡️ ' + L('Alianzas', 'Alliances') + '</button>' +
       '<button class="' + (tab === 'campana' ? 'activo' : '') + '" data-accion="rk-tab" data-t="campana">🗺️ ' + L('Campaña', 'Campaign') + '</button></div>';
+    if (window.TkTorneos) tabs = TkTorneos.volver(NOM_RK[tab] || '', L('Torneos', 'Tournaments')); /* v11.45: dentro de un torneo, solo «◀ Torneos» */
     abrirPanel('🏆 ' + L('Ranking', 'Ranking'), tabs + '<div id="rk-cuerpo"><p class="nota">' + L('Cargando…', 'Loading…') + '</p></div>', { tipo: 'ranking' });
     if (!hayCuenta()) { $('rk-cuerpo').innerHTML = '<div class="carta"><p>' + L('Crea una cuenta para aparecer en el ranking y jugar el torneo.', 'Create an account to show up in the ranking and play the tournament.') + '</p><button class="comprar" data-accion="ir-cuenta">' + T('entrar_o_crear') + '</button></div>'; return; }
     var yo = Cuentas.usuario().uid;
@@ -7946,12 +7968,13 @@
         function tabla() {
           var pg = abrirPanelRanking.tqPag || 0;
           return '<div class="ev-tabla"><div class="ev-th"><span>' + L('Puesto', 'Place') + '</span><span>' + L('Nombre', 'Name') + '</span><span>' + L('Puntos', 'Points') + '</span></div>' +
-            (lista.length ? lista.slice(pg * POR_PAG, pg * POR_PAG + POR_PAG).map(function (a, k) { var n = pg * POR_PAG + k + 1; return '<div class="ev-tr' + (a.uid === yo ? ' yo' : '') + (n % 2 ? '' : ' par') + '"><span>' + (['🥇', '🥈', '🥉'][n - 1] || n) + '</span><span><b>' + escaparHTML(a.nombre || '?') + '</b>' + (a.alianza ? '<small>[' + escaparHTML(a.alianza) + ']</small>' : '') + '</span><span>' + formatoNumero(a.puntos || 0) + '</span></div>'; }).join('') : '<p class="iv-vacio">' + L('Nadie tiene puntos todavía. ¡Sé el primero!', 'No one has points yet. Be the first!') + '</p>') +
+            (lista.length ? lista.slice(pg * POR_PAG, pg * POR_PAG + POR_PAG).map(function (a, k) { var n = pg * POR_PAG + k + 1; return '<div class="ev-tr' + (a.uid === yo ? ' yo' : '') + (n % 2 ? '' : ' par') + '" data-accion="tkt-pos" data-k="torneo" data-n="' + n + '"><span>' + (['🥇', '🥈', '🥉'][n - 1] || n) + '</span><span><b>' + escaparHTML(a.nombre || '?') + '</b>' + (a.alianza ? '<small>[' + escaparHTML(a.alianza) + ']</small>' : '') + '</span><span>' + formatoNumero(a.puntos || 0) + '</span></div>'; }).join('') : '<p class="iv-vacio">' + L('Nadie tiene puntos todavía. ¡Sé el primero!', 'No one has points yet. Be the first!') + '</p>') +
             '<div class="ev-yo"><span>' + (i >= 0 ? i + 1 : (misP > 0 ? '100+' : '—')) + '</span><span><b>' + escaparHTML(Cuentas.nombrePublico ? Cuentas.nombrePublico() : L('Tú', 'You')) + '</b></span><span>' + formatoNumero(misP) + '</span></div></div>' +
             '<div class="ev-pie"><small>' + L('Última actualización: ', 'Last update: ') + new Date().toTimeString().slice(0, 5) + '</small></div>' +
             '<div class="ev-pag"><button data-accion="tq-pag" data-p="0">⏮</button><button data-accion="tq-pag" data-p="' + Math.max(0, pg - 1) + '">◀</button><span>' + (pg + 1) + ' / ' + pags + '</span><button data-accion="tq-pag" data-p="' + Math.min(pags - 1, pg + 1) + '">▶</button><button data-accion="tq-pag" data-p="' + (pags - 1) + '">⏭</button></div>';
         }
         abrirPanelRanking.tqTabla = tabla;
+        abrirPanelRanking.tqPremioDe = function (n) { var p = PREMIOS_TORNEO.filter(function (q) { return n <= q.hasta; })[0] || PREMIOS_TORNEO[PREMIOS_TORNEO.length - 1]; return '<div class="tq-prs">' + premiosHTML(p, n === 1) + '</div>' + (p.gemas ? '<p class="tq-aviso">💎 ' + L('Las gemas solo si llega a ' + formatoNumero(MIN_GEMAS_TORNEO) + ' puntos.', 'Gems only with at least ' + formatoNumero(MIN_GEMAS_TORNEO) + ' points.') + '</p>' : ''); }; /* v11.45 */
         abrirPanelRanking.tqPremios = '<div class="tq-premios">' + podio + resto + '<p class="tq-aviso">💎 ' + L('Torneo de gemas: el podio gana 2.000, 1.200 y 800 gemas, pero solo si llegas a ' + formatoNumero(MIN_GEMAS_TORNEO) + ' puntos.', 'Gem tournament: the podium wins 2,000, 1,200 and 800 gems, but only with at least ' + formatoNumero(MIN_GEMAS_TORNEO) + ' points.') + '</p>' +
           '<p class="nota">' + L('Héroe mítico: León Dorado, Fénix, Titán o Águila. Necesitas al menos 1 punto. El premio llega solo cuando entras la semana siguiente.', 'Mythic hero: Golden Lion, Phoenix, Titan or Eagle. You need at least 1 point. The prize arrives when you log in next week.') + '</p></div>';
         abrirPanelRanking.tqComo = como.map(function (c, k) { return '<div class="fila-miembro tq-como">' + IMG(ICO_COMO[k] || 'b_campana') + '<b>' + c[0] + '</b><span class="chip">+' + c[1] + '</span></div>'; }).join('');
@@ -14149,6 +14172,13 @@
     else if (a === 'al-buscar') { sonar('click'); buscarAlianza(); }
     else if (a === 'al-buscar-limpiar') { sonar('click'); buscarAlianza(''); }
     else if (a === 'rk-tab') { sonar('click'); abrirPanelRanking(b.getAttribute('data-t')); }
+    else if (a === 'tkt-pos' && window.TkTorneos) { /* v11.45 (dueño): tocar el nombre enseña los premios de ese puesto */
+      sonar('click'); var kP = b.getAttribute('data-k'), nP = +b.getAttribute('data-n') || 1, nomP = ((b.querySelector('.rk-nom') || b.querySelector('b') || {}).textContent || '').replace(/ · (Tú|You)$/, ''), hP = '';
+      if (kP === 'torneo' && abrirPanelRanking.tqPremioDe) hP = abrirPanelRanking.tqPremioDe(nP);
+      else if (kP === 'tx' && htmlTX.txtPr) hP = '<div class="fila-miembro"><span class="chip" style="white-space:normal">' + htmlTX.txtPr(premioTX(nP)) + '</span></div>';
+      else if (kP === 'temporada' && htmlTemporada.podio) { var qP = htmlTemporada.podio[nP === 1 ? 0 : nP <= 3 ? 1 : nP <= 10 ? 2 : nP <= 25 ? 3 : -1]; hP = qP ? '<div class="tq-pod' + (qP[1] ? ' tq-' + qP[1] : ' tq-normal') + '"><div class="tq-pos">' + qP[0] + '</div><div class="tq-prs">' + qP[2].join('') + '</div></div><p class="nota">' + L('El Set solo si cumple el mínimo de puntos y liquidación.', 'The Set only if the points and kills minimum is reached.') + '</p>' : '<p class="nota">' + L('Este puesto no tiene premio final; solo los cofres de progreso.', 'This place has no final prize; only the progress chests.') + '</p>'; }
+      TkTorneos.premios('🎁 #' + nP + ' · ' + escaparHTML(nomP), '<p class="nota">' + L('Si la clasificación termina así, este puesto gana:', 'If the standings end like this, this place wins:') + '</p>' + (hP || '<p class="nota">—</p>'));
+    }
     else if (a === 'tm-hito') { sonar('gemas'); cobrarHitoTemporada(+b.getAttribute('data-i')); }
     else if (a === 'al-salir') salirAlianza(b);
     else if (a === 'al-sec') { alSeccion = b.getAttribute('data-sec') || ''; sonar('click'); pintarHubAlianza(); var pc = $('panel-cuerpo'); if (pc) pc.scrollTop = 0; if (alSeccion === 'territorio') Cuentas.casillas().then(function (cs) { cs.forEach(function (q) { casillasNube[q.id] = q; }); if (alSeccion === 'territorio') pintarHubAlianza(); }).catch(function () {}); }
@@ -15985,7 +16015,7 @@
       }
     });
   }
-  $('btn-ranking').addEventListener('click', function () { if (enMenu) return; sonar('click'); if (panelActual && panelActual.tipo === 'ranking') cerrarPanel(); else abrirPanelRanking(); });
+  $('btn-ranking').addEventListener('click', function () { if (enMenu) return; sonar('click'); if (panelActual && panelActual.tipo === 'ranking') cerrarPanel(); else abrirPanelRanking('lista'); }); /* v11.45: siempre empieza en la lista de torneos */
   $('btn-chat').addEventListener('click', function () { if (enMenu) return; sonar('click'); if (panelActual && panelActual.tipo === 'chat') cerrarPanel(); else abrirPanelChat(); });
   // v7.71 PROTOTIPO 3D: botones para girar un poco la cámara (±30°) y un cartel que avisa que es la prueba
   // v7.73: BRÚJULA de la cámara libre: la aguja muestra hacia dónde mira la cámara; al tocarla vuelve la vista de frente.
