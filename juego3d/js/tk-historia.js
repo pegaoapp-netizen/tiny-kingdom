@@ -29,13 +29,16 @@ var HISTORIA = {
 };
 (function () {
   function idi(i) { if (i) return i === 'en' ? 'en' : 'es'; try { var p = JSON.parse(localStorage.getItem('tinykingdom_pref') || '{}').idioma; if (p) return p === 'en' ? 'en' : 'es'; } catch (e) {} return (navigator.language || '').toLowerCase().indexOf('es') === 0 ? 'es' : 'en'; }
-  var css = '#tk-historia { position: fixed; inset: 0; z-index: 99000; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(8,4,2,.72); }' +
-    '#tk-historia .th-hoja { position: relative; width: 100%; max-width: 520px; max-height: calc(100vh - 28px); overflow-y: auto; box-sizing: border-box; padding: 20px 18px 16px; border-radius: 14px; border: 2px solid #c8962e; background: linear-gradient(180deg, #2c1a0c, #1c1007); color: #f3e6c8; box-shadow: 0 10px 40px rgba(0,0,0,.7); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }' +
-    '#tk-historia h2 { margin: 0 34px 10px 0; color: #ffd86a; font-size: 20px; }' +
+  var css = '#tk-historia { position: fixed; inset: 0; z-index: 99000; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: rgba(8,4,2,.72); }' +
+    '#tk-historia .th-hoja { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 520px; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); min-height: 0; box-sizing: border-box; border-radius: 14px; border: 2px solid #c8962e; background: linear-gradient(180deg, #2c1a0c, #1c1007); color: #f3e6c8; box-shadow: 0 10px 40px rgba(0,0,0,.7); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }' +
+    '#tk-historia .th-cab { flex: 0 0 auto; position: relative; padding: 14px 56px 8px 18px; border-bottom: 1px solid rgba(200,150,46,.35); }' +
+    '#tk-historia .th-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; padding: 12px 18px 4px; }' +
+    '#tk-historia .th-pie { flex: 0 0 auto; padding: 8px 14px 12px; border-top: 1px solid rgba(200,150,46,.35); }' +
+'#tk-historia h2 { margin: 0; color: #ffd86a; font-size: 20px; line-height: 1.3; }' +
     '#tk-historia p { margin: 0 0 11px; } #tk-historia b { color: #ffd86a; }' +
     '#tk-historia .th-lema { margin: 14px 0 12px; text-align: center; font-style: italic; color: #ffd86a; font-size: 16px; }' +
-    '#tk-historia .th-x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #c8962e; background: #3a230f; color: #ffd86a; font-size: 18px; cursor: pointer; }' +
-    '#tk-historia .th-ok { display: block; width: 100%; margin-top: 6px; padding: 11px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #e8b84a, #b07a1c); color: #2a1404; font: 700 16px system-ui, sans-serif; cursor: pointer; }' +
+    '#tk-historia .th-x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #c8962e; background: #3a230f; color: #ffd86a; font-size: 18px; cursor: pointer; }' +
+    '#tk-historia .th-ok { display: block; width: 100%; margin: 0; padding: 12px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #e8b84a, #b07a1c); color: #2a1404; font: 700 16px system-ui, sans-serif; cursor: pointer; }' +
     '.th-corta { margin: 8px 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(40,22,8,.55); border: 1px solid rgba(200,150,46,.45); text-align: left; font-size: 13px; line-height: 1.5; color: #f3e6c8; }' +
     '.th-corta p { margin: 0 0 6px; } .th-corta .th-lema2 { margin: 6px 0 0; text-align: center; font-style: italic; color: #ffd86a; }' +
     '.th-corta .th-mas { display: block; margin: 6px auto 0; padding: 4px 10px; border: 1px solid #c8962e; border-radius: 16px; background: transparent; color: #ffd86a; font: 600 13px system-ui, sans-serif; cursor: pointer; }';
@@ -49,8 +52,9 @@ var HISTORIA = {
     abrir: function (i, alCerrar) {
       ponerCss(); i = idi(i); var v = document.getElementById('tk-historia'); if (v) v.remove();
       v = document.createElement('div'); v.id = 'tk-historia'; v.setAttribute('role', 'dialog');
-      v.innerHTML = '<div class="th-hoja"><button type="button" class="th-x" aria-label="' + (i === 'en' ? 'Close' : 'Cerrar') + '">✕</button><h2>📜 ' + (i === 'en' ? 'The story of the kingdom' : 'La historia del reino') + '</h2>' + p(HISTORIA.larga[i]) +
-        '<p class="th-lema">«' + HISTORIA.lema[i] + '»</p><button type="button" class="th-ok">' + (i === 'en' ? 'To my kingdom!' : '¡A mi reino!') + '</button></div>';
+      v.innerHTML = '<div class="th-hoja"><div class="th-cab"><button type="button" class="th-x" aria-label="' + (i === 'en' ? 'Close' : 'Cerrar') + '">✕</button><h2>📜 ' + (i === 'en' ? 'The story of the kingdom' : 'La historia del reino') + '</h2></div>' +
+        '<div class="th-cuerpo">' + p(HISTORIA.larga[i]) + '<p class="th-lema">«' + HISTORIA.lema[i] + '»</p></div>' +
+        '<div class="th-pie"><button type="button" class="th-ok">' + (i === 'en' ? 'To my kingdom!' : '¡A mi reino!') + '</button></div></div>';
       function cerrar() { v.remove(); if (alCerrar) try { alCerrar(); } catch (e) {} }
       v.querySelector('.th-x').addEventListener('click', cerrar); v.querySelector('.th-ok').addEventListener('click', cerrar);
       v.addEventListener('click', function (e) { if (e.target === v) cerrar(); });
