@@ -214,3 +214,8 @@ html body #panel#panel#panel#panel .ob-fila b:first-child, html body #panel#pane
 html body #panel#panel#panel#panel .salon-dat > b, html body #panel#panel#panel#panel .cabv-cab b:first-child { font-size: 21px !important; }
 html body #panel#panel#panel#panel .gp-txt > b { font-size: 21px !important; }
 html body #panel#panel#panel#panel .ft-info > b, html body #panel#panel#panel#panel .tg-paq-cab b { font-size: 19px !important; }
+/* v11.24 (dueño, marcó el título «Salón de Caballeros»): el título de cada ventana también con la letra medieval */
+html body #panel#panel#panel#panel #panel-titulo, html body #panel#panel#panel#panel #panel-titulo .pt-txt {
+  font-family: 'UnifrakturCook', 'Cinzel', Georgia, serif !important; font-weight: 700 !important; color: #4a2a12 !important; -webkit-text-fill-color: #4a2a12 !important; letter-spacing: .01em; }
+html body #panel#panel#panel#panel #panel-titulo { font-size: clamp(22px, 6.4vw, 30px) !important; }
+@media (max-width: 480px) { html body #panel#panel#panel#panel #panel-titulo { font-size: 21px !important; } }
