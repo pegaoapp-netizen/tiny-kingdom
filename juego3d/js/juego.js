@@ -12790,7 +12790,7 @@
   // ================= v8.07: BOTÓN FLOTANTE DEL TORNEO SEMANAL (🏟️, a la derecha, con su reloj) =================
   setInterval(function () {
     var tb = $('btn-torneo-flot');
-    if (!tb) { tb = document.createElement('button'); tb.id = 'btn-torneo-flot'; tb.innerHTML = '<span class="tf-ico">🏟️</span><b>' + L('Torneo', 'Tournament') + '</b><small id="tf-t"></small>'; document.body.appendChild(tb); tb.addEventListener('click', function () { if (enMenu) return; sonar('click'); abrirPanelRanking('torneo'); }); }
+    if (!tb) { tb = document.createElement('button'); tb.id = 'btn-torneo-flot'; tb.innerHTML = '<span class="tf-ico">🏟️</span><b>' + L('Torneo', 'Tournament') + '</b><small id="tf-t"></small>'; document.body.appendChild(tb); tb.addEventListener('click', function () { if (enMenu) return; sonar('click'); abrirPanelRanking('lista'); }); } /* v11.53 (dueño): el botón Torneo abre primero la LISTA de torneos */
     var fin = finDeSemana(semanaActual()), activo = hayCuenta() && fin > Date.now();
     tb.classList.toggle('oculto', !activo || enMenu || enMundo || !!panelActual);
     var tt = $('tf-t'); if (tt && activo) tt.textContent = fmtLargo(Math.max(0, (fin - Date.now()) / 1000));
