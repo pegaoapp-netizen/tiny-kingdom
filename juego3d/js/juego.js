@@ -8010,7 +8010,7 @@
         listo('<div class="ev-cab"><div class="ev-ico">🏆</div><div class="ev-dat"><b>' + L('Torneo semanal', 'Weekly tournament') + '</b><small>' + L('¡Ganan los que más puntos sumen esta semana!', 'Whoever scores the most points this week wins!') + '</small>' +
           '<div class="ev-reloj"><span>' + L('Termina en', 'Ends in') + '</span><b>⏳ ' + fmtLargo(faltan) + '</b></div></div><button class="ev-info" data-accion="tq-como" title="' + L('Cómo ganar puntos', 'How to earn points') + '">i</button></div>' +
           '<button class="ev-ver" data-accion="tq-ver-premios">🎁 ' + L('Ver premios', 'See prizes') + '</button>' +
-          '<div class="ev-tuyo"><small>' + L('Tu premio ahora', 'Your prize now') + '</small>' + (miPremio ? '<div class="tq-prs">' + premiosHTML(miPremio, false) + '</div>' : '<p class="nota">' + L('Suma al menos 1 punto para ganar premio.', 'Score at least 1 point to win a prize.') + '</p>') + barra + '</div>' +
+          /* v11.52 (dueño): sin el cuadro «Tu premio ahora»; arriba ya está «Ver premios». */
           '<p class="nota ev-nota">' + L('Toca «Ver premios» para ver lo que gana cada puesto.', 'Tap «See prizes» to see what each place wins.') + '</p>' +
           '<div id="tq-tabla">' + tabla() + '</div>');
       }).catch(error);
