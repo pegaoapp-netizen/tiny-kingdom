@@ -346,7 +346,12 @@ function contar(t, db, ahora, k) { if (!FV) return; t.set(db.collection('config'
 /* ===== FASE 5: PREMIOS DE LOS TORNEOS =====
    El puesto lo dice el servidor (con los puntos que él mismo escribió), una sola vez por torneo, y lo que da en gemas, oro y relojes
    entra en el libro. Así nadie se da a sí mismo el premio del 1.º ni lo cobra dos veces. */
-const PREMIO_ORO = { Main: [[1, 200000, 'acel_15m'], [2, 120000], [3, 80000], [10, 40000], [50, 15000], [1e9, 5000]], E: [[1, 150000, 'acel_15m'], [3, 80000], [10, 40000], [50, 12000], [1e9, 3000]] };
+/* v11.50: los mismos rangos, oro y aceleradores que PREMIOS_TORNEO y PREMIOS_TX de js/juego.js (los cofres de 500.000 los cubre el ritmo de recursos al abrirlos) */
+const PREMIO_ORO = {
+  Main: [[1, 300000, { acel_15m: 1, acel_1h: 20, acel_8h: 5, acel_24h: 2 }], [2, 200000, { acel_1h: 16, acel_8h: 4, acel_24h: 1 }], [3, 150000, { acel_1h: 12, acel_8h: 3, acel_24h: 1 }], [5, 100000, { acel_1h: 10, acel_8h: 2 }],
+    [10, 70000, { acel_1h: 8, acel_8h: 1 }], [20, 40000, { acel_1h: 6 }], [50, 25000, { acel_1h: 4 }], [100, 12000, { acel_1h: 2 }], [1e9, 5000, { acel_15m: 2 }]],
+  E: [[1, 200000, { acel_15m: 1, acel_1h: 12, acel_8h: 3, acel_24h: 1 }], [2, 130000, { acel_1h: 10, acel_8h: 2 }], [3, 100000, { acel_1h: 8, acel_8h: 2 }], [5, 70000, { acel_1h: 6, acel_8h: 1 }],
+    [10, 50000, { acel_1h: 5 }], [20, 30000, { acel_1h: 4 }], [50, 15000, { acel_1h: 3 }], [100, 8000, { acel_1h: 2 }], [1e9, 3000, { acel_15m: 2 }]] };
 PREMIO_ORO.P = PREMIO_ORO.E;
 const GEMAS_PODIO = [2000, 1200, 800], MIN_GEMAS_TORNEO = 30000;
 async function puesto(db, uid, correo, datos, ahora) {
@@ -364,7 +369,7 @@ async function puesto(db, uid, correo, datos, ahora) {
     if (L.premios[k]) return Object.assign(res, { repetida: true, pos: L.premios[k].pos }); /* ya lo cobró (en este o en otro aparato) */
     if (!(res.puntos > 0)) return Object.assign(res, { sinPuntos: true });
     const tabla = PREMIO_ORO[pe.cat]; let cr = {};
-    if (tabla) { const f = tabla.find(function (q) { return pos <= q[0]; }) || tabla[tabla.length - 1]; cr = { rec: { oro: f[1] }, obj: f[2] ? { [f[2]]: 1 } : {} };
+    if (tabla) { const f = tabla.find(function (q) { return pos <= q[0]; }) || tabla[tabla.length - 1]; cr = { rec: { oro: f[1] }, obj: typeof f[2] === 'string' ? { [f[2]]: 1 } : Object.assign({}, f[2] || {}) };
       if (pe.cat === 'Main' && pos <= 3 && res.puntos >= MIN_GEMAS_TORNEO) cr.gemas = GEMAS_PODIO[pos - 1]; }
     sumarCredito(L, cr, 'premio ' + col + ' ' + id + ' #' + pos, ahora);
     L.premios[k] = { pos: pos, t: ahora }; Object.keys(L.premios).forEach(function (q) { if (ahora - (L.premios[q].t || 0) > 60 * DIA_MS) delete L.premios[q]; });

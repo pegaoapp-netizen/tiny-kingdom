@@ -294,7 +294,7 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
   var FIN = (SEM * 7 + 4) * DIA;
   await prueba('fase 5 · premio del torneo: el puesto lo dice el servidor y las gemas del podio entran en el libro', async function () {
     var db = conRanking(base(), SEM, [['X', 90000], ['A', 50000], ['Y', 100]]); var r = await G.puesto(db, 'A', JUG, { col: 'torneos', id: String(SEM) }, FIN + 1000);
-    assert.strictEqual(r.pos, 2); assert.strictEqual(r.puntos, 50000); assert.strictEqual(r.lista[0].uid, 'X'); assert.strictEqual(db.datos.seguridad.A.cred, 1200); assert.strictEqual(db.datos.seguridad.A.cr.rec.monedas, 120000); });
+    assert.strictEqual(r.pos, 2); assert.strictEqual(r.puntos, 50000); assert.strictEqual(r.lista[0].uid, 'X'); assert.strictEqual(db.datos.seguridad.A.cred, 1200); assert.strictEqual(db.datos.seguridad.A.cr.rec.monedas, 200000); assert.strictEqual(db.datos.seguridad.A.cr.obj.acel_1h, 16); /* v11.50 */ });
   await prueba('fase 5 · el premio se cobra UNA vez (otro aparato, o pedirlo otra vez)', async function () {
     var db = conRanking(base(), SEM, [['A', 50000]]); await G.puesto(db, 'A', JUG, { col: 'torneos', id: String(SEM) }, FIN + 1000); var r = await G.puesto(db, 'A', JUG, { col: 'torneos', id: String(SEM) }, FIN + 2000);
     assert.ok(r.repetida); assert.strictEqual(db.datos.seguridad.A.cred, 2000, 'las gemas del 1.º solo una vez'); });

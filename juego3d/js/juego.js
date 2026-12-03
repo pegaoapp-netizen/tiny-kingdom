@@ -5559,7 +5559,7 @@
   function sortearInsignias(p) { if (!p || !p.insignias || p.insigs) return p; p = JSON.parse(JSON.stringify(p)); p.insigs = {};
     var lz = ESPECIALES.filter(function (k) { return tropasLanzadas.indexOf(k) >= 0; }); if (!lz.length) { delete p.insignias; return p; } /* hasta que salga alguna especial no hay insignias */
     for (var i = 0; i < p.insignias; i++) { var k = lz[Math.floor(Math.random() * lz.length)]; p.insigs[k] = (p.insigs[k] || 0) + 1; } return p; }
-  function itemsEspecial(p) { var it = []; if (p.reliquia) it.push({ ico: '🧩', n: p.reliquia, nom: N('frag_reliquia') }); Object.keys(cabPremio(p.cab)).forEach(function (k) { if (OBJETOS[k]) it.push({ ico: OBJETOS[k].icono, n: p.cab[k], nom: N(k) }); }); /* v10.64 */ Object.keys(p.insigs || {}).forEach(function (k) { it.push({ ico: '🎖️', n: p.insigs[k], nom: N('insig_' + k) }); }); return it; }
+  function itemsEspecial(p) { var it = []; Object.keys(p.objs || {}).forEach(function (k) { if (OBJETOS[k]) it.push({ ico: OBJETOS[k].icono, n: p.objs[k], nom: N(k) }); }); /* v11.50 */ if (p.reliquia) it.push({ ico: '🧩', n: p.reliquia, nom: N('frag_reliquia') }); Object.keys(cabPremio(p.cab)).forEach(function (k) { if (OBJETOS[k]) it.push({ ico: OBJETOS[k].icono, n: p.cab[k], nom: N(k) }); }); /* v10.64 */ Object.keys(p.insigs || {}).forEach(function (k) { it.push({ ico: '🎖️', n: p.insigs[k], nom: N('insig_' + k) }); }); return it; }
   function avisoEdificioTropa(tipo) { return faltaTropa(tipo) || ''; }
   // recursos que el almacén protege de los saqueos
   // v7.31: el almacén protege un PORCENTAJE de cada recurso: 5 % por nivel (nivel 16 = 80 %). Con varios almacenes cuenta el de más nivel.
@@ -7599,9 +7599,19 @@
   // v8.38 (decisión del dueño, 24-nov): el TORNEO DE GEMAS. Solo el podio gana gemas y solo con un mínimo alto de puntos,
   // para que haga falta entrenar mucho, acelerar y gastar. Es la única excepción a «las gemas no se regalan».
   var MIN_GEMAS_TORNEO = 30000, GEMAS_PODIO = [2000, 1200, 800];
+  /* v11.50 (dueño y Feli): premios MUCHO MEJORES y por rangos (1, 2, 3, 4–5, 6–10, 11–20, 21–50, 51–100 y los demás), con cofres de
+     recursos de 500.000 y aceleradores. Las gemas siguen igual: solo el podio y solo con 30.000 puntos (GEMAS_PODIO). El servidor
+     (nube/functions/seguridad/guardian.js, PREMIO_ORO.Main) tiene el mismo oro y los mismos aceleradores: si cambias uno, cambia el otro. */
   var PREMIOS_TORNEO = PREMIOS_TORNEO_SIN([
-    { hasta: 1, gemas: 500, oro: 200000, objeto: 'acel_15m', piezas: 3, mitico: true, botellas: 60, reliquia: 3000, insignias: 50, cab: { codice_255: 1, emb_estrella_10: 1, esc_luna_255: 5, sello_30: 1, medalla_dorada: 20, guia_tormenta: 1, guia_trono: 1 } }, { hasta: 2, gemas: 300, oro: 120000, piezas: 2, mitico: true, botellas: 45, reliquia: 2000, insignias: 35, cab: { codice_250: 1, emb_corona_10: 1, esc_luna_255: 3, sello_20: 1, medalla_dorada: 15, guia_tormenta: 1 } }, { hasta: 3, gemas: 200, oro: 80000, piezas: 2, mitico: true, botellas: 35, reliquia: 1500, insignias: 25, cab: { emb_corona_5: 1, esc_luna_250: 3, sello_10: 1, medalla_dorada: 10, guia_ocaso: 1 } },
-    { hasta: 10, gemas: 100, oro: 40000, piezas: 1, botellas: 25, reliquia: 800, insignias: 12, cab: { esc_luna_245: 2, medalla_dorada: 5, guia_alba: 1 } }, { hasta: 50, gemas: 50, oro: 15000, piezas: 1, botellas: 15, reliquia: 300, insignias: 5, cab: { esc_luna_240: 1, medalla_dorada: 2 } }, /* v10.64: + objetos de caballero · v10.75 (dueño): Sellos Estelares solo en el podio (1.º 🌟30, 2.º 🌟20, 3.º 🌟10) */ { hasta: 1e9, gemas: 20, oro: 5000, botellas: 5, reliquia: 100 } /* v10.52: + fragmentos de reliquia e insignias */
+    { hasta: 1, gemas: 500, oro: 300000, objeto: 'acel_15m', objs: { oro_500k: 12, comida_500k: 12, madera_500k: 10, piedra_500k: 10, acel_1h: 20, acel_8h: 5, acel_24h: 2, cofre_fichas3: 2 }, piezas: 3, mitico: true, botellas: 80, reliquia: 4000, insignias: 60, cab: { codice_255: 1, emb_estrella_10: 1, esc_luna_255: 5, sello_30: 1, medalla_dorada: 20, guia_tormenta: 1, guia_trono: 1 } },
+    { hasta: 2, gemas: 300, oro: 200000, objs: { oro_500k: 10, comida_500k: 10, madera_500k: 8, piedra_500k: 8, acel_1h: 16, acel_8h: 4, acel_24h: 1, cofre_fichas3: 1 }, piezas: 2, mitico: true, botellas: 60, reliquia: 3000, insignias: 45, cab: { codice_250: 1, emb_corona_10: 1, esc_luna_255: 3, sello_20: 1, medalla_dorada: 15, guia_tormenta: 1 } },
+    { hasta: 3, gemas: 200, oro: 150000, objs: { oro_500k: 8, comida_500k: 8, madera_500k: 6, piedra_500k: 6, acel_1h: 12, acel_8h: 3, acel_24h: 1, cofre_fichas2: 2 }, piezas: 2, mitico: true, botellas: 50, reliquia: 2200, insignias: 35, cab: { emb_corona_5: 1, esc_luna_250: 3, sello_10: 1, medalla_dorada: 10, guia_ocaso: 1 } },
+    { hasta: 5, oro: 100000, objs: { oro_500k: 6, comida_500k: 6, madera_500k: 5, piedra_500k: 5, acel_1h: 10, acel_8h: 2, cofre_fichas2: 1 }, piezas: 1, botellas: 40, reliquia: 1500, insignias: 20, cab: { esc_luna_250: 2, medalla_dorada: 8, guia_alba: 1 } },
+    { hasta: 10, oro: 70000, objs: { oro_500k: 5, comida_500k: 5, madera_500k: 4, piedra_500k: 4, acel_1h: 8, acel_8h: 1, cofre_fichas1: 2 }, piezas: 1, botellas: 30, reliquia: 1000, insignias: 15, cab: { esc_luna_245: 2, medalla_dorada: 5, guia_alba: 1 } },
+    { hasta: 20, oro: 40000, objs: { oro_500k: 4, comida_500k: 4, madera_500k: 3, piedra_500k: 3, acel_1h: 6, cofre_fichas1: 1 }, piezas: 1, botellas: 22, reliquia: 600, insignias: 10, cab: { esc_luna_245: 1, medalla_dorada: 3 } },
+    { hasta: 50, oro: 25000, objs: { oro_500k: 3, comida_500k: 3, madera_500k: 2, piedra_500k: 2, acel_1h: 4 }, piezas: 1, botellas: 15, reliquia: 350, insignias: 5, cab: { esc_luna_240: 1, medalla_dorada: 2 } }, /* v10.75 (dueño): Sellos Estelares solo en el podio */
+    { hasta: 100, oro: 12000, objs: { oro_500k: 2, comida_500k: 2, madera_500k: 1, piedra_500k: 1, acel_1h: 2 }, botellas: 10, reliquia: 200, insignias: 2, cab: { medalla_dorada: 1 } },
+    { hasta: 1e9, oro: 5000, objs: { oro_500k: 1, acel_15m: 2 }, botellas: 5, reliquia: 100 }
   ]);
   GEMAS_PODIO.forEach(function (g, k) { if (PREMIOS_TORNEO[k]) PREMIOS_TORNEO[k].gemas = g; });
   function semanaActual() { return Math.floor((Date.now() / 86400000 + 3) / 7); } // la semana empieza el lunes
@@ -7668,7 +7678,35 @@
     e: { ico: '🛡️', es: 'Torneo de Entrenamiento', en: 'Training Tournament', des: ['¡Gana quien más tropas entrene esta semana!', 'Whoever trains the most troops this week wins!'], unidad: ['tropas', 'troops'] },
     p: { ico: '💪', es: 'Torneo de Poder', en: 'Power Tournament', des: ['¡Gana quien más suba su poder esta semana!', 'Whoever raises their power the most this week wins!'], unidad: ['de poder', 'power'] }
   };
-  var PREMIOS_TX = [{ hasta: 1, oro: 150000, objeto: 'acel_15m', piezas: 2, botellas: 40, templado: 5, reliquia: 2000, insignias: 30 }, { hasta: 3, oro: 80000, piezas: 1, botellas: 25, templado: 3, reliquia: 1000, insignias: 15 }, { hasta: 10, oro: 40000, botellas: 15, templado: 2, reliquia: 500, insignias: 8 }, { hasta: 50, oro: 12000, botellas: 8, templado: 1, reliquia: 200, insignias: 3 }, { hasta: 1e9, oro: 3000, botellas: 3, reliquia: 50 }]; /* v10.52: + reliquia e insignias */ /* v9.46: + Piedra de Templado */
+  /* v11.50: mejores premios y por rangos. El servidor (guardian.js, PREMIO_ORO.E y .P) tiene el mismo oro y aceleradores. */
+  var PREMIOS_TX = [
+    { hasta: 1, oro: 200000, objeto: 'acel_15m', objs: { oro_500k: 8, comida_500k: 8, madera_500k: 6, piedra_500k: 6, acel_1h: 12, acel_8h: 3, acel_24h: 1 }, piezas: 2, botellas: 50, templado: 8, reliquia: 2500, insignias: 40 },
+    { hasta: 2, oro: 130000, objs: { oro_500k: 6, comida_500k: 6, madera_500k: 5, piedra_500k: 5, acel_1h: 10, acel_8h: 2 }, piezas: 1, botellas: 35, templado: 5, reliquia: 1500, insignias: 25 },
+    { hasta: 3, oro: 100000, objs: { oro_500k: 5, comida_500k: 5, madera_500k: 4, piedra_500k: 4, acel_1h: 8, acel_8h: 2 }, piezas: 1, botellas: 30, templado: 4, reliquia: 1200, insignias: 20 },
+    { hasta: 5, oro: 70000, objs: { oro_500k: 4, comida_500k: 4, madera_500k: 3, piedra_500k: 3, acel_1h: 6, acel_8h: 1 }, botellas: 22, templado: 3, reliquia: 800, insignias: 12 },
+    { hasta: 10, oro: 50000, objs: { oro_500k: 3, comida_500k: 3, madera_500k: 2, piedra_500k: 2, acel_1h: 5 }, botellas: 18, templado: 2, reliquia: 600, insignias: 8 },
+    { hasta: 20, oro: 30000, objs: { oro_500k: 2, comida_500k: 2, madera_500k: 1, piedra_500k: 1, acel_1h: 4 }, botellas: 12, templado: 1, reliquia: 300, insignias: 4 },
+    { hasta: 50, oro: 15000, objs: { oro_500k: 1, comida_500k: 1, acel_1h: 3 }, botellas: 8, templado: 1, reliquia: 200, insignias: 3 },
+    { hasta: 100, oro: 8000, objs: { oro_500k: 1, acel_1h: 2 }, botellas: 5, reliquia: 100 },
+    { hasta: 1e9, oro: 3000, objs: { acel_15m: 2 }, botellas: 3, reliquia: 50 }
+  ]; /* v10.52: + reliquia e insignias · v9.46: + Piedra de Templado */
+  /* v11.50: cómo se dibuja un premio (todos los torneos): cada cosa en su cajita, también cofres de recursos, aceleradores, botellas, reliquia e insignias */
+  function premiosHTML(p, grande) {
+    function IMG(n, c) { return '<img class="' + (c || 'tq-ico') + '" src="iconos/ui/' + n + '.webp" alt="">'; }
+    function ico(k) { return ICONOS_IMG && ICONOS_IMG[k] ? IMG(ICONOS_IMG[k]) : '<i>' + OBJETOS[k].icono + '</i>'; }
+    function caja(i, n, nom, cl) { return '<span class="tq-pr' + (cl ? ' ' + cl : '') + '">' + i + '<b>' + n + '</b><small>' + escaparHTML(nom) + '</small></span>'; }
+    var h = (p.gemas ? caja(IMG('r_gemas'), formatoNumero(p.gemas), L('gemas', 'gems'), 'tq-gem') : '') + (p.oro ? caja(IMG('r_oro'), formatoNumero(p.oro), L('oro', 'gold')) : '');
+    if (p.objeto && OBJETOS[p.objeto]) h += caja(ico(p.objeto), '×1', N(p.objeto));
+    Object.keys(p.objs || {}).forEach(function (k) { if (OBJETOS[k]) h += caja(ico(k), '×' + formatoNumero(p.objs[k]), N(k)); });
+    Object.keys(cabPremio(p.cab)).forEach(function (k) { if (OBJETOS[k]) h += caja('<i>' + OBJETOS[k].icono + '</i>', '×' + p.cab[k], N(k)); }); /* v10.64 */
+    if (p.botellas) h += caja('<i>🧪</i>', '×' + p.botellas, N('botella'));
+    if (p.templado && OBJETOS.piedra_templado) h += caja('<i>' + OBJETOS.piedra_templado.icono + '</i>', '×' + p.templado, N('piedra_templado'));
+    if (p.reliquia) h += caja('<i>🧩</i>', '×' + formatoNumero(p.reliquia), N('frag_reliquia'));
+    if (p.insignias) h += caja('<i>🎖️</i>', '×' + p.insignias, L('Insignias de tropa especial', 'Special troop badges'));
+    if (p.piezas) h += caja(IMG('q_pechera_sol'), '×' + p.piezas, L('Pieza de armadura mítica', 'Mythic armor piece'));
+    if (p.mitico) h += '<span class="tq-pr tq-mit">' + (grande ? '<span class="tq-heroes">' + ['leon', 'fenix', 'titan', 'aguila'].map(function (k) { return IMG('h_' + k, 'tq-h'); }).join('') + '</span>' : IMG('h_leon')) + '<b>×1</b><small>' + L('Héroe mítico', 'Mythic hero') + '</small></span>';
+    return h;
+  }
   function premioTX(pos) { for (var i = 0; i < PREMIOS_TX.length; i++) if (pos <= PREMIOS_TX[i].hasta) return PREMIOS_TX[i]; return PREMIOS_TX[PREMIOS_TX.length - 1]; }
   function torneoX(k) { estado.tx = estado.tx || {}; var t = estado.tx[k]; if (!t) t = estado.tx[k] = { semana: semanaActual(), puntos: 0, cobrada: 0 }; return t; }
   function puntosTX(k) {
@@ -7705,9 +7743,9 @@
     var POR = 8, pags = Math.max(1, Math.ceil(lista.length / POR)); htmlTX.k = k; htmlTX.lista = lista; htmlTX.yo = yo; htmlTX.i = i; htmlTX.misP = misP;
     if (htmlTX.pag === undefined || htmlTX.pag >= pags || htmlTX.kAnt !== k) htmlTX.pag = i >= 0 ? Math.floor(i / POR) : 0; htmlTX.kAnt = k;
     var miPr = misP > 0 ? premioTX(i >= 0 ? i + 1 : 101) : null;
-    function txtPr(p) { return '🪙 ' + formatoNumero(p.oro) + (p.objeto && OBJETOS[p.objeto] ? ' · ' + OBJETOS[p.objeto].icono + ' ' + N(p.objeto) : '') + (p.piezas ? ' · 🛡️ ×' + p.piezas + ' ' + L('pieza mítica', 'mythic piece') : '') + (p.reliquia ? ' · 🧩 ' + formatoNumero(p.reliquia) : '') + (p.insignias ? ' · 🎖️ ×' + p.insignias : '') + Object.keys(cabPremio(p.cab)).map(function (k) { return OBJETOS[k] ? ' · ' + OBJETOS[k].icono + ' ' + N(k) + ' ×' + p.cab[k] : ''; }).join(''); } /* v10.52 · v10.64 */
+    function txtPr(p) { return '🪙 ' + formatoNumero(p.oro) + (p.objeto && OBJETOS[p.objeto] ? ' · ' + OBJETOS[p.objeto].icono + ' ' + N(p.objeto) : '') + Object.keys(p.objs || {}).map(function (k) { return OBJETOS[k] ? ' · ' + OBJETOS[k].icono + ' ' + N(k) + ' ×' + p.objs[k] : ''; }).join('') + (p.piezas ? ' · 🛡️ ×' + p.piezas + ' ' + L('pieza mítica', 'mythic piece') : '') + (p.reliquia ? ' · 🧩 ' + formatoNumero(p.reliquia) : '') + (p.insignias ? ' · 🎖️ ×' + p.insignias : '') + Object.keys(cabPremio(p.cab)).map(function (k) { return OBJETOS[k] ? ' · ' + OBJETOS[k].icono + ' ' + N(k) + ' ×' + p.cab[k] : ''; }).join(''); } /* v10.52 · v10.64 */
     htmlTX.txtPr = txtPr; /* v11.45 */
-    htmlTX.premios = PREMIOS_TX.map(function (p, j) { var desde = j ? PREMIOS_TX[j - 1].hasta + 1 : 1; return '<div class="fila-miembro"><b>' + (p.hasta >= 1e9 ? L('Los demás', 'Everyone else') : desde === p.hasta ? '#' + desde : '#' + desde + ' – ' + p.hasta) + '</b><span class="chip">' + txtPr(p) + '</span></div>'; }).join('') + '<p class="nota">' + L('Necesitas al menos 1 punto. El premio llega solo cuando entras la semana siguiente.', 'You need at least 1 point. The prize arrives when you log in next week.') + '</p>';
+    htmlTX.premios = TkPremios.lista(PREMIOS_TX, premiosHTML, L) + /* v11.50: por rangos, como el torneo semanal */ '<p class="nota">' + L('Necesitas al menos 1 punto. El premio llega solo cuando entras la semana siguiente.', 'You need at least 1 point. The prize arrives when you log in next week.') + '</p>';
     return '<div class="ev-cab"><div class="ev-ico">' + cfg.ico + '</div><div class="ev-dat"><b>' + L(cfg.es, cfg.en) + '</b><small>' + L(cfg.des[0], cfg.des[1]) + '</small><div class="ev-reloj"><span>' + L('Termina en', 'Ends in') + '</span><b>⏳ ' + fmtLargo(faltan) + '</b></div></div></div>' +
       '<button class="ev-ver" data-accion="tx-premios">🎁 ' + L('Ver premios', 'See prizes') + '</button>' +
       '<div class="ev-tuyo"><small>' + L('Tus puntos: ', 'Your points: ') + formatoNumero(misP) + ' ' + L(cfg.unidad[0], cfg.unidad[1]) + '</small>' + (miPr ? '<span class="chip">' + txtPr(miPr) + '</span>' : '<p class="nota">' + (k === 'e' ? L('Entrena tropas para sumar puntos.', 'Train troops to score points.') : L('Sube tu poder (obras, tropas, héroes, equipo) para sumar puntos.', 'Raise your power (buildings, troops, heroes, gear) to score points.')) + '</p>') + '</div>' +
@@ -7944,16 +7982,7 @@
         // v8.37: Torneo semanal renovado: sin «undefined» (las gemas no se regalan), podio con sus premios dibujados, mejores arriba,
         // barra hacia el siguiente puesto, iconos del juego y el mismo formato de tiempo que el botón de la ciudad
         function IMG(n, c) { return '<img class="' + (c || 'tq-ico') + '" src="iconos/ui/' + n + '.webp" alt="">'; }
-        function premiosHTML(p, grande) {
-          var h = (p.gemas ? '<span class="tq-pr tq-gem">' + IMG('r_gemas') + '<b>' + formatoNumero(p.gemas) + '</b><small>' + L('gemas', 'gems') + '</small></span>' : '') + '<span class="tq-pr">' + IMG('r_oro') + '<b>' + formatoNumero(p.oro || 0) + '</b><small>' + L('oro', 'gold') + '</small></span>';
-          if (p.objeto && OBJETOS[p.objeto]) h += '<span class="tq-pr">' + (ICONOS_IMG && ICONOS_IMG[p.objeto] ? IMG(ICONOS_IMG[p.objeto]) : '<i>' + OBJETOS[p.objeto].icono + '</i>') + '<b>×1</b><small>' + escaparHTML(N(p.objeto)) + '</small></span>';
-          Object.keys(cabPremio(p.cab)).forEach(function (k) { if (OBJETOS[k]) h += '<span class="tq-pr"><i>' + OBJETOS[k].icono + '</i><b>×' + p.cab[k] + '</b><small>' + escaparHTML(N(k)) + '</small></span>'; }); /* v10.64 */
-          if (p.piezas) h += '<span class="tq-pr">' + IMG('q_pechera_sol') + '<b>×' + p.piezas + '</b><small>' + L('Pieza de armadura mítica', 'Mythic armor piece') + '</small></span>';
-          if (p.mitico) h += '<span class="tq-pr tq-mit">' + (grande ? '<span class="tq-heroes">' + ['leon', 'fenix', 'titan', 'aguila'].map(function (k) { return IMG('h_' + k, 'tq-h'); }).join('') + '</span>' : IMG('h_leon')) + '<b>×1</b><small>' + L('Héroe mítico', 'Mythic hero') + '</small></span>';
-          return h;
-        }
-        var podio = [[1, '🥇', 'oro'], [2, '🥈', 'plata'], [3, '🥉', 'bronce']].map(function (q) { var p = PREMIOS_TORNEO[q[0] - 1]; return '<div class="tq-pod tq-' + q[2] + '"><div class="tq-pos">' + q[1] + ' #' + q[0] + '</div><div class="tq-prs">' + premiosHTML(p, q[0] === 1) + '</div></div>'; }).join('');
-        var resto = [['4 – 10', 3], ['11 – 50', 4], [L('Todos los demás', 'Everyone else'), 5]].map(function (q) { var p = PREMIOS_TORNEO[q[1]]; return '<div class="tq-fila"><b>' + q[0] + '</b><div class="tq-prs">' + premiosHTML(p, false) + '</div></div>'; }).join('');
+        var podio = '', resto = TkPremios.lista(PREMIOS_TORNEO, premiosHTML, L); /* v11.50 (dueño y Feli): todos los rangos, cada uno en su tarjeta */
         // hacia el siguiente puesto
         var meta = null, txtMeta = '';
         if (i === 0) txtMeta = '👑 ' + L('¡Vas primero! Defiende tu puesto.', 'You are first! Hold your place.');
@@ -12447,6 +12476,7 @@
     if (p.gemas) sumarGemas(p.gemas);
     if (p.objeto) estado.mochila[p.objeto] = (estado.mochila[p.objeto] || 0) + 1;
     if (p.botellas) estado.mochila.botella = (estado.mochila.botella || 0) + p.botellas; // v9.05: botellas de campaña
+    if (p.objs) Object.keys(p.objs).forEach(function (k) { var q = Math.max(0, Math.floor(+p.objs[k] || 0)); if (OBJETOS[k] && q) estado.mochila[k] = (estado.mochila[k] || 0) + q; }); /* v11.50: cofres de recursos y aceleradores de los torneos */
     if (p.reliquia) estado.mochila.frag_reliquia = (estado.mochila.frag_reliquia || 0) + p.reliquia; /* v10.52 */
     if (p.cab) Object.keys(cabPremio(p.cab)).forEach(function (k) { if (OBJETOS[k]) estado.mochila[k] = (estado.mochila[k] || 0) + p.cab[k]; }); /* v10.64 */
     if (p.insigs) Object.keys(p.insigs).forEach(function (k) { estado.mochila['insig_' + k] = (estado.mochila['insig_' + k] || 0) + p.insigs[k]; });
@@ -14200,7 +14230,7 @@
     else if (a === 'tkt-pos' && window.TkTorneos) { /* v11.45 (dueño): tocar el nombre enseña los premios de ese puesto */
       sonar('click'); var kP = b.getAttribute('data-k'), nP = +b.getAttribute('data-n') || 1, nomP = ((b.querySelector('.rk-nom') || b.querySelector('b') || {}).textContent || '').replace(/ · (Tú|You)$/, ''), hP = '';
       if (kP === 'torneo' && abrirPanelRanking.tqPremioDe) hP = abrirPanelRanking.tqPremioDe(nP);
-      else if (kP === 'tx' && htmlTX.txtPr) hP = '<div class="fila-miembro"><span class="chip" style="white-space:normal">' + htmlTX.txtPr(premioTX(nP)) + '</span></div>';
+      else if (kP === 'tx') hP = '<div class="tq-prs">' + premiosHTML(premioTX(nP), false) + '</div>'; /* v11.50 */
       else if (kP === 'temporada' && htmlTemporada.podio) { var qP = htmlTemporada.podio[nP === 1 ? 0 : nP <= 3 ? 1 : nP <= 10 ? 2 : nP <= 25 ? 3 : -1]; hP = qP ? '<div class="tq-pod' + (qP[1] ? ' tq-' + qP[1] : ' tq-normal') + '"><div class="tq-pos">' + qP[0] + '</div><div class="tq-prs">' + qP[2].join('') + '</div></div><p class="nota">' + L('El Set solo si cumple el mínimo de puntos y liquidación.', 'The Set only if the points and kills minimum is reached.') + '</p>' : '<p class="nota">' + L('Este puesto no tiene premio final; solo los cofres de progreso.', 'This place has no final prize; only the progress chests.') + '</p>'; }
       TkTorneos.premios('🎁 #' + nP + ' · ' + escaparHTML(nomP), '<p class="nota">' + L('Si la clasificación termina así, este puesto gana:', 'If the standings end like this, this place wins:') + '</p>' + (hP || '<p class="nota">—</p>'));
     }
