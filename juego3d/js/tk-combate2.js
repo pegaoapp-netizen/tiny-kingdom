@@ -46,6 +46,16 @@ var TkCombate2 = (function (raiz) {
   /* v11.28 (dueño): el CENTINELA REAL recibe los golpes ANTES QUE TODAS las demás tropas (Tier 0) y defiende mejor la villa (+25 % de vida al defender);
      el ORÁCULO CARMESÍ golpea mucho más fuerte las defensas de la ciudad (×3) y las ataca primero, como el ariete */
   var VIDA_DEFENSA = { centinela_real: 1.25 }, ROMPE_DEFENSAS = { oraculo_carmesi: 3 };
+  /* v11.29 (dueño: «y las demás tropas especiales también»): cada especial con su poder propio
+     · SOMBRA SILENCIOSA: asesinas que se cuelan detrás del escudo y van primero a por los tiradores (tropas a distancia), con +50 % de daño contra ellos
+     · ARQUERAS DEL ALBA: apuntan primero a las tropas más fuertes del enemigo (el Tier más alto), saltándose el escudo
+     · SAETAS NOCTURNAS: sus flechas atraviesan las armaduras (no cuenta el 60 % de la armadura) */
+  var CAZA_DIST = { sombra_silenciosa: 1.5 };
+  PEN.saetas_nocturnas = 0.6;
+  var ORDEN_PROPIO = {
+    sombra_silenciosa: function (p, q) { return ((CLASE[q.tipo] === 'dist') - (CLASE[p.tipo] === 'dist')) || porEscudo(p, q); },
+    arqueras_alba: function (p, q) { return (tierDe(q.tipo) - tierDe(p.tipo)) || ((CAPA[p.tipo] || 3) - (CAPA[q.tipo] || 3)); }
+  };
   function tierDe(k) { return TIER[k] != null ? TIER[k] : 1; } /* v11.28: el 0 del Centinela cuenta (antes «|| 1» lo volvía 1) */
   function porEscudo(p, q) { return (tierDe(p.tipo) - tierDe(q.tipo)) || ((CAPA[p.tipo] || 3) - (CAPA[q.tipo] || 3)); }
   /* precisión por enfrentamiento (piedra, papel, tijera): inf > cab > dist > inf */
@@ -145,7 +155,7 @@ var TkCombate2 = (function (raiz) {
       });
     }
     function xmDe(x, o, pie) {
-      return (o.tipo === 'defensas' ? (ASEDIO[x.tipoAt] ? (x.tipoAt === 'ariete' ? 6 : 2.5) * x.muroX : ROMPE_DEFENSAS[x.tipoAt] || 0.5) : precision(x.tipoAt, o.tipo))
+      return (o.tipo === 'defensas' ? (ASEDIO[x.tipoAt] ? (x.tipoAt === 'ariete' ? 6 : 2.5) * x.muroX : ROMPE_DEFENSAS[x.tipoAt] || 0.5) : precision(x.tipoAt, o.tipo) * (CAZA_DIST[x.tipoAt] && CLASE[o.tipo] === 'dist' ? CAZA_DIST[x.tipoAt] : 1))
         * armadura(o.tipo, x.tipoAt)
         * (buffRec[o.lado].hasta >= rActual ? buffRec[o.lado].x : 1)
         * (o.tipo === 'ariete' && o.lado === 'A' && x.distAt ? 0.5 : 1) /* el ariete avanza bajo su techo solo cuando ataca */
@@ -158,7 +168,7 @@ var TkCombate2 = (function (raiz) {
       var pend = gs.map(function (x) {
         /* v10.48: escudo por Tier: las tropas enemigas, todas, de T1 a T4; la muralla (defensas) solo si está a su alcance:
            el ariete la golpea primero, los demás después de las tropas */
-        var tr = x.enemigos.filter(function (e) { return e.n > 0.5 && e.tipo !== 'defensas'; }).sort(porEscudo);
+        var tr = x.enemigos.filter(function (e) { return e.n > 0.5 && e.tipo !== 'defensas'; }).sort(ORDEN_PROPIO[x.tipoAt] || porEscudo); /* v11.29: Sombra y Arqueras del Alba eligen su blanco */
         var mu = x.enemigos.filter(function (e) { return e.n > 0.5 && e.tipo === 'defensas' && Math.abs(e.pos - x.posAt) <= x.rangoAt + 1e-6; });
         var l = x.tipoAt === 'ariete' || ROMPE_DEFENSAS[x.tipoAt] ? mu.concat(tr) : tr.concat(mu);
         return { x: x, l: l, i: 0, dmg: x.dano };
