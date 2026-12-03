@@ -1050,12 +1050,13 @@ body.tema-oscuro #panel.hl-panel .hl-txt b { color: #2b1d0e !important; }
 .hl-foto { position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; border: 3px solid #c8843a; box-shadow: 0 0 0 1px #6a3a10, 0 3px 6px rgba(0,0,0,.35); background: radial-gradient(circle at 50% 70%, #ffd06a, #e0702a 60%, #8a2a10); display: grid; place-items: center; font-size: 34px; }
 .hl-card.legendario .hl-foto { border-color: #f2c45a; } .hl-card.raro .hl-foto { border-color: #c8843a; } .hl-card.comun .hl-foto { border-color: #a8a8a8; background: radial-gradient(circle at 50% 70%, #cfe0f0, #5a8ab0 60%, #1a3a5a); }
 .hl-foto img, .hl-foto canvas { width: 100%; height: 100%; object-fit: cover; }
-.hl-card.bloq .hl-foto img, .hl-card.bloq .hl-foto canvas { filter: grayscale(.85) brightness(.7); }
+.hl-card.bloq .hl-foto img, .hl-card.bloq .hl-foto canvas { filter: saturate(.8) brightness(.8); } /* v11.51 (dueño): a color, un poco más oscuro */
 .hl-corona { position: absolute; top: 2px; right: 2px; font-style: normal; font-size: 16px; line-height: 1; }
 .hl-corona b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 9px/1 Georgia, serif; color: #3a2408; padding-top: 3px; }
 .hl-torre { position: absolute; left: 2px; bottom: 2px; font-style: normal; font-size: 14px; display: flex; align-items: center; gap: 1px; background: rgba(0,0,0,.45); border-radius: 4px; padding: 0 3px; }
 .hl-torre b { color: #fff; font: 700 11px Georgia, serif; }
-.hl-candado { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 26px; background: rgba(0,0,0,.25); }
+.hl-candado { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; background: rgba(0,0,0,.12); }
+.hl-candado b { display: grid; place-items: center; width: 44%; aspect-ratio: 1; border-radius: 50%; font-size: 20px; line-height: 1; background: radial-gradient(circle at 50% 40%, #f4f4f4, #9a9a9a 70%, #5a5a5a); border: 2px solid #2a2a2a; box-shadow: 0 0 0 2px #d8d8d8, 0 3px 6px rgba(0,0,0,.5); }
 .hl-sube { position: absolute; top: 2px; left: 2px; font-style: normal; font-size: 12px; color: #fff; background: #3c9a2e; border-radius: 50%; width: 18px; height: 18px; display: grid; place-items: center; }
 body.tema-oscuro #panel.hl-panel .hl-nv { color: #3a2a1a !important; font: 13px Georgia, serif; margin-top: 3px; }
 body.tema-oscuro #panel.hl-panel .hl-nom { color: #2b1d0e !important; font: 600 13px/1.1 Georgia, serif; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

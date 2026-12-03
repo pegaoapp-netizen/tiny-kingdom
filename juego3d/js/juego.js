@@ -9641,8 +9641,8 @@
   function cartaHeroeLista(h) {
     var e = estado.heroes[h.id], est = e ? e.estrellas : 0;
     return '<button class="hl-card ' + h.rareza + (e ? '' : ' bloq') + '" data-accion="heroe-ver" data-id="' + h.id + '"><span class="hl-foto">' + fotoHTML('h_' + h.id, '🦸') + '<i class="hl-corona">👑<b>' + (est || '') + '</b></i>' +
-      (e ? '<i class="hl-torre">🏰<b>' + (estado.equipo.indexOf(h.id) >= 0 ? '★' : (e.estrellas || 1)) + '</b></i>' : '<i class="hl-candado">🔒</i>') + (e && heroeMejorable(h.id) ? '<i class="hl-sube">⬆</i>' : '') + '</span>' +
-      '<span class="hl-nv">' + (e ? L('Nvl.', 'Lvl.') + e.nivel : L('Bloqueado', 'Locked')) + '</span><span class="hl-nom">' + NH(h.id) + '</span></button>';
+      (e ? '<i class="hl-torre">🏰<b>' + (estado.equipo.indexOf(h.id) >= 0 ? '★' : (e.estrellas || 1)) + '</b></i>' : '<i class="hl-candado"><b>🔒</b></i>') + (e && heroeMejorable(h.id) ? '<i class="hl-sube">⬆</i>' : '') + '</span>' +
+      '<span class="hl-nv">' + (e ? L('Nvl.', 'Lvl.') + e.nivel : L('Nvl.???', 'Lvl.???')) + '</span><span class="hl-nom">' /* v11.51 (dueño): los que no tienes se ven a color con su candado y «Nvl.???» */ + NH(h.id) + '</span></button>';
   }
   function htmlArbolHeroes() {
     var clases = {}; HEROES.forEach(function (h) { (clases[h.clase] = clases[h.clase] || []).push(h); });
