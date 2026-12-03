@@ -98,3 +98,6 @@ jobs:
           npx --yes firebase-tools@13 deploy --only functions:heroesV2 --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de los héroes no se publicó."
           # v11.06: el registro de caballeros (el juez calcula sus bonos en el servidor)
           npx --yes firebase-tools@13 deploy --only functions:caballerosV2 --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de los caballeros no se publicó."
+          # mejora-seguridad: el guardián de la partida (guardarPartida) y los créditos de regalos y compensaciones
+          npx --yes firebase-tools@13 deploy --only functions:guardarPartida --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ El guardián de la partida no se publicó."
+          npx --yes firebase-tools@13 deploy --only functions:acreditarRegalo,functions:acreditarCompensacion --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ Los créditos de regalos no se publicaron."
