@@ -192,3 +192,11 @@ html body #panel#panel#panel .gp-rz { top: -24px !important; right: 6px !importa
   html body #panel#panel#panel .tt-reloj b { font-size: 12.5px !important; margin: 1px 0; }
   html body #panel#panel#panel .tt-reloj small + b + small { font-size: 6px !important; letter-spacing: -.04em; }
 }
+/* v11.21 (dueño: «mira los cuadros cómo son, en las esquinas»): el marco más grueso, como su foto, para que se vean las esquinas recortadas */
+html body #panel#panel#panel .gema-paq.gp-fila { border-width: 26px !important; border-image: url('../iconos/ui/tienda_marco.webp?v=1121') 50 fill / 26px stretch !important; padding: 0 !important; }
+html body #panel#panel#panel .gp-rz { top: -30px !important; right: 8px !important; }
+html body #panel#panel#panel .gp-fila .gp-precio { margin: 2px -4px -8px 0 !important; }
+@media (max-width: 420px) {
+  html body #panel#panel#panel .gema-paq.gp-fila { border-width: 21px !important; border-image-width: 21px !important; }
+  html body #panel#panel#panel .gp-rz { top: -25px !important; right: 6px !important; }
+}
