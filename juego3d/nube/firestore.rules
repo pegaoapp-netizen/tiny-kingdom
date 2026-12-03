@@ -457,7 +457,7 @@ service cloud.firestore {
         && request.resource.data.recursos is map && request.resource.data.recursos.keys().hasOnly(['oro', 'comida', 'madera', 'piedra', 'hierro'])
         && request.resource.data.nota is string && request.resource.data.nota.size() <= 120
         && request.resource.data.fecha is int;
-      allow delete: if request.auth != null && (resource.data.para == request.auth.uid || esDueno());
+      allow delete: if request.auth != null && ((resource.data.para == request.auth.uid && !guardianAplica()) || esDueno()); /* con «aplicar» los cobra el servidor */
     }
 
     // v8.07: COMPENSACIONES. Solo el dueño las crea; cada jugador lee las suyas y las de «todos».

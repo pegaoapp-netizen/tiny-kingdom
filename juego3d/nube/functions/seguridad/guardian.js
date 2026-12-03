@@ -327,6 +327,37 @@ async function donar(db, uid, correo, datos, ahora) {
   });
 }
 
+/* ===== REGALOS Y COMPENSACIONES DEL DUEÑO =====
+   (sin disparadores de Firestore: se acreditan cuando el jugador los recibe, en la misma transacción, y así no se cobran dos veces) */
+function premioACredito(p) { p = p || {}; const rec = {}; Object.keys(REC_PARTIDA).forEach(function (k) { const v = p[k] != null ? p[k] : (p.recursos || {})[k]; if (+v > 0) rec[k] = +v; });
+  const obj = Object.assign({}, p.objetos || {}); if (typeof p.objeto === 'string') obj[p.objeto] = (obj[p.objeto] || 0) + 1;
+  return { gemas: +p.gemas || 0, rec: rec, tro: p.tropas || {}, obj: obj }; }
+async function regalo(db, uid, datos, ahora) {
+  const id = String(datos.id || ''); if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) no('invalid-argument', 'Regalo no válido.');
+  const refR = db.collection('regalos').doc(id), refL = db.collection('seguridad').doc(uid);
+  return db.runTransaction(async function (t) {
+    const [dR, dL] = await Promise.all([t.get(refR), t.get(refL)]);
+    if (!dR.exists) return { ok: false, codigo: 'ya-recibido' }; /* otro aparato ya lo cobró: no se da dos veces */
+    const g = dR.data(); if (g.para !== uid) no('permission-denied', 'Ese regalo no es tuyo.');
+    const L = Object.assign(libroNuevo(), dL.exists ? dL.data() : {}); sumarCredito(L, premioACredito(g), 'regalo ' + id, ahora);
+    t.set(refL, L); t.delete(refR); return { ok: true };
+  });
+}
+async function compensacion(db, uid, datos, ahora) {
+  const id = String(datos.id || ''); if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) no('invalid-argument', 'Compensación no válida.');
+  const refC = db.collection('compensaciones').doc(id), refL = db.collection('seguridad').doc(uid);
+  return db.runTransaction(async function (t) {
+    const [dC, dL] = await Promise.all([t.get(refC), t.get(refL)]);
+    if (!dC.exists) return { ok: false, codigo: 'no-existe' };
+    const c = dC.data(); if (c.para !== 'todos' && c.para !== uid) no('permission-denied', 'Esa compensación no es tuya.');
+    if (c.vence && c.vence < ahora) return { ok: false, codigo: 'vencida' };
+    const L = Object.assign(libroNuevo(), dL.exists ? dL.data() : {}); L.comp = Array.isArray(L.comp) ? L.comp : [];
+    if (L.comp.indexOf(id) >= 0) return { ok: true, repetida: true };
+    L.comp.push(id); if (L.comp.length > 300) L.comp = L.comp.slice(-300);
+    sumarCredito(L, premioACredito(c.premio), 'compensación ' + id, ahora); t.set(refL, L); return { ok: true };
+  });
+}
+
 /* ===== PANEL DEL DUEÑO ===== */
 async function dueno(db, correo, datos, ahora) {
   if (!esDueno(correo)) no('permission-denied', 'Solo el dueño.');
@@ -337,5 +368,5 @@ async function dueno(db, correo, datos, ahora) {
   return { ok: true, ajustes: await leerAjustes(db, ahora), lista: l.docs.map(function (d) { const x = d.data(); x.id = d.id; return x; }) };
 }
 
-module.exports = { puntos: puntos, donar: donar, poderMaximo: poderMaximo, guardar: guardar, enviar: enviar, sumarCredito: sumarCredito, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, ACEL: ACEL, GEMAS_HORA: GEMAS_HORA, PASA_HERIDOS: PASA_HERIDOS, REC_PARTIDA: REC_PARTIDA,
+module.exports = { regalo: regalo, compensacion: compensacion, puntos: puntos, donar: donar, poderMaximo: poderMaximo, guardar: guardar, enviar: enviar, sumarCredito: sumarCredito, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, ACEL: ACEL, GEMAS_HORA: GEMAS_HORA, PASA_HERIDOS: PASA_HERIDOS, REC_PARTIDA: REC_PARTIDA,
   leerAjustes: leerAjustes, libroNuevo: libroNuevo, gastar: gastar, topeTropas: topeTropas, tieneLibro2: tieneLibro2, incidencia: incidencia, sumar: sumar, _olvidarAjustes: _olvidarAjustes };

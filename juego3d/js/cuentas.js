@@ -432,7 +432,8 @@ var Cuentas = (function () {
       if (!usuario) return Promise.resolve([]);
       return db.collection('regalos').where('para', '==', usuario.uid).limit(20).get().then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }); });
     },
-    borrarRegalo: function (id) { return db.collection('regalos').doc(id).delete(); },
+    borrarRegalo: function (id) { function directo() { return db.collection('regalos').doc(id).delete(); } /* mejora-seguridad: lo cobra el servidor (y lo apunta en su libro) */
+      return window.TkSeguridad && TkSeguridad.pedir ? TkSeguridad.pedir({ accion: 'regalo', id: id }).then(function (v) { if (v === 'directo') return directo(); }) : directo(); },
     // v8.07: COMPENSACIONES del dueño por Correo (a un jugador o a todos)
     enviarCompensacion: function (d) { return db.collection('compensaciones').add(d); },
     misCompensaciones: function () { if (!usuario) return Promise.resolve([]); return db.collection('compensaciones').where('para', 'in', ['todos', usuario.uid]).limit(40).get().then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }); }); },

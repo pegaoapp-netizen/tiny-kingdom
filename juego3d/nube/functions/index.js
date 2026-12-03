@@ -34,7 +34,7 @@ async function crearCompra(id, datos) {
   return db.runTransaction(async (t) => {
     const ya = await t.get(ref);
     if (ya.exists) return false; // ya se registró: no se entrega dos veces
-    await Guardian.acreditar(t, db, datos.uid, datos.gemas, 'compra ' + id, Date.now()); /* mejora-seguridad: el libro de gemas del servidor sabe que entraron */
+    await Guardian.acreditar(t, db, datos.uid, { gemas: datos.gemas, obj: datos.objetos || {} }, 'compra ' + id, Date.now()); /* mejora-seguridad: el libro de gemas del servidor sabe que entraron */
     t.set(ref, Object.assign({ cobrada: false, fecha: Date.now() }, datos));
     return true;
   });
@@ -127,18 +127,10 @@ exports.guardarPartida = onCall({ region: 'us-central1', memory: '256MiB', concu
     if (d.accion === 'dueno') return await Guardian.dueno(db, correo, d, Date.now());
     if (d.accion === 'enviar') return await Guardian.enviar(db, req.auth.uid, correo, d, Date.now()); /* fase 2: envíos entre aliados */
     if (d.accion === 'puntos') return await Guardian.puntos(db, req.auth.uid, correo, d, Date.now()); /* fase 4: torneos y temporadas */
+    if (d.accion === 'regalo') return await Guardian.regalo(db, req.auth.uid, d, Date.now());
+    if (d.accion === 'compensacion') return await Guardian.compensacion(db, req.auth.uid, d, Date.now());
     if (d.accion === 'donar') return await Guardian.donar(db, req.auth.uid, correo, d, Date.now()); /* fase 4: donaciones a la alianza */
     return await Guardian.guardar(db, req.auth.uid, correo, d, Date.now(), { sinAppCheck: !req.app });
   } catch (e) { if (e instanceof Guardian.Fallo) throw new HttpsError(e.codigo, e.message); console.error('guardarPartida', e); throw new HttpsError('internal', 'No se pudo guardar: inténtalo otra vez.'); }
 });
-/* regalos del dueño con gemas: el libro de cuentas del jugador las sabe (así el guardián no las recorta) */
-const { onDocumentCreated } = require('firebase-functions/v2/firestore');
-function acreditarDoc(col) {
-  return onDocumentCreated({ document: col + '/{id}', region: 'us-central1' }, async (ev) => {
-    const x = ev.data && ev.data.data(); if (!x || !x.para || x.para === 'todos') return;
-    const g = Math.floor(+(x.gemas || (x.premio && x.premio.gemas) || 0)); if (g <= 0) return;
-    await db.runTransaction((t) => Guardian.acreditar(t, db, String(x.para), g, col + ' ' + ev.params.id, Date.now()));
-  });
-}
-exports.acreditarRegalo = acreditarDoc('regalos');
-exports.acreditarCompensacion = acreditarDoc('compensaciones');
+/* los regalos y compensaciones del dueño se acreditan en guardarPartida (accion «regalo» / «compensacion»), sin disparadores de Firestore */

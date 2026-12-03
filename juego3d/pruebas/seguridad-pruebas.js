@@ -14,6 +14,7 @@ function Base(datos) {
     get: function () { var d = (datos[col] || {})[id]; return Promise.resolve({ exists: !!d, data: function () { return copia(d); } }); },
     set: function (v) { (datos[col] = datos[col] || {})[id] = copia(v); return Promise.resolve(); },
     update: function (v) { Object.assign(datos[col][id], copia(v)); return Promise.resolve(); },
+    delete: function () { if (datos[col]) delete datos[col][id]; return Promise.resolve(); },
     collection: function (c) { var sub = col + '/' + id + '/' + c, q = consulta(sub); q.doc = function (i2) { return ref(sub, i2); }; return q; } }; }
   function consulta(col, orden, dir, lim) { return { orderBy: function (c, d) { return consulta(col, c, d, lim); }, limit: function (n) { return consulta(col, orden, dir, n); },
     get: function () { var l = Object.keys(datos[col] || {}).map(function (id) { return { id: id, d: datos[col][id] }; }); if (orden) l.sort(function (a, b) { return (a.d[orden] - b.d[orden]) * (dir === 'desc' ? -1 : 1); }); if (lim) l = l.slice(0, lim);
@@ -21,8 +22,8 @@ function Base(datos) {
   return { datos: datos,
     collection: function (c) { var q = consulta(c); q.doc = function (id) { return ref(c, id); }; return q; },
     runTransaction: function (fn) { var r = cola.then(function () { var cambios = [];
-      var t = { get: function (rf) { if (cambios.length) return Promise.reject(new Error('Firestore: lectura después de escribir en la transacción')); return rf.get(); }, set: function (rf, v) { cambios.push([rf, v]); }, update: function (rf, v) { cambios.push([rf, v, 1]); } };
-      return fn(t).then(function (res) { cambios.forEach(function (c) { if (c[2]) c[0].update(c[1]); else c[0].set(c[1]); }); return res; }); });
+      var t = { delete: function (rf) { cambios.push([rf, null, 2]); }, get: function (rf) { if (cambios.length) return Promise.reject(new Error('Firestore: lectura después de escribir en la transacción')); return rf.get(); }, set: function (rf, v) { cambios.push([rf, v]); }, update: function (rf, v) { cambios.push([rf, v, 1]); } };
+      return fn(t).then(function (res) { cambios.forEach(function (c) { if (c[2] === 2) c[0].delete(); else if (c[2]) c[0].update(c[1]); else c[0].set(c[1]); }); return res; }); });
       cola = r.catch(function () {}); return r; } };
 }
 function partida(x) { return JSON.stringify(Object.assign({ gemas: 100, monedas: 5000, comida: 3000, madera: 3000, piedra: 1000, mochila: { acel_15m: 2 }, tropas: { espadachin: 50 }, actualizado: T0, dueno: false, oroInfinito: false, gemasInfinitas: false }, x || {})); }
@@ -272,5 +273,14 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
     var db = baseDon(); db.datos.jugadores.A.partida = partida({ monedas: 250000 }); await guardar(db, { monedas: 250000 });
     var rs = await Promise.all(Array.from({ length: 15 }, function () { return don(db); })); assert.strictEqual(rs.filter(function (r) { return r.ok; }).length, 2); assert.strictEqual(db.datos.alianzas.ROJO.xp, 200);
     try { await G.donar(db, 'A', JUG, { tag: 'AZUL', r: 'oro' }, T0); assert.fail(); } catch (e) { assert.ok(/alianza/.test(e.message)); } });
+  await prueba('regalo del dueño: el servidor lo cobra UNA vez (dos aparatos a la vez) y lo apunta en el libro', async function () {
+    var db = base(); await guardar(db, {}); db.datos.regalos = { rg123456: { de: 'D', para: 'A', gemas: 5000, recursos: { oro: 1e7 }, tropas: { espadachin: 1e6 }, piezas: [] } };
+    var rs = await Promise.all([G.regalo(db, 'A', { id: 'rg123456' }, T0), G.regalo(db, 'A', { id: 'rg123456' }, T0)]); assert.strictEqual(rs.filter(function (r) { return r.ok; }).length, 1);
+    assert.ok(!db.datos.regalos.rg123456); var r = await guardar(db, { gemas: 5100, monedas: 5000 + 1e7, tropas: { espadachin: 50 + 1e6 } }, T0 + 1000); assert.ok(!r.fix); assert.strictEqual(incid(db).length, 0);
+    db.datos.regalos.otro12345 = { para: 'B', gemas: 1 }; try { await G.regalo(db, 'A', { id: 'otro12345' }, T0); assert.fail(); } catch (e) { assert.ok(/no es tuyo/.test(e.message)); } });
+  await prueba('compensación para todos: cada jugador la cobra una vez y entra en su libro', async function () {
+    var db = base(); await guardar(db, {}); db.datos.compensaciones = { cp123456: { para: 'todos', premio: { gemas: 2000, objetos: { acel_1h: 3 } }, vence: T0 + DIA } };
+    await G.compensacion(db, 'A', { id: 'cp123456' }, T0); var r2 = await G.compensacion(db, 'A', { id: 'cp123456' }, T0); assert.ok(r2.repetida);
+    assert.strictEqual(db.datos.seguridad.A.cred, 2000); var r = await guardar(db, { gemas: 2100 }, T0 + 1000); assert.ok(!r.fix); });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); if (mal) process.exit(1);
 })();

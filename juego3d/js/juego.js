@@ -12725,6 +12725,7 @@
       var vistas = estado.compVistas || (estado.compVistas = {}), hubo = false;
       l.sort(function (a, b) { return a.fecha - b.fecha; }).forEach(function (c) {
         if (vistas[c.id] || (c.vence && c.vence < Date.now())) return; vistas[c.id] = 1; hubo = true;
+        if (window.TkSeguridad && TkSeguridad.pedir) TkSeguridad.pedir({ accion: 'compensacion', id: c.id }).catch(function () {}); /* mejora-seguridad: el servidor apunta lo que llega */
         nuevoCorreo('sistema', '🎁 ' + String(c.titulo || L('Compensación', 'Compensation')).slice(0, 80), c.deNombre || 'Brother Kingdom', '<p>' + escaparHTML(c.texto || '') + '</p>', c.premio || {}, { comp: true, vence: c.vence || 0 });
       });
       var ks = Object.keys(vistas); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(function (k) { delete vistas[k]; });

@@ -95,5 +95,5 @@
     });
     cargar();
   }
-  window.TkSeguridad = { guardar: guardar, enviar: enviar, puntos: puntos, donar: donar, hora: hora, panel: panel, modo: function () { return modo; }, _reiniciar: function () { v = null; modo = null; } };
+  window.TkSeguridad = { pedir: pedir, guardar: guardar, enviar: enviar, puntos: puntos, donar: donar, hora: hora, panel: panel, modo: function () { return modo; }, _reiniciar: function () { v = null; modo = null; } };
 })();
