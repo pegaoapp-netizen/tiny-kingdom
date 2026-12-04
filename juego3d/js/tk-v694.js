@@ -61,7 +61,7 @@
     'html body #marcha .mc-pasos { flex: none; }',
     // la Paloma (Potenciador): pergamino en el centro
     H + '.tk-centro:not(.oculto) { position: fixed !important; top: 50% !important; left: 50% !important; bottom: auto !important; right: auto !important; width: min(92vw, 420px) !important; max-width: 92vw !important;' +
-      ' height: auto !important; max-height: 78vh !important; transform: translate(-50%, -50%) !important; border-radius: 16px !important; z-index: 70 !important;' +
+      ' height: auto !important; max-height: 78vh !important; max-height: 78dvh !important; transform: translate(-50%, -50%) !important; border-radius: 16px !important; z-index: 70 !important;' +
       ' background: linear-gradient(#f4e2b4, #e2c88a) !important; border: 3px solid #8a5a22 !important; box-shadow: 0 10px 40px rgba(0,0,0,.65) !important; animation: tkFade .22s ease-out both !important; }',
     H + '.tk-centro .panel-cab, ' + H + '.tk-centro #panel-cuerpo, ' + H + '.tk-centro #panel-cuerpo * { color: #3a2410 !important; }',
     H + '.tk-centro #panel-cuerpo { overflow-y: auto !important; }',

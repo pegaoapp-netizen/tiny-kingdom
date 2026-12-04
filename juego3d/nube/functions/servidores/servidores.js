@@ -95,7 +95,7 @@ async function espejo(id, s, socios) {
 
 function publico(id, s, uid, c, correo) {
   const p = puedeEntrar(c, id, uid, correo);
-  return { id: id, nombre: s.nombre, estado: s.estado, aviso: s.aviso || '', puedes: !!p.ok, funciones: s.funciones || {}, eventos: s.eventos || {}, orden: s.orden || 0 };
+  return { id: id, nombre: s.nombre, descripcion: s.descripcion || '', estado: s.estado, aviso: s.aviso || '', puedes: !!p.ok, funciones: s.funciones || {}, eventos: s.eventos || {}, orden: s.orden || 0 };
 }
 
 /* ===== callable servidoresV2 ===== */
@@ -113,7 +113,7 @@ async function accion(uid, correo, d, ahora) {
     if (que === 'lista') return { lista: lista, equipo: equipo, ahora: ahora };
     const id = String(d.srv || 's0'); if (!ID_OK.test(id)) no('invalid-argument', 'Servidor no válido');
     const p = puedeEntrar(c, id, uid, correo), s = c.lista[id] || {};
-    return { ok: !!p.ok, motivo: p.ok ? null : p.motivo, id: id, nombre: s.nombre || id, estado: s.estado || (id === 's0' ? 'privado' : 'no-existe'), aviso: s.aviso || '', funciones: s.funciones || {}, eventos: s.eventos || {}, equipo: equipo, lista: lista, ahora: ahora };
+    return { ok: !!p.ok, motivo: p.ok ? null : p.motivo, id: id, nombre: s.nombre || id, descripcion: s.descripcion || '', estado: s.estado || (id === 's0' ? 'privado' : 'no-existe'), aviso: s.aviso || '', funciones: s.funciones || {}, eventos: s.eventos || {}, equipo: equipo, lista: lista, ahora: ahora };
   }
   /* ---- solo el dueño ---- */
   if (!Guardian.esDueno(correo)) no('permission-denied', 'Solo el dueño.');
@@ -157,7 +157,11 @@ async function accion(uid, correo, d, ahora) {
     if (est === 'abierto' && !s.abierto) cambios.abierto = ahora;
     return { ok: true, servidor: await guardar(id, cambios) };
   }
-  if (que === 'nombre') { existe(id); return { ok: true, servidor: await guardar(id, { nombre: String(d.nombre || '').trim().slice(0, 30) || id, visible: id === 's0' ? false : d.visible !== false }) }; }
+  if (que === 'nombre') { /* nombre y descripción (la que ven los jugadores en la lista) */
+    const s = existe(id), o = { nombre: String(d.nombre || '').trim().slice(0, 30) || s.nombre || id, visible: id === 's0' ? false : d.visible !== false };
+    if (d.descripcion != null) o.descripcion = String(d.descripcion).trim().slice(0, 300);
+    return { ok: true, servidor: await guardar(id, o) };
+  }
   if (que === 'autorizar' || que === 'quitar') {
     const s = existe(id);
     let u = String(d.uid || '');
