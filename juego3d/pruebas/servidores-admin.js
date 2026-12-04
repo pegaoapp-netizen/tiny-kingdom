@@ -18,7 +18,7 @@ const S = require(path.join(FN, 'servidores', 'servidores.js'));
       o.uid = hall[0].uid; o.nombre = hall[0].displayName || (hall[0].email || '').split('@')[0];
     }
     try { const r = await S.accion('dueno', 'maikelr@jugador.tinykingdom.app', o, Date.now());
-      const s = r.servidor || {}; console.log('✅ ' + o.accion + ' ' + (o.id || '') + ' ' + (o.nombre || '') + ' → ' + (r.nuevos ? 'nuevos: ' + r.nuevos.join(', ') + ' · ajustes copiados: ' + (r.ajustesCopiados || []).join(', ') : '') + (s.autorizadosNombres ? 'autorizados: ' + s.autorizadosNombres.join(', ') : ''));
+      const s = r.servidor || {}; if (s.descripcion) console.log('   nombre: ' + s.nombre + ' · descripción: ' + s.descripcion.replace(/\n/g, ' ⏎ ')); console.log('✅ ' + o.accion + ' ' + (o.id || '') + ' ' + (o.nombre || '') + ' → ' + (r.nuevos ? 'nuevos: ' + r.nuevos.join(', ') + ' · ajustes copiados: ' + (r.ajustesCopiados || []).join(', ') : '') + (s.autorizadosNombres ? 'autorizados: ' + s.autorizadosNombres.join(', ') : ''));
     } catch (e) { console.log('❌ ' + o.accion + ' ' + (o.nombre || '') + ' → ' + e.message); }
     S.limpiarCache();
   }
