@@ -154,7 +154,7 @@ exports.guardarPartida = onCall({ region: 'us-central1', memory: '256MiB', concu
 });
 /* los regalos y compensaciones del dueño se acreditan en guardarPartida (accion «regalo» / «compensacion»), sin disparadores de Firestore */
 
-/* SERVIDORES (dic 2026): lista de servidores, entrar, y el panel del dueño (crear, abrir/cerrar, mantenimiento, autorizar, interruptores, salud) */
+/* SERVIDORES (dic 2026, publicado en v11.72): lista de servidores, entrar, y el panel del dueño (crear, abrir/cerrar, mantenimiento, autorizar, interruptores, salud) */
 exports.servidoresV2 = onCall({ region: 'us-central1', timeoutSeconds: 300 }, async (req) => {
   const uid = req.auth ? req.auth.uid : '', correo = req.auth ? ((req.auth.token || {}).email || '') : '';
   try { return await Servidores.accion(uid, correo, req.data || {}, Date.now()); }
