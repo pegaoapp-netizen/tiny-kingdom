@@ -12972,8 +12972,9 @@
     // v6.89: el timón de la Capitana (iconos/ui/rul_timon.webp): 7 cofres en el orden del dibujo, empezando arriba y en el sentido del reloj
     // v6.92: el timón nuevo de Maikel: 8 casillas desde arriba en el sentido del reloj, con 3 llaves
     // v8.28: 30 % cosas buenas (Cofre del Tesoro, Cofre de oro, Acelerador 8 h) y 70 % normales (Cofre de plata, Arcano 8 h)
-    { k: 'llave', p: 0.3 }, { k: 'inv_8h', p: 30 }, { k: 'cofre_tesoro', p: 4 }, { k: 'llave', p: 0.3 }, // v8.25: llaves raras: ~1 % por tirada (antes 3,4 %)
-    { k: 'cofre_plata', p: 40 }, { k: 'llave', p: 0.3 }, { k: 'acel_8h', p: 12 }, { k: 'cofre_oro', p: 14 }
+    // v11.61 (dueño: «un Galeón cada 60 tiradas»): 1 llave cada ~12 tiradas (8,3 %); antes ~1 % (0,3 cada casilla)
+    { k: 'llave', p: 100 / 33 }, { k: 'inv_8h', p: 30 }, { k: 'cofre_tesoro', p: 4 }, { k: 'llave', p: 100 / 33 },
+    { k: 'cofre_plata', p: 40 }, { k: 'llave', p: 100 / 33 }, { k: 'acel_8h', p: 12 }, { k: 'cofre_oro', p: 14 }
   ];
   var RUL_SIN_LLAVE_MAX = 100; // v8.25: una llave segura solo cada 100 tiradas (antes 40) // una llave más o menos cada 13 tiradas, y seguro una cada 20
   var SETS_RULETA = ['sol', 'luna', 'ancla'], RUL_PIEZA = 0; // v8.28: la Ruleta ya no da piezas de armadura // de vez en cuando, una pieza del Alba, Estelar o del Mar Hondo
