@@ -1,0 +1,33 @@
+Copia de seguridad: antes-servidores-20261204-1642
+Documentos: 884
+Cuentas: 8
+Tamaño comprimido: 389 KB
+Guardada en: NO SUBIDA (ver registro)
+
+Documentos por colección:
+  aldeas: 8
+  alianzas: 3
+  ataques: 176
+  caballeros2: 5
+  canales/*/mensajes: 411
+  casillas: 7
+  compensaciones: 54
+  config: 5
+  defensas: 5
+  formaciones: 6
+  heroes2: 3
+  iaUso: 1
+  incidencias: 81
+  jugadores: 8
+  pedidos: 5
+  privados/*/conv: 2
+  regalos: 1
+  respaldos: 8
+  seguridad: 5
+  sitios: 21
+  soporte: 8
+  sospechas: 11
+  temporadas/*/puntos: 7
+  torneos/*/puntos: 37
+  vigilancia: 3
+codigo copia JSON: 2
