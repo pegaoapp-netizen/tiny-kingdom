@@ -15,7 +15,7 @@
 (function () {
   var CONFIG = {
     activo: true,                  // v7.93: encendido. En la web sigue sin cobrar (no hay Stripe) y en la app solo cobra si trae el plugin de RevenueCat
-    revenuecat: { ios: 'appl_AWLLzjPILKKgYoIXihhNYDkcAhN', android: '' },   // claves PÚBLICAS de RevenueCat (appl_… y goog_…)
+    revenuecat: { ios: 'appl_AWLLzjPILKKgYoIXihhNYDkcAhN', android: 'goog_RUufRyoDvKHpvsKjhBpnjaNVqUN' },   // claves PÚBLICAS de RevenueCat (appl_… y goog_…)
     funcion: 'verificarCompraNativa',        // Cloud Function (callable) que valida el recibo
     region: 'us-central1',
     // web: un Payment Link de Stripe por producto (https://buy.stripe.com/…); el juego le añade ?client_reference_id=<uid>
