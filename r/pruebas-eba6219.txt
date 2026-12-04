@@ -1,0 +1,89 @@
+== Reglas generadas al día ==
+Reglas de servidores al día (81 reglas con candado).
+
+== Revisor del juego ==
+✓ Revisor: todo bien (0 aviso(s)).
+
+== Emulador: reglas y funciones de los servidores ==
+[33m[1m⚠  emulators:[22m[39m You are not currently authenticated so some features may not work correctly. Please run [1mfirebase login[22m to authenticate the CLI.
+[36m[1mi  emulators:[22m[39m Starting emulators: auth, firestore
+[36m[1mi  emulators:[22m[39m Detected demo project ID "demo-bk", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+[33m[1m⚠  firestore:[22m[39m Cloud Firestore Emulator does not support multiple databases yet.
+[33m[1m⚠  firestore:[22m[39m Did not find a Cloud Firestore rules file specified in a firebase.json config file.
+[33m[1m⚠  firestore:[22m[39m The emulator will default to allowing all reads and writes. Learn more about this option: https://firebase.google.com/docs/emulator-suite/install_and_configure#security_rules_configuration.
+[33m[1m⚠ [22m[39m It appears you are running in a CI environment. You can avoid downloading the Firestore Emulator repeatedly by caching the /home/runner/.cache/firebase/emulators directory.
+[36m[1mi  firestore:[22m[39m downloading cloud-firestore-emulator-v1.19.8.jar...
+[36m[1mi  firestore:[22m[39m Firestore Emulator logging to [1mfirestore-debug.log[22m
+[32m[1m✔  firestore:[22m[39m Firestore Emulator UI websocket is running on 9150.
+[36m[1mi [22m[39m Running script: [1mnode ../pruebas/servidores-nube.js[22m
+[2026-12-04T20:44:20.376Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x4b2f9616 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L68:32 for 'create' @ L68, false for 'create' @ L638, evaluation error at L68:32 for 'update' @ L68, false for 'update' @ L638, false for 'update' @ L68, false for 'update' @ L638
+[2026-12-04T20:44:20.613Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x4b2f961d error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L541, false for 'create' @ L546, false for 'create' @ L638, false for 'update' @ L541, false for 'update' @ L546, false for 'update' @ L638
+[2026-12-04T20:44:21.050Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x4b2f961e error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L71:32 for 'create' @ L71, false for 'create' @ L641, evaluation error at L71:32 for 'update' @ L71, false for 'update' @ L641, false for 'create' @ L71, false for 'create' @ L641
+[2026-12-04T20:44:21.129Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x4b2f9621 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L71:32 for 'create' @ L71, false for 'create' @ L641, evaluation error at L71:32 for 'update' @ L71, false for 'update' @ L641, false for 'create' @ L71, false for 'create' @ L641
+[2026-12-04T20:44:21.257Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x4b2f9627 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L71, false for 'create' @ L641, false for 'update' @ L71, false for 'update' @ L641
+[2026-12-04T20:44:21.268Z]  @firebase/firestore: Firestore (10.14.1): GrpcConnection RPC 'Write' stream 0x4b2f9624 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L544, false for 'create' @ L549, false for 'create' @ L641, false for 'update' @ L544, false for 'update' @ L549, false for 'update' @ L641
+✅ S0: un jugador del público NO puede leer su partida de antes
+✅ S0: un jugador del público NO puede escribir
+✅ S0: un jugador del público NO lee la configuración
+✅ S0: sin cuenta, nada
+✅ S0: un jugador del público NO ve el chat
+✅ S0: un socio del equipo SÍ lee su partida
+✅ S0: un socio del equipo SÍ guarda su partida
+✅ S0: el dueño SÍ lee la configuración
+✅ S0: un socio NO lee la partida de otro (las reglas de siempre siguen)
+✅ S0: cuenta aún no autorizada NO entra
+✅ S0: cuenta autorizada desde el panel SÍ entra
+✅ S0: el dueño NO puede pisar config/servidor desde el teléfono
+✅ S0: un jugador del público sigue fuera
+✅ Reino: sin config/servidor nadie del público entra
+✅ Reino: el dueño entra aunque no esté preparado
+✅ Reino «preparando»: jugador fuera
+✅ Reino «preparando»: el equipo sí entra
+✅ Reino «abierto»: el jugador crea su partida
+✅ Reino «abierto»: el jugador lee su partida
+✅ Reino «abierto»: NO lee la partida de otro
+✅ Reino «abierto»: NO escribe la partida de otro
+✅ Reino «abierto»: NO puede escribir config/servidor
+✅ Reino «mantenimiento»: jugador fuera (ni leer su partida)
+✅ Reino «mantenimiento»: el equipo sí entra
+✅ Reino «cerrado»: jugador fuera
+✅ Reino «cerrado»: cuenta autorizada sí entra
+✅ Funciones: un jugador no puede usar el panel del dueño
+✅ Funciones: «Preparar» crea s0 y reino-1 y copia los ajustes
+✅ Funciones: Reino 1 tiene los ajustes aprobados pero NINGUNA partida
+✅ Funciones: el espejo config/servidor de cada base está escrito
+✅ Funciones: jugador del público → s0 denegado
+✅ Funciones: app vieja sin _srv = s0 → denegado
+✅ Funciones: jugador → reino-1 preparando denegado
+✅ Funciones: servidor inventado → no válido
+✅ Funciones: socio → s0 permitido y usa la base (default)
+✅ Funciones: «_srv» no llega al resto del juego
+✅ Funciones: la lista del público no enseña s0 ni Reino 1 en preparación
+✅ Funciones: s0 no se puede abrir al público
+✅ Funciones: abrir pide confirmación
+✅ Funciones: autorizar una cuenta por su nombre
+✅ Funciones: la cuenta autorizada entra en s0
+✅ Funciones: autorizar un nombre que no existe → aviso
+✅ Funciones: con Reino 1 abierto el jugador entra
+✅ Funciones: aislamiento: lo escrito en Reino 1 no aparece en s0
+✅ Funciones: mantenimiento deja fuera al jugador
+✅ Funciones: mantenimiento deja entrar al equipo
+✅ Funciones: interruptores de funciones por servidor
+✅ Funciones: salud cuenta jugadores de cada servidor
+✅ Funciones: todos() recorre s0 y reino-1 (juez de batallas)
+TODO BIEN (49 pruebas)
+[32m[1m✔ [22m[39m Script exited successfully (code 0)
+[36m[1mi  emulators:[22m[39m Shutting down emulators.
+[36m[1mi  firestore:[22m[39m Stopping Firestore Emulator
+[36m[1mi  auth:[22m[39m Stopping Authentication Emulator
+[36m[1mi  hub:[22m[39m Stopping emulator hub
+[36m[1mi  logging:[22m[39m Stopping Logging Emulator
+
+== Funciones: cargan sin errores ==
+Funciones exportadas: verificarCompraNativa, webhookStripe, resolverAtaque, resolverAtaquesPendientes, soporteIA, heroesV2, caballerosV2, guardarPartida, servidoresV2
