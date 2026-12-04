@@ -15573,7 +15573,7 @@
   try { var dp = JSON.parse(localStorage.getItem('tinykingdom_dock') || '{}'); if (dp.p) dockPest = dp.p; if (dp.a === false) dockAbierto = false; } catch (e) {}
   /* v8.53: la barra de marchas no tapa el mapa: se recoge sola 5 s después de abrirse por una marcha y al arrastrar el mapa */
   function recogerDock() { if (!dockAbierto) return; dockAbierto = false; dockAuto = 0; try { guardarDock(); actualizarDock(); } catch (e) {} }
-  var dockAuto = 0;
+  var dockAuto = 0, procsVistos = null;
   function abrirDockAuto() { dockPest = 'marchar'; dockAbierto = true; var t = dockAuto = Date.now(); setTimeout(function () { if (dockAuto === t) recogerDock(); }, 5000); } /* v9.29 (dueño): las marchas se esconden solas a los 5 s (se había perdido en la v8.56) */
   (function () { var p0 = null; document.addEventListener('pointerdown', function (ev) { p0 = ev.target && ev.target.tagName === 'CANVAS' ? { x: ev.clientX, y: ev.clientY } : null; }, true); document.addEventListener('pointermove', function (ev) { if (p0 && Math.hypot(ev.clientX - p0.x, ev.clientY - p0.y) > 14) { p0 = null; recogerDock(); } }, true); document.addEventListener('pointerup', function (ev) { var toque = p0 && Math.hypot(ev.clientX - p0.x, ev.clientY - p0.y) <= 14; p0 = null; if (toque && dockPest === 'marchar') recogerDock(); }, true); })(); /* v9.29: tocar el mapa también esconde las marchas */
   function guardarDock() { try { localStorage.setItem('tinykingdom_dock', JSON.stringify({ p: dockPest, a: dockAbierto })); } catch (e) {} }
@@ -15745,6 +15745,11 @@
     // va justo encima de la barra del chat (o de la barra de abajo)
     var ref = $('chat-barra') || $('abajo');
     if (ref) { var y = Math.max(0, window.innerHeight - ref.getBoundingClientRect().top) + 4; if (d.dataset.y !== String(y)) { d.dataset.y = y; d.style.bottom = y + 'px'; } }
+    /* v11.82 (dueño: «el botón Procesos es para cuando estés construyendo: ahí van las construcciones»): cuando empieza una obra,
+       entrenamiento o investigación nueva (o al entrar al juego si hay algo en marcha), la barra de abajo se abre sola en Procesos y se queda abierta */
+    var clavesP = cosasConTiempo(false).map(function (p) { return p.que; });
+    if (clavesP.length && (!procsVistos || clavesP.some(function (k) { return procsVistos.indexOf(k) < 0; }))) { dockPest = 'procesos'; dockAbierto = true; dockAuto = 0; guardarDock(); }
+    procsVistos = clavesP;
     d.classList.toggle('cerrado', !dockAbierto);
     var ahora = Date.now();
     var nMarchas = marchasPVE.length + marchas.filter(function (m) { return !m.resuelto && m.llega > ahora; }).length + guarniciones().length + (estado.regresos || []).filter(function (v) { return v.llega > ahora; }).length;
