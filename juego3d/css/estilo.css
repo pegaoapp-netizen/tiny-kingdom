@@ -1810,7 +1810,7 @@ img.ico-obj { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: 
 #pill-tropas, body.tema-oscuro #pill-tropas { display: none !important; }
 
 /* ===== v6.88: botones de eventos (salen solo mientras el evento está abierto) ===== */
-#eventos-botones { position: fixed; left: 8px; top: calc(env(safe-area-inset-top) + 150px); z-index: 35; display: flex; flex-direction: column; gap: 8px; }
+#eventos-botones { position: fixed; left: 8px; top: calc(env(safe-area-inset-top) + 208px); z-index: 35; display: flex; flex-direction: column; gap: 26px; } /* v11.62 (dueño: «separa los botones»): debajo de Premios y con espacio para el reloj */
 #eventos-botones.oculto { display: none; }
 .ev-btn { position: relative; width: 62px; height: 62px; border-radius: 50%; border: 3px solid #f2c45a; background: radial-gradient(circle at 50% 35%, #ffe9a0, #c8792a 60%, #5a2a0c); box-shadow: 0 0 12px rgba(255,200,80,.75), 0 3px 0 rgba(0,0,0,.4); cursor: pointer; padding: 0; animation: evLatido 1.6s ease-in-out infinite; }
 .ev-btn .ev-ico { font-size: 32px; line-height: 56px; }
@@ -2140,7 +2140,7 @@ html body #panel .tl-volver { margin: 6px 0; padding: 6px 12px; border-radius: 1
 .gu-vacio p { font-size: 14px; margin: 6px 0 0; }
 
 /* v7.73: brújula de la cámara libre (giro 360°): marco dorado como los botones redondos del juego */
-#brujula-cam { position: fixed; left: 10px; top: 46%; z-index: 12; width: 46px; height: 46px; padding: 0; border-radius: 50%;
+#brujula-cam { position: fixed; left: 10px; top: max(46%, calc(env(safe-area-inset-top) + 412px)); /* v11.62: debajo de los botones de eventos */ z-index: 12; width: 46px; height: 46px; padding: 0; border-radius: 50%;
   border: 2px solid #d9a441; background: radial-gradient(circle at 35% 30%, #4a2f17, #1d1108 70%);
   box-shadow: 0 3px 8px rgba(0,0,0,.55), inset 0 0 0 2px rgba(255,220,140,.18); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #brujula-cam:active { transform: scale(.92); }
