@@ -2708,3 +2708,9 @@ html body #panel#panel#panel .ico-acel .acel-tag { color: #fff !important; }
 .sp-eq-fila { display: flex; gap: 6px; }
 .sp-eq-fila input { flex: 1; min-width: 0; padding: 7px 8px; border-radius: 8px; border: 1px solid #b08a50; background: #fffaf0; color: #2a1a08; font: 700 14px system-ui; }
 #speq-res { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+/* v11.88: ID del jugador en Soporte y en Compensación (la compensación va al ID, no al nombre) */
+.sp-id { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 6px; font-size: 12px; }
+.sp-id code, .comp-panel code { font-size: 11px; background: rgba(0,0,0,.25); padding: 1px 5px; border-radius: 4px; word-break: break-all; user-select: all; -webkit-user-select: all; }
+.comp-elegible { display: block !important; width: 100%; text-align: left; line-height: 1.25; margin: 4px 0; }
+.comp-elegible small { display: block; }
+.comp-elegible small { font-size: 10px; opacity: .8; word-break: break-all; }

@@ -484,6 +484,17 @@ service cloud.firestore {
         && request.resource.data.lanzados is list && request.resource.data.lanzados.size() <= 30 && request.resource.data.fecha is int
         && (!('armaduras' in request.resource.data) || (request.resource.data.armaduras is list && request.resource.data.armaduras.size() <= 40)); // v8.41: armaduras lanzadas
     }
+    // v11.88 (dueño: «que no se repitan los nombres»): NOMBRES ÚNICOS. La clave es el nombre sin mayúsculas, acentos ni espacios.
+    // Cada uno aparta el suyo (con su uid). Nadie puede quitarle el nombre a otro: no se puede sobreescribir, solo borrar el propio (o el dueño).
+    match /nombres/{clave} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && clave.size() <= 150
+        && request.resource.data.keys().hasOnly(['uid', 'nombre', 'fecha'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 30
+        && request.resource.data.fecha is int;
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || esDueno());
+    }
     match /compensaciones/{id} {
       allow read: if request.auth != null && (resource.data.para == 'todos' || resource.data.para == request.auth.uid || esDueno());
       allow create: if (esDueno() || esSocio() || esSoporte()) // v9.63: también los socios fundadores

@@ -53,11 +53,11 @@
   "js/cuentas.js": "1135d5e85252b6fc"
  },
  "chat": {
-  "perfilJugador": "6ac6b5f0ef3dd60e",
+  "perfilJugador": "68d2ced765e48099",
   "opcionesChat": "b8c5fbfd4163c6cc",
   "abrirPanelChat": "85474d17205892e5"
  },
  "reglas": {
-  "nube/firestore.rules": "4420621bf2d0e21a"
+  "nube/firestore.rules": "df9d81acbfdbf7c0"
  }
 }

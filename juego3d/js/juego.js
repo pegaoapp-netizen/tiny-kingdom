@@ -12141,6 +12141,7 @@
     var soyDueno = esCuentaDueno();
     e.innerHTML = (soyDueno ? htmlEqSoporte() : '<p class="nota">🛟 ' + L('Eres del equipo de soporte: contesta a los jugadores.', 'You are on the support team: answer the players.') + '</p>') + '<p class="nota"><b>' + soporteDueno.length + '</b> ' + L('mensajes', 'messages') + ' · <b>' + sin + '</b> ' + L('sin responder', 'unanswered') + '</p>' + soporteDueno.map(function (m) {
       return '<div class="carta sp-msg' + (m.respuesta ? ' sp-hecho' : '') + '"><div class="sp-cab"><b>' + escaparHTML(m.nombre || '?') + '</b><small>' + nombreTipoSoporte(m.tipo) + ' · ' + fechaCorta(m.fecha) + ' · v' + escaparHTML(m.version || '') + '</small></div>' +
+        (m.de ? '<div class="sp-id"><span>🆔 ' + L('ID del jugador', 'Player ID') + ': <code>' + escaparHTML(m.de) + '</code></span><button class="comprar mini verde" data-accion="comp-elegir" data-uid="' + escaparHTML(m.de) + '" data-n="' + escaparHTML(m.nombre || '') + '">🎁 ' + L('Compensar a este jugador', 'Compensate this player') + '</button></div>' : '') + /* v11.88: la compensación va al ID del que escribió, nunca a un nombre */
         (m.equipo ? '<p class="sp-equipo">📱 ' + escaparHTML(m.equipo) + '</p>' : '') + htmlHiloSoporte(m, true) /* v11.40: la conversación entera */ +
         (m.respuesta || m.iaResp ? '' : (m.iaError ? '<p class="nota aviso-rojo">' + L('La IA no pudo contestar este: respóndelo tú.', 'The AI could not answer this one: answer it yourself.') + '</p>' : '')) +
         ((m.premioPendiente || m.iaPremio) ? '<div class="sp-premio' + (m.premioListo ? ' listo' : '') + '"><b>🎁 ' + (m.premioListo ? L('Premio dado', 'Prize given') : L('La IA dice que hay que dar premio', 'The AI says a prize is needed')) + '</b><p>' + escaparHTML(m.premioPendiente || m.iaPremio) + '</p>' + (m.premioListo || !soyDueno ? '' : '<div class="sp-bts"><button class="comprar verde" data-accion="comp-elegir" data-uid="' + escaparHTML(m.de || '') + '" data-n="' + escaparHTML(m.nombre || '') + '">🎁 ' + L('Compensar', 'Compensate') + '</button><button class="comprar azul" data-accion="sp-premio-listo" data-id="' + escaparHTML(m.id) + '">✅ ' + L('Ya di el premio', 'Prize given') + '</button></div>') + '</div>' : '') + // v8.23
@@ -12920,7 +12921,7 @@
     var modos = '<div class="sp-tipos comp-modos"><button data-accion="comp-modo" data-m="dar" class="' + (!qt ? 'activo' : '') + '">📨 ' + L('Dar', 'Give') + '</button><button data-accion="comp-modo" data-m="quitar" class="' + (qt ? 'activo' : '') + '">➖ ' + L('Quitar', 'Take back') + '</button></div>';
     if (qt) {
       var hq = '<div class="carta comp-panel comp-quitar">' + modos + '<p class="nota aviso-rojo">' + L('Quitar sirve para corregir un error (por ejemplo, un regalo equivocado). Se le resta al jugador lo que pongas aquí (nunca baja de 0) y le llega un Correo explicándolo.', 'Take back fixes a mistake (e.g. a wrong gift). What you set here is subtracted from the player (never below 0) and they get a Mail explaining it.') + '</p>' +
-        '<h4>' + L('¿A quién?', 'Who?') + '</h4><div class="comp-fila"><input id="comp-nombre" placeholder="' + L('Nombre del jugador', 'Player name') + '" value="' + escaparHTML(compSel.paraNombre || '') + '"><button class="comprar mini" data-accion="comp-buscar">🔍</button></div><div id="comp-res">' + (compSel.para && compSel.para !== 'uno' ? '<p class="nota">✓ ' + escaparHTML(compSel.paraNombre) + '</p>' : '') + '</div>' +
+        '<h4>' + L('¿A quién?', 'Who?') + '</h4><div class="comp-fila"><input id="comp-nombre" placeholder="' + L('Nombre o ID del jugador', 'Player name or ID') + '" value="' + escaparHTML(compSel.paraNombre || '') + '"><button class="comprar mini" data-accion="comp-buscar">🔍</button></div><div id="comp-res">' + (compSel.para && compSel.para !== 'uno' ? '<p class="nota">✓ ' + escaparHTML(compSel.paraNombre) + ' · 🆔 <code>' + escaparHTML(compSel.para) + '</code></p>' : '') + '</div>' +
         '<h4>' + L('Mensaje', 'Message') + '</h4><input id="comp-titulo" maxlength="80" value="' + L('Corrección de un error', 'Correction of a mistake') + '"><textarea id="comp-texto" maxlength="600" rows="3">' + L('Por un error te llegó algo que no te correspondía. Ya lo corregimos. ¡Gracias por entenderlo!', 'By mistake you received something that was not yours. We have corrected it. Thanks for understanding!') + '</textarea>' +
         '<h4>' + L('Objetos que se quitan', 'Items to take back') + '</h4><div class="comp-fila"><select id="comp-obj">' + objs.map(function (k) { return '<option value="' + k + '">' + escaparHTML(N(k)) + '</option>'; }).join('') + '</select><input id="comp-cant" type="number" min="1" value="1"><button class="comprar mini" data-accion="comp-anadir">＋</button></div>' +
         '<div class="comp-items">' + Object.keys(compSel.objetos).map(function (k) { return '<div class="comp-it"><span class="comp-ic">' + OBJETOS[k].icono + '</span><small>' + N(k) + '</small><b>−' + formatoNumero(compSel.objetos[k]) + '</b><button class="co-borrar" data-accion="comp-quitar" data-k="' + k + '">✕</button></div>'; }).join('') + '</div>' +
@@ -12931,7 +12932,7 @@
     var h = '<div class="carta comp-panel">' + modos + '<p class="nota">' + L('Arma un paquete y mándalo por Correo. Le llega con un mensaje de disculpa, los dibujos de lo que recibe, «La recompensa caduca en 10 días» y el botón Cobrar.', 'Build a package and send it by Mail with an apology, the item pictures, a 10-day expiry and a Claim button.') + '</p>' +
       '<h4>' + L('¿Para quién?', 'For whom?') + '</h4><div class="sp-tipos"><button data-accion="comp-para" data-p="todos" class="' + (compSel.para === 'todos' ? 'activo' : '') + '">👥 ' + L('Todos los jugadores', 'All players') + '</button><button data-accion="comp-para" data-p="uno" class="' + (compSel.para !== 'todos' ? 'activo' : '') + '">👤 ' + L('Un jugador', 'One player') + '</button></div>' +
       (compSel.para === 'todos' && esCuentaDueno() ? '<label class="comp-fila" style="gap:8px;align-items:center"><input type="checkbox" id="comp-nuevos" style="width:auto"> ' + L('♾️ También a los jugadores nuevos (cada uno tiene 10 días para cobrarla desde que le llega)', '♾️ Also new players (each has 10 days to claim it from when it arrives)') + '</label>' : '') + /* v11.71 */
-      (compSel.para !== 'todos' ? '<div class="comp-fila"><input id="comp-nombre" placeholder="' + L('Nombre del jugador', 'Player name') + '" value="' + escaparHTML(compSel.paraNombre || '') + '"><button class="comprar mini" data-accion="comp-buscar">🔍</button></div><div id="comp-res">' + (compSel.para && compSel.para !== 'uno' ? '<p class="nota">✓ ' + escaparHTML(compSel.paraNombre) + '</p>' : '') + '</div>' : '') +
+      (compSel.para !== 'todos' ? '<div class="comp-fila"><input id="comp-nombre" placeholder="' + L('Nombre o ID del jugador', 'Player name or ID') + '" value="' + escaparHTML(compSel.paraNombre || '') + '"><button class="comprar mini" data-accion="comp-buscar">🔍</button></div><div id="comp-res">' + (compSel.para && compSel.para !== 'uno' ? '<p class="nota">✓ ' + escaparHTML(compSel.paraNombre) + ' · 🆔 <code>' + escaparHTML(compSel.para) + '</code></p>' : '') + '</div>' : '') +
       '<h4>' + L('Mensaje', 'Message') + '</h4><input id="comp-titulo" maxlength="80" value="' + L('Compensación por un error', 'Compensation for an error') + '"><textarea id="comp-texto" maxlength="600" rows="3">' + L('Hubo un fallo técnico en el juego que ya fue corregido. Te pedimos disculpas por las molestias y te enviamos este regalo.', 'There was a technical issue in the game that is already fixed. We apologize and send you this gift.') + '</textarea>' +
       '<h4>' + L('Objetos y cofres', 'Items and chests') + '</h4><div class="comp-fila"><select id="comp-obj">' + objs.map(function (k) { return '<option value="' + k + '">' + escaparHTML(N(k)) + '</option>'; }).join('') + '</select><input id="comp-cant" type="number" min="1" value="1"><button class="comprar mini" data-accion="comp-anadir">＋</button></div>' +
       '<div class="comp-items">' + Object.keys(compSel.objetos).map(function (k) { return '<div class="comp-it"><span class="comp-ic">' + OBJETOS[k].icono + '</span><small>' + N(k) + '</small><b>×' + formatoNumero(compSel.objetos[k]) + '</b><button class="co-borrar" data-accion="comp-quitar" data-k="' + k + '">✕</button></div>'; }).join('') + '</div>' +
@@ -13313,7 +13314,7 @@
       if (nuevo.length < 3 || nuevo.length > 20 || /[@<>]/.test(nuevo)) { consejoTemporal(L('El nombre debe tener de 3 a 20 letras.', 'The name must be 3 to 20 letters.')); sonar('error'); return; }
       if (nombreReservado(nuevo) && !cuentaDelEquipo()) { consejoTemporal('🛡️ ' + T('e_reservado')); sonar('error'); return; } /* v9.81: solo el equipo usa esos nombres */
       Cuentas.cambiarNombre(nuevo).then(function () { gastar1(k); guardar(true); publicarAldea(true); actualizarHUD(); reabrirPanel(); sonar('magia'); consejoTemporal('✒️ ' + L('Ahora te llamas ', 'Your name is now ') + escaparHTML(nuevo)); })
-        .catch(function () { consejoTemporal(L('No se pudo cambiar el nombre. Revisa tu internet.', 'Could not change the name.')); sonar('error'); });
+        .catch(function (er) { if (er && er.code === 'tk/nombre-usado') consejoTemporal('🚫 ' + L('Ese nombre ya lo usa otro jugador. Ponle algo distinto (un número o un símbolo, por ejemplo *).', 'Another player already uses that name. Make it different (add a number or a symbol like *).')); else consejoTemporal(L('No se pudo cambiar el nombre. Revisa tu internet.', 'Could not change the name.')); sonar('error'); }); /* v11.88: nombres únicos */
       return;
     } else if (e === 'pob' || e === 'pobLlena') { /* v10.13: población al momento en la ciudad donde estás */
       var gp = estado.pobGastada || 0;
@@ -13613,7 +13614,7 @@
     if (!nuevo) return;
     if (nuevo.length < 3 || nuevo.length > 20 || /[@<>]/.test(nuevo)) { consejoTemporal(L('El nombre debe tener de 3 a 20 letras.', 'The name must be 3 to 20 letters.')); sonar('error'); return; }
     Cuentas.cambiarNombre(nuevo).then(function () { guardar(true); publicarAldea(true); actualizarHUD(); reabrirPanel(); sonar('magia'); consejoTemporal('✒️ ' + L('Ahora te llamas ', 'Your name is now ') + escaparHTML(nuevo)); })
-      .catch(function () { consejoTemporal(L('No se pudo cambiar el nombre. Revisa tu internet.', 'Could not change the name.')); sonar('error'); });
+      .catch(function (er) { if (er && er.code === 'tk/nombre-usado') consejoTemporal('🚫 ' + L('Ese nombre ya lo usa otro jugador. Ponle algo distinto (un número o un símbolo, por ejemplo *).', 'Another player already uses that name. Make it different (add a number or a symbol like *).')); else consejoTemporal(L('No se pudo cambiar el nombre. Revisa tu internet.', 'Could not change the name.')); sonar('error'); }); /* v11.88: nombres únicos */
   }
   function abrirMisObjetos() {
     var cats = CATS_TIENDA, mios = Object.keys(estado.mochila || {}).filter(function (k) { return OBJETOS[k] && estado.mochila[k] > 0; });
@@ -14395,7 +14396,7 @@
     else if (a === 'soc-poner' || a === 'soc-quitar') { if (!esCuentaDueno()) return; var uS = b.getAttribute('data-uid'), lS = SOCIOS.uids.map(function (u, i) { return { uid: u, nombre: SOCIOS.nombres[i] || '?' }; }).filter(function (x) { return x.uid !== uS; }); if (a === 'soc-poner') lS.push({ uid: uS, nombre: b.getAttribute('data-n') || '?' }); b.disabled = true;
       guardarSocios(lS).then(function () { SOCIOS = { uids: lS.map(function (x) { return x.uid; }), nombres: lS.map(function (x) { return x.nombre; }), duenos: SOCIOS.duenos || [] }; /* v9.80: no se pierde la lista del dueño */ sonar('moneda'); consejoTemporal(a === 'soc-poner' ? '👑 ' + L('Nuevo Guardián del reino: ', 'New realm guardian: ') + escaparHTML(b.getAttribute('data-n') || '') : L('Socio quitado.', 'Partner removed.')); abrirCompensar(); })
         .catch(function (er) { b.disabled = false; consejoTemporal('⚠️ ' + L('No se pudo guardar', 'Could not save') + ' (' + ((er && er.code) || '?') + ')'); sonar('error'); }); }
-    else if (a === 'comp-buscar') { var qn = (($('comp-nombre') || {}).value || '').trim(); if (!qn) return; Cuentas.buscarJugador(qn).then(function (l) { var r = $('comp-res'); if (!r) return; r.innerHTML = l.length ? l.slice(0, 6).map(function (x) { return '<button class="comprar mini" data-accion="comp-elegir" data-uid="' + escaparHTML(x.uid) + '" data-n="' + escaparHTML(x.nombre) + '">👤 ' + escaparHTML(x.nombre) + '</button>'; }).join(' ') : '<p class="nota">' + L('No encontré a nadie con ese nombre.', 'Nobody found with that name.') + '</p>'; }).catch(function () {}); }
+    else if (a === 'comp-buscar') { var qn = (($('comp-nombre') || {}).value || '').trim(); if (!qn) return; (/^[A-Za-z0-9]{20,40}$/.test(qn) ? Cuentas.leerAldea(qn).then(function (x) { if (!x) return []; x.uid = qn; return [x]; }).catch(function () { return []; }) : Cuentas.buscarJugador(qn)).then(function (l) { var r = $('comp-res'); if (!r) return; var vis = {}; l = l.filter(function (x) { if (vis[x.uid]) return false; vis[x.uid] = 1; return true; }); r.innerHTML = l.length ? (l.length > 1 ? '<p class="nota aviso-rojo">⚠️ ' + L('Hay varios. Mira el ID (el que sale en el mensaje de Soporte) antes de elegir.', 'There are several. Check the ID (the one in the Support message) before choosing.') + '</p>' : '') + l.slice(0, 6).map(function (x) { return '<button class="comprar mini comp-elegible" data-accion="comp-elegir" data-uid="' + escaparHTML(x.uid) + '" data-n="' + escaparHTML(x.nombre) + '">👤 ' + escaparHTML(x.nombre) + ' · ' + L('Nv', 'Lv') + ' ' + (x.nivel || 1) + ' · ⚔️ ' + formatoNumero(x.poder || 0) + '<br><small>🆔 ' + escaparHTML(x.uid) + '</small></button>'; }).join(' ') : '<p class="nota">' + L('No encontré a nadie con ese nombre.', 'Nobody found with that name.') + '</p>'; }).catch(function () {}); }
     else if (a === 'comp-elegir') { sonar('click'); compSel.para = b.getAttribute('data-uid'); compSel.paraNombre = b.getAttribute('data-n'); abrirCompensar(); }
     else if (a === 'comp-anadir') { var ko = ($('comp-obj') || {}).value, kc = Math.max(1, Math.floor(+(($('comp-cant') || {}).value) || 1)); if (OBJETOS[ko]) { compSel.objetos[ko] = (compSel.objetos[ko] || 0) + kc; sonar('click'); abrirCompensar(); } }
     else if (a === 'comp-modo') { sonar('click'); compSel.modo = b.getAttribute('data-m'); compSel.objetos = {}; abrirCompensar(); } /* v9.77 */
@@ -16140,6 +16141,7 @@
     chat.ultimoEnvio = Date.now();
     inp.value = '';
     var canalE = typeof canalOpt === 'string' ? canalOpt : chat.canal, pvE = esPv(canalE) && chat.pv ? chat.pv : null;
+    if (!esPv(canalE) && texto.charAt(0) === '@' && susurroPrivado(texto, inp)) return; /* v11.89: «@Nombre texto» va al privado de esa persona */
     if (canalE === 'global' && (estado.megafono || 0) > 0 && texto.indexOf('📣') !== 0) { texto = ('📣 ' + texto).slice(0, 200); estado.megafono--; guardar(); } // v7.14: megáfono
     Cuentas.enviarChat(canalE, { uid: Cuentas.usuario().uid, nombre: Cuentas.nombrePublico(), texto: texto, fecha: Date.now() })
       .then(function () { sonar('click'); if (pvE) Cuentas.avisarPrivado(pvE.uid, pvE.nombre, Cuentas.nombrePublico(), texto).catch(function () {}); }).catch(function () { inp.value = texto; consejoTemporal(T('chat_error')); sonar('error'); });
@@ -16156,6 +16158,33 @@
         botin: d.gano ? d.botin || null : null, atacante: { nombre: d.atacanteNombre || '?', heroe: d.heroeA || null }, defensor: { nombre: d.defensorNombre || '?' } };
       abrirPanel('📜 ' + L('Informe Nº ', 'Report No. ') + String(id).slice(-6).toUpperCase(), '<div class="co-cuerpo">' + htmlInformeBatalla(o) + '</div>', { tipo: 'informe-chat' });
     }).catch(function () { sonar('error'); consejoTemporal(L('No puedes ver este informe (solo los de la batalla y su alianza).', 'You cannot view this report (only those in the battle and their alliance).')); });
+  }
+  /* v11.89 (dueño: «el susurro que vaya al privado y de ahí puedan conversar»): SUSURRO. Si escribes «@Nombre mensaje» en Global o Alianza,
+     no sale para todos: se abre tu conversación privada con esa persona y el mensaje va ahí (le llega a su pestaña Privado). */
+  function susurroPrivado(texto, inp) {
+    var yo = Cuentas.usuario().uid, conocidos = {}, low = texto.toLowerCase(), dest = null, resto = '';
+    Object.keys(chat.msgs || {}).forEach(function (c) { (chat.msgs[c] || []).forEach(function (m) { if (m && m.uid && m.nombre && m.uid !== yo) conocidos[String(m.nombre).toLowerCase()] = { uid: m.uid, nombre: m.nombre }; }); });
+    (chat.privados || []).forEach(function (x) { if (x && x.uid && x.nombre && x.uid !== yo) conocidos[String(x.nombre).toLowerCase()] = { uid: x.uid, nombre: x.nombre }; });
+    Object.keys(conocidos).sort(function (a, b) { return b.length - a.length; }).some(function (n) {
+      if (low === '@' + n || low.indexOf('@' + n + ' ') === 0) { dest = conocidos[n]; resto = texto.slice(n.length + 1).trim(); return true; }
+    });
+    function mandar(d, r) {
+      abrirPrivado(d.uid, d.nombre);
+      if (!r) { setTimeout(function () { var it = $('chat-texto'); if (it) it.focus(); }, 50); return; }
+      var pv = chat.pv; if (!pv) return;
+      Cuentas.enviarChat(pv.canal, { uid: yo, nombre: Cuentas.nombrePublico(), texto: r.slice(0, 200), fecha: Date.now() })
+        .then(function () { sonar('click'); Cuentas.avisarPrivado(pv.uid, pv.nombre, Cuentas.nombrePublico(), r.slice(0, 200)).catch(function () {}); })
+        .catch(function () { var it = $('chat-texto'); if (it) it.value = r; consejoTemporal(T('chat_error')); sonar('error'); });
+    }
+    if (dest) { mandar(dest, resto); return true; }
+    var mm = texto.match(/^@(\S+)(?:\s+([\s\S]*))?$/); if (!mm) return false;
+    var buscado = mm[1].toLowerCase();
+    Cuentas.buscarJugador(mm[1]).then(function (l) {
+      var x = (l || []).filter(function (a) { return a.uid !== yo && String(a.nombre || '').toLowerCase() === buscado; })[0];
+      if (x) mandar({ uid: x.uid, nombre: x.nombre }, (mm[2] || '').trim());
+      else { inp.value = texto; consejoTemporal('🔍 ' + L('No encontré a ', 'Could not find ') + escaparHTML(mm[1]) + L('. Toca su nombre en el chat y elige «Susurrar».', '. Tap their name in the chat and choose «Whisper».')); sonar('error'); }
+    }).catch(function () { inp.value = texto; consejoTemporal(T('chat_error')); sonar('error'); });
+    return true;
   }
   function abrirPrivado(uid, nombre) {
     if (!hayCuenta() || !uid) return;
@@ -16194,7 +16223,7 @@
       if (que === 'borrar') { if (idMsg) Cuentas.borrarChat(chat.canal, idMsg).catch(function () {}); return; }
       if (que === 'mapa' && alGuardada && esCuentaDueno()) { var cg = celdaDe(alGuardada.x, alGuardada.y); cerrarPanel(); if (!enMundo) { irAVista('mundo'); setTimeout(function () { if (enMundo) irACoordenadas(cg.x, cg.y); }, 1700); } else irACoordenadas(cg.x, cg.y); return; }
       if (que === 'regalar') { rgElegido = { uid: uid, nombre: nombre }; rgLista = [{ uid: uid, nombre: nombre, poder: alGuardada ? alGuardada.poder : 0 }]; abrirRegalar(); return; }
-      if (que === 'susurrar') { abrirPanelChat('global'); var it = $('chat-texto'); if (it) { it.value = '@' + nombre + ' '; it.focus(); } return; }
+      if (que === 'susurrar') { abrirPrivado(uid, nombre); setTimeout(function () { var it = $('chat-texto'); if (it) it.focus(); }, 50); return; } /* v11.89: susurrar = hablar en privado */
       if (que === 'mensaje') { abrirPrivado(uid, nombre); setTimeout(function () { var it2 = $('chat-texto'); if (it2) it2.focus(); }, 50); return; }
       if (que === 'ignorar') { var bi = bloqueados().indexOf(uid); if (bi < 0) { bloqueados().push(uid); consejoTemporal(T('chat_bloqueado', { n: escaparHTML(nombre) })); } else { bloqueados().splice(bi, 1); consejoTemporal(L('Ya no ignoras a ', 'You no longer ignore ') + escaparHTML(nombre)); } guardar(true); if (panelActual && panelActual.tipo === 'chat') abrirPanelChat(); actualizarBadgeChat(); return; }
       if (que === 'denunciar') {
