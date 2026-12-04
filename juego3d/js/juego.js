@@ -5901,7 +5901,7 @@
       var u = Math.max(0, Math.min(1, (ahora - v.sale) / Math.max(1, v.llega - v.sale)));
       var g = M3.columnas[v.id];
       if (!g) {
-        g = new THREE.Group(); var tipoC = v.enemigo ? 'miliciano' : 'espadachin', col; if (v.carro) { col = new THREE.Group(); var mc = modeloCarreta(); mc.rotation.y = -Math.PI / 2; col.add(mc); col.userData.us = []; } else if (v.tienda) col = modeloTienda(); else col = modeloColumna(v.color, tipoC); /* v8.14: tienda en el terreno */ g.add(col); g.userData.col = col; col.traverse(function (o) { o.frustumCulled = false; });
+        g = new THREE.Group(); var tipoC = v.enemigo ? 'miliciano' : 'espadachin', col; if (v.carro) { col = new THREE.Group(); var mc = modeloCarreta(); mc.rotation.y = -Math.PI / 2; col.add(mc); col.userData.us = []; } else if (v.tienda) col = modeloTienda(); else col = modeloColumna(v.color, tipoC); /* v8.14: tienda en el terreno */ g.add(col); g.userData.col = col; col.traverse(function (o) { o.frustumCulled = false; }); if (!v.carro && !v.tienda && M.FIGURA_TROPA[tipoC] && !M.figuraLista(M.FIGURA_TROPA[tipoC])) { g.userData.sinFig = tipoC; g.userData.colColor = v.color; } /* v11.94: aún sin el modelo 3D bueno */
         if (v.botin) { var saco = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshLambertMaterial({ color: 0xe8c45a })); saco.position.set(0, 0.25, -0.75); col.add(saco); }
         var lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(p0.x, 0.14, p0.z), new THREE.Vector3(p1.x, 0.14, p1.z)]);
         var linea = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: v.color === 0x3fe05a ? 0x3fe05a : 0xff3a2a, dashSize: 0.55, gapSize: 0.35, transparent: true, opacity: 1 })); /* v7.18: verde las tuyas, roja la que te ataca */ linea.computeLineDistances(); M3.e.add(linea); g.userData.linea = linea;
@@ -5914,6 +5914,10 @@
         if (M3.camelot) { col.scale.setScalar(v.carro ? 1 : v.tienda ? (M3.ov ? 1.3 : 1.8) : (M3.ov ? 2.6 : 3.6)); if (M3.ov) somb.scale.setScalar(1.6); linea.material.depthTest = false; linea.renderOrder = 7; }
       }
       g.position.set(p0.x + (p1.x - p0.x) * u, 0.06, p0.z + (p1.z - p0.z) * u);
+      /* v11.94 (dueño: «¿por qué quedaron los muñecos esos cuando vas a atacar?, se ve feo»): si la marcha salió antes de que llegara el modelo 3D
+         de la tropa (pasa al atacar nada más entrar, sobre todo en cuentas nuevas), se quedaba para siempre con los muñecos hechos con código.
+         Ahora, en cuanto el modelo llega, la columna se cambia por la buena. */
+      if (g.userData.sinFig && M.figuraLista(M.FIGURA_TROPA[g.userData.sinFig])) { var colV = g.userData.col, colN = modeloColumna(g.userData.colColor, g.userData.sinFig); colN.traverse(function (o) { o.frustumCulled = false; }); colN.visible = colV.visible; colV.children.slice().forEach(function (h) { if (!(h.isMesh && h.geometry && h.geometry.type === 'SphereGeometry')) return; colV.remove(h); colN.add(h); }); g.remove(colV); g.add(colN); g.userData.col = colN; g.userData.sinFig = null; }
       g.userData.col.rotation.y = Math.atan2(p1.x - p0.x, p1.z - p0.z);
       // caminan solo mientras van por el camino; antes de salir (peleando) y al llegar se quedan quietos
       var anda = !v.quieto && ahora >= v.sale && u < 1;
