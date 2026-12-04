@@ -11,6 +11,7 @@ permissions:
   contents: write
 jobs:
   pruebas:
+    if: "!contains(github.event.head_commit.message, '[verificar]')"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +47,45 @@ jobs:
             git rm -rqf --cached . >/dev/null 2>&1 || true
             mkdir -p r && cp /tmp/pruebas.txt "r/pruebas-${GITHUB_SHA::7}.txt" 2>/dev/null || echo "sin resultado" > "r/pruebas-${GITHUB_SHA::7}.txt"
             git add r && git commit -qm "pruebas ${GITHUB_SHA::7}" && git push -q origin servidores-resultados && break
+            sleep 5
+          done
+  verificar:
+    if: contains(github.event.head_commit.message, '[verificar]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar lo publicado (solo lectura)
+        env:
+          CLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TK || secrets.IREBASE_SERVICE_ACCOUNT_TK }}
+        run: |
+          set +e
+          printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/clave.json" --quiet >/dev/null 2>&1
+          P=tiny-kingdom-pegao; TOK=$(gcloud auth print-access-token)
+          {
+            echo "== Bases de datos =="; gcloud firestore databases list --project $P --format='value(name,locationId)' 2>&1 | sed 's#projects/[^/]*/databases/##'
+            echo; echo "== Reglas publicadas por base =="
+            for B in '(default)' reino-1; do echo "-- $B"; curl -s -H "Authorization: Bearer $TOK" "https://firebaserules.googleapis.com/v1/projects/$P/releases/cloud.firestore/$B" | grep -oE '"(rulesetName|updateTime)": "[^"]*"'; done
+            R=$(curl -s -H "Authorization: Bearer $TOK" "https://firebaserules.googleapis.com/v1/projects/$P/releases/cloud.firestore" | grep -oE '"rulesetName": "[^"]*"' | head -1 | cut -d'"' -f4)
+            echo "-- (sin nombre / default antiguo): $R"
+            for B in '(default)' reino-1; do RS=$(curl -s -H "Authorization: Bearer $TOK" "https://firebaserules.googleapis.com/v1/projects/$P/releases/cloud.firestore/$B" | grep -oE '"rulesetName": "[^"]*"' | cut -d'"' -f4); [ -n "$RS" ] && curl -s -H "Authorization: Bearer $TOK" "https://firebaserules.googleapis.com/v1/$RS" | grep -o 'function acceso()' | head -1 | sed "s/^/   $B tiene candado: /"; done
+            R2=$(curl -s -H "Authorization: Bearer $TOK" "https://firebaserules.googleapis.com/v1/projects/$P/releases/cloud.firestore" | grep -oE '"rulesetName": "[^"]*"' | cut -d'"' -f4); [ -n "$R2" ] && curl -s -H "Authorization: Bearer $TOK" "https://firebaserules.googleapis.com/v1/$R2" | grep -o 'function acceso()' | head -1 | sed 's/^/   default antiguo tiene candado: /'
+            echo; echo "== Funciones =="; gcloud functions list --project $P --format='value(name,state,updateTime)' 2>&1 | sed 's#projects/[^/]*/locations/[^/]*/functions/##'
+            echo; echo "== servidoresV2 contesta =="; curl -s -X POST -H 'Content-Type: application/json' -d '{"data":{"accion":"lista"}}' https://us-central1-$P.cloudfunctions.net/servidoresV2 | head -c 300; echo
+            echo; echo "== Un jugador sin permiso en s0 (guardarPartida sin sesión) =="; curl -s -o /dev/null -w "%{http_code}\n" -X POST -H 'Content-Type: application/json' -d '{"data":{}}' https://us-central1-$P.cloudfunctions.net/guardarPartida
+            echo; echo "== Últimos errores de funciones (15 min) =="; gcloud logging read "resource.type=\"cloud_run_revision\" AND severity>=ERROR AND timestamp>=\"$(date -u -d '-15 min' +%Y-%m-%dT%H:%M:%SZ)\"" --project $P --limit 10 --format='value(timestamp,resource.labels.service_name,textPayload)' 2>&1 | cut -c1-250
+          } > /tmp/ver.txt
+          cat /tmp/ver.txt; rm -f "$RUNNER_TEMP/clave.json"
+      - name: Guardar
+        if: always()
+        run: |
+          git config user.name "bk-pruebas"; git config user.email "bk-pruebas@users.noreply.github.com"
+          grep -vE "@" /tmp/ver.txt > /tmp/v2.txt || echo nada > /tmp/v2.txt
+          for i in 1 2 3; do
+            git fetch origin servidores-resultados && git checkout -B servidores-resultados origin/servidores-resultados || git checkout --orphan servidores-resultados
+            git rm -rqf --cached . >/dev/null 2>&1 || true
+            mkdir -p r && cp /tmp/v2.txt "r/verificar-${GITHUB_SHA::7}.txt"
+            git add r && git commit -qm "verificar ${GITHUB_SHA::7}" && git push -q origin servidores-resultados && break
             sleep 5
           done
   copia:
