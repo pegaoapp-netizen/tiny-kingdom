@@ -79,6 +79,60 @@ exports.webhookStripe = onRequest({ secrets: [STRIPE_SECRET, STRIPE_WEBHOOK_SECR
 });
 
 
+/* ===== v11.96 (dueño: «poner Stripe para cobrar en la página web, ya que todavía no sacamos las apps»): PAGO WEB CON STRIPE =====
+ * pagoWebV2 (callable), solo en el navegador (en las apps cobran Apple y Google):
+ *   accion «estado»    → { listo } si ya está puesta la clave de Stripe (si no, la tienda sigue diciendo «todavía no»).
+ *   accion «crear»     → crea una sesión de Stripe Checkout con el PRECIO DEL SERVIDOR (el teléfono no lo decide), el ID del jugador
+ *                        y su servidor; devuelve la dirección de la página de pago de Stripe.
+ *   accion «verificar» → al volver de Stripe (o al abrir el juego otra vez) pregunta a Stripe si esa sesión está PAGADA y es de ESTE jugador;
+ *                        si sí, crea compras/st_<sesión> una sola vez (la misma que usaría el webhook: nunca se entrega dos veces).
+ * Clave: secreto STRIPE_SECRET (una «clave restringida» rk_live_… con permiso de escritura en Checkout Sessions). Nunca va en el código. */
+const PRECIO_USD = { tk_gemas_100: 499, tk_gemas_300: 999, tk_gemas_700: 1999, tk_gemas_2100: 4999, tk_gemas_6300: 6999, tk_gemas_12600: 9999, tk_pack_constructor: 299, tk_pack_guerrero: 999, tk_pack_pirata: 1999 }; /* centavos, igual que js/sistemas/pagos.js */
+const NOMBRE_WEB = { tk_gemas_100: '100 gemas', tk_gemas_300: '300 gemas', tk_gemas_700: '700 gemas', tk_gemas_2100: '2.100 gemas', tk_gemas_6300: '6.300 gemas', tk_gemas_12600: '12.600 gemas', tk_pack_constructor: 'Pack Constructor', tk_pack_guerrero: 'Pack Guerrero', tk_pack_pirata: 'Pack Pirata' };
+const ORIGENES = ['https://brotherkingdom.com', 'https://www.brotherkingdom.com', 'https://tinykingdom-pegao.web.app', 'https://tinykingdom-pegao.firebaseapp.com'];
+function claveStripe() { const k = String(STRIPE_SECRET.value() || '').trim(); return /^(sk|rk)_(live|test)_/.test(k) ? k : ''; }
+async function stripeApi(metodo, ruta, campos) {
+  const r = await fetch('https://api.stripe.com/v1/' + ruta, { method: metodo, headers: Object.assign({ Authorization: 'Bearer ' + claveStripe() }, campos ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}), body: campos ? new URLSearchParams(campos).toString() : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { console.error('Stripe ' + ruta + ' ' + r.status + ': ' + JSON.stringify(j.error || j).slice(0, 300)); throw new HttpsError('unavailable', 'Stripe no respondió'); }
+  return j;
+}
+exports.pagoWebV2 = onCall({ secrets: [STRIPE_SECRET], region: 'us-central1' }, async (req) => {
+  const d = req.data || {}, accion = String(d.accion || '');
+  if (accion === 'estado') return { listo: !!claveStripe(), prueba: /_test_/.test(claveStripe()) };
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
+  if (!claveStripe()) throw new HttpsError('failed-precondition', 'Stripe todavía no está configurado');
+  const uid = req.auth.uid;
+  if (accion === 'crear') {
+    const producto = String(d.producto || ''), prod = CATALOGO[producto], cent = PRECIO_USD[producto];
+    if (!prod || !cent) throw new HttpsError('invalid-argument', 'Producto desconocido');
+    const srv = (await Servidores.resolver(req, Date.now())).id; /* las gemas van al servidor donde está jugando */
+    const origen = ORIGENES.indexOf(String(d.origen || '')) >= 0 ? String(d.origen) : ORIGENES[0];
+    const s = await stripeApi('POST', 'checkout/sessions', {
+      mode: 'payment', client_reference_id: uid,
+      'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': String(cent),
+      'line_items[0][price_data][product_data][name]': 'Brother Kingdom · ' + (NOMBRE_WEB[producto] || producto),
+      'metadata[producto]': producto, 'metadata[srv]': srv, 'metadata[uid]': uid,
+      'payment_intent_data[metadata][producto]': producto, 'payment_intent_data[metadata][uid]': uid,
+      success_url: origen + '/?pago=ok&sid={CHECKOUT_SESSION_ID}', cancel_url: origen + '/?pago=cancelado'
+    });
+    return { url: s.url, sid: s.id };
+  }
+  if (accion === 'verificar') {
+    const sid = String(d.sid || ''); if (!/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(sid)) throw new HttpsError('invalid-argument', 'Sesión no válida');
+    const s = await stripeApi('GET', 'checkout/sessions/' + encodeURIComponent(sid));
+    if (s.client_reference_id !== uid) throw new HttpsError('permission-denied', 'Ese pago no es de esta cuenta');
+    if (s.status === 'expired') return { estado: 'caducado' };
+    if (s.payment_status !== 'paid') return { estado: 'sin-pagar' };
+    const producto = (s.metadata && s.metadata.producto) || '', prod = CATALOGO[producto], srv = (s.metadata && s.metadata.srv) || 's0';
+    if (!prod || !Servidores.ID_OK.test(srv)) throw new HttpsError('invalid-argument', 'Producto desconocido');
+    if (PRECIO_USD[producto] && s.amount_total < PRECIO_USD[producto]) throw new HttpsError('failed-precondition', 'El importe no cuadra');
+    const nueva = await crearCompra('st_' + s.id, { uid, producto, plataforma: 'web', gemas: prod.gemas, objetos: prod.objetos || {} }, Servidores.dbDe(srv));
+    return { estado: 'pagado', nueva };
+  }
+  throw new HttpsError('invalid-argument', 'Acción desconocida');
+});
+
 /* ===== v10.25 (combate, fase 1): EL SERVIDOR ES EL JUEZ DE LAS BATALLAS =====
  * resolverAtaque (callable): el atacante o el defensor avisan «ya llegó»; el servidor lo resuelve una sola vez.
  * resolverAtaquesPendientes (cada minuto): resuelve los ataques que llegaron y nadie avisó (los dos con el juego cerrado).

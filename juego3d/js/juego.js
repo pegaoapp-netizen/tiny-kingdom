@@ -13712,7 +13712,7 @@
         '<div class="gp-txt"><b>' + p.nombre[estado.idioma === 'en' ? 1 : 0] + '</b><div class="gp-n">' + formatoNumero(p.gemas) + ' ' + L('gemas', 'gems') + '</div>' +
         '<button class="comprar gp-precio" data-accion="gemas-paq" data-i="' + i + '">US$ ' + p.precio + '</button></div></div>';
     });
-    h += '</div>' + htmlBonoGemas() /* v9.91 */ + '<p class="tt-pie">' + L('Pago seguro • Oferta limitada', 'Secure payment • Limited offer') + '<br>💳 ' + L('Las compras con dinero real todavía no están activas: no se cobra nada.', 'Real-money purchases are not active yet: nothing is charged.') + '</p>';
+    h += '</div>' + htmlBonoGemas() /* v9.91 */ + '<p class="tt-pie">' + L('Pago seguro • Oferta limitada', 'Secure payment • Limited offer') + '<br>💳 ' + (window.Pagos && Pagos.activo() ? L('Pago seguro con tarjeta (Stripe). Las gemas llegan solas al volver al juego.', 'Secure card payment (Stripe). Gems arrive by themselves when you come back.') : L('Las compras con dinero real todavía no están activas: no se cobra nada.', 'Real-money purchases are not active yet: nothing is charged.')) + '</p>';
     abrirPanel(L('Tienda', 'Shop'), h, { tipo: 'gemas' }); $('panel').classList.add('iv-panel', 'tg-panel');
   }
   // v7.92: dinero real por Pagos (Google Play / App Store en la app, Stripe en la web). La entrega llega por compras/{id}.
@@ -13727,6 +13727,10 @@
     });
     return true;
   }
+  /* v11.96: al volver de la página de pago de Stripe */
+  setTimeout(function () { var v = window.__tkPagoVuelta; if (!v) return; window.__tkPagoVuelta = null;
+    if (v === 'ok') { consejoTemporal('✅ ' + L('Pago recibido. Entregando tus gemas…', 'Payment received. Delivering your gems…')); var n = 0, it = setInterval(function () { n++; try { cobrarCompras(); } catch (e) {} if (n >= 6) clearInterval(it); }, 5000); }
+    else consejoTemporal(L('Pago cancelado. No se cobró nada.', 'Payment cancelled. Nothing was charged.')); }, 6000);
   var cobrandoCompras = false;
   function cobrarCompras() {
     if (!hayCuenta() || !Cuentas.comprasPendientes || cobrandoCompras) return;

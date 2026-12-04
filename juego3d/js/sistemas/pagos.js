@@ -19,7 +19,9 @@
     funcion: 'verificarCompraNativa',        // Cloud Function (callable) que valida el recibo
     region: 'us-central1',
     // web: un Payment Link de Stripe por producto (https://buy.stripe.com/…); el juego le añade ?client_reference_id=<uid>
-    stripe: {}
+    stripe: {},
+    /* v11.96: Stripe en la web por la función pagoWebV2 (sin Payment Links). Se enciende sola cuando el dueño pone la clave en la nube. */
+    funcionWeb: 'pagoWebV2', webListo: false
   };
   // mismos IDs en Google Play Console, App Store Connect, RevenueCat y Stripe
   var CATALOGO = {
@@ -64,13 +66,19 @@
   function reintentar() {
     var l = leerPend(); if (!l.length || !uidActual()) return Promise.resolve(0);
     return l.reduce(function (pr, d) {
+      if (d.web) { /* v11.96: pago de Stripe en la web: se pregunta si ya está pagado */
+        if (Date.now() - (d.t || 0) > 3 * 86400000) { guardarPend(leerPend().filter(function (x) { return x.k !== d.k; })); return pr; }
+        return pr.then(function (n) { return llamarFuncion({ accion: 'verificar', sid: d.sid }, CONFIG.funcionWeb).then(function (r) {
+          if (r && (r.estado === 'pagado' || r.estado === 'caducado')) guardarPend(leerPend().filter(function (x) { return x.k !== d.k; }));
+          return r && r.estado === 'pagado' ? n + 1 : n; }, function (e) { if (/no es de esta cuenta|no válida/i.test(String(e && e.message))) guardarPend(leerPend().filter(function (x) { return x.k !== d.k; })); return n; }); });
+      }
       return pr.then(function (n) { return llamarFuncion(d).then(function () { guardarPend(leerPend().filter(function (x) { return x.k !== d.k; })); return n + 1; }, function () { return n; }); });
     }, Promise.resolve(0));
   }
   function activo() {
     if (!CONFIG.activo) return false;
     var pl = detectarPlataformaPago();
-    return pl === 'web' ? Object.keys(CONFIG.stripe).length > 0 : !!(plugin() && CONFIG.revenuecat[pl]);
+    return pl === 'web' ? (CONFIG.webListo || Object.keys(CONFIG.stripe).length > 0) : !!(plugin() && CONFIG.revenuecat[pl]);
   }
   // precio que se muestra: en la app, el de la tienda (en la moneda del jugador); en la web, el del catálogo
   function precios() {
@@ -85,6 +93,15 @@
     var prod = CATALOGO[id]; if (!prod) return Promise.reject(new Error('Producto desconocido: ' + id));
     if (!CONFIG.activo) return Promise.reject(new Error('inactivo'));
     var pl = detectarPlataformaPago();
+    if (pl === 'web' && CONFIG.webListo) {
+      /* v11.96: el servidor crea la página de pago de Stripe (con su precio); se apunta ANTES de ir, para comprobarla al volver */
+      return llamarFuncion({ accion: 'crear', producto: id, origen: location.origin }, CONFIG.funcionWeb).then(function (r) {
+        if (!r || !r.url || !r.sid) throw new Error('Stripe no devolvió la página de pago');
+        var l = leerPend(); l.push({ k: 'st:' + r.sid, web: 1, sid: r.sid, t: Date.now() }); guardarPend(l);
+        location.href = r.url;
+        return { ok: true, plataforma: pl, redirige: true };
+      });
+    }
     if (pl === 'web') {
       var url = CONFIG.stripe[id]; if (!url) return Promise.reject(new Error('Sin enlace de Stripe para ' + id));
       location.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(uid || '');
@@ -104,13 +121,24 @@
       });
   }
   // llamada a una Cloud Function «callable» sin el SDK de Functions (protocolo HTTPS: { data } + token del jugador)
-  function llamarFuncion(datos) {
+  function llamarFuncion(datos, nombreF) {
     var u = window.firebase && firebase.auth && firebase.auth().currentUser;
     if (!u) return Promise.reject(new Error('Sin sesión'));
     var proyecto = (window.FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) || (firebase.app().options || {}).projectId;
     return u.getIdToken().then(function (tok) {
-      return fetch('https://' + CONFIG.region + '-' + proyecto + '.cloudfunctions.net/' + CONFIG.funcion, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ data: datos }) });
+      return fetch('https://' + CONFIG.region + '-' + proyecto + '.cloudfunctions.net/' + (nombreF || CONFIG.funcion), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ data: datos }) });
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status)); return j.result; }); });
   }
+  /* v11.96: en la web, ¿ya está Stripe? (la función dice si el dueño puso la clave). Al volver de pagar (?pago=ok&sid=…) se apunta esa sesión y se limpia la dirección. */
+  function revisarWeb() {
+    if (detectarPlataformaPago() !== 'web') return;
+    try { var q = /[?&]sid=(cs[_](?:live|test)_[A-Za-z0-9]+)/.exec(location.search); if (q) { var l = leerPend(); if (!l.some(function (x) { return x.sid === q[1]; })) { l.push({ k: 'st:' + q[1], web: 1, sid: q[1], t: Date.now() }); guardarPend(l); } }
+      if (/[?&]pago=/.test(location.search) && history.replaceState) { window.__tkPagoVuelta = /[?&]pago=ok/.test(location.search) ? 'ok' : 'cancelado'; history.replaceState(null, '', location.pathname); } } catch (e) {}
+    var proyecto = (window.FIREBASE_CONFIG && FIREBASE_CONFIG.projectId) || (window.firebase && firebase.apps && firebase.apps.length ? (firebase.app().options || {}).projectId : '');
+    if (!proyecto) { setTimeout(revisarWeb, 3000); return; }
+    fetch('https://' + CONFIG.region + '-' + proyecto + '.cloudfunctions.net/' + CONFIG.funcionWeb, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { accion: 'estado' } }) })
+      .then(function (r) { return r.json(); }).then(function (j) { CONFIG.webListo = !!(j && j.result && j.result.listo); CONFIG.webPrueba = !!(j && j.result && j.result.prueba); }).catch(function () {});
+  }
+  setTimeout(revisarWeb, 1500);
   window.Pagos = { CONFIG: CONFIG, CATALOGO: CATALOGO, detectarPlataformaPago: detectarPlataformaPago, activo: activo, iniciar: iniciar, precios: precios, comprarProducto: comprarProducto, reintentar: reintentar };
 })();
