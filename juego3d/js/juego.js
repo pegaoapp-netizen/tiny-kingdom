@@ -5400,8 +5400,7 @@
       var hp = '<button class="co-pliega co-abrir" data-plegar="0">⏳ ' + lista.length + ' · ' + fmtTiempo(Math.ceil(fm)) + ' ▸</button>';
       if (hp !== colasHTML) { colasHTML = hp; box.innerHTML = hp; }
       box.style.display = '';
-      var mi0 = $('mision'), mr0 = mi0 ? mi0.getBoundingClientRect() : null, tk0 = $('tk-arriba');
-      box.style.top = Math.round(mr0 && mr0.height > 0 && mr0.bottom < innerHeight * 0.5 && getComputedStyle(mi0).display !== 'none' && !mi0.classList.contains('oculto') ? mr0.bottom + 6 : (tk0 ? tk0.getBoundingClientRect().bottom : 60) + 8) + 'px';
+      ponerColasAbajo(box);
       return;
     }
     // la caja se arma solo cuando cambia lo que hay; el tiempo y la barra se actualizan sin rehacerla (así el botón responde)
@@ -5414,11 +5413,16 @@
     if (h !== colasHTML) { colasHTML = h; box.innerHTML = h; }
     box.querySelectorAll('.co-fila').forEach(function (fi, i) { var d = datos[i]; if (!d) return; var bi = fi.querySelector('.co-barra i'), bs = fi.querySelector('.co-barra span'); bi.style.width = d.pct + '%'; if (bs.textContent !== d.t) bs.textContent = d.t; });
     box.style.display = h ? '' : 'none';
-    var mi = $('mision'), top = 0;
-    var mr = mi ? mi.getBoundingClientRect() : null;
-    if (mr && mr.height > 0 && mr.bottom < innerHeight * 0.5 && getComputedStyle(mi).display !== 'none' && !mi.classList.contains('oculto')) top = mr.bottom + 6; // v7.33: si la misión está abajo, la cola va arriba
-    else { var tk = $('tk-arriba'); top = (tk ? tk.getBoundingClientRect().bottom : 60) + 8; }
-    box.style.top = Math.round(top) + 'px';
+    if (h) ponerColasAbajo(box);
+  }
+  /* v11.80 (dueño: «el tiempo de las construcciones tiene que ir abajo, no arriba»): la caja de obras va abajo, justo encima de la misión 📜
+     (o de Territorios · Marchar · Procesos, o del chat, lo primero que haya); se mide con «top» para que cuadre en Safari del iPhone */
+  function ponerColasAbajo(box) {
+    var tope = innerHeight;
+    function subir(e) { if (!e || !e.offsetHeight || getComputedStyle(e).display === 'none' || e.classList.contains('oculto')) return; var r = e.getBoundingClientRect(); if (r.height > 0 && r.top > innerHeight * 0.45 && r.top < tope) tope = r.top; }
+    subir($('mision')); var dk = $('dock-procesos'); if (dk) dk.querySelectorAll('.dk-tabs, #dk-lista, .dk-cab, #dk-txt').forEach(subir); subir($('chat-barra')); subir($('abajo'));
+    var tk = $('tk-arriba'), min = (tk ? tk.getBoundingClientRect().bottom : 60) + 8;
+    box.style.bottom = 'auto'; box.style.top = Math.round(Math.max(min, tope - box.offsetHeight - 6)) + 'px';
   }
   function abrirAcelerar(que, resultado) {
     var v = $('acelerar-elegir'); if (v) v.remove();
