@@ -12704,8 +12704,6 @@
       }).join('') +
       (azarGrid.every(function (x) { return !x; }) && !azarAvisoVisto ? '<div class="az-cinta az-cinta-aviso">' + (prem ? '<div class="az-raros"><span>' + L('¡Gana uno de estos premios raros!', 'Win one of these rare prizes!') + '</span><div>' + RAROS_AZAR.map(function (k) { return '<b title="' + escaparHTML(N(k)) + '">' + OBJETOS[k].icono + '</b>'; }).join('') + '</div></div>' : '') +
         L('¡Toca el cofre que quieras abrir! Cada uno cuesta ' + costo + ' ficha' + (costo > 1 ? 's' : '') + '.', 'Tap the chest you want to open! Each costs ' + costo + ' token' + (costo > 1 ? 's' : '') + '.') + '</div>' /* v9.81: la cuenta de fichas sale una sola vez, encima de los botones */ : '') + '</div>' +
-      '<p class="az-tienes">' + /* v9.81: «Tienes: X fichas» ya sale grande encima de los botones */ (estado.gemasInfinitas ? '' : '🎁 ' + L('Gratis hoy: ', 'Free today: ') + fichasGratisHoy() + ' / ' + gratisPorNivel() + ' · ') + L('Nv 1-9: 1 gratis al día · Nv 10-19: 2 · Nv 20+: 3. Las gratis se pierden si no las usas hoy.', 'Lv 1-9: 1 free a day · Lv 10-19: 2 · Lv 20+: 3. Free ones expire at the end of the day.') + '</p>' +
-      '<p class="az-elige">👆 ' + L('Tú eliges: toca un cofre cerrado para abrirlo.', 'You choose: tap a closed chest to open it.') + '</p>' + /* v8.44 */
       '<div class="az-botones">' + (azarGrid.every(function (x) { return x; }) ? '<button class="az-b verde" data-accion="azar-nuevo">🔄 ' + L('Tablero nuevo', 'New board') + '</button>' : '') +
       (prem ? /* v11.59 (dueño): el Premium vende 6 fichas (una jugada) y 54 (un tablero entero), a 5 gemas cada una */
         '<div class="az-saldo">' + ICONO_FICHA + ' ' + L('Tienes: ', 'You have: ') + '<b>' + txtFichas(fichasRealesAzar()) + '</b> ' + L(fichasRealesAzar() === 1 ? 'ficha' : 'fichas', fichasRealesAzar() === 1 ? 'token' : 'tokens') + '</div>' +
@@ -12716,7 +12714,10 @@
         '<button class="az-b azul" data-accion="azar-varios" data-n="9"' + (n >= 9 ? '' : ' disabled') + '>' + L('Abrir 9', 'Open 9') + ' · ' + ICONO_FICHA + ' 9</button>' + /* v9.90 (dueño): 9, un tablero entero */
         '<button class="az-b azul" data-accion="azar-varios" data-n="50"' + (n >= 50 ? '' : ' disabled') + '>' + L('Abrir 50', 'Open 50') + ' · ' + ICONO_FICHA + ' 50</button>' +
         '<div class="az-compra"><button class="az-b verde" data-accion="azar-comprar" data-n="1"><small><span class="ico gema"></span> ' + PRECIO_FICHA + '</small>' + L('Comprar 1 ficha', 'Buy 1 token') + '</button>' + /* v9.50: comprar fichas con gemas aquí mismo */
-        '<button class="az-b verde" data-accion="azar-comprar" data-n="9"><small><span class="ico gema"></span> ' + PRECIO_FICHA * 9 + '</small>' + L('Comprar 9 fichas', 'Buy 9 tokens') + '</button></div>') + '</div>';
+        '<button class="az-b verde" data-accion="azar-comprar" data-n="9"><small><span class="ico gema"></span> ' + PRECIO_FICHA * 9 + '</small>' + L('Comprar 9 fichas', 'Buy 9 tokens') + '</button></div>') + '</div>' +
+      /* v11.67 (dueño: «arregla eso que está tapado»): las notas van DEBAJO de los botones (antes quedaban detrás de la barra fija de botones) */
+      '<p class="az-tienes">' + /* v9.81: «Tienes: X fichas» ya sale grande encima de los botones */ (estado.gemasInfinitas ? '' : '🎁 ' + L('Gratis hoy: ', 'Free today: ') + fichasGratisHoy() + ' / ' + gratisPorNivel() + ' · ') + L('Nv 1-9: 1 gratis al día · Nv 10-19: 2 · Nv 20+: 3. Las gratis se pierden si no las usas hoy.', 'Lv 1-9: 1 free a day · Lv 10-19: 2 · Lv 20+: 3. Free ones expire at the end of the day.') + '</p>' +
+      '<p class="az-elige">👆 ' + L('Tú eliges: toca un cofre cerrado para abrirlo.', 'You choose: tap a closed chest to open it.') + '</p>'; /* v8.44 */
     abrirPanel(L('Azar', 'Lucky'), html, { tipo: 'azar' });
     $('panel').classList.add('iv-panel', 'az-panel');
     /* v9.99 (dueño, opción B): con 1 cofre abierto, el tablero se queda así (premio + los demás en gris) hasta que tocas «Vale» */
