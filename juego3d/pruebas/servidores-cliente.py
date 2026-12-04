@@ -12,7 +12,7 @@ import argparse, asyncio, functools, http.server, json, os, socketserver, sys, t
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 LISTA = [{'id': 's0', 'nombre': 'Servidor de pruebas', 'estado': 'privado', 'puedes': True, 'orden': 0},
-         {'id': 'reino-1', 'nombre': 'Reino 1', 'estado': 'preparando', 'puedes': True, 'orden': 1, 'aviso': 'Abre el lunes'},
+         {'id': 'reino-1', 'nombre': 'S01 – GÉNESIS', 'descripcion': 'Un nuevo mundo. Miles de guerreros. Una sola corona.\n\nConstruye tu reino, forja tus alianzas y conquista la historia.', 'estado': 'preparando', 'puedes': True, 'orden': 1},
          {'id': 'reino-2', 'nombre': 'Reino 2', 'estado': 'cerrado', 'puedes': False, 'orden': 2}]
 VER = [dict(x, autorizados=['u1', 'u2'], autorizadosNombres=['Cristhian', 'Felix'], funciones={'campana-nueva': True}, eventos={'navidad': False}) for x in LISTA]
 

@@ -105,7 +105,7 @@
       '.bks-caja{width:100%;max-width:520px;max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px);max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;background:#fff7e0;color:#3a2410;border:3px solid #6b4a22;border-radius:14px;overflow:hidden;font-family:inherit}' +
       /* v11.76 (dueño: «no puedo salir, queda tapado el botón de cerrar»): en el iPhone la caja medía más que la pantalla visible y la ✕ de arriba quedaba fuera; ahora mide lo que se ve */ '.bks-cab{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#6b4a22;color:#ffe9b8;font-size:18px}.bks-cab button{background:none;border:0;color:#fff;font-size:22px;min-width:44px;min-height:44px}' +
       '.bks-cuerpo{overflow:auto;padding:10px 12px 14px;-webkit-overflow-scrolling:touch}.bks-cuerpo h3{margin:14px 0 6px;font-size:16px}.bks-cuerpo p{margin:6px 0}' +
-      '.bks-s{display:flex;align-items:center;gap:8px;margin:7px 0;padding:10px;border-radius:12px;background:#fffaf0;border:2px solid #c9a86a}.bks-s.yo{border-color:#3f8a26;background:#eef8e6}.bks-s b{flex:1}.bks-s small{display:block;color:#7a5a30;font-weight:400}' +
+      '.bks-desc{white-space:pre-line;font-style:italic;margin:2px 0 3px}.bks-s{display:flex;align-items:center;gap:8px;margin:7px 0;padding:10px;border-radius:12px;background:#fffaf0;border:2px solid #c9a86a}.bks-s.yo{border-color:#3f8a26;background:#eef8e6}.bks-s b{flex:1}.bks-s small{display:block;color:#7a5a30;font-weight:400}' +
       '.bks-b{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid #6b4a22;background:#fff;color:#3a2410;font:inherit;font-weight:700}.bks-b.v{background:#3f8a26;border-color:#2c6619;color:#fff}.bks-b.r{background:#b3261e;border-color:#7d1a15;color:#fff}.bks-b:disabled{opacity:.45}' +
       '.bks-fila{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.bks-fila .bks-b{flex:1 1 auto}.bks-num{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.bks-num div{background:#fffaf0;border:1px solid #c9a86a;border-radius:10px;padding:8px}.bks-num b{display:block;font-size:20px}' +
       '.bks-in{width:100%;box-sizing:border-box;min-height:44px;font:inherit;background:#fff!important;color:#3a2410!important;-webkit-text-fill-color:#3a2410;border:2px solid #6b4a22!important;border-radius:10px;padding:6px 10px;margin:4px 0}.bks-mal{color:#b3261e}.bks-chip{display:inline-flex;align-items:center;gap:4px;margin:3px;padding:6px 10px;border-radius:20px;background:#fff;border:1px solid #c9a86a}.bks-chip button{border:0;background:none;color:#b3261e;font-size:16px;min-width:30px;min-height:30px}' +
@@ -123,7 +123,7 @@
 
   function filaServidor(s) {
     var yo = s.id === srv;
-    return '<div class="bks-s' + (yo ? ' yo' : '') + '"><b>' + esc(s.nombre) + '<small>' + etiqueta(s.estado) + (s.aviso ? ' · ' + esc(s.aviso) : '') + '</small></b>' +
+    return '<div class="bks-s' + (yo ? ' yo' : '') + '"><b>' + esc(s.nombre) + (s.descripcion ? '<small class="bks-desc">' + esc(s.descripcion) + '</small>' : '') + '<small>' + etiqueta(s.estado) + (s.aviso ? ' · ' + esc(s.aviso) : '') + '</small></b>' +
       (yo ? '<span>✅ ' + L('Aquí', 'Here') + '</span>' : '<button class="bks-b v" data-ir="' + esc(s.id) + '"' + (s.puedes ? '' : ' disabled') + '>' + L('Entrar', 'Enter') + '</button>') + '</div>';
   }
 
@@ -219,7 +219,7 @@
         '<h3>🧪 ' + L('Funciones (actualizaciones)', 'Features (updates)') + '</h3><p><small>' + L('Las mejoras nuevas se encienden primero en el servidor de pruebas; cuando funcionan, se pasan aquí sin tocar el progreso de nadie.', 'New features are switched on first on the test server; when they work, they are passed here without touching anyone\'s progress.') + '</small></p>' + inter('funciones', fun) +
         (s.id !== 's0' ? '<div class="bks-fila"><button class="bks-b" data-copiar="1">⬇️ ' + L('Copiar funciones del servidor de pruebas', 'Copy features from the test server') + '</button></div>' : '') +
         '<h3>🎉 ' + L('Eventos', 'Events') + '</h3>' + inter('eventos', evs) +
-        '<h3>✏️ ' + L('Nombre', 'Name') + '</h3><div class="bks-fila"><input class="bks-in" id="bks-nombre" maxlength="30" value="' + esc(s.nombre) + '" style="flex:1 1 160px"><button class="bks-b" data-nombre="1">' + L('Guardar', 'Save') + '</button></div>' +
+        '<h3>✏️ ' + L('Nombre y descripción', 'Name and description') + '</h3><input class="bks-in" id="bks-nombre" maxlength="30" value="' + esc(s.nombre) + '"><textarea class="bks-in" id="bks-desc" maxlength="300" rows="3" placeholder="' + L('Descripción para los jugadores', 'Description for players') + '">' + esc(s.descripcion || '') + '</textarea><div class="bks-fila"><button class="bks-b" data-nombre="1">' + L('Guardar', 'Save') + '</button></div>' +
         (s.id !== srv ? '<div class="bks-fila"><button class="bks-b" data-ir="' + esc(s.id) + '">🚪 ' + L('Ir a este servidor', 'Go to this server') + '</button></div>' : '') +
         '<p id="bks-msg"></p><button class="bks-b" data-x="1" style="width:100%">✕ ' + L('Cerrar', 'Close') + '</button>';
     }
@@ -241,7 +241,7 @@
       else if (a('data-t')) { var o = {}; o[a('data-k')] = a('data-v') === 'x' ? null : a('data-v') === '1'; hacer({ accion: a('data-t'), id: sel, cambios: o }); }
       else if (a('data-add')) { var tp = a('data-add'), k = ((c.querySelector('#bks-n-' + tp) || {}).value || '').trim().toLowerCase().replace(/\s+/g, '-'); if (!/^[a-z0-9_-]{1,30}$/.test(k)) return; var o2 = {}; o2[k] = false; hacer({ accion: tp, id: sel, cambios: o2 }); }
       else if (a('data-copiar')) { if (window.confirm(L('¿Copiar aquí los interruptores de funciones del servidor de pruebas?', 'Copy the feature switches from the test server here?'))) hacer({ accion: 'copiar-funciones', de: 's0', id: sel }); }
-      else if (a('data-nombre')) hacer({ accion: 'nombre', id: sel, nombre: (c.querySelector('#bks-nombre') || {}).value || '' });
+      else if (a('data-nombre')) hacer({ accion: 'nombre', id: sel, nombre: (c.querySelector('#bks-nombre') || {}).value || '', descripcion: (c.querySelector('#bks-desc') || {}).value || '' });
       else if (a('data-ir')) cambiar(a('data-ir'));
       else if (a('data-salud')) {
         var z = c.querySelector('#bks-salud'); z.innerHTML = '⏳';
