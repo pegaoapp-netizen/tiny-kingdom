@@ -1,8 +1,16 @@
 {
-  "firestore": {
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
-  },
+  "firestore": [
+    {
+      "database": "(default)",
+      "rules": "firestore.s0.rules",
+      "indexes": "firestore.indexes.json"
+    },
+    {
+      "database": "reino-1",
+      "rules": "firestore.reinos.rules",
+      "indexes": "firestore.indexes.json"
+    }
+  ],
   "auth": {
     "providers": {
       "emailPassword": true

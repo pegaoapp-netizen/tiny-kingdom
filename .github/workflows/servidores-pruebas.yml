@@ -1,0 +1,90 @@
+# SERVIDORES (dic 2026). Solo en ramas «servidores-…» (nunca publica nada en el juego de verdad):
+#  - pruebas: reglas y funciones de los servidores en el EMULADOR de Firebase (datos de mentira).
+#  - copia:   si el mensaje del commit lleva [copia], copia de seguridad COMPLETA de la base de datos (solo lectura)
+#             al almacenamiento privado del proyecto tiny-kingdom-pegao (no a GitHub: el repositorio es público).
+# Los resultados (solo textos de «bien/mal» y recuentos, sin datos de jugadores) se dejan en la rama «servidores-resultados».
+name: Servidores (pruebas y copia)
+on:
+  push:
+    branches: ['servidores-**']
+permissions:
+  contents: write
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Preparar
+        run: |
+          cd juego3d/nube/functions && npm ci --silent && cd -
+          mkdir -p /tmp/t && cd /tmp/t && npm init -y >/dev/null && npm i --silent @firebase/rules-unit-testing@3 firebase@10 firebase-tools@13.35.1
+      - name: Probar
+        run: |
+          set +e
+          {
+            echo "== Reglas generadas al día =="; node juego3d/nube/servidores-reglas.js --comprobar 2>&1
+            echo; echo "== Revisor del juego =="; node juego3d/pruebas/revisar.js 2>&1 | tail -15
+            echo; echo "== Emulador: reglas y funciones de los servidores =="
+            cd juego3d/nube
+            RUT_MOD=/tmp/t/node_modules/@firebase/rules-unit-testing FS_MOD=/tmp/t/node_modules/firebase/firestore \
+              /tmp/t/node_modules/.bin/firebase emulators:exec --only firestore,auth --project demo-bk "node ../pruebas/servidores-nube.js" 2>&1 | grep -vE "^i  |^\s*$|Download|%" | tail -80
+            cd ../..
+            echo; echo "== Funciones: cargan sin errores =="
+            cd juego3d/nube/functions && GCLOUD_PROJECT=demo-bk node -e "const f=require('./index.js'); console.log('Funciones exportadas:', Object.keys(f).join(', '))" 2>&1 | tail -3
+          } > /tmp/pruebas.txt
+          cat /tmp/pruebas.txt
+      - name: Guardar resultado
+        if: always()
+        run: |
+          git config user.name "bk-pruebas"; git config user.email "bk-pruebas@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch origin servidores-resultados && git checkout -B servidores-resultados origin/servidores-resultados || git checkout --orphan servidores-resultados
+            git rm -rqf --cached . >/dev/null 2>&1 || true
+            mkdir -p r && cp /tmp/pruebas.txt "r/pruebas-${GITHUB_SHA::7}.txt" 2>/dev/null || echo "sin resultado" > "r/pruebas-${GITHUB_SHA::7}.txt"
+            git add r && git commit -qm "pruebas ${GITHUB_SHA::7}" && git push -q origin servidores-resultados && break
+            sleep 5
+          done
+  copia:
+    if: contains(github.event.head_commit.message, '[copia]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Copia de seguridad completa (solo lectura)
+        env:
+          CLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TK || secrets.IREBASE_SERVICE_ACCOUNT_TK }}
+        run: |
+          set +e
+          printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json" GCLOUD_PROJECT=tiny-kingdom-pegao
+          cd juego3d/nube/functions && npm ci --omit=dev --silent && cd ../..
+          ETQ="antes-servidores-$(date -u +%Y%m%d-%H%M)"
+          RESUMEN=/tmp/copia.txt node pruebas/copia-completa.js "$ETQ"
+          echo "codigo copia JSON: $?" >> /tmp/copia.txt
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/clave.json" --quiet
+          for B in tiny-kingdom-pegao.firebasestorage.app tiny-kingdom-pegao.appspot.com; do
+            if gcloud storage ls "gs://$B" >/dev/null 2>&1; then
+              echo "" >> /tmp/copia.txt; echo "Exportación oficial de Firestore (se restaura con gcloud firestore import):" >> /tmp/copia.txt
+              gcloud firestore export "gs://$B/respaldos/$ETQ/gestionada" --project tiny-kingdom-pegao --async >> /tmp/copia.txt 2>&1 && echo "  pedida en gs://$B/respaldos/$ETQ/gestionada" >> /tmp/copia.txt || echo "  no se pudo (falta permiso de exportar)" >> /tmp/copia.txt
+              break
+            fi
+          done
+          cat /tmp/copia.txt
+          rm -f "$RUNNER_TEMP/clave.json"
+      - name: Guardar resumen
+        if: always()
+        run: |
+          git config user.name "bk-pruebas"; git config user.email "bk-pruebas@users.noreply.github.com"
+          grep -vE "@|uid" /tmp/copia.txt > /tmp/copia-limpia.txt 2>/dev/null || echo "sin resumen" > /tmp/copia-limpia.txt
+          for i in 1 2 3; do
+            git fetch origin servidores-resultados && git checkout -B servidores-resultados origin/servidores-resultados || git checkout --orphan servidores-resultados
+            git rm -rqf --cached . >/dev/null 2>&1 || true
+            mkdir -p r && cp /tmp/copia-limpia.txt "r/copia-${GITHUB_SHA::7}.txt"
+            git add r && git commit -qm "copia ${GITHUB_SHA::7}" && git push -q origin servidores-resultados && break
+            sleep 5
+          done

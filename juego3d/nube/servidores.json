@@ -1,0 +1,4 @@
+{
+  "nota": "Bases de datos de los servidores de jugadores (además de la (default), que es el servidor privado de pruebas s0). Al publicar, las reglas se ponen también en cualquier otra base reino-* que exista en la nube (creadas desde el panel del dueño).",
+  "bases": ["reino-1"]
+}

@@ -175,6 +175,13 @@ try {
   fr.errores.forEach(err); if (fr.nota) console.log('  ' + fr.nota);
 } catch (e) { avi('No se pudo revisar el freno: ' + e.message); }
 
+// 13) SERVIDORES (dic 2026): las reglas de cada servidor salen de nube/firestore.rules. Si cambiaste las reglas,
+//     vuelve a generarlas con  node nube/servidores-reglas.js  (si no, el candado de los servidores se quedaría viejo).
+try {
+  const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, '..', 'nube', 'servidores-reglas.js'), '--comprobar'], { encoding: 'utf8' });
+  if (r.status !== 0) err((r.stderr || r.stdout || 'Reglas de servidores sin generar').trim());
+} catch (e) { avi('No se pudo revisar las reglas de los servidores: ' + e.message); }
+
 // resultado
 for (const a of avisos) console.log('  aviso: ' + a);
 if (errores.length) {

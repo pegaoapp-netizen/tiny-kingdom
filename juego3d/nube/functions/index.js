@@ -14,9 +14,14 @@ const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 admin.initializeApp();
-const db = admin.firestore();
 
 const Guardian = require('./seguridad/guardian.js');
+/* servidores independientes (dic 2026): cada llamada trae «_srv» y se usa la base de datos de ese servidor (servidores/servidores.js) */
+const Servidores = require('./servidores/servidores.js');
+async function dbPara(req) {
+  try { return (await Servidores.resolver(req, Date.now())).db; }
+  catch (e) { if (e instanceof Servidores.Fallo) throw new HttpsError(e.codigo, e.message); throw e; }
+}
 const REVENUECAT_SECRET = defineSecret('REVENUECAT_SECRET');
 const STRIPE_SECRET = defineSecret('STRIPE_SECRET');
 const STRIPE_WEBHOOK_SECRET = defineSecret('STRIPE_WEBHOOK_SECRET');
@@ -29,7 +34,7 @@ const CATALOGO = {
   tk_pack_pirata: { gemas: 700, objetos: { cofre_oro: 2, libro_gra: 2, acel_8h: 2, portal_elegir: 1 } }
 };
 
-async function crearCompra(id, datos) {
+async function crearCompra(id, datos, db) {
   const ref = db.collection('compras').doc(id);
   return db.runTransaction(async (t) => {
     const ya = await t.get(ref);
@@ -45,6 +50,7 @@ exports.verificarCompraNativa = onCall({ secrets: [REVENUECAT_SECRET], region: '
   const uid = req.auth.uid, { producto, plataforma, transaccion } = req.data || {};
   const prod = CATALOGO[producto];
   if (!prod) throw new HttpsError('invalid-argument', 'Producto desconocido');
+  const db = await dbPara(req); /* las gemas llegan al servidor donde se compró */
   // RevenueCat: compras sin suscripción del jugador (appUserID = uid de Firebase)
   const r = await fetch('https://api.revenuecat.com/v1/subscribers/' + encodeURIComponent(uid), { headers: { Authorization: 'Bearer ' + REVENUECAT_SECRET.value() } });
   if (!r.ok) throw new HttpsError('unavailable', 'RevenueCat no respondió');
@@ -52,7 +58,7 @@ exports.verificarCompraNativa = onCall({ secrets: [REVENUECAT_SECRET], region: '
   const lista = ((j.subscriber && j.subscriber.non_subscriptions) || {})[producto] || [];
   const tx = lista.find((x) => !transaccion || x.store_transaction_id === transaccion || x.id === transaccion) || null;
   if (!tx) throw new HttpsError('not-found', 'La tienda no confirma esa compra');
-  const nueva = await crearCompra('rc_' + (tx.store_transaction_id || tx.id), { uid, producto, plataforma: plataforma || tx.store || '', gemas: prod.gemas, objetos: prod.objetos || {} });
+  const nueva = await crearCompra('rc_' + (tx.store_transaction_id || tx.id), { uid, producto, plataforma: plataforma || tx.store || '', gemas: prod.gemas, objetos: prod.objetos || {} }, db);
   return { ok: true, nueva };
 });
 
@@ -66,7 +72,8 @@ exports.webhookStripe = onRequest({ secrets: [STRIPE_SECRET, STRIPE_WEBHOOK_SECR
     // el producto sale del Payment Link: en Stripe pon en su metadata  producto = tk_gemas_300 (etc.)
     const producto = (s.metadata && s.metadata.producto) || '';
     const prod = CATALOGO[producto];
-    if (uid && prod && s.payment_status === 'paid') await crearCompra('st_' + s.id, { uid, producto, plataforma: 'web', gemas: prod.gemas, objetos: prod.objetos || {} });
+    const srv = (s.metadata && s.metadata.srv) || 's0'; /* servidores: la web no vende (solo Google Play y Apple); si algún día vende, el Payment Link lleva metadata srv */
+    if (uid && prod && s.payment_status === 'paid' && Servidores.ID_OK.test(srv)) await crearCompra('st_' + s.id, { uid, producto, plataforma: 'web', gemas: prod.gemas, objetos: prod.objetos || {} }, Servidores.dbDe(srv));
   }
   res.json({ recibido: true });
 });
@@ -83,7 +90,7 @@ exports.resolverAtaque = onCall({ region: 'us-central1' }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
   const id = String((req.data || {}).id || '');
   if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) throw new HttpsError('invalid-argument', 'Ataque no válido');
-  const r = await Juez.resolverEnTransaccion(db, id, Date.now(), req.auth.uid);
+  const r = await Juez.resolverEnTransaccion(await dbPara(req), id, Date.now(), req.auth.uid);
   if (r.estado === 'no-existe') throw new HttpsError('not-found', 'Ese ataque no existe');
   if (r.estado === 'no-es-tuyo') throw new HttpsError('permission-denied', 'Ese ataque no es tuyo');
   return { estado: r.estado, llega: r.llega || null };
@@ -91,8 +98,16 @@ exports.resolverAtaque = onCall({ region: 'us-central1' }, async (req) => {
 
 exports.resolverAtaquesPendientes = onSchedule({ schedule: 'every 1 minutes', region: 'us-central1', timeoutSeconds: 300 }, async () => {
   /* rama combate-v2: en orden de llegada, por ciudad y en paralelo (ver Juez.resolverPendientes). Necesita el índice de firestore.indexes.json. */
-  const r = await Juez.resolverPendientes(db, Date.now(), { log: function (id, e) { console.error('No se pudo resolver', id, e && e.message); } });
-  if (r.leidos) console.log('ataques resueltos', JSON.stringify(r));
+  /* servidores: una pasada por cada servidor, en paralelo y sin que el fallo de uno pare a los demás */
+  const lista = await Servidores.todos(Date.now());
+  await Promise.all(lista.map(async function (s) {
+    const t0 = Date.now();
+    try {
+      const r = await Juez.resolverPendientes(s.db, Date.now(), { log: function (id, e) { console.error('[' + s.id + '] No se pudo resolver', id, e && e.message); } });
+      if (r.leidos) console.log('[' + s.id + '] ataques resueltos', JSON.stringify(r));
+      await Servidores.anotarJuez(s.id, r, Date.now() - t0, Date.now());
+    } catch (e) { console.error('[' + s.id + '] juez', e && e.message); await Servidores.anotarJuez(s.id, { fallos: -1 }, Date.now() - t0, Date.now()); }
+  }));
 });
 
 /* v10.40: Soporte y traductor con IA desde el servidor (ia.js) */
@@ -104,6 +119,7 @@ exports.soporteIA = require('./ia').soporteIA;
 const Heroes2 = require('./heroes/servidor.js');
 exports.heroesV2 = onCall({ region: 'us-central1' }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
+  const db = await dbPara(req);
   try { return await Heroes2.accion(db, req.auth.uid, (req.auth.token || {}).email || '', req.data || {}, Date.now()); }
   catch (e) { if (e instanceof Heroes2.Fallo) throw new HttpsError(e.codigo, e.message); console.error('heroesV2', e); throw new HttpsError('internal', 'No se pudo hacer: inténtalo otra vez.'); }
 });
@@ -113,6 +129,7 @@ exports.heroesV2 = onCall({ region: 'us-central1' }, async (req) => {
 const Caballeros2 = require('./caballeros/servidor.js');
 exports.caballerosV2 = onCall({ region: 'us-central1' }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
+  const db = await dbPara(req);
   try { return await Caballeros2.accion(db, req.auth.uid, req.data || {}, Date.now()); }
   catch (e) { if (e instanceof Caballeros2.Fallo) throw new HttpsError(e.codigo, e.message); console.error('caballerosV2', e); throw new HttpsError('internal', 'No se pudo hacer: inténtalo otra vez.'); }
 });
@@ -123,6 +140,7 @@ exports.caballerosV2 = onCall({ region: 'us-central1' }, async (req) => {
 exports.guardarPartida = onCall({ region: 'us-central1', memory: '256MiB', concurrency: 80 }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
   const d = req.data || {}, correo = (req.auth.token || {}).email || '';
+  const db = await dbPara(req);
   try {
     if (d.accion === 'dueno') return await Guardian.dueno(db, correo, d, Date.now());
     if (d.accion === 'enviar') return await Guardian.enviar(db, req.auth.uid, correo, d, Date.now()); /* fase 2: envíos entre aliados */
@@ -135,3 +153,10 @@ exports.guardarPartida = onCall({ region: 'us-central1', memory: '256MiB', concu
   } catch (e) { if (e instanceof Guardian.Fallo) throw new HttpsError(e.codigo, e.message); console.error('guardarPartida', e); throw new HttpsError('internal', 'No se pudo guardar: inténtalo otra vez.'); }
 });
 /* los regalos y compensaciones del dueño se acreditan en guardarPartida (accion «regalo» / «compensacion»), sin disparadores de Firestore */
+
+/* SERVIDORES (dic 2026): lista de servidores, entrar, y el panel del dueño (crear, abrir/cerrar, mantenimiento, autorizar, interruptores, salud) */
+exports.servidoresV2 = onCall({ region: 'us-central1', timeoutSeconds: 300 }, async (req) => {
+  const uid = req.auth ? req.auth.uid : '', correo = req.auth ? ((req.auth.token || {}).email || '') : '';
+  try { return await Servidores.accion(uid, correo, req.data || {}, Date.now()); }
+  catch (e) { if (e instanceof Servidores.Fallo) throw new HttpsError(e.codigo, e.message); console.error('servidoresV2', e); throw new HttpsError('internal', 'No se pudo hacer: inténtalo otra vez.'); }
+});

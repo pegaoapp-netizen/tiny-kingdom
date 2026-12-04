@@ -1,0 +1,645 @@
+// ARCHIVO GENERADO por nube/servidores-reglas.js desde firestore.rules (reinos). No lo edites: edita firestore.rules y vuelve a generarlo.
+rules_version = '2';
+// reglas v7.92: compras/{id} (las crea solo el servidor; el jugador las marca como cobradas)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===== SERVIDORES: candado de un servidor de JUGADORES (reino-1, reino-2…) (generado por nube/servidores-reglas.js; NO editar aquí) =====
+    // El dueño y el equipo entran siempre (para preparar y probar). Los jugadores solo con el servidor «abierto»
+    // o si su cuenta está autorizada. Mientras esté «preparando», «cerrado» o en «mantenimiento», nadie más lee ni escribe nada.
+    function acceso() {
+      return esDueno()
+        || (request.auth != null && exists(/databases/$(database)/documents/config/servidor)
+            && (get(/databases/$(database)/documents/config/servidor).data.get('estado', 'cerrado') == 'abierto'
+                || request.auth.uid in get(/databases/$(database)/documents/config/servidor).data.get('autorizados', [])
+                || request.auth.uid in get(/databases/$(database)/documents/config/servidor).data.get('equipo', [])));
+    }
+
+
+    // Tropas de un refuerzo: los 4 tipos, números enteros de 0 a 300
+    function tropasValidas(t) {
+      return t.keys().hasOnly(['espadachin', 'caballeria', 'arquero', 'guardian'])
+        && t.keys().hasAll(['espadachin', 'caballeria', 'arquero', 'guardian'])
+        && t.espadachin is int && t.espadachin >= 0 && t.espadachin <= 300
+        && t.caballeria is int && t.caballeria >= 0 && t.caballeria <= 300
+        && t.arquero is int && t.arquero >= 0 && t.arquero <= 300
+        && t.guardian is int && t.guardian >= 0 && t.guardian <= 300;
+    }
+
+    // Partida privada: cada jugador solo puede leer y escribir SU propia partida.
+    // v7.92: compras de dinero real. Solo las crea el servidor (Cloud Functions con el recibo verificado);
+    // el jugador lee las suyas y solo puede marcarlas como cobradas (una vez).
+    match /compras/{id} {
+      allow read: if acceso() && (request.auth != null && resource.data.uid == request.auth.uid
+        );
+      allow update: if acceso() && (request.auth != null && resource.data.uid == request.auth.uid
+        && resource.data.cobrada == false && request.resource.data.cobrada == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cobrada', 'cobradaEn'])
+        );
+    }
+    // v7.85: copia de seguridad del reino (solo su dueño la lee y la escribe)
+    /* mejora-seguridad: libro de cuentas del guardián (gemas que entraron, versión). El jugador lo lee; solo el servidor lo escribe. */
+    match /seguridad/{uid} {
+      allow read: if acceso() && (request.auth != null && request.auth.uid == uid
+        );
+      allow write: if acceso() && (false
+        );
+    }
+    match /incidencias/{id} { allow read, write: if acceso() && (false
+        ); } // solo el servidor; el dueño las ve en su panel (función guardarPartida, accion dueno)
+    match /respaldos/{uid} {
+      allow read: if acceso() && (request.auth != null && request.auth.uid == uid
+        );
+      allow create, update: if acceso() && (request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['partida', 'progreso', 'actualizado'])
+        && request.resource.data.partida is string && request.resource.data.partida.size() < 900000
+        && request.resource.data.progreso is int && request.resource.data.actualizado is int
+        );
+    }
+    /* mejora-seguridad: con el guardián en modo «aplicar» la partida solo la escribe el servidor (función guardarPartida) */
+    function poderPosible(uid, p) {
+      return !guardianAplica()
+        || (exists(/databases/$(database)/documents/seguridad/$(uid)) && p <= get(/databases/$(database)/documents/seguridad/$(uid)).data.get('poderMax', 0))
+        || (!exists(/databases/$(database)/documents/seguridad/$(uid)) && p <= 100000);
+    }
+    function guardianAplica() {
+      return exists(/databases/$(database)/documents/config/seguridad)
+        && get(/databases/$(database)/documents/config/seguridad).data.get('modo', 'observar') == 'aplicar';
+    }
+    match /jugadores/{uid} {
+      allow read: if acceso() && (request.auth != null && request.auth.uid == uid
+        );
+      allow create, update: if acceso() && (request.auth != null && request.auth.uid == uid && !guardianAplica()
+        && request.resource.data.keys().hasOnly(['usuario', 'partida', 'actualizado', 'version'])
+        && request.resource.data.partida is string
+        && request.resource.data.partida.size() < 900000 // v7.40: antes 20000 y los reinos grandes no se guardaban en la nube
+        && request.resource.data.actualizado is int
+        );
+      allow delete: if acceso() && (request.auth != null && request.auth.uid == uid
+        );
+    }
+
+    // Aldea pública en el mapa del mundo: todos los jugadores con cuenta la ven,
+    // pero solo su dueño la puede cambiar.
+    match /aldeas/{uid} {
+      allow read: if acceso() && (request.auth != null
+        );
+      allow create, update: if acceso() && (request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nombre', 'nivel', 'poder', 'x', 'y', 'alianza', 'actualizado', 'escudo', 'defensa', 'espia', 'mapa', 'kp', 'kpt', 'kps'])
+        && (!('kp' in request.resource.data) || (request.resource.data.kp is int && request.resource.data.kp >= 0 && request.resource.data.kp <= 1000000000000000))
+        && (!('kpt' in request.resource.data) || (request.resource.data.kpt is int && request.resource.data.kpt >= 0 && request.resource.data.kpt <= 1000000000000000))
+        && (!('kps' in request.resource.data) || request.resource.data.kps is int)
+        && (!('mapa' in request.resource.data) || request.resource.data.mapa is int)
+        && (!('espia' in request.resource.data) || (request.resource.data.espia is map && request.resource.data.espia.size() <= 10 /* v10.34: + san y esc */))
+        && (!('escudo' in request.resource.data) || request.resource.data.escudo is int)
+        && (!('defensa' in request.resource.data) || (request.resource.data.defensa is int && request.resource.data.defensa >= 0 && request.resource.data.defensa <= 100000000))
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 30
+        && request.resource.data.nivel is int && request.resource.data.nivel >= 1 && request.resource.data.nivel <= 100000
+        && request.resource.data.poder is int && request.resource.data.poder >= 0 && request.resource.data.poder <= 1000000000000000
+        && poderPosible(uid, request.resource.data.poder) /* mejora-seguridad fase 4: el poder del mapa y el ranking no pasa de lo que el servidor sabe */
+        && request.resource.data.x is int && request.resource.data.x >= 0 && request.resource.data.x < 300
+        && request.resource.data.y is int && request.resource.data.y >= 0 && request.resource.data.y < 300
+        && request.resource.data.actualizado is int
+        && (request.resource.data.alianza == null
+            || (request.resource.data.alianza is string
+                && exists(/databases/$(database)/documents/alianzas/$(request.resource.data.alianza))))
+        );
+      allow delete: if acceso() && (request.auth != null && request.auth.uid == uid
+        );
+    }
+
+    // Alianzas: el id es la etiqueta (2 a 4 letras o números, en mayúsculas).
+    // Cualquiera con cuenta puede crear una (si la etiqueta está libre) y verlas.
+    // Solo el líder puede borrarla. Nadie la puede modificar después.
+    // v6.34: torneo semanal. Cada jugador escribe solo sus puntos de la semana que corre.
+    match /torneos/{semana}/puntos/{uid} {
+      allow read: if acceso() && (request.auth != null
+        );
+      allow create, update: if acceso() && (request.auth != null && request.auth.uid == uid && !guardianAplica() /* mejora-seguridad fase 4: con «aplicar» los puntos los escribe el servidor */
+        && semana.matches('^[ep]?[0-9]{4,6}$') // v8.48: e = Entrenamiento, p = Poder
+        && request.resource.data.keys().hasOnly(['nombre', 'puntos', 'alianza', 'actualizado'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 30
+        && request.resource.data.puntos is int && request.resource.data.puntos >= 0 && request.resource.data.puntos <= 1000000000000000 // v10.44: antes 100 millones (cortaba el Torneo de Poder)
+        && (request.resource.data.alianza == null || request.resource.data.alianza is string)
+        && request.resource.data.actualizado is int
+        );
+    }
+    // v7.76: torneo de temporada (14 días). Cada jugador escribe solo sus puntos.
+    match /temporadas/{temp}/puntos/{uid} {
+      allow read: if acceso() && (request.auth != null
+        );
+      allow create, update: if acceso() && (request.auth != null && request.auth.uid == uid && !guardianAplica() /* fase 4 */
+        && temp.matches('^[0-9]{3,6}$')
+        && request.resource.data.keys().hasOnly(['nombre', 'puntos', 'liq', 'alianza', 'actualizado'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 30
+        && request.resource.data.puntos is int && request.resource.data.puntos >= 0 && request.resource.data.puntos <= 1000000000000
+        && request.resource.data.liq is int && request.resource.data.liq >= 0 && request.resource.data.liq <= request.resource.data.puntos
+        && (request.resource.data.alianza == null || request.resource.data.alianza is string)
+        && request.resource.data.actualizado is int
+        );
+    }
+    match /alianzas/{tag} {
+      allow read: if acceso() && (request.auth != null
+        );
+      allow create: if acceso() && (request.auth != null
+        && tag.matches('^[A-Z0-9]{2,4}$')
+        && request.resource.data.keys().hasOnly(['nombre', 'tag', 'lider', 'liderNombre', 'creada', 'idioma', 'descripcion'])
+        && request.resource.data.tag == tag
+        && request.resource.data.lider == request.auth.uid
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() >= 3 && request.resource.data.nombre.size() <= 24
+        && request.resource.data.liderNombre is string && request.resource.data.liderNombre.size() <= 30
+        && request.resource.data.creada is int
+        );
+      allow delete: if acceso() && (request.auth != null && resource.data.lider == request.auth.uid
+        );
+      // solo el canciller (líder) cambia el idioma, el anuncio, los puestos (vicecanciller, mariscal, oficial) y puede ceder la cancillería
+      // v7.17: antes solo dejaba idioma y anuncio, por eso no se podía nombrar un vicecanciller ni ceder la cancillería
+      allow update: if acceso() && (request.auth != null && resource.data.lider == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['idioma', 'descripcion', 'rangos', 'lider', 'liderNombre', 'bonif', 'ma', 'expulsados'])
+        /* mejora-seguridad fase 4: con «aplicar», el mérito (ma) solo baja y cada mejora (bonif) cuesta al menos 1.000 de mérito y no pasa de 10 */
+        && (!guardianAplica() || (request.resource.data.get('ma', 0) <= resource.data.get('ma', 0)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['bonif']) || request.resource.data.get('ma', 0) <= resource.data.get('ma', 0) - 1000)))
+        && (!('expulsados' in request.resource.data) || (request.resource.data.expulsados is map && request.resource.data.expulsados.size() <= 300))
+        && (!('ma' in request.resource.data) || (request.resource.data.ma is int && request.resource.data.ma >= 0))
+        && (!('bonif' in request.resource.data) || (request.resource.data.bonif is map && request.resource.data.bonif.size() <= 10))
+        && (!('idioma' in request.resource.data) || (request.resource.data.idioma is string && request.resource.data.idioma.size() <= 12))
+        && (!('descripcion' in request.resource.data) || (request.resource.data.descripcion is string && request.resource.data.descripcion.size() <= 120))
+        && (!('rangos' in request.resource.data) || (request.resource.data.rangos is map && request.resource.data.rangos.size() <= 200))
+        && request.resource.data.lider is string && request.resource.data.lider.size() > 0
+        && request.resource.data.liderNombre is string && request.resource.data.liderNombre.size() <= 30
+        );
+      // v8.04: el Vicecanciller también puede expulsar (solo toca «expulsados» y nunca al Canciller)
+      allow update: if acceso() && (request.auth != null
+        && resource.data.get('rangos', {}).get(request.auth.uid, '') == 'vice'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['expulsados'])
+        && request.resource.data.expulsados is map && request.resource.data.expulsados.size() <= 300
+        && request.resource.data.expulsados.get(resource.data.lider, 0) == resource.data.get('expulsados', {}).get(resource.data.lider, 0)
+        );
+      // v7.99: cualquier miembro dona: solo suben la experiencia (xp) y el Mérito de Alianza (ma), poco a poco
+      allow update: if acceso() && (request.auth != null && !guardianAplica() /* fase 4: con «aplicar» las donaciones las hace el servidor */
+        && exists(/databases/$(database)/documents/aldeas/$(request.auth.uid))
+        && get(/databases/$(database)/documents/aldeas/$(request.auth.uid)).data.get('alianza', '') == tag
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['xp', 'ma'])
+        && request.resource.data.xp is int && request.resource.data.xp > resource.data.get('xp', 0) && request.resource.data.xp <= resource.data.get('xp', 0) + 5000
+        && request.resource.data.ma is int && request.resource.data.ma >= resource.data.get('ma', 0) && request.resource.data.ma <= resource.data.get('ma', 0) + 5000
+        );
+    }
+
+    // Ataques entre jugadores: el atacante crea el reporte; el defensor lo lee y lo marca como visto.
+    // No se puede atacar a uno mismo, ni a un reino protegido, ni llevarse más de 5.000 de cada recurso.
+    // Casillas del mapa del mundo conquistadas: id 'x_y' (0..39). El dueño es siempre quien escribe.
+    // v10.36: UN REINO POR CASILLA. Reserva de la casilla de cada castillo o villa (js/tk-sitios.js). Solo se puede CREAR si nadie la tiene
+    // (crear encima de una que ya existe cuenta como «update», y eso no se deja); nadie puede quitártela; solo su dueño la suelta.
+    // v10.37: FICHA DE DEFENSA. Todas las tropas del jugador y cuáles están fuera; la usa el servidor para la batalla.
+    // Nadie la puede leer (solo el servidor, que no pasa por estas reglas): así las cuentas del equipo no enseñan su ejército.
+    match /defensas/{uid} {
+      allow read: if acceso() && (false
+        );
+      allow create, update: if acceso() && (request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['t', 'off', 'villa', 'disp', 'her', 'ref', 'inv', 'fuera'])
+        && request.resource.data.t is int && request.resource.data.off is bool && request.resource.data.villa is int
+        && request.resource.data.disp is map && request.resource.data.disp.size() <= 40
+        && request.resource.data.her is map && request.resource.data.her.size() <= 40
+        && request.resource.data.ref is map && request.resource.data.ref.size() <= 40
+        && request.resource.data.inv is map && request.resource.data.inv.size() <= 40
+        && request.resource.data.fuera is map && request.resource.data.fuera.keys().hasOnly(['marcha', 'guarnicion', 'regreso', 'pve'])
+        );
+      allow delete: if acceso() && (false
+        );
+    }
+    match /sitios/{id} {
+      allow read: if acceso() && (request.auth != null
+        );
+      allow create: if acceso() && (request.auth != null
+        && id.matches('^[0-9]{1,3}_[0-9]{1,3}$')
+        && request.resource.data.keys().hasOnly(['uid', 'tipo', 't'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.tipo in ['castillo', 'villa']
+        && request.resource.data.t is int
+        );
+      allow update: if acceso() && (false
+        );
+      allow delete: if acceso() && (request.auth != null && resource.data.uid == request.auth.uid
+        );
+    }
+    match /casillas/{id} {
+      allow read: if acceso() && (request.auth != null
+        );
+      allow create, update: if acceso() && (request.auth != null
+        && id.matches('^[0-9]{1,3}_[0-9]{1,3}$')
+        && request.resource.data.keys().hasOnly(['dueno', 'nombre', 'alianza', 'fecha', 'mapa'])
+        && request.resource.data.dueno == request.auth.uid
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 30
+        && request.resource.data.alianza is string && request.resource.data.alianza.size() <= 6
+        && request.resource.data.fecha is int
+        );
+      allow delete: if acceso() && (request.auth != null && resource.data.dueno == request.auth.uid
+        );
+    }
+    // Ataques con marcha: se crean al salir, se resuelven al llegar (lo hace el defensor o el atacante, una sola vez)
+    function botinOk(b) {
+      return b.keys().hasOnly(['oro', 'comida', 'madera', 'piedra'])
+        && b.oro is int && b.oro >= 0 && b.oro <= 1000000000000000 && b.comida is int && b.comida >= 0 && b.comida <= 1000000000000000
+        && b.madera is int && b.madera >= 0 && b.madera <= 1000000000000000 && b.piedra is int && b.piedra >= 0 && b.piedra <= 1000000000000000; // v8.65: si lo dejas en cero te llevas todo
+    }
+    // v7.39: el Canciller (líder) de una alianza ve los ataques de sus miembros y contra ellos
+    function esMiembroAl(tag) {
+      return tag is string && tag.size() >= 2 && tag.size() <= 6
+        && exists(/databases/$(database)/documents/aldeas/$(request.auth.uid))
+        && get(/databases/$(database)/documents/aldeas/$(request.auth.uid)).data.get('alianza', '') == tag;
+    }
+    function esCanciller(tag) {
+      return tag is string && tag.size() >= 2 && tag.size() <= 6
+        && get(/databases/$(database)/documents/alianzas/$(tag)).data.lider == request.auth.uid;
+    }
+    // v10.25 (combate fase 1): puntos de Liquidación verificados y vigilancia. Solo los escribe el servidor.
+    match /liquidacion/{uid} {
+      allow read: if acceso() && (request.auth != null
+        );
+      allow write: if acceso() && (false
+        );
+    }
+    match /vigilancia/{uid} { allow read, write: if acceso() && (false
+        ); }
+    // v10.26: la formación de defensa y la habilidad del héroe defensor que cada jugador deja puestas (las lee el servidor)
+    match /formaciones/{uid} {
+      allow read: if acceso() && (request.auth != null
+        );
+      allow write: if acceso() && (request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['form', 'hab', 'habs', 't'])
+        && (!('habs' in request.resource.data) || (request.resource.data.habs is list && request.resource.data.habs.size() <= 3 && request.resource.data.habs.hasOnly(['grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba']))) // v10.28: hasta 3 héroes en defensa
+        && request.resource.data.form in ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio']
+        && (!('hab' in request.resource.data) || request.resource.data.hab == null || request.resource.data.hab in ['grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba'])
+        && request.resource.data.t is int
+        );
+    }
+    match /sospechas/{id} { allow read, write: if acceso() && (false
+        ); } // el dueño las ve en la consola de Firebase
+    match /ataques/{id} {
+      allow read: if acceso() && (request.auth != null
+        && (resource.data.defensor == request.auth.uid || resource.data.atacante == request.auth.uid
+          || esCanciller(resource.data.get('alD', '')) || esCanciller(resource.data.get('alA', ''))
+          || esMiembroAl(resource.data.get('alD', '')) || esMiembroAl(resource.data.get('alA', '')))
+        ); // v7.99: Muro › Informes
+      allow create: if acceso() && (request.auth != null
+        && request.resource.data.keys().hasOnly(['atacante', 'atacanteNombre', 'defensor', 'defensorNombre', 'gano', 'botin', 'fuerza', 'defensa', 'fecha', 'visto', 'llega', 'resuelto', 'cobrado', 'heroeA', 'mhA', 'bajas', 'alA', 'alD', 'dia', 'tropasA', 'esc', 'formA', 'habA', 'habsA', 'heroesA', 'retA'])
+        && (!('retA' in request.resource.data) || (request.resource.data.retA is int && request.resource.data.retA >= 0 && request.resource.data.retA <= 100)) // rama combate-v2: % de bajas con el que se retira el atacante (0 = hasta el final)
+        && (!('habsA' in request.resource.data) || (request.resource.data.habsA is list && request.resource.data.habsA.size() <= 3)) // v10.27: habilidades de hasta 3 héroes
+        && (!('heroesA' in request.resource.data) || (request.resource.data.heroesA is list && request.resource.data.heroesA.size() <= 2))
+        && (!('formA' in request.resource.data) || request.resource.data.formA in ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio']) // v10.26
+        && (!('habA' in request.resource.data) || request.resource.data.habA in ['grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba'])
+        && (!('esc' in request.resource.data) || (request.resource.data.esc is number && request.resource.data.esc >= 0.5 && request.resource.data.esc <= 4)) // v10.25: escala de fuerza del atacante
+        && (!('tropasA' in request.resource.data) || (request.resource.data.tropasA is map && request.resource.data.tropasA.size() <= 20)) // v8.31: con qué tropas atacó
+        && (!('heroeA' in request.resource.data) || (request.resource.data.heroeA is string && request.resource.data.heroeA.size() <= 20)) // v8.61: con qué héroe atacó
+        && (!('mhA' in request.resource.data) || (request.resource.data.mhA is map && request.resource.data.mhA.size() <= 8)) /* v10.25: + asedio y muro */ // v8.61: bonos de su héroe
+        && request.resource.data.atacante == request.auth.uid
+        && (!('dia' in request.resource.data) || (request.resource.data.dia is string && request.resource.data.dia.size() == 10))
+        && (!('alA' in request.resource.data) || (request.resource.data.alA is string
+            && request.resource.data.alA == get(/databases/$(database)/documents/aldeas/$(request.auth.uid)).data.get('alianza', '')))
+        && (!('alD' in request.resource.data) || (request.resource.data.alD is string
+            && request.resource.data.alD == get(/databases/$(database)/documents/aldeas/$(request.resource.data.defensor)).data.get('alianza', '')))
+        && request.resource.data.defensor is string
+        && request.resource.data.defensor != request.auth.uid
+        && request.resource.data.atacanteNombre is string && request.resource.data.atacanteNombre.size() <= 30
+        && request.resource.data.defensorNombre is string && request.resource.data.defensorNombre.size() <= 30
+        && request.resource.data.gano == false && request.resource.data.visto == false
+        && request.resource.data.resuelto == false && request.resource.data.cobrado == false && request.resource.data.bajas == 0
+        && request.resource.data.fecha is int
+        && request.resource.data.fuerza is int && request.resource.data.defensa is int
+        && request.resource.data.llega is int
+        && request.resource.data.llega >= request.time.toMillis() + 20000
+        && request.resource.data.llega <= request.time.toMillis() + 900000
+        && botinOk(request.resource.data.botin)
+        && exists(/databases/$(database)/documents/aldeas/$(request.resource.data.defensor))
+        && get(/databases/$(database)/documents/aldeas/$(request.resource.data.defensor)).data.get('escudo', 0) < request.time.toMillis()
+        );
+      allow update: if acceso() && (request.auth != null && (
+        /* v10.29: VUELTA AL SISTEMA ANTERIOR mientras el juez del servidor (Cloud Function resolverAtaque) no esté publicado.
+           Con «false» aquí y sin la función publicada, NINGÚN ataque se podía resolver y se quedaban pegados. Cuando el servidor
+           esté publicado y funcionando, se puede volver a poner «false» en este primer bloque. */
+        /* v10.34 (auditoría, dueño): CERRADA con «false &&». Solo el servidor (resolverAtaque y su reloj de cada minuto) decide las batallas:
+           un teléfono trucado podía escribir «victoria» o «resistí» antes que el servidor. Para volver a abrirla, quita «false &&». */
+        (false && resource.data.get('resuelto', true) == false
+          && request.time.toMillis() >= resource.data.llega
+          && (resource.data.defensor == request.auth.uid || resource.data.atacante == request.auth.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gano', 'botin', 'resuelto', 'defensa', 'bajas', 'luchA', 'muertosA', 'luchD', 'muertosD']) // v9.97: cuántos lucharon y murieron
+          && (!('luchA' in request.resource.data) || (request.resource.data.luchA is int && request.resource.data.luchA >= 0 && request.resource.data.luchA <= 1000000000000))
+          && (!('muertosA' in request.resource.data) || (request.resource.data.muertosA is int && request.resource.data.muertosA >= 0 && request.resource.data.muertosA <= 1000000000000))
+          && (!('luchD' in request.resource.data) || (request.resource.data.luchD is int && request.resource.data.luchD >= 0 && request.resource.data.luchD <= 1000000000000))
+          && (!('muertosD' in request.resource.data) || (request.resource.data.muertosD is int && request.resource.data.muertosD >= 0 && request.resource.data.muertosD <= 1000000000000))
+          && request.resource.data.resuelto == true
+          && request.resource.data.gano is bool
+          && request.resource.data.bajas is number && request.resource.data.bajas >= 0 && request.resource.data.bajas <= 1
+          && request.resource.data.defensa is int
+          && botinOk(request.resource.data.botin)
+          && request.resource.data.botin.oro <= resource.data.botin.oro && request.resource.data.botin.comida <= resource.data.botin.comida
+          && request.resource.data.botin.madera <= resource.data.botin.madera && request.resource.data.botin.piedra <= resource.data.botin.piedra)
+        // v7.19: el atacante acelera su marcha: solo puede adelantar la llegada, nunca a antes de ahora + 15 s
+        || (resource.data.atacante == request.auth.uid
+          && resource.data.get('resuelto', true) == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['llega'])
+          && request.resource.data.llega is int
+          && request.resource.data.llega < resource.data.llega
+          && request.resource.data.llega >= request.time.toMillis() - 10000) // v8.09: un acelerador que cubre todo el tiempo hace llegar la marcha ya
+        // el defensor se muda con un portal antes de que llegue (o el atacante cancela su marcha): se cancela sin botín ni bajas
+        || ((resource.data.defensor == request.auth.uid || resource.data.atacante == request.auth.uid)
+          && resource.data.get('resuelto', true) == false
+          && request.time.toMillis() < resource.data.llega
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelado', 'resuelto', 'gano', 'bajas', 'defensa', 'botin'])
+          && request.resource.data.cancelado == true && request.resource.data.resuelto == true && request.resource.data.gano == false
+          && request.resource.data.bajas == 0 && request.resource.data.defensa == 0
+          && request.resource.data.botin.oro == 0 && request.resource.data.botin.comida == 0
+          && request.resource.data.botin.madera == 0 && request.resource.data.botin.piedra == 0)
+        || (resource.data.defensor == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visto'])
+          && request.resource.data.visto == true)
+        || (resource.data.atacante == request.auth.uid && resource.data.get('resuelto', true) == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cobrado'])
+          && request.resource.data.cobrado == true)
+      )
+        );
+      allow delete: if acceso() && (false
+        );
+    }
+
+    // Refuerzos entre aliados: solo entre jugadores de la MISMA hermandad.
+    // El que envía crea el documento y lo puede borrar (retirar). El que recibe solo puede
+    // bajar el número de tropas (las que murieron) o marcarlo como devuelto.
+    // Envíos de recursos entre miembros de la misma hermandad (máximo 5000 de cada uno por envío)
+    function recursoValido(v) { return v is int && v >= 0 && v <= 100000000; } // v7.99: carretas masivas
+    match /envios/{id} {
+      allow read: if acceso() && (request.auth != null && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid)
+        );
+      allow create: if acceso() && (request.auth != null && !guardianAplica() /* mejora-seguridad fase 2: con «aplicar» los envíos los crea el servidor */
+        && request.resource.data.keys().hasOnly(['de', 'deNombre', 'para', 'recursos', 'alianza', 'fecha', 'llega', 'carretas'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.para is string && request.resource.data.para != request.auth.uid
+        && request.resource.data.deNombre is string && request.resource.data.deNombre.size() <= 30
+        && request.resource.data.fecha is int
+        // las carretas tardan en llegar (como mucho 2 horas)
+        && (!('llega' in request.resource.data) || (request.resource.data.llega is int && request.resource.data.llega <= request.time.toMillis() + 7200000))
+        && request.resource.data.alianza is string
+        && get(/databases/$(database)/documents/aldeas/$(request.auth.uid)).data.alianza == request.resource.data.alianza
+        && get(/databases/$(database)/documents/aldeas/$(request.resource.data.para)).data.alianza == request.resource.data.alianza
+        && request.resource.data.recursos.keys().hasOnly(['oro', 'comida', 'madera', 'piedra', 'hierro'])
+        && recursoValido(request.resource.data.recursos.oro) && recursoValido(request.resource.data.recursos.comida)
+        && recursoValido(request.resource.data.recursos.madera) && recursoValido(request.resource.data.recursos.piedra)
+        );
+      allow delete: if acceso() && (request.auth != null && resource.data.para == request.auth.uid
+        );
+    }
+    // Chat: canal global para todos y un canal por hermandad (al_TAG) solo para sus miembros
+    function enCanal(canal) {
+      return canal == 'global'
+        || (canal.matches('^pv_[A-Za-z0-9]+_[A-Za-z0-9]+$') && (canal.split('_')[1] == request.auth.uid || canal.split('_')[2] == request.auth.uid))
+        || (canal.matches('^al_[A-Z0-9]{2,4}$')
+        && exists(/databases/$(database)/documents/aldeas/$(request.auth.uid))
+        && get(/databases/$(database)/documents/aldeas/$(request.auth.uid)).data.alianza == canal.split('_')[1]);
+    }
+    match /canales/{canal}/mensajes/{id} {
+      allow read: if acceso() && (request.auth != null && enCanal(canal)
+        );
+      allow create: if acceso() && (request.auth != null && enCanal(canal)
+        && request.resource.data.keys().hasOnly(['uid', 'nombre', 'texto', 'fecha'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 30
+        && request.resource.data.texto is string && request.resource.data.texto.size() >= 1 && request.resource.data.texto.size() <= 200
+        && request.resource.data.fecha is int
+        && request.resource.data.fecha > request.time.toMillis() - 60000 && request.resource.data.fecha < request.time.toMillis() + 60000
+        );
+      allow delete: if acceso() && (request.auth != null && resource.data.uid == request.auth.uid
+        );
+    }
+    // Chat privado: lista de conversaciones de cada jugador. El dueño lee, marca y borra; el otro solo deja aviso de su mensaje.
+    match /privados/{dest}/conv/{de} {
+      allow read, delete: if acceso() && (request.auth != null && request.auth.uid == dest
+        );
+      allow create, update: if acceso() && (request.auth != null && (request.auth.uid == dest || request.auth.uid == de)
+        && request.resource.data.keys().hasOnly(['nombre', 'texto', 'fecha', 'nuevo'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 30
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 200
+        && request.resource.data.fecha is int && request.resource.data.nuevo is bool
+        );
+    }
+    // Reportes de mensajes: solo se crean (se revisan desde la consola de Firebase)
+    match /reportes/{id} {
+      allow create: if acceso() && (request.auth != null
+        && request.resource.data.keys().hasOnly(['de', 'contra', 'contraNombre', 'texto', 'canal', 'mensaje', 'fecha'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.contra is string && request.resource.data.contraNombre is string && request.resource.data.contraNombre.size() <= 30
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 200
+        && request.resource.data.canal is string && request.resource.data.canal.size() <= 10
+        && request.resource.data.mensaje is string && request.resource.data.mensaje.size() <= 40
+        && request.resource.data.fecha is int
+        );
+      allow read, update, delete: if acceso() && (false
+        );
+    }
+    match /refuerzos/{id} {
+      allow read: if acceso() && (request.auth != null
+        && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid)
+        );
+      allow create: if acceso() && (request.auth != null
+        && request.resource.data.keys().hasOnly(['de', 'deNombre', 'para', 'paraNombre', 'tropas', 'alianza', 'fecha', 'devuelto', 'heroe'])
+        && (!('heroe' in request.resource.data) || (request.resource.data.heroe is string && request.resource.data.heroe.size() <= 30))
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.para is string
+        && request.resource.data.para != request.auth.uid
+        && request.resource.data.deNombre is string && request.resource.data.deNombre.size() <= 30
+        && request.resource.data.paraNombre is string && request.resource.data.paraNombre.size() <= 30
+        && request.resource.data.fecha is int
+        && request.resource.data.devuelto == false
+        && request.resource.data.alianza is string
+        && get(/databases/$(database)/documents/aldeas/$(request.auth.uid)).data.alianza == request.resource.data.alianza
+        && get(/databases/$(database)/documents/aldeas/$(request.resource.data.para)).data.alianza == request.resource.data.alianza
+        && tropasValidas(request.resource.data.tropas)
+        && (request.resource.data.tropas.espadachin + request.resource.data.tropas.caballeria + request.resource.data.tropas.arquero + request.resource.data.tropas.guardian) > 0
+        );
+      allow update: if acceso() && (request.auth != null && resource.data.para == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tropas', 'devuelto'])
+        && request.resource.data.devuelto is bool
+        && tropasValidas(request.resource.data.tropas)
+        && request.resource.data.tropas.espadachin <= resource.data.tropas.espadachin
+        && request.resource.data.tropas.caballeria <= resource.data.tropas.caballeria
+        && request.resource.data.tropas.arquero <= resource.data.tropas.arquero
+        && request.resource.data.tropas.guardian <= resource.data.tropas.guardian
+        );
+      allow delete: if acceso() && (request.auth != null && resource.data.de == request.auth.uid
+        );
+    }
+
+    // Pedidos de la alianza (refuerzos y recursos). El dueño los crea y quita;
+    // los compañeros de la MISMA alianza solo pueden sumar lo que donan y su nombre.
+    match /pedidos/{id} {
+      allow read: if acceso() && (request.auth != null
+        );
+      allow create, update: if acceso() && (request.auth != null
+        && (id == request.auth.uid || id == request.auth.uid + '_t' || id == request.auth.uid + '_r')
+        && request.resource.data.keys().hasOnly(['uid', 'nombre', 'alianza', 'fecha', 'tipo', 'motivo', 'recurso', 'cantidad', 'recibido', 'donantes', 'recursos', 'recibidos', 'destino'])
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 30
+        && request.resource.data.alianza is string
+        && exists(/databases/$(database)/documents/alianzas/$(request.resource.data.alianza))
+        && request.resource.data.fecha is int
+        && (!('cantidad' in request.resource.data) || (request.resource.data.cantidad is int && request.resource.data.cantidad >= 1 && request.resource.data.cantidad <= 250000000))
+        && (!('recibido' in request.resource.data) || (request.resource.data.recibido is int && request.resource.data.recibido >= 0))
+        && (!('recursos' in request.resource.data) || (request.resource.data.recursos is map && request.resource.data.recursos.keys().hasOnly(['oro', 'comida', 'madera', 'piedra', 'hierro'])))
+        && (!('recibidos' in request.resource.data) || request.resource.data.recibidos is map)
+        && (!('destino' in request.resource.data) || (request.resource.data.destino is map && request.resource.data.destino.keys().hasOnly(['n', 'x', 'y'])))
+        );
+      allow update: if acceso() && (request.auth != null && resource.data.get('uid', id) != request.auth.uid
+        && exists(/databases/$(database)/documents/aldeas/$(request.auth.uid))
+        && get(/databases/$(database)/documents/aldeas/$(request.auth.uid)).data.alianza == resource.data.alianza
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recibido', 'donantes', 'recibidos'])
+        && request.resource.data.recibido is int
+        && request.resource.data.recibido > resource.data.get('recibido', 0)
+        && request.resource.data.recibido <= resource.data.cantidad + 100000
+        && request.resource.data.donantes is list && request.resource.data.donantes.size() <= 60
+        );
+      allow delete: if acceso() && (request.auth != null && (id == request.auth.uid || id == request.auth.uid + '_t' || id == request.auth.uid + '_r')
+        );
+    }
+
+    // v6.84: regalos del dueño. Solo las cuentas del dueño (huellas SHA-256 de su correo, igual que HUELLAS_DUENO en datos.js)
+    // pueden crearlos. El que lo recibe lo lee y lo borra al cobrarlo.
+    function esDueno() {
+      return request.auth != null && request.auth.token.email is string
+        && (request.auth.token.email.lower() in ['maikelr@jugador.tinykingdom.app', 'maikelramirez55@jugador.tinykingdom.app'] ||
+        hashing.sha256(request.auth.token.email.lower()).toHexString().lower() in [
+          '04ffb008e35525eb03d5dea75e79bb0d8217c5aab3a3a8953ed15953563508c4',
+          'fd78fd09b2cd76c82a80675a4c758b65306b2309aaff68e598a4e344e7024bad',
+          'bc81ce5c754b6d193233a82763f34d3c63953a8f9f05d9060e46d2a9111790e2']);
+    }
+    // v9.63: SOCIOS FUNDADORES (config/socios, lista de uids que elige el dueño): pueden mandar compensaciones
+    function esSocio() {
+      return request.auth != null && exists(/databases/$(database)/documents/config/socios)
+        && request.auth.uid in get(/databases/$(database)/documents/config/socios).data.uids;
+    }
+    match /regalos/{id} {
+      allow read: if acceso() && (request.auth != null && (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid)
+        );
+      allow create: if acceso() && (esDueno()
+        && request.resource.data.keys().hasOnly(['de', 'deNombre', 'para', 'paraNombre', 'tropas', 'piezas', 'gemas', 'recursos', 'nota', 'fecha'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.para is string && request.resource.data.para != request.auth.uid
+        && request.resource.data.deNombre is string && request.resource.data.deNombre.size() <= 30
+        && request.resource.data.paraNombre is string && request.resource.data.paraNombre.size() <= 30
+        && request.resource.data.tropas is map && request.resource.data.tropas.size() <= 20
+        && request.resource.data.piezas is list && request.resource.data.piezas.size() <= 30
+        && request.resource.data.gemas is int && request.resource.data.gemas >= 0 && request.resource.data.gemas <= 1000000000000 // v7.94: hasta 1 billón
+        && request.resource.data.recursos is map && request.resource.data.recursos.keys().hasOnly(['oro', 'comida', 'madera', 'piedra', 'hierro'])
+        && request.resource.data.nota is string && request.resource.data.nota.size() <= 120
+        && request.resource.data.fecha is int
+        );
+      allow delete: if acceso() && (request.auth != null && ((resource.data.para == request.auth.uid && !guardianAplica()) || esDueno())
+        ); /* con «aplicar» los cobra el servidor */
+    }
+
+    // v8.07: COMPENSACIONES. Solo el dueño las crea; cada jugador lee las suyas y las de «todos».
+    // v8.40: configuración del juego (héroes lanzados): todos la leen, solo el dueño la cambia
+    match /config/{id} {
+      allow read: if acceso() && (request.auth != null
+        );
+      allow write: if acceso() && (esDueno() && id == 'socios' && request.resource.data.keys().hasOnly(['uids', 'nombres', 'duenos', 'fecha']) // v9.63 (v9.64: duenos = cuentas del dueño, no se espían)
+        && (!('duenos' in request.resource.data) || (request.resource.data.duenos is list && request.resource.data.duenos.size() <= 5))
+        && request.resource.data.uids is list && request.resource.data.uids.size() <= 10
+        && request.resource.data.nombres is list && request.resource.data.nombres.size() <= 10 && request.resource.data.fecha is int
+        );
+      allow write: if acceso() && (esDueno() && id != 'socios' && id != 'servidor' && request.resource.data.keys().hasOnly(['lanzados', 'armaduras', 'tropas', 'villas', 'cab', 'fecha'])
+        && (!('cab' in request.resource.data) || (request.resource.data.cab is map && request.resource.data.cab.size() <= 80)) // v10.66: fecha de salida de cada objeto de caballero
+        && (!('tropas' in request.resource.data) || (request.resource.data.tropas is list && request.resource.data.tropas.size() <= 40)) // v10.52: tropas nuevas lanzadas
+        && (!('villas' in request.resource.data) || (request.resource.data.villas is list && request.resource.data.villas.size() <= 4)) // v10.52: villas 2–5 lanzadas
+        && request.resource.data.lanzados is list && request.resource.data.lanzados.size() <= 30 && request.resource.data.fecha is int
+        && (!('armaduras' in request.resource.data) || (request.resource.data.armaduras is list && request.resource.data.armaduras.size() <= 40))
+        ); // v8.41: armaduras lanzadas
+    }
+    match /compensaciones/{id} {
+      allow read: if acceso() && (request.auth != null && (resource.data.para == 'todos' || resource.data.para == request.auth.uid || esDueno())
+        );
+      allow create: if acceso() && ((esDueno() || esSocio()) // v9.63: también los socios fundadores
+        && request.resource.data.keys().hasOnly(['para', 'paraNombre', 'deNombre', 'titulo', 'texto', 'premio', 'fecha', 'vence'])
+        && request.resource.data.para is string && request.resource.data.para.size() <= 64
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() <= 80
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 600
+        && request.resource.data.premio is map && request.resource.data.premio.size() <= 20
+        && request.resource.data.fecha is int && request.resource.data.vence is int
+        );
+      allow delete: if acceso() && (esDueno()
+        );
+    }
+    // v9.77: RETIROS (corregir un regalo equivocado). Los crean el dueño y los socios fundadores; el jugador los lee, los aplica y los borra.
+    match /retiros/{id} {
+      allow read: if acceso() && (request.auth != null && (resource.data.para == request.auth.uid || esDueno() || esSocio())
+        );
+      allow create: if acceso() && ((esDueno() || esSocio())
+        && request.resource.data.keys().hasOnly(['para', 'paraNombre', 'deNombre', 'titulo', 'texto', 'quitar', 'fecha'])
+        && request.resource.data.para is string && request.resource.data.para.size() > 0 && request.resource.data.para.size() <= 64 && request.resource.data.para != 'todos'
+        && request.resource.data.paraNombre is string && request.resource.data.paraNombre.size() <= 30
+        && request.resource.data.deNombre is string && request.resource.data.deNombre.size() <= 60
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() <= 80
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 600
+        && request.resource.data.quitar is map && request.resource.data.quitar.size() <= 20
+        && request.resource.data.fecha is int
+        );
+      allow delete: if acceso() && (request.auth != null && (resource.data.para == request.auth.uid || esDueno() || esSocio())
+        );
+    }
+    // v7.07: SOPORTE. Cada jugador crea sus mensajes y lee solo los suyos; el dueño lee todos, responde y borra.
+    match /soporte/{id} {
+      allow read: if acceso() && (request.auth != null && (resource.data.de == request.auth.uid || esDueno())
+        );
+      allow create: if acceso() && (request.auth != null
+        && request.resource.data.keys().hasOnly(['de', 'nombre', 'tipo', 'texto', 'version', 'fecha', 'equipo', 'iaResp', 'iaPremio'])
+        && request.resource.data.de == request.auth.uid
+        // v8.24: la respuesta de Gemini se guarda junto al mensaje (el dueño la ve y decide los premios)
+        && (!('iaResp' in request.resource.data) || (request.resource.data.iaResp is string && request.resource.data.iaResp.size() <= 600))
+        && (!('iaPremio' in request.resource.data) || (request.resource.data.iaPremio is string && request.resource.data.iaPremio.size() <= 400))
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 30
+        && request.resource.data.tipo in ['error', 'pregunta', 'pago', 'jugador', 'otro']
+        && request.resource.data.texto is string && request.resource.data.texto.size() >= 3 && request.resource.data.texto.size() <= 600
+        && request.resource.data.version is string && request.resource.data.version.size() <= 10
+        && request.resource.data.equipo is string && request.resource.data.equipo.size() <= 80
+        && request.resource.data.fecha is int
+        );
+      allow update: if acceso() && (esDueno()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['respuesta', 'respondido', 'ia'])
+        && request.resource.data.respuesta is string && request.resource.data.respuesta.size() <= 600
+        && request.resource.data.respondido is int
+        && request.resource.data.get('ia', false) == false
+        );
+      // v11.40: CHAT. El jugador solo AGREGA al final de «hilo» su mensaje y la respuesta de la IA (no puede cambiar lo de antes ni escribir como el equipo)
+      function hiloOk(x) { return x is map && x.keys().hasOnly(['d', 't', 'f']) && x.d in ['j', 'ia'] && x.t is string && x.t.size() >= 1 && x.t.size() <= 600 && x.f is int; }
+      allow update: if acceso() && (request.auth != null && resource.data.de == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hilo', 'ult', 'iaPremio'])
+        && request.resource.data.hilo is list
+        && request.resource.data.hilo.size() <= 40
+        && request.resource.data.hilo.size() >= resource.data.get('hilo', []).size() + 1
+        && request.resource.data.hilo.size() <= resource.data.get('hilo', []).size() + 2
+        && (resource.data.get('hilo', []).size() == 0 || request.resource.data.hilo[0:resource.data.get('hilo', []).size()] == resource.data.get('hilo', []))
+        && hiloOk(request.resource.data.hilo[resource.data.get('hilo', []).size()])
+        && hiloOk(request.resource.data.hilo[request.resource.data.hilo.size() - 1])
+        && request.resource.data.ult is int
+        && (!('iaPremio' in request.resource.data) || (request.resource.data.iaPremio is string && request.resource.data.iaPremio.size() <= 400))
+        );
+      // v11.40: el dueño suma sus respuestas a la conversación
+      allow update: if acceso() && (esDueno()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiloEq', 'ult'])
+        && request.resource.data.hiloEq is list && request.resource.data.hiloEq.size() <= 40
+        );
+      // v8.23: el dueño marca que ya dio el premio que pidió la IA
+      allow update: if acceso() && (esDueno()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['premioListo'])
+        && request.resource.data.premioListo is int
+        );
+      allow delete: if acceso() && (esDueno()
+        );
+    }
+
+    // Todo lo demás está cerrado.
+    match /{document=**} {
+      allow read, write: if acceso() && (false
+        );
+    }
+  }
+}

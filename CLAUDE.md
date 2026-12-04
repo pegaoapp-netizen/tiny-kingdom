@@ -45,3 +45,14 @@ Palabras del dueño: «si estoy cambiando el color de las cabañas, que no se jo
 - Se copia la forma de jugar de los juegos de castillos, pero nunca su arte, sus nombres ni sus textos.
 - Primero la web. Las versiones para las tiendas (Codemagic) se hacen solo cuando el dueño lo pide.
 - Al dueño se le habla en español sencillo.
+
+## 6. Servidores (dic 2026)
+- Un solo código para todos los servidores. Cada servidor es **otra base de datos** de Firestore en tiny-kingdom-pegao:
+  `(default)` = **s0, servidor privado de pruebas** (dueño, socios y cuentas autorizadas); `reino-1`, `reino-2`… = servidores de jugadores.
+- Las reglas se siguen editando **solo** en `juego3d/nube/firestore.rules`. Después ejecuta `node juego3d/nube/servidores-reglas.js`
+  (genera `firestore.s0.rules` y `firestore.reinos.rules` con el candado de cada servidor). El revisor avisa si se te olvida.
+- No escribas `config/servidor` ni `servidores/*` desde el teléfono: solo la función `servidoresV2` (panel del dueño › Ajustes › Servidor › Panel).
+- Las funciones nuevas de la nube deben usar la base de su servidor: `await dbPara(req)` en `nube/functions/index.js` (nunca `admin.firestore()` directo).
+- Una mejora nueva a medio probar va detrás de un interruptor: `if (window.TK_SRV && TK_SRV.activo('nombre')) { … }`.
+  En s0 está encendida sola; en los reinos se enciende desde el panel (o «Copiar funciones del servidor de pruebas»).
+- Los cambios de datos deben servir para partidas viejas y nuevas (nada de borrar ni renombrar campos de la partida).

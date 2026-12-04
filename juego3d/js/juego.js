@@ -14220,6 +14220,7 @@
     if (window.Cuentas && Cuentas.usuario()) {
       cu += ajFila(escaparHTML(Cuentas.nombre()) + ' ☁️', esCuentaDueno() ? '👑 ' + T('cuenta_dueno') : T('cuenta_de'), ajBtn('cerrar-sesion', T('cerrar_sesion'), 'aj-suave'));
       if (hayCuenta()) cu += ajFila('✒️ ' + L('Tu nombre', 'Your name') + ': ' + escaparHTML(Cuentas.nombrePublico() || ''), cuentaDelEquipo() ? L('Como eres del equipo, cambiarlo es gratis.', 'As a team member, changing it is free.') : L('Gasta 1 «Cambio de nombre». Tienes: ', 'Uses 1 «Name change». You have: ') + ((estado.mochila && estado.mochila.cambio_nombre) || 0), ajBtn('ajustes-nombre', L('Cambiar', 'Change')));
+      if (window.TK_SRV) cu += ajFila('🌐 ' + L('Servidor', 'Server') + ': ' + escaparHTML(TK_SRV.nombre()), L('Cada servidor es un mundo aparte. Tu cuenta sirve en todos.', 'Each server is a separate world. Your account works in all of them.'), ajBtn('servidor-elegir', L('Cambiar', 'Change')) + (esCuentaDueno() ? ajBtn('servidores', '👑 ' + L('Panel', 'Panel')) : '')); /* servidores (dic 2026) */
       if (esCuentaDueno() && window.TkSeguridad) cu += ajFila('🛡️ ' + L('Seguridad', 'Security'), L('Guardián del servidor e incidencias (solo el dueño).', 'Server guardian and incidents (owner only).'), ajBtn('seguridad', L('Abrir', 'Open')));
       if (hayCuenta()) cu += ajFila('♻️ ' + L('Copia de seguridad', 'Backup'), respaldo ? L('Última: ', 'Last: ') + new Date(respaldo.actualizado).toLocaleString() : L('Se hace sola cada 30 minutos.', 'Made automatically every 30 minutes.'), respaldo ? ajBtn('recuperar-reino', L('Recuperar', 'Restore'), 'aj-suave') : '');
       cu += '<div class="aj-fila aj-fin"><button type="button" class="aj-borrar" data-accion="ver-borrar-cuenta">' + T('borrar_cuenta') + '</button>' +
@@ -14513,6 +14514,8 @@
     else if (a === 'altar') { invocarAltar(b.getAttribute('data-t')); }
     else if (a === 'recuperar-reino') { sonar('click'); ofrecerRecuperar(); }
     else if (a === 'seguridad') { sonar('click'); if (window.TkSeguridad) TkSeguridad.panel(); } /* mejora-seguridad */
+    else if (a === 'servidor-elegir') { sonar('click'); if (window.TK_SRV) TK_SRV.elegir(); } /* servidores (dic 2026) */
+    else if (a === 'servidores') { sonar('click'); if (window.TK_SRV && esCuentaDueno()) TK_SRV.panel(); }
     else if (a === 'villa-ir') cambiarVilla(+b.getAttribute('data-i'));
     else if (a === 'villas-enviar') { sonar('click'); abrirEnvioVillas(); }
     else if (a === 'ev-dest') { envioSel.a = +b.getAttribute('data-i'); sonar('click'); abrirEnvioVillas(); }
