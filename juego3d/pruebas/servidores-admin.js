@@ -10,6 +10,13 @@ const S = require(path.join(FN, 'servidores', 'servidores.js'));
 (async function () {
   const ordenes = JSON.parse(fs.readFileSync(path.join(__dirname, 'servidores-orden.json'), 'utf8'));
   for (const o of ordenes) {
+    if (o.buscar) { /* busca la cuenta por parte de su nombre (nombre visible o usuario) y la autoriza por su uid */
+      const r = await admin.auth().listUsers(1000), f = String(o.buscar).toLowerCase();
+      const hall = r.users.filter(function (u) { return (u.displayName || '').toLowerCase().indexOf(f) >= 0 || (u.email || '').split('@')[0].toLowerCase().indexOf(f) >= 0; });
+      console.log('Cuentas que contienen «' + o.buscar + '»: ' + hall.length + (hall.length ? ' → ' + hall.map(function (u) { return (u.displayName || '(sin nombre)') + ' [usuario: ' + (u.email || '').split('@')[0] + ']'; }).join(', ') : ''));
+      if (hall.length !== 1) continue;
+      o.uid = hall[0].uid; o.nombre = hall[0].displayName || (hall[0].email || '').split('@')[0];
+    }
     try { const r = await S.accion('dueno', 'maikelr@jugador.tinykingdom.app', o, Date.now());
       const s = r.servidor || {}; console.log('✅ ' + o.accion + ' ' + (o.id || '') + ' ' + (o.nombre || '') + ' → ' + (r.nuevos ? 'nuevos: ' + r.nuevos.join(', ') + ' · ajustes copiados: ' + (r.ajustesCopiados || []).join(', ') : '') + (s.autorizadosNombres ? 'autorizados: ' + s.autorizadosNombres.join(', ') : ''));
     } catch (e) { console.log('❌ ' + o.accion + ' ' + (o.nombre || '') + ' → ' + e.message); }
