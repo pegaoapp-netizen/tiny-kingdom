@@ -157,7 +157,7 @@ async function accion(uid, correo, d, ahora) {
     if (est === 'abierto' && !s.abierto) cambios.abierto = ahora;
     return { ok: true, servidor: await guardar(id, cambios) };
   }
-  if (que === 'nombre') { /* nombre y descripción (la que ven los jugadores en la lista) */
+  if (que === 'nombre') { /* nombre y descripción (la que ven los jugadores en la lista) · v11.84 */
     const s = existe(id), o = { nombre: String(d.nombre || '').trim().slice(0, 30) || s.nombre || id, visible: id === 's0' ? false : d.visible !== false };
     if (d.descripcion != null) o.descripcion = String(d.descripcion).trim().slice(0, 300);
     return { ok: true, servidor: await guardar(id, o) };
