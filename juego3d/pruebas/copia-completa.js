@@ -43,7 +43,7 @@ function limpio(v) {
   }
   /* documentos «fantasma» (sin datos pero con subcolecciones, p. ej. torneos/{semana}) también se recorren */
   async function fantasmas(col, nombre) { for (const d of await col.listDocuments()) { const g = await d.get(); if (!g.exists) for (const sub of await d.listCollections()) await colec(sub, nombre + '/*/' + sub.id); } }
-  for (const c of await db.listCollections()) { await colec(c, c.id); await fantasmas(c, c.id); }
+  for (const c of await db.listCollections()) { if (c.id === 'copias_seguridad') continue; await colec(c, c.id); await fantasmas(c, c.id); }
   /* cuentas (sin contraseñas ni datos de acceso) */
   let cuentas = 0, tok;
   do { const r = await admin.auth().listUsers(1000, tok); r.users.forEach(function (u) { gz.write(JSON.stringify({ cuenta: { uid: u.uid, email: u.email || '', nombre: u.displayName || '', creada: u.metadata.creationTime, ultimo: u.metadata.lastSignInTime, desactivada: !!u.disabled } }) + '\n'); cuentas++; }); tok = r.pageToken; } while (tok);
@@ -58,8 +58,20 @@ function limpio(v) {
       subido = 'gs://' + b + '/respaldos/' + etiqueta + '/firestore-default.ndjson.gz'; break; }
     catch (e) { console.log('No se pudo subir a ' + b + ': ' + e.message); }
   }
+  let errSubir = '';
+  if (!subido) {
+    /* sin almacenamiento disponible: la copia se guarda en la propia base, en una colección CERRADA (las reglas no dejan a ningún teléfono leerla ni escribirla).
+       Partes de 700 KB en base64; se juntan en orden y se descomprimen con gunzip. No toca ningún otro documento. */
+    try {
+      const bytes = fs.readFileSync(tmp).toString('base64'), TROZO = 700000, n = Math.ceil(bytes.length / TROZO);
+      const ref = db.collection('copias_seguridad').doc(etiqueta);
+      for (let i = 0; i < n; i++) await ref.collection('partes').doc(String(i).padStart(4, '0')).set({ i: i, datos: bytes.slice(i * TROZO, (i + 1) * TROZO) });
+      await ref.set({ fecha: Date.now(), documentos: total, cuentas: cuentas, partes: n, bytes: tam, formato: 'ndjson.gz en base64 por partes', colecciones: cuenta });
+      subido = 'Firestore (default) › copias_seguridad/' + etiqueta + ' (' + n + ' partes)';
+    } catch (e) { errSubir = e.message; }
+  }
   const resumen = ['Copia de seguridad: ' + etiqueta, 'Documentos: ' + total, 'Cuentas: ' + cuentas, 'Tamaño comprimido: ' + Math.round(tam / 1024) + ' KB',
-    'Guardada en: ' + (subido || 'NO SUBIDA (ver registro)'), '', 'Documentos por colección:'].concat(Object.keys(cuenta).sort().map(function (k) { return '  ' + k + ': ' + cuenta[k]; })).join('\n');
+    'Guardada en: ' + (subido || 'NO GUARDADA: ' + errSubir), '', 'Documentos por colección:'].concat(Object.keys(cuenta).sort().map(function (k) { return '  ' + k + ': ' + cuenta[k]; })).join('\n');
   console.log(resumen);
   if (process.env.RESUMEN) fs.writeFileSync(process.env.RESUMEN, resumen + '\n');
   if (process.env.COPIA_LOCAL) fs.copyFileSync(tmp, process.env.COPIA_LOCAL);
