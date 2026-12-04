@@ -15587,7 +15587,7 @@
     var m = $('mision'), dk = $('dock-procesos'); if (!m || m.classList.contains('oculto')) return;
     var r = dk && getComputedStyle(dk).display !== 'none' ? dk.getBoundingClientRect() : null;
     var arriba = r ? r.top : 0; if (r) dk.querySelectorAll('.dk-tabs, #dk-lista, .dk-cab, #dk-txt').forEach(function (e) { var q = e.getBoundingClientRect(); if (q.height > 0 && q.top < arriba) arriba = q.top; }); // v8.36: lo más alto del dock (pestañas y lista), para que la misión nunca se encime
-    if (r && r.height > 0) m.style.setProperty('bottom', Math.round(window.innerHeight - arriba + 6) + 'px', 'important'); else m.style.removeProperty('bottom');
+    if (r && r.height > 0) { m.style.setProperty('bottom', 'auto', 'important'); m.style.setProperty('top', Math.round(arriba - m.offsetHeight - 6) + 'px', 'important'); } else { m.style.removeProperty('bottom'); m.style.removeProperty('top'); } /* v11.77 (dueño: «mira cómo se ve tapada»): en Safari del iPhone «bottom» se mide desde otra altura que innerHeight y la misión de 2 líneas quedaba debajo de Territorios; ahora se pone con «top», justo encima del dock */
   }, 400);
   function crearDock() {
     if ($('dock-procesos')) return $('dock-procesos');
