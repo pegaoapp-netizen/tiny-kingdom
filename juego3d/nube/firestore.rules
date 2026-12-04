@@ -440,7 +440,7 @@ service cloud.firestore {
     }
     // v9.63: SOCIOS FUNDADORES (config/socios, lista de uids que elige el dueño): pueden mandar compensaciones
     // v11.86 (dueño: «que a estas cuentas les lleguen también los mensajes de soporte y ellos puedan responder»): EQUIPO DE SOPORTE.
-    // Solo leen y contestan Soporte (no borran, no dan premios, no mandan compensaciones). La lista la pone el dueño en config/soporte.
+    // Leen y contestan Soporte y (v11.87) dan compensaciones y retiros como los socios. No borran ni marcan premios. La lista la pone el dueño en config/soporte.
     function esSoporte() {
       return request.auth != null && exists(/databases/$(database)/documents/config/soporte)
         && request.auth.uid in get(/databases/$(database)/documents/config/soporte).data.uids;
