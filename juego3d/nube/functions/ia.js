@@ -27,6 +27,7 @@ const GUIA = [
     '- Tienda: fichas de Azar, fichas de Ruleta y 3 cofres de fichas.',
     '- VIP: +15 puntos al día, +1 por cada 10 gemas gastadas, +100 por cada US$ 1 de compra. VIP 1 = 200, VIP 2 = 600, VIP 3 = 1.500, hasta VIP 15.',
     '- Compras con dinero: llegan solas en 1 minuto; si no, cerrar el juego y abrirlo otra vez.',
+    '- Instagram oficial: @brotherkingdomgame (https://www.instagram.com/brotherkingdomgame/). Para seguirlo: abrir ese enlace en Instagram y tocar Seguir. Premio de 500 gemas UNA sola vez por cuenta: llega como compensación al Correo › Sistema, se toca «📸 Seguir en Instagram» y luego «Cobrar». Si no le llegó, que mire el Correo › Sistema o escriba al equipo.',
     '- Alianza: el Canciller o Vicecanciller expulsa en Alianza › Miembros › tocar su puesto › Expulsar. Para salir, el Canciller primero cede la cancillería.',
     '- Villas: se cambia con el selector de arriba; hay que esperar a que vuelvan las marchas.',
     '- Héroes: suben hasta su tope; Ascensión y Maestría suben el tope 10 niveles cada paso con los materiales que piden.',

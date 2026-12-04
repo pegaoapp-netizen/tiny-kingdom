@@ -2700,3 +2700,11 @@ html body button.falta-gema { filter: grayscale(.55) brightness(.85); }
 .ft-ico .ico-acel .acel-tag, .inv-ico .ico-acel .acel-tag, .oi-grande .ico-acel .acel-tag { font-size: 15px; }
 html body #panel#panel#panel .ico-acel .acel-tag { color: #fff !important; }
 .gema-paq .gp-ico .gp-img { width: 84px; height: 84px; object-fit: contain; border-radius: 14px; display: block; margin: 0 auto 4px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+/* v11.86: equipo de soporte (Soporte › Bandeja, solo el dueño lo edita) */
+.sp-eq { margin-bottom: 8px; }
+.sp-eq-lista { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.sp-eq-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 14px; background: #f3e2b8; border: 1px solid #b08a50; color: #3a2410; font-weight: 700; font-size: 13px; }
+.sp-eq-chip button { border: 0; background: none; color: #a0281e; font-weight: 900; cursor: pointer; }
+.sp-eq-fila { display: flex; gap: 6px; }
+.sp-eq-fila input { flex: 1; min-width: 0; padding: 7px 8px; border-radius: 8px; border: 1px solid #b08a50; background: #fffaf0; color: #2a1a08; font: 700 14px system-ui; }
+#speq-res { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

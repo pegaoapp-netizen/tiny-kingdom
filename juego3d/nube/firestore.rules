@@ -439,6 +439,12 @@ service cloud.firestore {
           'bc81ce5c754b6d193233a82763f34d3c63953a8f9f05d9060e46d2a9111790e2']);
     }
     // v9.63: SOCIOS FUNDADORES (config/socios, lista de uids que elige el dueño): pueden mandar compensaciones
+    // v11.86 (dueño: «que a estas cuentas les lleguen también los mensajes de soporte y ellos puedan responder»): EQUIPO DE SOPORTE.
+    // Solo leen y contestan Soporte (no borran, no dan premios, no mandan compensaciones). La lista la pone el dueño en config/soporte.
+    function esSoporte() {
+      return request.auth != null && exists(/databases/$(database)/documents/config/soporte)
+        && request.auth.uid in get(/databases/$(database)/documents/config/soporte).data.uids;
+    }
     function esSocio() {
       return request.auth != null && exists(/databases/$(database)/documents/config/socios)
         && request.auth.uid in get(/databases/$(database)/documents/config/socios).data.uids;
@@ -468,7 +474,10 @@ service cloud.firestore {
         && (!('duenos' in request.resource.data) || (request.resource.data.duenos is list && request.resource.data.duenos.size() <= 5))
         && request.resource.data.uids is list && request.resource.data.uids.size() <= 10
         && request.resource.data.nombres is list && request.resource.data.nombres.size() <= 10 && request.resource.data.fecha is int;
-      allow write: if esDueno() && id != 'socios' && id != 'servidor' && request.resource.data.keys().hasOnly(['lanzados', 'armaduras', 'tropas', 'villas', 'cab', 'fecha'])
+      allow write: if esDueno() && id == 'soporte' && request.resource.data.keys().hasOnly(['uids', 'nombres', 'fecha']) // v11.86: equipo de soporte
+        && request.resource.data.uids is list && request.resource.data.uids.size() <= 10
+        && request.resource.data.nombres is list && request.resource.data.nombres.size() <= 10 && request.resource.data.fecha is int;
+      allow write: if esDueno() && id != 'socios' && id != 'servidor' && id != 'soporte' && request.resource.data.keys().hasOnly(['lanzados', 'armaduras', 'tropas', 'villas', 'cab', 'fecha'])
         && (!('cab' in request.resource.data) || (request.resource.data.cab is map && request.resource.data.cab.size() <= 80)) // v10.66: fecha de salida de cada objeto de caballero
         && (!('tropas' in request.resource.data) || (request.resource.data.tropas is list && request.resource.data.tropas.size() <= 40)) // v10.52: tropas nuevas lanzadas
         && (!('villas' in request.resource.data) || (request.resource.data.villas is list && request.resource.data.villas.size() <= 4)) // v10.52: villas 2–5 lanzadas
@@ -477,7 +486,7 @@ service cloud.firestore {
     }
     match /compensaciones/{id} {
       allow read: if request.auth != null && (resource.data.para == 'todos' || resource.data.para == request.auth.uid || esDueno());
-      allow create: if (esDueno() || esSocio()) // v9.63: también los socios fundadores
+      allow create: if (esDueno() || esSocio() || esSoporte()) // v9.63: también los socios fundadores
         && request.resource.data.keys().hasOnly(['para', 'paraNombre', 'deNombre', 'titulo', 'texto', 'premio', 'fecha', 'vence'])
         && request.resource.data.para is string && request.resource.data.para.size() <= 64
         && request.resource.data.titulo is string && request.resource.data.titulo.size() <= 80
@@ -488,8 +497,8 @@ service cloud.firestore {
     }
     // v9.77: RETIROS (corregir un regalo equivocado). Los crean el dueño y los socios fundadores; el jugador los lee, los aplica y los borra.
     match /retiros/{id} {
-      allow read: if request.auth != null && (resource.data.para == request.auth.uid || esDueno() || esSocio());
-      allow create: if (esDueno() || esSocio())
+      allow read: if request.auth != null && (resource.data.para == request.auth.uid || esDueno() || esSocio() || esSoporte());
+      allow create: if (esDueno() || esSocio() || esSoporte())
         && request.resource.data.keys().hasOnly(['para', 'paraNombre', 'deNombre', 'titulo', 'texto', 'quitar', 'fecha'])
         && request.resource.data.para is string && request.resource.data.para.size() > 0 && request.resource.data.para.size() <= 64 && request.resource.data.para != 'todos'
         && request.resource.data.paraNombre is string && request.resource.data.paraNombre.size() <= 30
@@ -498,11 +507,11 @@ service cloud.firestore {
         && request.resource.data.texto is string && request.resource.data.texto.size() <= 600
         && request.resource.data.quitar is map && request.resource.data.quitar.size() <= 20
         && request.resource.data.fecha is int;
-      allow delete: if request.auth != null && (resource.data.para == request.auth.uid || esDueno() || esSocio());
+      allow delete: if request.auth != null && (resource.data.para == request.auth.uid || esDueno() || esSocio() || esSoporte());
     }
     // v7.07: SOPORTE. Cada jugador crea sus mensajes y lee solo los suyos; el dueño lee todos, responde y borra.
     match /soporte/{id} {
-      allow read: if request.auth != null && (resource.data.de == request.auth.uid || esDueno());
+      allow read: if request.auth != null && (resource.data.de == request.auth.uid || esDueno() || esSoporte());
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['de', 'nombre', 'tipo', 'texto', 'version', 'fecha', 'equipo', 'iaResp', 'iaPremio'])
         && request.resource.data.de == request.auth.uid
@@ -515,7 +524,7 @@ service cloud.firestore {
         && request.resource.data.version is string && request.resource.data.version.size() <= 10
         && request.resource.data.equipo is string && request.resource.data.equipo.size() <= 80
         && request.resource.data.fecha is int;
-      allow update: if esDueno()
+      allow update: if (esDueno() || esSoporte())
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['respuesta', 'respondido', 'ia'])
         && request.resource.data.respuesta is string && request.resource.data.respuesta.size() <= 600
         && request.resource.data.respondido is int
@@ -534,7 +543,7 @@ service cloud.firestore {
         && request.resource.data.ult is int
         && (!('iaPremio' in request.resource.data) || (request.resource.data.iaPremio is string && request.resource.data.iaPremio.size() <= 400));
       // v11.40: el dueño suma sus respuestas a la conversación
-      allow update: if esDueno()
+      allow update: if (esDueno() || esSoporte())
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiloEq', 'ult'])
         && request.resource.data.hiloEq is list && request.resource.data.hiloEq.size() <= 40;
       // v8.23: el dueño marca que ya dio el premio que pidió la IA
