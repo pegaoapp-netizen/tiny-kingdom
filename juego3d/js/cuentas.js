@@ -442,7 +442,9 @@ var Cuentas = (function () {
       return window.TkSeguridad && TkSeguridad.pedir ? TkSeguridad.pedir({ accion: 'regalo', id: id }).then(function (v) { if (v === 'directo') return directo(); }) : directo(); },
     // v8.07: COMPENSACIONES del dueño por Correo (a un jugador o a todos)
     enviarCompensacion: function (d) { return db.collection('compensaciones').add(d); },
-    misCompensaciones: function () { if (!usuario) return Promise.resolve([]); return db.collection('compensaciones').where('para', 'in', ['todos', usuario.uid]).limit(40).get().then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }); }); },
+    /* v11.83 (dueño: «creé una cuenta nueva y no me llegó el link de Instagram»): antes se leían solo 40 compensaciones sin orden y la nueva podía quedarse fuera; ahora se leen las de todos y las tuyas por separado (sin índice nuevo) y se quitan las caducadas */
+    misCompensaciones: function () { if (!usuario) return Promise.resolve([]); var col = db.collection('compensaciones'), ahora = Date.now(); function lista(q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }); }
+      return Promise.all([col.where('para', '==', 'todos').limit(300).get().then(lista), col.where('para', '==', usuario.uid).limit(100).get().then(lista).catch(function () { return []; })]).then(function (r) { return r[0].concat(r[1]).filter(function (c) { return !c.vence || c.vence > ahora; }); }); },
     buscarJugador: function (nombre) {
       // v6.94: nombre exacto o que empiece así
       var t = String(nombre).trim(); function lista(q) { return q.docs.map(function (d) { var x = normAldea(d.data()); x.uid = d.id; return x; }); }
