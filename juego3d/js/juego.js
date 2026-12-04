@@ -5391,7 +5391,7 @@
     if (!box) { box = document.createElement('div'); box.id = 'colas-obras'; document.body.appendChild(box);
       box.addEventListener('click', function (ev) { var pl = ev.target.closest('[data-plegar]'); if (pl) { sonar('click'); estado.colasPlegadas = pl.getAttribute('data-plegar') === '1'; colasHTML = ''; guardar(); pintarColas(); return; }
         var b = ev.target.closest('[data-acel]'); if (!b) return; sonar('click'); abrirAcelerar(b.getAttribute('data-acel')); }); }
-    var ocultar = enMundo || enMenu || panelActual || document.body.classList.contains('panel-abierto');
+    var ocultar = true; /* v11.81 (dueño: «las obras tienen que ir ahí donde dice Procesos»): ya no flota la caja de obras; todo está en la pestaña Procesos de abajo */
     var lista = ocultar ? [] : cosasConTiempo(false).filter(function (c) { return !esEnt(c.que); }); // v7.96: el entrenamiento ya no sale en el cartel flotante (tapaba la villa): queda la barra de abajo
     var vivos = {}, datos = [];
     // v7.33: se puede plegar con la flecha (los jugadores decían que tapaba el juego); queda una pastillita con cuántas hay y la que acaba antes
@@ -5420,7 +5420,7 @@
   function ponerColasAbajo(box) {
     var tope = innerHeight;
     function subir(e) { if (!e || !e.offsetHeight || getComputedStyle(e).display === 'none' || e.classList.contains('oculto')) return; var r = e.getBoundingClientRect(); if (r.height > 0 && r.top > innerHeight * 0.45 && r.top < tope) tope = r.top; }
-    subir($('mision')); var dk = $('dock-procesos'); if (dk) dk.querySelectorAll('.dk-tabs, #dk-lista, .dk-cab, #dk-txt').forEach(subir); subir($('chat-barra')); subir($('abajo'));
+    subir($('mision')); var dk = $('dock-procesos'); if (dk) dk.querySelectorAll('.dk-tabs, #dk-lista, #dk-procs, .dk-cab, #dk-txt').forEach(subir); subir($('chat-barra')); subir($('abajo'));
     var tk = $('tk-arriba'), min = (tk ? tk.getBoundingClientRect().bottom : 60) + 8;
     box.style.bottom = 'auto'; box.style.top = Math.round(Math.max(min, tope - box.offsetHeight - 6)) + 'px';
   }
@@ -15590,7 +15590,7 @@
   setInterval(function () {
     var m = $('mision'), dk = $('dock-procesos'); if (!m || m.classList.contains('oculto')) return;
     var r = dk && getComputedStyle(dk).display !== 'none' ? dk.getBoundingClientRect() : null;
-    var arriba = r ? r.top : 0; if (r) dk.querySelectorAll('.dk-tabs, #dk-lista, .dk-cab, #dk-txt').forEach(function (e) { var q = e.getBoundingClientRect(); if (q.height > 0 && q.top < arriba) arriba = q.top; }); // v8.36: lo más alto del dock (pestañas y lista), para que la misión nunca se encime
+    var arriba = r ? r.top : 0; if (r) dk.querySelectorAll('.dk-tabs, #dk-lista, #dk-procs, .dk-cab, #dk-txt').forEach(function (e) { var q = e.getBoundingClientRect(); if (q.height > 0 && q.top < arriba) arriba = q.top; }); // v8.36: lo más alto del dock (pestañas y lista), para que la misión nunca se encime
     if (r && r.height > 0) { m.style.setProperty('bottom', 'auto', 'important'); m.style.setProperty('top', Math.round(arriba - m.offsetHeight - 6) + 'px', 'important'); } else { m.style.removeProperty('bottom'); m.style.removeProperty('top'); } /* v11.77 (dueño: «mira cómo se ve tapada»): en Safari del iPhone «bottom» se mide desde otra altura que innerHeight y la misión de 2 líneas quedaba debajo de Territorios; ahora se pone con «top», justo encima del dock */
   }, 400);
   function crearDock() {
@@ -15751,14 +15751,14 @@
     var tMarcha = 0;
     marchasPVE.forEach(function (m) { tMarcha = Math.max(tMarcha, (m.llega - ahora) / 1000); });
     marchas.forEach(function (m) { if (!m.resuelto && m.llega > ahora) tMarcha = Math.max(tMarcha, (m.llega - ahora) / 1000); });
-    var activo = { territorios: misCasillas().length > 0, marchar: nMarchas > 0, tropas: colaEntreno.length > 0, procesos: !!estado.investigando };
+    var activo = { territorios: misCasillas().length > 0, marchar: nMarchas > 0, tropas: colaEntreno.length > 0, procesos: cosasConTiempo(false).length > 0 };
     d.querySelectorAll('.dk-tabs [data-dk]').forEach(function (b) {
       var k = b.getAttribute('data-dk');
       b.classList.toggle('activo', dockAbierto && k === dockPest);
       b.classList.toggle('con-algo', !!activo[k]);
       if (k === 'marchar') { var nB = listaMovimientos(ahora).length, bd = b.querySelector('.kc-badge'); if (nB) { if (!bd) { bd = document.createElement('i'); bd.className = 'kc-badge'; b.appendChild(bd); } if (bd.textContent !== String(nB)) bd.textContent = nB; } else if (bd) bd.remove(); } /* v8.56 */
     });
-    if (!dockAbierto) { pintarListaMarchas([], ahora); return; } /* v9.70 (dueño: «se para la marcha»): al recogerse la barra, la lista se esconde (antes se quedaba congelada con el último tiempo) */
+    if (!dockAbierto) { pintarProcesos([]); pintarListaMarchas([], ahora); return; } /* v9.70 (dueño: «se para la marcha»): al recogerse la barra, la lista se esconde (antes se quedaba congelada con el último tiempo) */
     var txt = '', btn = '', acc = '', lleno = false;
     if (dockPest === 'territorios') {
       lleno = activo.territorios;
@@ -15784,11 +15784,16 @@
       txt = lleno ? '⚔️ ' + L('Entrenando', 'Training') + ' ×' + formatoNumero(infoCola().tropas) + ' · <b>⏱ ' + fmtTiempo(faltaEntreno()) + '</b>' : L('No hay tropas entrenando.', 'No troops in training.');
       btn = lleno ? '⏩ ' + L('Acelerar', 'Speed up') : L('Entrenar', 'Train'); acc = lleno ? 'acel:entreno' : 'tropas';
     } else {
+      var procs = cosasConTiempo(false);
+      if (procs.length) { lleno = true; txt = ''; btn = ''; acc = ''; }
+      else {
       var inv = estado.investigando; lleno = !!inv;
       var ti = inv ? buscarTec(inv.id) : null;
       txt = lleno ? '📚 ' + (ti ? ti.icono + ' ' : '') + N('inv_' + inv.id) + ' → ' + L('Nv ', 'Lv ') + inv.nivel + ' · <b>⏱ ' + fmtTiempo(faltaInvestigacion()) + '</b>' : L('No hay ninguna investigación activa.', 'No research in progress.');
       btn = lleno ? '⏩ ' + L('Acelerar', 'Speed up') : L('Comenzar', 'Start'); acc = lleno ? 'acel:invest' : 'invest';
+      }
     }
+    pintarProcesos(dockPest === 'procesos' ? cosasConTiempo(false) : []);
     pintarListaMarchas(listaMovimientos(ahora), ahora); /* v8.55: la ventana de Marchas se mantiene al día */
     var t = $('dk-txt'), b = $('dk-accion'), b2 = $('dk-retirar');
     b.style.display = btn ? '' : 'none';
@@ -15798,6 +15803,21 @@
     if (b.textContent !== btn) b.textContent = btn;
     b.setAttribute('data-a', acc);
     b.classList.toggle('ver', lleno);
+  }
+  /* v11.81 (dueño: «si hay una obra, se pone; si hay dos, se pone; y ahí mismo se puede acelerar, como con el entrenamiento»):
+     la pestaña Procesos enseña una fila por cada cosa con tiempo (castillo, muralla, obras, colas de entrenamiento, investigación)
+     con su tiempo y ⏩ Acelerar, que abre la ventana de aceleradores (15 min, 1 hora…) para esa misma cosa */
+  function pintarProcesos(lista) {
+    var d = $('dock-procesos'); if (!d) return;
+    var c = $('dk-procs');
+    if (!c) { c = document.createElement('div'); c.id = 'dk-procs'; var fila = d.querySelector('.dk-fila'); d.insertBefore(c, fila ? fila.nextSibling : null);
+      c.addEventListener('click', function (ev) { var b = ev.target.closest('[data-pacel]'); if (!b || enMenu) return; ev.stopPropagation(); sonar('click'); abrirAcelerar(b.getAttribute('data-pacel')); }); }
+    var fila0 = d.querySelector('.dk-fila'); if (fila0) fila0.style.display = lista.length ? 'none' : '';
+    if (!lista.length) { if (c.innerHTML) { c.innerHTML = ''; c.dataset.h = ''; } c.style.display = 'none'; return; }
+    c.style.display = '';
+    var h = lista.map(function (p) { return '<div class="dkp-fila" data-q="' + p.que + '"><span class="dkp-ico">' + p.ico + '</span><span class="dkp-nom">' + escaparHTML(p.nom) + '</span><b class="dkp-t"></b><button class="dkp-acel" data-pacel="' + p.que + '">⏩ ' + L('Acelerar', 'Speed up') + '</button></div>'; }).join('');
+    if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; }
+    c.querySelectorAll('.dkp-fila').forEach(function (fi) { var t = fi.querySelector('.dkp-t'), v = '⏱ ' + fmtTiempo(Math.ceil(faltaDe(fi.getAttribute('data-q')))); if (t.textContent !== v) t.textContent = v; });
   }
   // ON: las tropas defienden cuando te atacan (y pueden morir). OFF: se quedan guardadas.
   function actualizarBotonDefensa() {

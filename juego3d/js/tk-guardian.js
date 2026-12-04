@@ -9,7 +9,7 @@
     if (!esDueno() || !document.body || !lista.length) return;
     if (!caja) {
       caja = document.createElement('div'); caja.id = 'tk-guardian';
-      caja.style.cssText = 'position:fixed;z-index:99999;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 6px);background:#7a1410;color:#fff;border:2px solid #ffb4a8;border-radius:10px;padding:8px 34px 8px 10px;font:12px/1.35 system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.5);max-height:30vh;overflow:auto';
+      caja.style.cssText = 'position:fixed;z-index:99999;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 6px);background:#7a1410;color:#fff;border:2px solid #ffb4a8;border-radius:10px;padding:8px 34px 8px 10px;font:12px/1.35 system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.5);max-height: 30vh; max-height: 30dvh;overflow:auto';
       caja.addEventListener('click', function (ev) { if (ev.target.getAttribute('data-x')) { caja.remove(); caja = null; lista = []; } });
       document.body.appendChild(caja);
     }

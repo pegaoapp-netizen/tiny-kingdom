@@ -267,8 +267,8 @@ body.tema-oscuro #panel.tropas-oscuro button.comprar.armadura { background: line
 body.tema-oscuro #panel.tropas-oscuro .cola, body.tema-oscuro #panel.tropas-oscuro .cola * { color: #f0e2c0; }
 /* cabecera del panel y espacio para la barra de abajo nueva */
 body.tema-oscuro #panel.tropas-oscuro .panel-cab { background: linear-gradient(180deg, #3b2717, #24170e) !important; border-bottom: 2px solid var(--to-oro2) !important; box-shadow: 0 2px 6px rgba(0,0,0,.5) !important; }
-body.tema-oscuro #panel { bottom: calc(90px + env(safe-area-inset-bottom)) !important; max-height: calc(100vh - 190px - env(safe-area-inset-bottom)) !important; }
-@media (max-width: 600px) { body.tema-oscuro #panel { bottom: calc(86px + env(safe-area-inset-bottom)) !important; max-height: calc(100vh - 176px - env(safe-area-inset-bottom)) !important; } }
+body.tema-oscuro #panel { bottom: calc(90px + env(safe-area-inset-bottom)) !important; max-height: calc(100vh - 190px - env(safe-area-inset-bottom)) !important; max-height: calc(100dvh - 190px - env(safe-area-inset-bottom)) !important; }
+@media (max-width: 600px) { body.tema-oscuro #panel { bottom: calc(86px + env(safe-area-inset-bottom)) !important; max-height: calc(100vh - 176px - env(safe-area-inset-bottom)) !important; max-height: calc(100dvh - 176px - env(safe-area-inset-bottom)) !important; } }
 body.tema-oscuro #panel.tropas-oscuro .nota, body.tema-oscuro #panel.tropas-oscuro .cola, body.tema-oscuro #panel.tropas-oscuro .tropa-desc, body.tema-oscuro #panel.tropas-oscuro .stats {
   background: rgba(15,10,6,.55) !important; border-color: #5a3e1e !important;
 }
@@ -1104,7 +1104,7 @@ body.tema-oscuro #panel.hi-panel .hi-hab p, body.tema-oscuro #panel.hi-panel .hi
 .hi-sube { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #a8701a; background: radial-gradient(circle at 40% 35%, #fff2b8, #e0a23c 60%, #a8701a); color: #6a3a08; font-weight: 700; cursor: pointer; }
 /* Elevar */
 #elevar-heroe { position: fixed; inset: 0; z-index: 330; display: grid; place-items: center; padding: 14px; background: rgba(0,0,0,.55); }
-.el-caja { position: relative; width: min(420px, 100%); max-height: 92vh; overflow-y: auto; padding: 16px; border-radius: 6px; background: linear-gradient(180deg, #f6ead0, #e3cfa2); border: 3px solid #8a6a3a; box-shadow: 0 10px 30px rgba(0,0,0,.6); font-family: Georgia, "Times New Roman", serif; color: #2b1d0e; }
+.el-caja { position: relative; width: min(420px, 100%); max-height: 92vh; max-height: 92dvh; overflow-y: auto; padding: 16px; border-radius: 6px; background: linear-gradient(180deg, #f6ead0, #e3cfa2); border: 3px solid #8a6a3a; box-shadow: 0 10px 30px rgba(0,0,0,.6); font-family: Georgia, "Times New Roman", serif; color: #2b1d0e; }
 .el-x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 4px; border: 2px solid #f2c45a; background: linear-gradient(180deg, #3a2a1a, #140c05); color: #f2c45a; font-size: 18px; cursor: pointer; }
 .el-caja h3 { margin: 4px 40px 10px; text-align: center; font: 700 19px Georgia, serif; padding-bottom: 8px; border-bottom: 2px solid rgba(120,90,40,.45); }
 .el-txt { color: #4a3a24; font: 14px/1.45 Georgia, serif; margin: 0 4px 12px; }
@@ -1183,8 +1183,8 @@ html body.barra-oro #abajo > button .txt, html body.barra-oro #abajo > button sp
 
 /* ---------------- v6.85: en el teléfono las ventanas son más bajas y compactas (se ve la ciudad arriba) ---------------- */
 @media (max-width: 560px) and (orientation: portrait) {
-  html body.tema-oscuro #panel#panel { top: auto !important; bottom: calc(112px + env(safe-area-inset-bottom)) !important; max-height: 60vh !important; min-height: 0 !important; height: auto !important; }
-  html body.tema-oscuro #panel#panel.cafe { top: auto !important; left: 0 !important; right: 0 !important; min-height: 0 !important; max-height: 60vh !important; }
+  html body.tema-oscuro #panel#panel { top: auto !important; bottom: calc(112px + env(safe-area-inset-bottom)) !important; max-height: 60vh !important; max-height: 60dvh !important; min-height: 0 !important; height: auto !important; }
+  html body.tema-oscuro #panel#panel.cafe { top: auto !important; left: 0 !important; right: 0 !important; min-height: 0 !important; max-height: 60vh !important; max-height: 60dvh !important; }
   html body.tema-oscuro #panel#panel .panel-cab { padding-top: 6px !important; padding-bottom: 6px !important; min-height: 0 !important; }
   html body.tema-oscuro #panel#panel #panel-titulo { font-size: 17px !important; }
   html body.tema-oscuro #panel#panel #panel-cuerpo { font-size: 14px !important; padding: 8px 10px !important; }
@@ -1403,7 +1403,7 @@ html body #panel .dv-caja .nota { position: static !important; clear: both; marg
 html body .st-base { opacity: .6; font-weight: 400; } html body .st-mas { font-style: normal; color: #7fe07a; font-weight: 800; }
 
 /* ===== v8.11: Marchar con la lista de todo lo que va en camino ===== */
-#dk-lista { max-height: 34vh; overflow-y: auto; padding: 2px 6px 6px; display: flex; flex-direction: column; gap: 4px; }
+#dk-lista { max-height: 34vh; max-height: 34dvh; overflow-y: auto; padding: 2px 6px 6px; display: flex; flex-direction: column; gap: 4px; }
 #dk-lista .dkl-fila { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid rgba(242,196,90,.25); color: #f3e6c8; font: 600 13px system-ui, sans-serif; }
 #dk-lista .dkl-ico { flex: none; font-size: 16px; }
 #dk-lista .dkl-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1533,7 +1533,7 @@ html body #panel.rul-panel .rul-marco.timon { border-radius: 50%; box-shadow: 0 
 .ev-pag span { min-width: 70px; padding: 5px 8px; border-radius: 7px; background: #f4e7c8; color: #3a2610; font-weight: 800; text-align: center; }
 body:has(#tq-modal) #consejo { display: none !important; } /* v10.12: el consejo no se ve borroso detrás de la ventana del torneo */
 #tq-modal { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: rgba(0,0,0,.6); padding: 16px; }
-.tqm-caja { width: min(420px, 100%); max-height: 86vh; display: flex; flex-direction: column; border-radius: 14px; background: linear-gradient(#3a2610, #1e1205); border: 2px solid #c99a3e; color: #f5e6c8; }
+.tqm-caja { width: min(420px, 100%); max-height: 86vh; max-height: 86dvh; display: flex; flex-direction: column; border-radius: 14px; background: linear-gradient(#3a2610, #1e1205); border: 2px solid #c99a3e; color: #f5e6c8; }
 .tqm-cab { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid #6b4a1a; } .tqm-cab b { color: #ffe08a; font: 800 16px system-ui, sans-serif; }
 .tqm-x { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #c99a3e; background: #5a3a12; color: #fff; cursor: pointer; }
 .tqm-cuerpo { overflow-y: auto; padding: 8px 12px 12px; }
@@ -1579,7 +1579,7 @@ body:has(#tq-modal) #consejo { display: none !important; } /* v10.12: el consejo
 #alerta-aliado span { flex: 1 1 140px; } #alerta-aliado .aa-x { background: none; border: 0; color: #fff; font-size: 14px; cursor: pointer; padding: 0 2px; }
 
 /* v8.55: ventana de Marchas (dentro del botón Marchar) */
-#mv-pop { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom)); width: min(420px, calc(100vw - 20px)); max-height: 52vh; z-index: 70; display: flex; flex-direction: column; border-radius: 12px; background: linear-gradient(#3a2610, #1e1205); border: 2px solid #c99a3e; box-shadow: 0 8px 22px rgba(0,0,0,.55); }
+#mv-pop { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom)); width: min(420px, calc(100vw - 20px)); max-height: 52vh; max-height: 52dvh; z-index: 70; display: flex; flex-direction: column; border-radius: 12px; background: linear-gradient(#3a2610, #1e1205); border: 2px solid #c99a3e; box-shadow: 0 8px 22px rgba(0,0,0,.55); }
 #mv-pop .mvp-cab { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid #6b4a1a; }
 #mv-pop .mvp-cab b { color: #ffe08a; font: 800 15px system-ui, sans-serif; }
 #mv-pop .mvp-x { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #c99a3e; background: #5a3a12; color: #fff; cursor: pointer; }
@@ -1633,7 +1633,7 @@ body:has(#tq-modal) #consejo { display: none !important; } /* v10.12: el consejo
 #recompensas .rc-item { overflow: hidden; position: relative; }
 #recompensas .rc-item .rc-ico { width: 60px; height: 60px; overflow: hidden; display: grid; place-items: center; }
 #recompensas .rc-item .rc-ico img, #recompensas .rc-item .rc-ico svg, #recompensas .rc-item .rc-ico canvas { max-width: 60px !important; max-height: 60px !important; width: auto !important; height: auto !important; object-fit: contain; position: static !important; }
-#recompensas .rc-caja { display: flex; flex-direction: column; max-height: 86vh; max-height: 86dvh; }
+#recompensas .rc-caja { display: flex; flex-direction: column; max-height: 86vh; max-height: 86dvh; max-height: 86dvh; }
 #recompensas .rc-lista { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
 #recompensas #rc-ok { flex: none; position: relative; z-index: 2; }
 
