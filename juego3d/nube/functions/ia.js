@@ -138,7 +138,8 @@ exports.soporteIA = onCall({ secrets: [GEMINI_KEY, REVENUECAT_SECRET], region: '
  * El Guardián de la partida apunta lo imposible en «incidencias» (con cuentas fijas, no con IA). Cada hora, en cada servidor,
  * esta función junta las incidencias nuevas por jugador (por su ID) y le pide a Gemini un resumen corto para el equipo:
  * quién parece hacer trampa, por qué y qué tan grave es. Lo guarda en «vigilancia» (solo lo leen el dueño y el equipo de soporte).
- * Si no hay incidencias nuevas, no se llama a Gemini (no gasta). Si Gemini falla, se guarda la lista sin resumen. Nunca castiga a nadie. */
+ * Si no hay incidencias nuevas, no se llama a Gemini (no gasta). Si Gemini falla, se guarda la lista sin resumen. Nunca castiga a nadie.
+ * Se publica con el workflow publicar-firebase.yml (paso de funciones). */
 const GUIA_VIGIA = [
   'Eres el vigilante de trampas de Brother Kingdom, un juego de estrategia. Te paso incidencias que el servidor apuntó (subidas imposibles de recursos, tropas, gemas, obras demasiado rápidas, relojes adelantados...).',
   'Agrúpalas por jugador y di en español, muy corto y claro, quién parece hacer trampa y por qué. No inventes nada que no esté en los datos. Una sola subida rara puede ser un fallo; muchas o muy grandes, probable trampa.',

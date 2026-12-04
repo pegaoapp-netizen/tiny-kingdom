@@ -113,3 +113,5 @@ jobs:
           npx --yes firebase-tools@13 deploy --only functions:guardarPartida --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ El guardián de la partida no se publicó."
           # SERVIDORES (dic 2026): lista de servidores, entrar y panel del dueño
           npx --yes firebase-tools@13 deploy --only functions:servidoresV2 --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de los servidores no se publicó."
+          # v11.90: Vigía de trampas con IA (cada hora). Va la última y sin «|| echo» para que, si falla, se vea en rojo.
+          npx --yes firebase-tools@13 deploy --only functions:vigilanciaIA --project tiny-kingdom-pegao --non-interactive --force
