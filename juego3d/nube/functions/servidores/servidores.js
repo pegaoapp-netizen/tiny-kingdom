@@ -93,9 +93,27 @@ async function espejo(id, s, socios) {
   });
 }
 
+/* aforo de cada servidor (cuántos jugadores tiene frente a su capacidad); se recuenta como mucho cada 10 minutos */
+const aforos = new Map();
+async function aforo(id, s, ahora) {
+  const a = aforos.get(id);
+  if (a && ahora - a.t < 600000) return a.v;
+  let n = null; try { n = (await dbDe(id).collection('jugadores').count().get()).data().count; } catch (e) {}
+  const cap = Math.max(100, +s.capacidad || 5000), r = n == null ? 0 : n / cap;
+  const v = n == null ? null : r < 0.3 ? 'bajo' : r < 0.7 ? 'medio' : r < 1 ? 'alto' : 'lleno';
+  aforos.set(id, { t: ahora, v: v });
+  return v;
+}
+/* tu castillo en ese servidor (nombre, nivel, poder, sitio), si ya jugaste allí */
+async function miCastillo(id, uid) {
+  if (!uid) return null;
+  try { const d = await dbDe(id).collection('aldeas').doc(String(uid)).get(); if (!d.exists) return null; const x = d.data();
+    return { nombre: String(x.nombre || '').slice(0, 40), nivel: +x.nivel || 0, poder: +x.poder || 0, x: x.x, y: x.y }; } catch (e) { return null; }
+}
+
 function publico(id, s, uid, c, correo) {
   const p = puedeEntrar(c, id, uid, correo);
-  return { id: id, nombre: s.nombre, descripcion: s.descripcion || '', estado: s.estado, aviso: s.aviso || '', puedes: !!p.ok, funciones: s.funciones || {}, eventos: s.eventos || {}, orden: s.orden || 0 };
+  return { id: id, nombre: s.nombre, descripcion: s.descripcion || '', estado: s.estado, aviso: s.aviso || '', inicio: s.abierto || s.creado || null, puedes: !!p.ok, funciones: s.funciones || {}, eventos: s.eventos || {}, orden: s.orden || 0 };
 }
 
 /* ===== callable servidoresV2 ===== */
@@ -110,7 +128,13 @@ async function accion(uid, correo, d, ahora) {
       return (s.visible && s.estado !== 'preparando') || puedeEntrar(c, k, uid, correo).ok;
     }).map(function (k) { return publico(k, c.lista[k], uid, c, correo); }).sort(function (a, b) { return a.orden - b.orden; });
     const equipo = !!uid && esEquipo(c, uid, correo);
-    if (que === 'lista') return { lista: lista, equipo: equipo, ahora: ahora };
+    if (que === 'lista') { /* con el aforo y tu castillo en cada servidor (pantalla «Dominio») */
+      await Promise.all(lista.map(async function (x) {
+        x.aforo = await aforo(x.id, c.lista[x.id], ahora);
+        if (x.puedes) x.mio = await miCastillo(x.id, uid);
+      }));
+      return { lista: lista, equipo: equipo, ahora: ahora };
+    }
     const id = String(d.srv || 's0'); if (!ID_OK.test(id)) no('invalid-argument', 'Servidor no válido');
     const p = puedeEntrar(c, id, uid, correo), s = c.lista[id] || {};
     return { ok: !!p.ok, motivo: p.ok ? null : p.motivo, id: id, nombre: s.nombre || id, descripcion: s.descripcion || '', estado: s.estado || (id === 's0' ? 'privado' : 'no-existe'), aviso: s.aviso || '', funciones: s.funciones || {}, eventos: s.eventos || {}, equipo: equipo, lista: lista, ahora: ahora };
@@ -157,7 +181,7 @@ async function accion(uid, correo, d, ahora) {
     if (est === 'abierto' && !s.abierto) cambios.abierto = ahora;
     return { ok: true, servidor: await guardar(id, cambios) };
   }
-  if (que === 'nombre') { /* nombre y descripción (la que ven los jugadores en la lista) */
+  if (que === 'nombre') { /* nombre y descripción (la que ven los jugadores en la lista) · v11.84 */
     const s = existe(id), o = { nombre: String(d.nombre || '').trim().slice(0, 30) || s.nombre || id, visible: id === 's0' ? false : d.visible !== false };
     if (d.descripcion != null) o.descripcion = String(d.descripcion).trim().slice(0, 300);
     return { ok: true, servidor: await guardar(id, o) };
