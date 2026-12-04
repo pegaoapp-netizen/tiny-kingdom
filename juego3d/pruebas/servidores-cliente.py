@@ -11,9 +11,10 @@ Uso: python3 juego3d/pruebas/servidores-cliente.py [--salida /tmp/srv]
 import argparse, asyncio, functools, http.server, json, os, socketserver, sys, threading
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-LISTA = [{'id': 's0', 'nombre': 'Servidor de pruebas', 'estado': 'privado', 'puedes': True, 'orden': 0},
-         {'id': 'reino-1', 'nombre': 'S01 – GÉNESIS', 'descripcion': 'Un nuevo mundo. Miles de guerreros. Una sola corona.\n\nConstruye tu reino, forja tus alianzas y conquista la historia.', 'estado': 'preparando', 'puedes': True, 'orden': 1},
-         {'id': 'reino-2', 'nombre': 'Reino 2', 'estado': 'cerrado', 'puedes': False, 'orden': 2}]
+LISTA = [{'id': 's0', 'nombre': 'Servidor de pruebas', 'estado': 'privado', 'puedes': True, 'orden': 0, 'inicio': 1764800000000, 'aforo': 'bajo', 'mio': {'nombre': 'CentinelaReal', 'poder': 409327523, 'nivel': 30}},
+         {'id': 'reino-1', 'nombre': 'S01 – GÉNESIS', 'descripcion': 'Un nuevo mundo. Miles de guerreros. Una sola corona.\n\nConstruye tu reino, forja tus alianzas y conquista la historia.', 'estado': 'abierto', 'puedes': True, 'orden': 1, 'inicio': 1796400000000, 'aforo': 'medio'},
+         {'id': 'reino-2', 'nombre': 'S02 – ASCENSO', 'estado': 'abierto', 'puedes': True, 'orden': 2, 'inicio': 1797000000000, 'aforo': 'bajo', 'mio': {'nombre': 'CentinelaReal', 'poder': 1520}},
+         {'id': 'reino-3', 'nombre': 'S03', 'estado': 'cerrado', 'puedes': False, 'orden': 3}]
 VER = [dict(x, autorizados=['u1', 'u2'], autorizadosNombres=['Cristhian', 'Felix'], funciones={'campana-nueva': True}, eventos={'navidad': False}) for x in LISTA]
 
 def servidor():
