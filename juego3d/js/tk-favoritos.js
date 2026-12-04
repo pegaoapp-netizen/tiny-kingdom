@@ -26,7 +26,7 @@
     var d = document.createElement('div'); d.id = 'tkf';
     d.innerHTML = '<div class="tkf-caja"><div class="tkf-cab"><b>' + titulo + '</b><button class="tkf-x" data-f="cerrar" aria-label="' + L('Cerrar', 'Close') + '">✕</button></div><div class="tkf-cuerpo">' + cuerpo + '</div></div>';
     d.addEventListener('click', function (ev) { if (ev.target === d) { J().sonar('click'); cerrar(); } });
-    (document.getElementById('mundo') || document.body).appendChild(d);
+    document.body.appendChild(d); /* v11.74 (dueño: «que quede delante del chat, no tapada»): en el body, por encima del chat y de las barras de abajo */
     return d;
   }
 
@@ -145,18 +145,18 @@
   }
 
   // ---------------- ESTILO ----------------
-  var css = '#tkf{position:fixed;inset:0;z-index:9850;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 64px) 8px 12px}' +
-    '#tkf .tkf-caja{width:100%;max-width:460px;max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:linear-gradient(180deg,#f6e7c4,#e8cf9a);border:3px solid #8a5a1e;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.6);color:#3a2410;font:600 14px system-ui,sans-serif;overflow:hidden}' +
+  var css = '#tkf{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 64px) 8px 12px}' +
+    '#tkf .tkf-caja{width:100%;max-width:460px;max-height:calc(100dvh - env(safe-area-inset-top) - 80px);display:flex;flex-direction:column;background:linear-gradient(180deg,#f6e7c4,#e8cf9a);border:3px solid #8a5a1e;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.6);color:#3a2410;font:600 14px system-ui,sans-serif;overflow:hidden}' +
     '#tkf .tkf-cab{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:linear-gradient(180deg,#7a4a16,#4a2a0c);color:#ffe7a8;font-size:17px;border-bottom:2px solid #c9a24a}' +
     '#tkf .tkf-x{width:32px;height:32px;border-radius:50%;border:2px solid #e8c069;background:#8a2a18;color:#fff;font-weight:900;cursor:pointer}' +
     '#tkf .tkf-cuerpo{padding:10px;overflow-y:auto;-webkit-overflow-scrolling:touch}' +
-    '#tkf .tkf-fila{display:flex;align-items:center;gap:6px;padding:8px;margin-bottom:6px;border-radius:10px;background:rgba(255,250,235,.75);border:1px solid #c9a46a}' +
+    '#tkf .tkf-fila{flex-wrap:nowrap;display:flex;align-items:center;gap:6px;padding:8px;margin-bottom:6px;border-radius:10px;background:rgba(255,250,235,.75);border:1px solid #c9a46a}' +
     '#tkf .tkf-fila.activa{border:2px solid #d9a520;background:#fff6d6}' +
     '#tkf .tkf-fila.tipo-amigo{border-left:5px solid #2f9a3a}#tkf .tkf-fila.tipo-guerra{border-left:5px solid #b3261e}#tkf .tkf-fila.tipo-guardado{border-left:5px solid #b8801e}' +
     '#tkf .tkf-ico{font-size:20px;width:26px;text-align:center}' +
     '#tkf .tkf-dat{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}' +
     '#tkf .tkf-dat b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tkf .tkf-dat em{font-style:normal;color:#9a6a10;font-size:12px}#tkf .tkf-dat small{color:#7a5a30;font-size:12px}' +
-    '#tkf .tkf-b{padding:7px 12px;border-radius:8px;border:2px solid rgba(0,0,0,.25);color:#fff;font:800 13px system-ui;cursor:pointer;white-space:nowrap}' +
+    '#tkf .tkf-b{flex:0 0 auto;min-width:0;padding:7px 12px;border-radius:8px;border:2px solid rgba(0,0,0,.25);color:#fff;font:800 13px system-ui;cursor:pointer;white-space:nowrap}' +
     '#tkf .tkf-b.azul{background:linear-gradient(180deg,#3d7ad6,#1f4f9a)}#tkf .tkf-b.verde{background:linear-gradient(180deg,#4fb544,#2a7a22)}#tkf .tkf-b.naranja{background:linear-gradient(180deg,#f0a030,#b86a10)}#tkf .tkf-b.ancho{width:100%;margin-top:6px}' +
     '#tkf .tkf-nota{font-size:12px;color:#6a4a20;text-align:center;margin:4px 0 0}' +
     '#tkf .tkf-pest{display:flex;gap:4px;margin-bottom:8px}#tkf .tkf-pest button{flex:1 1 auto}' +
