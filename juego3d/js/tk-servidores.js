@@ -110,7 +110,7 @@
       '.bks-img{flex:0 0 92px;text-align:center}.bks-img img{width:92px;height:auto;display:block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}.bks-img i{display:block;margin-top:2px;font-style:normal;font-size:11px;font-weight:700;color:#2c6619}' +
       '.bks-dat{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:13px;color:#6b4a22}.bks-dat b{font-size:16px;color:#3a2410}.bks-dat em{font-style:normal;font-weight:700}.bks-yo{color:#3a2410;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bks-dat details summary{cursor:pointer;color:#7a5a30;min-height:28px;line-height:28px}' +
       '.bks-ir{flex:0 0 auto;background:linear-gradient(#3d8fd6,#1f5f9e)!important;border-color:#164a7d!important;color:#fff!important;min-width:84px}.bks-cerr{flex:0 0 auto;font-size:12px;color:#7a5a30;text-align:center;max-width:84px}.bks-nota{font-size:12px;color:#7a5a30;margin-top:8px}.bks-vacio{text-align:center;padding:16px 0}' +
-      '.bks-desc{white-space:pre-line;font-style:italic;margin:2px 0 3px}.bks-s{display:flex;align-items:center;gap:8px;margin:7px 0;padding:10px;border-radius:12px;background:#fffaf0;border:2px solid #c9a86a}.bks-s.yo{border-color:#3f8a26;background:#eef8e6}.bks-s b{flex:1}.bks-s small{display:block;color:#7a5a30;font-weight:400}' +
+      '.bks-desc{white-space:pre-line;font-style:italic;margin:4px 0 3px;color:#3a2410;font-size:13px;line-height:1.35}.bks-s{display:flex;align-items:center;gap:8px;margin:7px 0;padding:10px;border-radius:12px;background:#fffaf0;border:2px solid #c9a86a}.bks-s.yo{border-color:#3f8a26;background:#eef8e6}.bks-s b{flex:1}.bks-s small{display:block;color:#7a5a30;font-weight:400}' +
       '.bks-b{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid #6b4a22;background:#fff;color:#3a2410;font:inherit;font-weight:700}.bks-b.v{background:#3f8a26;border-color:#2c6619;color:#fff}.bks-b.r{background:#b3261e;border-color:#7d1a15;color:#fff}.bks-b:disabled{opacity:.45}' +
       '.bks-fila{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.bks-fila .bks-b{flex:1 1 auto}.bks-num{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.bks-num div{background:#fffaf0;border:1px solid #c9a86a;border-radius:10px;padding:8px}.bks-num b{display:block;font-size:20px}' +
       '.bks-in{width:100%;box-sizing:border-box;min-height:44px;font:inherit;background:#fff!important;color:#3a2410!important;-webkit-text-fill-color:#3a2410;border:2px solid #6b4a22!important;border-radius:10px;padding:6px 10px;margin:4px 0}.bks-mal{color:#b3261e}.bks-chip{display:inline-flex;align-items:center;gap:4px;margin:3px;padding:6px 10px;border-radius:20px;background:#fff;border:1px solid #c9a86a}.bks-chip button{border:0;background:none;color:#b3261e;font-size:16px;min-width:30px;min-height:30px}' +
@@ -142,7 +142,7 @@
         (s.inicio ? '<span>' + L('Desde el ', 'Since ') + fecha(s.inicio) + '</span>' : '') +
         (af ? '<span>' + L('Aforo', 'Population') + ': <em style="color:' + af[2] + '">(' + L(af[0], af[1]) + ')</em></span>' : '') +
         (s.estado !== 'abierto' && s.puedes ? '<span>' + etiqueta(s.estado) + '</span>' : '') +
-        (s.descripcion ? '<details><summary>' + L('Ver descripción', 'Description') + '</summary><p class="bks-desc">' + esc(s.descripcion) + '</p></details>' : '') +
+        (s.descripcion ? '<p class="bks-desc">' + esc(s.descripcion) + '</p>' : '') + /* la descripción siempre a la vista */
         (s.aviso ? '<span class="bks-mal">' + esc(s.aviso) + '</span>' : '') +
       '</div>' + boton + '</div>';
   }
