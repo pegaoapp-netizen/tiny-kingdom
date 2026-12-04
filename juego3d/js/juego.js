@@ -13038,7 +13038,7 @@
       htmlRueda() +
       htmlTableroRuleta(r) +
       '<div class="rul-galeon"><div class="rul-llaves">' + [0, 1, 2, 3, 4].map(function (i) { return '<span class="' + (i < r.llaves ? 'si' : '') + '">' + '<img class="ico-obj" src="iconos/ui/o_llave.webp" alt="🗝️">' + '</span>'; }).join('') + '</div><div class="rul-cofre' + (falta ? ' cerrado' : '') + '"' + (falta ? '' : ' data-accion="rul-galeon"') + '><img src="iconos/ui/rul_galeon.webp" alt="🎁"></div>' +
-      (falta ? '<p>' + L('Junta 5 llaves para abrir el Cofre del Galeón', 'Collect 5 keys to open the Galleon Chest') + ' <b>(' + r.llaves + '/5)</b></p>' : '<button class="az-b verde rul-abrir" data-accion="rul-galeon">' + L('¡Abrir el Cofre del Galeón!', 'Open the Galleon Chest!') + '</button>') + '</div>' +
+      (falta ? '<p>' + L('Junta 5 llaves para abrir el Cofre del Galeón', 'Collect 5 keys to open the Galleon Chest') + ' <b>(' + r.llaves + '/5)</b></p>' : '<p class="rul-tengo" style="margin:2px 0;font-size:13px">' + L('Tienes ', 'You have ') + '<b>' + r.llaves + ' ' + L('llaves', 'keys') + '</b>' + (r.llaves >= 10 ? ' · ' + L('alcanzan para ', 'enough for ') + '<b>' + Math.floor(r.llaves / 5) + ' ' + L('cofres', 'chests') + '</b>' : '') + '</p><button class="az-b verde rul-abrir" data-accion="rul-galeon">' + (r.llaves >= 10 ? L('¡Abrir ' + Math.floor(r.llaves / 5) + ' Cofres del Galeón!', 'Open ' + Math.floor(r.llaves / 5) + ' Galleon Chests!') : L('¡Abrir el Cofre del Galeón!', 'Open the Galleon Chest!')) + '<small style="display:block;font-size:11px">' + L('usa ', 'uses ') + Math.floor(r.llaves / 5) * 5 + ' ' + L('llaves', 'keys') + '</small></button>') + '</div>' + /* v11.60 (dueño: «me dio dos cofres sin llave»): se ve cuántas llaves tienes y cuántas usa (antes solo 5 llaves encendidas aunque tuvieras 10) */
       '<div class="az-botones rul-botones">' + [[1], [9], [50]].map(function (q) {
         var n = q[0], conF = n < 50 && f >= n;
         return '<button class="az-b ' + (conF ? 'azul' : 'verde') + '" data-accion="rul-tirar" data-n="' + n + '">' + n + ' ' + L(n > 1 ? 'tiradas' : 'tirada', n > 1 ? 'spins' : 'spin') + '<small>' + (conF ? '🎡 ' + n : '💎 ' + precioRuleta(n)) + '</small></button>';
@@ -13118,20 +13118,21 @@
     // v8.02: el Cofre del Galeón va primero al Inventario › Cofre; desde ahí se abre (uno o en masa)
     estado.mochila.cofre_galeon = (estado.mochila.cofre_galeon || 0) + veces;
     var l = []; for (var gv = 0; gv < veces; gv++) l.push({ ico: OBJETOS.cofre_galeon.icono, nom: N('cofre_galeon'), cat: 'cofre', gordo: true });
+    l.usadas = veces * 5; /* v11.60: el aviso dice cuántas llaves se usaron */
     guardar(true); actualizarHUD();
     var c = document.querySelector('.rul-cofre'); if (c) c.classList.add('abriendo');
     sonar('magia'); setTimeout(function () { mostrarPremiosRuleta(l, true); }, 900);
   }
   function mostrarPremiosRuleta(l, galeon) {
     var v = $('rul-premios'); if (v) v.remove();
-    var nLlaves = l.llaves || 0;
+    var nLlaves = l.llaves || 0, usadas = l.usadas || 0;
     if (!l.length && nLlaves) l = [{ ico: '<img class="ico-obj" src="iconos/ui/o_llave.webp" alt="🗝️">', nom: L('Llave del Galeón', 'Galleon Key'), dest: L('Abajo, en la Ruleta', 'Below, in the Wheel') }], nLlaves = 0; // tirada de 1 que cayó en la llave
     var d = document.createElement('div'); d.id = 'rul-premios';
     var hayGordo = !!galeon;
     // v6.88: los premios iguales se juntan en uno con su cantidad (×12)
     var grupos = [], idxG = {}; l.forEach(function (x) { var k = x.nom; if (idxG[k] === undefined) { idxG[k] = grupos.length; grupos.push({ ico: x.ico, nom: x.nom, cat: x.cat, dest: x.dest, gordo: x.gordo, n: 0 }); } grupos[idxG[k]].n++; });
     var total = l.length, extras = l.filter(function (x) { return x.extra; }).length, tiradas = total - extras + nLlaves; l = grupos; /* v8.25: la tirada de la llave también cuenta */
-    d.innerHTML = '<div class="rp-caja">' + (l.length === 1 ? '<h3>' + L('¡Enhorabuena! Ganaste ', 'Congratulations! You won ') + l[0].nom + '</h3><p>' + L('Ya está en tu Inventario.', 'It is in your Inventory.') + '</p>' : '<h3>' + (hayGordo ? L('¡Abriste el Cofre del Galeón!', 'You opened the Galleon Chest!') : L('¡Tus premios!', 'Your prizes!') + ' <small>(' + tiradas + ' ' + L('tiradas', 'spins') + (extras ? ' + ' + extras + ' ' + L('de regalo', 'bonus') : '') + ')</small>') + '</h3>') +
+    d.innerHTML = '<div class="rp-caja">' + (l.length === 1 ? '<h3>' + L('¡Enhorabuena! Ganaste ', 'Congratulations! You won ') + (l[0].n > 1 ? l[0].n + ' × ' : '') + l[0].nom + '</h3><p>' + (usadas ? L('Usaste ' + usadas + ' llaves del Galeón. ', 'You used ' + usadas + ' Galleon keys. ') : '') + L('Ya está en tu Inventario.', 'It is in your Inventory.') + '</p>' : '<h3>' + (hayGordo ? L('¡Abriste el Cofre del Galeón!', 'You opened the Galleon Chest!') : L('¡Tus premios!', 'Your prizes!') + ' <small>(' + tiradas + ' ' + L('tiradas', 'spins') + (extras ? ' + ' + extras + ' ' + L('de regalo', 'bonus') : '') + ')</small>') + '</h3>') +
       '<div class="rp-rejilla' + (l.length === 1 ? ' uno' : '') + '">' + l.map(function (x) {
         var dest = x.dest || (x.cat ? '🎒 ' + L('Inventario', 'Inventory') + ' › ' + (NOM_SUBCAT[x.cat] ? L(NOM_SUBCAT[x.cat][0], NOM_SUBCAT[x.cat][1]) : x.cat) : x.gordo ? '' : '🗝️ ' + L('Abajo, en la Ruleta', 'In the Wheel'));
         return '<div class="rp-item' + (x.gordo ? ' gordo' : '') + '"><span class="rp-ic">' + x.ico + (x.n > 1 ? '<b class="rp-n">×' + x.n + '</b>' : '') + '</span><small>' + x.nom + '</small>' + (dest ? '<em class="rp-dest">' + dest + '</em>' : '') + '</div>'; }).join('') + '</div>' +
