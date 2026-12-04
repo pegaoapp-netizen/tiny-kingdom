@@ -563,6 +563,13 @@ service cloud.firestore {
     }
     // v11.88 (dueño: «que no se repitan los nombres»): NOMBRES ÚNICOS. La clave es el nombre sin mayúsculas, acentos ni espacios.
     // Cada uno aparta el suyo (con su uid). Nadie puede quitarle el nombre a otro: no se puede sobreescribir, solo borrar el propio (o el dueño).
+    // v11.90: VIGÍA CON IA. La función vigilanciaIA (servidor) escribe cada hora el resumen de trampas; solo lo leen el dueño y el equipo de soporte.
+    match /vigilancia/{id} {
+      allow read: if acceso() && (esDueno() || esSoporte()
+        );
+      allow write: if acceso() && (false
+        );
+    }
     match /nombres/{clave} {
       allow read: if acceso() && (request.auth != null
         );

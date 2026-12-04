@@ -2714,3 +2714,14 @@ html body #panel#panel#panel .ico-acel .acel-tag { color: #fff !important; }
 .comp-elegible { display: block !important; width: 100%; text-align: left; line-height: 1.25; margin: 4px 0; }
 .comp-elegible small { display: block; }
 .comp-elegible small { font-size: 10px; opacity: .8; word-break: break-all; }
+/* v11.90: Vigía de trampas (IA) en Soporte › Bandeja */
+.vg-caja { padding: 8px 10px; }
+.vg-caja summary { cursor: pointer; font-weight: 700; list-style: none; }
+.vg-alerta { background: #b3261e; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 11px; margin-left: 6px; }
+.vg-item { border-top: 1px solid rgba(0,0,0,.15); padding: 6px 0; }
+.vg-caja .vg-item p { margin: 3px 0 5px; color: inherit !important; opacity: 1 !important; font-weight: 600; }
+.vg-viejo { opacity: .75; }
+.vg-sos { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-size: 12px; padding: 4px 0; border-bottom: 1px dashed rgba(0,0,0,.12); }
+.vg-sos span { flex: 1 1 100%; }
+.vg-sos .vg-niv { flex: 0 0 auto; font-size: 10px; opacity: .8; }
+.vg-sos code { font-size: 10px; background: rgba(0,0,0,.2); padding: 0 4px; border-radius: 4px; word-break: break-all; user-select: all; -webkit-user-select: all; }

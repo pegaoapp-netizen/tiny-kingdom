@@ -12134,12 +12134,33 @@
       });
     }).catch(function (er) { b.disabled = false; b.innerHTML = btxt; t.disabled = false; consejoTemporal(L('No se pudo enviar', 'Could not send') + ' (' + ((er && er.code) || '?') + ')'); sonar('error'); });
   }
+  /* v11.90: VIGÍA DE TRAMPAS CON IA. Cada hora el servidor junta las «subidas imposibles» que apunta el Guardián y la IA escribe un resumen.
+     Lo ven el dueño y el equipo de soporte arriba de la Bandeja. Nunca castiga a nadie: el equipo mira y decide. */
+  var VIGIA = { l: [], listo: false, cargando: false };
+  function cargarVigia(hecho) {
+    if (VIGIA.cargando || !window.firebase || !firebase.firestore || !hayCuenta()) return; VIGIA.cargando = true;
+    firebase.firestore().collection('vigilancia').orderBy('fecha', 'desc').limit(3).get().then(function (q) {
+      VIGIA = { l: q.docs.map(function (d) { return d.data(); }), listo: true, cargando: false }; if (hecho) hecho();
+    }).catch(function () { VIGIA = { l: [], listo: true, cargando: false, error: true }; if (hecho) hecho(); });
+  }
+  function htmlVigia() {
+    var nv = { alto: ['🔴', L('alto', 'high')], medio: ['🟠', L('medio', 'medium')], bajo: ['🟡', L('bajo', 'low')] };
+    var cuerpo = !VIGIA.listo ? '<p class="nota">…</p>' : VIGIA.error ? '<p class="nota">' + L('No se pudo leer el Vigía ahora.', 'Could not read the watch right now.') + '</p>' : !VIGIA.l.length ? '<p class="nota">✅ ' + L('Sin subidas raras por ahora. Se revisa cada hora.', 'No strange jumps so far. Checked every hour.') + '</p>' :
+      VIGIA.l.map(function (v, i) {
+        return '<div class="vg-item' + (i ? ' vg-viejo' : '') + '"><small>' + fechaCorta(v.fecha) + ' · ' + (v.n || 0) + ' ' + L('incidencias', 'incidents') + '</small><p>' + escaparHTML(v.resumen || '') + '</p>' +
+          (v.sospechosos || []).slice(0, i ? 3 : 8).map(function (x) { var c = nv[x.nivel] || nv.bajo;
+            return '<div class="vg-sos"><b>' + c[0] + ' ' + escaparHTML(x.nombre || '?') + '</b> <span class="vg-niv">' + c[1] + '</span><span>' + escaparHTML(x.motivo || '') + '</span><code>' + escaparHTML(x.uid || '') + '</code></div>'; }).join('') + '</div>';
+      }).join('');
+    return '<details class="carta vg-caja"' + (VIGIA.l[0] && VIGIA.l[0].graves ? ' open' : '') + '><summary>🤖 ' + L('Vigía de trampas (IA)', 'Cheat watch (AI)') + (VIGIA.l[0] && VIGIA.l[0].graves ? ' <span class="vg-alerta">' + VIGIA.l[0].graves + ' ' + L('graves', 'serious') + '</span>' : '') + '</summary>' +
+      '<p class="nota">' + L('El servidor apunta las subidas imposibles (recursos, tropas, gemas, obras) y la IA las resume cada hora. Solo avisa: no castiga a nadie.', 'The server logs impossible jumps (resources, troops, gems, builds) and the AI sums them up every hour. It only warns: it never punishes.') + '</p>' + cuerpo + '</details>';
+  }
   function pintarSoporteBandeja() {
     var e = $('sp-lista'); if (!e) return;
     conTextos(e, function () {
     var sin = soporteDueno.filter(function (m) { return !m.respuesta && !m.iaResp; }).length;
     var soyDueno = esCuentaDueno();
-    e.innerHTML = (soyDueno ? htmlEqSoporte() : '<p class="nota">🛟 ' + L('Eres del equipo de soporte: contesta a los jugadores.', 'You are on the support team: answer the players.') + '</p>') + '<p class="nota"><b>' + soporteDueno.length + '</b> ' + L('mensajes', 'messages') + ' · <b>' + sin + '</b> ' + L('sin responder', 'unanswered') + '</p>' + soporteDueno.map(function (m) {
+    if (!VIGIA.listo) cargarVigia(function () { if ($('sp-lista')) pintarSoporteBandeja(); });
+    e.innerHTML = (soyDueno ? htmlEqSoporte() : '<p class="nota">🛟 ' + L('Eres del equipo de soporte: contesta a los jugadores.', 'You are on the support team: answer the players.') + '</p>') + htmlVigia() + '<p class="nota"><b>' + soporteDueno.length + '</b> ' + L('mensajes', 'messages') + ' · <b>' + sin + '</b> ' + L('sin responder', 'unanswered') + '</p>' + soporteDueno.map(function (m) {
       return '<div class="carta sp-msg' + (m.respuesta ? ' sp-hecho' : '') + '"><div class="sp-cab"><b>' + escaparHTML(m.nombre || '?') + '</b><small>' + nombreTipoSoporte(m.tipo) + ' · ' + fechaCorta(m.fecha) + ' · v' + escaparHTML(m.version || '') + '</small></div>' +
         (m.de ? '<div class="sp-id"><span>🆔 ' + L('ID del jugador', 'Player ID') + ': <code>' + escaparHTML(m.de) + '</code></span><button class="comprar mini verde" data-accion="comp-elegir" data-uid="' + escaparHTML(m.de) + '" data-n="' + escaparHTML(m.nombre || '') + '">🎁 ' + L('Compensar a este jugador', 'Compensate this player') + '</button></div>' : '') + /* v11.88: la compensación va al ID del que escribió, nunca a un nombre */
         (m.equipo ? '<p class="sp-equipo">📱 ' + escaparHTML(m.equipo) + '</p>' : '') + htmlHiloSoporte(m, true) /* v11.40: la conversación entera */ +
@@ -12183,6 +12204,11 @@
   /* v11.86: al equipo de soporte le avisa de los mensajes que ningún humano ha contestado todavía (aunque la IA ya haya respondido) */
   function avisarSoporteEquipo() { if (!hayCuenta() || esCuentaDueno() || enMenu || !Cuentas.todosSoportes) return; cargarEqSoporte(function () { if (!esEquipoSoporte()) return; Cuentas.todosSoportes().then(function (l) { var sin = l.filter(function (m) { return !m.respuesta && !(m.hiloEq && m.hiloEq.length); }), nuevos = sin.filter(function (m) { return Math.max(m.fecha || 0, m.ult || 0) > (estado.spEqAvisado || 0); }); if (nuevos.length) { estado.spEqAvisado = Math.max.apply(null, nuevos.map(function (m) { return Math.max(m.fecha || 0, m.ult || 0); })); guardar(); sonar('cuerno'); consejoTemporal('🛟 ' + sin.length + L(' mensaje(s) de Soporte esperan al equipo. Ábrelo en 🛟 Soporte › Bandeja.', ' Support message(s) are waiting for the team. Open 🛟 Support › Inbox.')); } }).catch(function () {}); }); }
   setTimeout(avisarSoporteEquipo, 30000); setInterval(avisarSoporteEquipo, 120000);
+  /* v11.90: si el Vigía encuentra algo grave nuevo, avisa al dueño y al equipo (una vez por resumen) */
+  function avisarVigia() { if (!hayCuenta() || enMenu) return; cargarEqSoporte(function () { if (!esCuentaDueno() && !esEquipoSoporte()) return; VIGIA.listo = false; cargarVigia(function () {
+    var v = VIGIA.l[0]; if (!v || !v.graves || (estado.vigiaVisto || 0) >= v.fecha) return; estado.vigiaVisto = v.fecha; guardar();
+    consejoTemporal('🤖 ' + L('Vigía: posible trampa (', 'Watch: possible cheating (') + v.graves + L(' graves). Mira 🛟 Soporte › Bandeja.', ' serious). Check 🛟 Support › Inbox.')); }); }); }
+  setTimeout(avisarVigia, 40000); setInterval(avisarVigia, 600000);
   function avisarSoporteDueno() { if (!hayCuenta() || !esCuentaDueno() || !Cuentas.todosSoportes || enMenu) return; Cuentas.todosSoportes().then(function (l) { var prem = l.filter(function (m) { return (m.premioPendiente || m.iaPremio) && !m.premioListo; }), premNuevos = prem.filter(function (m) { return (m.respondido || m.fecha || 0) > (estado.spPremioAvisado || 0); }); if (premNuevos.length) { estado.spPremioAvisado = Math.max.apply(null, premNuevos.map(function (m) { return m.respondido || m.fecha || 0; })); guardar(); sonar('cuerno'); consejoTemporal('🎁 ' + L('Soporte: hay que dar premio a ', 'Support: a prize is needed for ') + premNuevos.map(function (m) { return escaparHTML(m.nombre || '?'); }).join(', ') + L('. Míralo en 🛟 Soporte › Bandeja.', '. See 🛟 Support › Inbox.')); } /* v8.23 */ var sin = l.filter(function (m) { return !m.respuesta && !m.iaResp; }), nuevos = sin.filter(function (m) { return (m.fecha || 0) > (estado.spAvisado || 0); }); if (nuevos.length) { estado.spAvisado = Math.max.apply(null, nuevos.map(function (m) { return m.fecha || 0; })); guardar(); sonar('cuerno'); consejoTemporal('🛟 ' + sin.length + L(' mensaje(s) de Soporte sin responder. Ábrelo en 🛟 Soporte › Bandeja.', ' unanswered Support message(s). Open 🛟 Support › Inbox.')); } }).catch(function () {}); }
   setTimeout(avisarSoporteDueno, 25000); setInterval(avisarSoporteDueno, 120000);
   setTimeout(recibirRegalos, 8000);
