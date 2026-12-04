@@ -11827,7 +11827,7 @@
     var uid = conCuenta ? String(Cuentas.usuario().uid || '').slice(0, 8) : '';
     var vn = vipNivel(), vp = vip().pts, vSig = VIP_PUNTOS[vn] || 0, vAnt = VIP_PUNTOS[vn - 1] || 0, nLog = logrosPorCobrar();
     var fila = function (a, b) { return '<div class="pf-fila"><span>' + a + '</span><b>' + b + '</b></div>'; };
-    var tabs = '<div class="subtabs pf-tabs">' + [['detalles', L('Detalles', 'Details')], ['reino', L('Reino', 'Kingdom')], ['logros', L('Logros', 'Achievements') + (nLog ? ' <i class="pf-n">' + nLog + '</i>' : '')]].map(function (t) {
+    var tabs = '<div class="subtabs pf-tabs">' + [['detalles', L('Detalles', 'Details')], ['reino', L('Reino', 'Kingdom')], ['logros', L('Logros', 'Achievements') + (nLog ? ' <i class="pf-n">' + nLog + '</i>' : '')]].concat(window.TK_SRV && conCuenta ? [['dominio', L('Dominio', 'Domain')]] : []).map(function (t) {
       return '<button data-accion="pf-tab" data-tab="' + t[0] + '" class="' + (pestPerfil === t[0] ? 'activo' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
     var cuerpo = '';
     if (pestPerfil === 'detalles') {
@@ -11850,6 +11850,8 @@
         '<div class="carta">' + fila(caraFelicidad() + ' ' + L('Felicidad', 'Happiness'), felicidad() + '%') + '<p class="nota">' + L('Con impuestos de más de 30% la gente se pone triste y los campos producen menos (ahora: ', 'With taxes above 30% people get unhappy and fields produce less (now: ') + Math.round(factorFelicidad() * 100) + '%). ' + L('Cámbialo en el Castillo.', 'Change it in the Castle.') + '</p></div>' +
         '<div class="carta"><h3>' + L('Cargos', 'Posts') + '</h3>' + CARGOS.map(function (x) { var h = c[x.id] && cab(c[x.id]) ? c[x.id] : ''; return fila(x.ico + ' ' + L(x.es[0], x.en[0]), h ? escaparHTML(NC(h)) + ' +' + Math.round(bonoCargoDe(h) * 100) + '%' : L('Vacío', 'Empty')); }).join('') +
           '<button class="comprar mini" data-accion="pf-cargos">' + L('Cambiar cargos', 'Change posts') + '</button></div>';
+    } else if (pestPerfil === 'dominio' && window.TK_SRV && conCuenta) { /* servidores (dic 2026): tus reinos en cada servidor */
+      cuerpo = '<div id="bks-dominio" class="carta">⏳</div>';
     } else {
       cuerpo = '<div class="lg-lista">' + LOGROS.map(function (lg) {
         var v = lg.v(), meta = lg.n.filter(function (n) { return v < n; })[0] || lg.n[2];
@@ -11866,6 +11868,7 @@
       '<div class="pf-abajo">' + (!(window.Cuentas && Cuentas.disponible()) ? '' : conCuenta ? '<button class="comprar rojo" data-accion="cerrar-sesion">⏻ ' + T('cerrar_sesion') + '</button>' : '<button class="comprar naranja" data-accion="ir-cuenta">👤 ' + T('entrar_o_crear') + '</button>') +
       '<button class="comprar azul" data-accion="pf-ajustes">⚙️ ' + L('Ajustes', 'Settings') + '</button></div></div>';
     abrirPanel(L('Info del jugador', 'Player info'), html, { tipo: 'perfil' });
+    if (pestPerfil === 'dominio' && window.TK_SRV) TK_SRV.dominio(document.getElementById('bks-dominio'));
   }
 
   // ---------- misión recomendada: una flecha que salta encima del botón que hay que tocar ----------
