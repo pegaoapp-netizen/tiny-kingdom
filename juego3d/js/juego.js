@@ -4382,6 +4382,7 @@
     var h = '<div class="carta"><h3>🛡️ ' + T('al_crear') + '</h3>' +
       '<input class="campo" id="al-nombre" maxlength="24" placeholder="' + T('al_nombre') + '" style="margin-top:6px">' +
       '<input class="campo" id="al-tag" maxlength="4" placeholder="' + T('al_tag') + '" style="margin-top:6px;text-transform:uppercase">' +
+      '<p class="nota al-tag-ayuda">' + L('La etiqueta es corta (2 a 4 letras o números, por ejemplo CR7) y sale junto al nombre de cada miembro. Se rellena sola con el nombre; puedes cambiarla.', 'The tag is short (2 to 4 letters or numbers, e.g. CR7) and shows next to each member. It fills in by itself from the name; you can change it.') + '</p>' + /* v11.91 (Felix: «el nombre de la alianza te pide 4 letras, sería muy difícil») */
       '<p class="nota aviso-rojo" id="al-error"></p><button class="comprar naranja" data-accion="al-crear">' + T('al_crear_btn') + '</button></div>' +
       '<div class="carta" style="margin-top:10px"><h3>🔍 ' + L('Buscar alianza', 'Find an alliance') + '</h3>' +
       '<div class="al-buscar"><input class="campo" id="al-buscar" maxlength="24" placeholder="' + L('Nombre o etiqueta', 'Name or tag') + '" value="' + escaparHTML(pintarListaAlianzas.busqueda || '') + '">' +
@@ -11824,7 +11825,7 @@
     if (tab) pestPerfil = tab;
     var nj = nivelJugador(), x0 = xpParaNivel(nj), x1 = xpParaNivel(nj + 1), xp = (estado.xp || 0) - x0, xpT = Math.max(1, x1 - x0);
     var conCuenta = hayCuenta(), nom = conCuenta ? Cuentas.nombrePublico() : L('Rey', 'King');
-    var uid = conCuenta ? String(Cuentas.usuario().uid || '').slice(0, 8) : '';
+    var uid = conCuenta ? String(Cuentas.usuario().uid || '') : ''; /* v11.91 (Felix): el UID completo (es el que pide Soporte), más grande y oscuro, con botón para copiarlo */
     var vn = vipNivel(), vp = vip().pts, vSig = VIP_PUNTOS[vn] || 0, vAnt = VIP_PUNTOS[vn - 1] || 0, nLog = logrosPorCobrar();
     var fila = function (a, b) { return '<div class="pf-fila"><span>' + a + '</span><b>' + b + '</b></div>'; };
     var tabs = '<div class="subtabs pf-tabs">' + [['detalles', L('Detalles', 'Details')], ['reino', L('Reino', 'Kingdom')], ['logros', L('Logros', 'Achievements') + (nLog ? ' <i class="pf-n">' + nLog + '</i>' : '')]].concat(window.TK_SRV && conCuenta ? [['dominio', L('Dominio', 'Domain')]] : []).map(function (t) {
@@ -11863,7 +11864,7 @@
       }).join('') + '</div>';
     }
     var html = '<div class="pf"><div class="pf-arriba"><button class="pf-boton" data-accion="pf-ajustes" title="' + L('Ajustes', 'Settings') + '">⚙️</button></div>' +
-      '<div class="pf-cabeza"><div class="pf-avatar">👑<i class="pf-vip">VIP ' + vn + '</i></div><div class="pf-nombre"><b>' + escaparHTML(nom) + '</b><small>' + (uid ? 'UID: ' + escaparHTML(uid) : L('Invitado', 'Guest')) + '</small></div></div>' +
+      '<div class="pf-cabeza"><div class="pf-avatar">👑<i class="pf-vip">VIP ' + vn + '</i></div><div class="pf-nombre"><b>' + escaparHTML(nom) + '</b>' + (uid ? '<span class="pf-uid"><span class="pf-uid-t">UID: <code>' + escaparHTML(uid) + '</code></span><button type="button" class="pf-uid-copiar" data-uid="' + escaparHTML(uid) + '">📋 ' + L('Copiar', 'Copy') + '</button></span>' : '<small>' + L('Invitado', 'Guest') + '</small>') + '</div></div>' +
       tabs + cuerpo +
       '<div class="pf-abajo">' + (!(window.Cuentas && Cuentas.disponible()) ? '' : conCuenta ? '<button class="comprar rojo" data-accion="cerrar-sesion">⏻ ' + T('cerrar_sesion') + '</button>' : '<button class="comprar naranja" data-accion="ir-cuenta">👤 ' + T('entrar_o_crear') + '</button>') +
       '<button class="comprar azul" data-accion="pf-ajustes">⚙️ ' + L('Ajustes', 'Settings') + '</button></div></div>';
