@@ -6116,6 +6116,8 @@
   /* v9.98 (dueño): las tropas REGALADAS (regalos del equipo y objetos de tropas) van siempre a la Villa Principal, aunque estés en otra villa */
   function reservaPrincipal() { var v = estado.villas; if (!v || !v.lista || !v.activa) return reserva(); var d0 = v.lista[0] && v.lista[0].datos; if (!d0) return reserva(); return d0.reserva || (d0.reserva = {}); }
   function reserva() { return estado.reserva || (estado.reserva = {}); }
+  /* v11.69 (dueño: «quítale tropas a este jugador, déjalas igual que las otras»): una tropa con una cifra imposible (más del tope del servidor, 1e15) baja a la cantidad típica (la del medio) de las otras tropas de esa ciudad */
+  function arreglarTropasRotas(r) { if (!r) return; var bien = function (n) { return isFinite(n) && n >= 0 && n <= 1e15; }; var ok = Object.keys(r).map(function (k) { return +r[k]; }).filter(function (n) { return bien(n) && n > 0; }).sort(function (a, b) { return a - b; }); var medio = ok.length ? Math.floor(ok[Math.floor(ok.length / 2)]) : 0; Object.keys(r).forEach(function (k) { var n = +r[k]; if (!bien(n)) r[k] = n > 1e15 ? medio : 0; }); }
   function totalReserva() { var r = reserva(), n = 0; for (var k in r) n += r[k] || 0; return n; }
   // v6.41: avanza la cola de entrenamiento de golpe (acelerador o tiempo con el juego cerrado) sin trabar el juego
   function avanzarCola(seg, lugar) {
@@ -15401,6 +15403,7 @@
       if (estado.investigando && !estado.investigando.ultimo) estado.investigando.ultimo = g.actualizado || Date.now(); // v8.03: lo que pasó con el juego cerrado también cuenta
       estado.diario = g.diario || { ultimo: '', racha: 0 };
       estado.reserva = g.reserva || {};
+      arreglarTropasRotas(estado.reserva); ((g.villas || {}).lista || []).forEach(function (v) { if (v && v.datos) arreglarTropasRotas(v.datos.reserva); }); /* v11.69 */
       estado.formacion = g.formacion || null; estado.vistoGuiaMarcha = !!g.vistoGuiaMarcha;
       estado.torneo = g.torneo || null; estado.ruleta = g.ruleta || null;
       estado.cargos = g.cargos || {}; estado.vip = g.vip || null; estado.finde = g.finde || null; estado.medallas = g.medallas || {}; // v6.80
