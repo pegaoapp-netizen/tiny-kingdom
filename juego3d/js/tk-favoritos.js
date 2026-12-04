@@ -26,7 +26,7 @@
     var d = document.createElement('div'); d.id = 'tkf';
     d.innerHTML = '<div class="tkf-caja"><div class="tkf-cab"><b>' + titulo + '</b><button class="tkf-x" data-f="cerrar" aria-label="' + L('Cerrar', 'Close') + '">✕</button></div><div class="tkf-cuerpo">' + cuerpo + '</div></div>';
     d.addEventListener('click', function (ev) { if (ev.target === d) { J().sonar('click'); cerrar(); } });
-    document.body.appendChild(d); /* v11.74 (dueño: «que quede delante del chat, no tapada»): en el body, por encima del chat y de las barras de abajo */
+    var tope = window.innerHeight; ['dock-procesos', 'chat-barra', 'abajo'].forEach(function (id) { var e = document.getElementById(id); if (!e || !e.offsetHeight) return; var r = e.getBoundingClientRect(); if (r.bottom > window.innerHeight * 0.6 && r.top > 120) tope = Math.min(tope, r.top); }); d.style.paddingBottom = Math.max(12, window.innerHeight - tope + 6) + 'px'; /* v11.75 (dueño: «que quede arriba del chat»): la ventana termina encima del chat y de las barras de abajo */ document.body.appendChild(d); /* v11.74 (dueño: «que quede delante del chat, no tapada»): en el body, por encima del chat y de las barras de abajo */
     return d;
   }
 
@@ -146,7 +146,7 @@
 
   // ---------------- ESTILO ----------------
   var css = '#tkf{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 64px) 8px 12px}' +
-    '#tkf .tkf-caja{width:100%;max-width:460px;max-height:calc(100dvh - env(safe-area-inset-top) - 80px);display:flex;flex-direction:column;background:linear-gradient(180deg,#f6e7c4,#e8cf9a);border:3px solid #8a5a1e;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.6);color:#3a2410;font:600 14px system-ui,sans-serif;overflow:hidden}' +
+    '#tkf .tkf-caja{width:100%;max-width:460px;max-height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#f6e7c4,#e8cf9a);border:3px solid #8a5a1e;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.6);color:#3a2410;font:600 14px system-ui,sans-serif;overflow:hidden}' +
     '#tkf .tkf-cab{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:linear-gradient(180deg,#7a4a16,#4a2a0c);color:#ffe7a8;font-size:17px;border-bottom:2px solid #c9a24a}' +
     '#tkf .tkf-x{width:32px;height:32px;border-radius:50%;border:2px solid #e8c069;background:#8a2a18;color:#fff;font-weight:900;cursor:pointer}' +
     '#tkf .tkf-cuerpo{padding:10px;overflow-y:auto;-webkit-overflow-scrolling:touch}' +
