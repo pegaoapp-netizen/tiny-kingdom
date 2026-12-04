@@ -1,0 +1,61 @@
+== Bases de datos ==
+reino-1	nam5
+(default)	nam5
+
+== Reglas publicadas por base ==
+-- (default)
+"rulesetName": "projects/tiny-kingdom-pegao/rulesets/97668d86-7fb5-4997-b6bc-de563f70930c"
+"updateTime": "2026-12-04T17:17:02.308188Z"
+-- reino-1
+"rulesetName": "projects/tiny-kingdom-pegao/rulesets/77b784f8-2809-4a7a-b54b-e817229e9e76"
+"updateTime": "2026-12-04T17:17:02.515531Z"
+-- (sin nombre / default antiguo): projects/tiny-kingdom-pegao/rulesets/97668d86-7fb5-4997-b6bc-de563f70930c
+   (default) tiene candado: function acceso()
+   reino-1 tiene candado: function acceso()
+   default antiguo tiene candado: function acceso()
+
+== Funciones ==
+resolverAtaque	ACTIVE	2026-12-04T17:17:42.960447911Z
+resolverAtaquesPendientes	ACTIVE	2026-12-04T17:17:52.550861239Z
+verificarCompraNativa	ACTIVE	2026-12-04T17:18:41.731950367Z
+soporteIA	ACTIVE	2026-12-04T17:19:39.239521801Z
+guardarPartida	ACTIVE	2026-12-04T17:22:35.191455882Z
+caballerosV2	ACTIVE	2026-12-04T17:21:43.850241109Z
+servidoresV2	ACTIVE	2026-12-04T17:23:36.697617970Z
+heroesV2	ACTIVE	2026-12-04T17:20:34.497975801Z
+
+== servidoresV2 contesta ==
+{"result":{"lista":[],"equipo":false,"ahora":1796405438109}}
+
+== Un jugador sin permiso en s0 (guardarPartida sin sesión) ==
+401
+== Órdenes del dueño ==
+✅ preparar   → nuevos: s0, reino-1 · ajustes copiados: heroes, seguridad, seguridadDia_2026-12-03, seguridadDia_2026-12-04, socios
+❌ autorizar CentinelaReal → No existe ninguna cuenta con ese nombre.
+· s0 «Servidor de pruebas» privado · autorizados: 
+· reino-1 «Reino 1» preparando · autorizados: 
+Socios del equipo (entran siempre): 3
+
+== Últimos errores de funciones (15 min) ==
+2026-12-04T17:19:00.087828Z	verificarcompranativa	Error: Invalid request, unable to process.
+    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)
+    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)
+    at /workspace/node_modules/firebase-functions/lib/common/providers/https.js:432:24
+    at /workspace/node_modules/firebase-functions/lib/common/providers/https.js:393:25
+    at cors (/workspace/node_modules/cors/lib/index.js:188:7)
+    at /workspace/node_modules/cors/lib/index.js:224:17
+    at originCallback (/workspace/node_modules/cors/lib/index.js:214:15)
+    at /workspace/node_modules/cors/lib/index.js:219:13
+    at optionsCallback (/workspace/node_modules/cors/lib/index.js:199:9)
+    at corsMiddleware (/workspace/node_modules/cors/lib/index.js:204:7)
+2026-12-04T17:18:41.316934Z	verificarcompranativa	Error: Invalid request, unable to process.
+    at entryFromArgs (/workspace/node_modules/firebase-functions/lib/logger/index.js:144:19)
+    at Object.error (/workspace/node_modules/firebase-functions/lib/logger/index.js:131:11)
+    at /workspace/node_modules/firebase-functions/lib/common/providers/https.js:432:24
+    at /workspace/node_modules/firebase-functions/lib/common/providers/https.js:393:25
+    at cors (/workspace/node_modules/cors/lib/index.js:188:7)
+    at /workspace/node_modules/cors/lib/index.js:224:17
+    at originCallback (/workspace/node_modules/cors/lib/index.js:214:15)
+    at /workspace/node_modules/cors/lib/index.js:219:13
+    at optionsCallback (/workspace/node_modules/cors/lib/index.js:199:9)
+    at corsMiddleware (/workspace/node_modules/cors/lib/index.js:204:7)
