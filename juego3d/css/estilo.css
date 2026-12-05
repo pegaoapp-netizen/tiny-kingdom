@@ -2771,3 +2771,6 @@ html.tk-ios #panel, html.tk-ios .panel-cab, html.tk-ios #panel .carta, html.tk-i
 #tk-xp { position: relative; display: block; width: 100%; min-width: 100px; height: 6px; margin-top: 3px; border-radius: 6px; background: rgba(0,0,0,.55); border: 1px solid rgba(120,220,120,.55); overflow: hidden; box-sizing: border-box; }
 #tk-xp i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #2e9d3a, #5fdc4f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); transition: width .6s ease; }
 #tk-xp em { display: none !important; position: relative; font-style: normal; font-size: 7.5px; line-height: 9px; font-weight: 800; color: #fff; text-align: center; white-space: nowrap; text-shadow: 0 1px 1px #000, 0 0 2px #000; letter-spacing: .1px; }
+
+/* v12.32 (dueño: «en la ruleta el 15 gemas del medio no se llega a ver»): el precio del botón «Tira» va en una pastilla oscura con letra blanca */
+html body #panel#panel.rul-panel .rul-centro small { display: inline-flex !important; align-items: center; gap: 2px; margin-top: 2px; padding: 1px 6px !important; border-radius: 9px; background: rgba(30,16,4,.85) !important; color: #fff !important; font: 800 12px system-ui, sans-serif !important; line-height: 1.2 !important; text-shadow: none !important; opacity: 1 !important; visibility: visible !important; white-space: nowrap; }
