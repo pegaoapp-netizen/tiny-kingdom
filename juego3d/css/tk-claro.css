@@ -21,6 +21,8 @@ html body #panel#panel#panel, html body #panel#panel#panel * { color: var(--pg-l
 html body #panel#panel#panel small, html body #panel#panel#panel .nota, html body #panel#panel#panel .aj-et small, html body #panel#panel#panel .hv-tipo { color: var(--pg-suave) !important; }
 html body #panel#panel#panel a { color: #1d4f8f !important; }
 html body #panel#panel#panel .aviso-rojo, html body #panel#panel#panel .falta, html body #panel#panel#panel .mc-rojo, html body #panel#panel#panel .ft-no { color: #a8221a !important; }
+/* v12.03 (dueño): «Requiere…» en la caja roja oscura se leía marrón sobre rojo: letra clara para que se distinga */
+html body #panel#panel#panel .aviso-rojo, html body #panel#panel#panel .aviso-rojo * { color: #fff4e8 !important; font-weight: 800 !important; }
 html body #panel#panel#panel .ok { color: #2e7d1e !important; }
 /* botones de color: letra blanca */
 html body #panel#panel#panel button.verde, html body #panel#panel#panel button.verde *, html body #panel#panel#panel button.rojo, html body #panel#panel#panel button.rojo *,
