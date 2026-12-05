@@ -16506,11 +16506,12 @@
   function avisarVersionNueva(v) {
     versionPendiente = true;
     var b = $('aviso-version'); if (b) b.remove();
-    if (enMenu || document.hidden) { recargarYa(); return; }
+    if (enMenu && !document.hidden) { recargarYa(); return; } /* v12.04 (dueño: «que se mantenga abierto hasta que yo lo cierre»): nunca se recarga mientras estás en otra app */
     if (momentoTranquilo()) recargarYa();
   }
   setInterval(function () { if (versionPendiente && !actualizando && momentoTranquilo()) recargarYa(); }, 5000);
-  document.addEventListener('visibilitychange', function () { if (versionPendiente && !actualizando && document.hidden) recargarYa(); }); /* al salir de la app se recarga y al volver ya está nueva */
+  /* v12.04 (dueño): ya NO se recarga al salir a otra app (parecía que el juego se cerraba). Al volver se cuenta como un toque: la versión nueva espera a un momento tranquilo */
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ultimoToque = Date.now(); });
   setTimeout(revisarVersion, 4000);
   setInterval(revisarVersion, 3 * 60 * 1000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) revisarVersion(); });
