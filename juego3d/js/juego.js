@@ -10519,11 +10519,11 @@
     }).join('') + '</div>';
     if (nodoArbol) {
       var tn = buscarTec(nodoArbol), lvn = estado.invest[nodoArbol] || 0, sig = lvn + 1;
-      html += '<div class="ta-det"><b>' + tn.icono + ' ' + N('inv_' + tn.id) + (tn.tropa ? ' · ' + N(tn.tropa) : '') + ' (' + lvn + '/' + tn.max + ')</b>' +
+      html += '<div class="ta-det ta-det-fija"><b>' + tn.icono + ' ' + N('inv_' + tn.id) + (tn.tropa ? ' · ' + N(tn.tropa) : '') + ' (' + lvn + '/' + tn.max + ')</b>' +
         (lvn ? '<p>' + T('inv_ahora') + ': ' + textoTec(tn, lvn) + '</p>' : '') + (lvn < tn.max ? '<p>' + T('inv_siguiente') + ': ' + textoTec(tn, sig) + '</p>' : '<p>' + L('Has alcanzado el máximo nivel', 'Max level reached') + '</p>');
       if (lvn < tn.max) {
         if (aca && sig > tope) html += '<p class="nota aviso-rojo">' + T('inv_tope', { n: tope }) + '</p>';
-        else html += botonInvestigar(sig, tn.id, !aca || inv, T('investigar') + ' ⏱' + fmtTiempo(tiempoInvestigacion(sig)) + ' ');
+        else html += botonInvestigar(sig, tn.id, !aca || inv, '<span class="ta-inv-txt">📚 ' + T('investigar').toUpperCase() + '</span> ⏱' + fmtTiempo(tiempoInvestigacion(sig)) + ' ').replace('class="comprar"', 'class="comprar ta-btn-inv"'); /* v12.19: botón grande y fijo abajo, que se vea */
       }
       html += '</div>';
     } else html += '<p class="ta-ayuda">' + L('Toca un talento para ver qué da y aprenderlo.', 'Tap a talent to see what it gives and learn it.') + '</p>';

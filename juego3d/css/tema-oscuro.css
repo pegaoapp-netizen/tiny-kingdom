@@ -1714,3 +1714,11 @@ html body #perfil-jugador .pj-x { display: grid !important; place-items: center;
 #eq-elegir .eq-fila .eq-exito small { font-weight: 600; opacity: .85; }
 #eq-elegir .eq-fila .eq-forja-max { font: 700 12px system-ui, sans-serif; color: #4fd06a; margin: 0 6px; align-self: center; }
 #eq-elegir .eq-fila button .falta { color: #ff7a6a; }
+
+/* v12.19 (dueño): en la Academia, la ficha del talento elegido queda fija abajo con un botón grande «📚 INVESTIGAR» que se ve bien */
+#panel .ta-det.ta-det-fija { position: sticky; bottom: 0; z-index: 5; background: linear-gradient(180deg, #3a2414, #24160c) !important; border: 2px solid #e0b450 !important; box-shadow: 0 -6px 16px rgba(0,0,0,.55); }
+#panel .ta-det .comprar.ta-btn-inv { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 8px; padding: 12px 10px !important; min-height: 54px; border-radius: 10px !important; background: linear-gradient(180deg, #5fbf3a, #2f7d1c) !important; border: 2px solid #f3d27a !important; color: #fff !important; font: 700 15px Georgia, serif !important; text-shadow: 0 1px 2px #000; box-shadow: 0 3px 0 #1d4f10, 0 0 12px rgba(243,210,122,.45); }
+#panel .ta-det .comprar.ta-btn-inv .ta-inv-txt { font-size: 20px; letter-spacing: 1px; width: 100%; }
+#panel .ta-det .comprar.ta-btn-inv:disabled { background: linear-gradient(180deg, #7a6a55, #4d4234) !important; box-shadow: none; opacity: .9; }
+#panel .ta-det .comprar.ta-btn-inv:not(:disabled) { animation: taInvBrillo 1.8s ease-in-out infinite; }
+@keyframes taInvBrillo { 50% { box-shadow: 0 3px 0 #1d4f10, 0 0 22px rgba(243,210,122,.9); } }
