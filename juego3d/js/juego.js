@@ -10733,6 +10733,8 @@
   function ordenEnEspera(que) { if (!/^entreno:/.test(String(que))) return false; var l = infoCola().ordenes; return !!(l.length && l[0].o !== +String(que).split(':')[1]); } // v12.10: cola parada esperando su turno
   function esEnt(que) { return que === 'entreno' || String(que).indexOf('entreno:') === 0; }
   function esHer(que) { return String(que).indexOf('heroe:') === 0; } /* v11.30: descanso de un héroe de la Fortaleza */
+  /* v12.26 (dueño: «siempre dice 11h aunque sea poca tropa»): solo corre la primera cola, así que los relojes muestran esa cola y sus tropas (antes sumaban también las colas en espera) */
+  function colaActivaVista() { var l = infoCola().ordenes; return l.length ? { t: faltaOrden(l[0].o, true), n: l[0].n } : { t: 0, n: 0 }; }
   function faltaEntreno() {
     if (!colaEntreno.length) return 0;
     var r = rapidezEntreno() * velReal(), c0 = colaEntreno[0];
@@ -10766,7 +10768,7 @@
       });
       if (colaEntreno.length) {
         var cu = cuartelesListos()[0];
-        if (cu) ponerReloj('entreno', cu.pos.clone().setY(6.4), '⚔️ ' + fmtTiempo(faltaEntreno()) + ' ×' + formatoNumero(infoCola().tropas));
+        if (cu) ponerReloj('entreno', cu.pos.clone().setY(6.4), '⚔️ ' + fmtTiempo(colaActivaVista().t) + ' ×' + formatoNumero(colaActivaVista().n));
       }
       slots.forEach(function (s) {
         if (!s.edificio || !esCampo(s.edificio.tipo)) return;
@@ -14869,7 +14871,7 @@
         var cuenta = infoCola().cuenta;
         h += '<div>' + T('en_cola') + ': ' + Object.keys(cuenta).map(function (k) { return N(k) + ' ×' + cuenta[k]; }).join(', ') + '</div>' +
           '<div class="barra"><div style="width:' + Math.min(100, c0.t / c0.total * 100) + '%"></div></div>' +
-          '<div class="reloj-panel">⏱ ' + T('entrenando_t', { t: fmtTiempo(faltaEntreno()) }) + '</div>';
+          '<div class="reloj-panel">⏱ ' + T('entrenando_t', { t: fmtTiempo(colaActivaVista().t) }) + '</div>';
       } else h += '<div style="opacity:.7">' + T('cola_vacia') + '</div>';
       cola.innerHTML = h;
       var cg = $('cola-gemas');
@@ -15764,7 +15766,7 @@
     var p = $('pill-entreno'); if (!p) return;
     if (!colaEntreno.length) { p.classList.add('oculto-pill'); return; }
     p.classList.remove('oculto-pill');
-    $('entreno-t').textContent = '×' + formatoNumero(infoCola().tropas) + ' · ' + fmtTiempo(faltaEntreno());
+    $('entreno-t').textContent = '×' + formatoNumero(colaActivaVista().n) + ' · ' + fmtTiempo(colaActivaVista().t);
   }
   $('pill-entreno').addEventListener('click', function () { if (enMenu) return; sonar('click'); abrirPanelTropas(); });
   // ---------- v6.86: PANEL DE PROCESOS abajo a la derecha (pestañas Territorios / Marchar / Tropas / Procesos, se pliega con la flecha) ----------
@@ -15985,7 +15987,7 @@
       }
     } else if (dockPest === 'tropas') {
       lleno = activo.tropas;
-      txt = lleno ? '⚔️ ' + L('Entrenando', 'Training') + ' ×' + formatoNumero(infoCola().tropas) + ' · <b>⏱ ' + fmtTiempo(faltaEntreno()) + '</b>' : L('No hay tropas entrenando.', 'No troops in training.');
+      txt = lleno ? '⚔️ ' + L('Entrenando', 'Training') + ' ×' + formatoNumero(colaActivaVista().n) + ' · <b>⏱ ' + fmtTiempo(colaActivaVista().t) + '</b>' : L('No hay tropas entrenando.', 'No troops in training.');
       btn = lleno ? '⏩ ' + L('Acelerar', 'Speed up') : L('Entrenar', 'Train'); acc = lleno ? 'acel:entreno' : 'tropas';
     } else {
       var procs = cosasConTiempo(false);
