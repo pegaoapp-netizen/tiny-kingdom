@@ -3748,12 +3748,14 @@
     if (alTab === 'muro') h += '<div class="al-submuro"><button data-accion="al-submuro" data-t="muro" class="' + (alSubMuro === 'muro' ? 'activo' : '') + '">' + L('Muro', 'Wall') + '</button><button data-accion="al-submuro" data-t="informes" class="' + (alSubMuro === 'informes' ? 'activo' : '') + '">' + L('Informes', 'Reports') + '</button></div>';
     if (alTab === 'muro' && alSubMuro === 'informes') h += htmlInformesAl();
     else if (alTab === 'muro') {
-      var c = canalAlianza(), ms = (chat.msgs[c] || []).slice().reverse();
-      if (hayCuenta()) iniciarChat();
+      /* v12.17 (dueño): el MURO es aparte del chat de alianza: solo el Canciller y el Vicecanciller publican cosas importantes; los demás lo leen */
+      var yoMu = hayCuenta() && Cuentas.usuario() ? Cuentas.usuario().uid : '', puedoMuro = !!yoMu && puedeDiploAl(al, yoMu) || esDueno(), ms = (al.muro || []).slice().reverse();
       h += '<div class="al-muro">' + (al.descripcion ? '<div class="al-aviso"><span>👑</span><div><b>' + L('Aviso de la alianza', 'Alliance notice') + '</b><p>' + escaparHTML(al.descripcion) + '</p></div></div>' : '') +
-        (ms.length ? ms.map(function (m) { var f = new Date(m.fecha); return '<div class="al-post"><div class="al-post-c"><span>🛡️ ' + escaparHTML(m.nombre) + '</span><small>' + f.toLocaleDateString(estado.idioma === 'en' ? 'en' : 'es', { day: 'numeric', month: 'short' }) + ', ' + ('0' + f.getHours()).slice(-2) + ':' + ('0' + f.getMinutes()).slice(-2) + '</small></div><div class="al-post-t">' + escaparHTML(filtrarTexto(m.texto)) + '</div></div>'; }).join('')
-          : '<p class="iv-vacio">' + L('El muro está vacío. ¡Escribe el primer mensaje!', 'The wall is empty. Write the first message!') + '</p>') + '</div>' +
-        '<div class="al-escribe"><input id="al-muro-txt" maxlength="140" placeholder="' + L('Máx. 140 caracteres', 'Max. 140 characters') + '"><button class="iv-boton" data-accion="al-muro-enviar">' + L('Enviar', 'Send') + '</button></div>';
+        (ms.length ? ms.map(function (m) { var f = new Date(m.f || 0); return '<div class="al-post"><div class="al-post-c"><span>' + (RANGOS_AL[rangoAl(al, m.u)] || RANGOS_AL.miembro)[0] + ' ' + escaparHTML(m.n || '?') + '</span><small>' + f.toLocaleDateString(estado.idioma === 'en' ? 'en' : 'es', { day: 'numeric', month: 'short' }) + ', ' + ('0' + f.getHours()).slice(-2) + ':' + ('0' + f.getMinutes()).slice(-2) +
+          (puedoMuro ? ' <button class="al-muro-x" data-accion="al-muro-borrar" data-f="' + (m.f || 0) + '" data-u="' + escaparHTML(m.u || '') + '" title="' + L('Borrar', 'Delete') + '">🗑️</button>' : '') + '</small></div><div class="al-post-t">' + escaparHTML(filtrarTexto(m.t || '')) + '</div></div>'; }).join('')
+          : '<p class="iv-vacio">' + L('Aún no hay avisos en el muro.', 'No notices on the wall yet.') + '</p>') + '</div>' +
+        (puedoMuro ? '<div class="al-escribe"><input id="al-muro-txt" maxlength="140" placeholder="' + L('Aviso importante · máx. 140 caracteres', 'Important notice · max. 140 characters') + '"><button class="iv-boton" data-accion="al-muro-enviar">' + L('Publicar', 'Post') + '</button></div>'
+          : '<p class="iv-vacio">📌 ' + L('Solo el Canciller y el Vicecanciller publican en el muro. Para hablar con tu alianza usa el chat de Alianza.', 'Only the Chancellor and Vice-chancellor post on the wall. To talk with your alliance use the Alliance chat.') + '</p>');
     }
     return h;
   }
@@ -12782,6 +12784,10 @@
     if (avisar) { consejoTemporal('🔒 ' + L('Comprar tropas con gemas se desbloquea al llegar al nivel ' + DESBLOQUEO.tropasGemas.jugador + '. Mientras tanto, entrénalas en el Cuartel.', 'Buying troops with gems unlocks at level ' + DESBLOQUEO.tropasGemas.jugador + '. Until then, train them in the Barracks.')); sonar('error'); }
     return true;
   }
+  /* v12.17 (dueño): MURO de la alianza aparte del chat (se guarda en la alianza; las reglas de la nube solo dejan al Canciller y al Vicecanciller). Guarda los 30 últimos */
+  function muroAlianzaCambiar(tag, cambio) {
+    return Cuentas.alianza(tag).then(function (al) { var m = cambio(((al && al.muro) || []).slice()).slice(-30); return Cuentas.ajustesAlianza(tag, { muro: m }).then(function () { return m; }); });
+  }
   function campanaBloqueada() {
     if (cuentaDelEquipo() || !bloqueo('campana')) return false;
     if (panelActual) cerrarPanel();
@@ -14700,7 +14706,11 @@
     else if (a === 'al-ver') { sonar('click'); abrirPerfilAlianza(b.getAttribute('data-tag')); }
     else if (a === 'al-perfil-volver') { sonar('click'); var desdeV = abrirPerfilAlianza.desde; setTimeout(function () { if (desdeV === 'ranking') abrirPanelRanking('alianzas'); else if (estado.alianza && alCache) { alTab = 'alianzas'; alSeccion = ''; pintarHubAlianza(); } else if (pintarListaAlianzas.ultima) pintarListaAlianzas(pintarListaAlianzas.ultima); else abrirPanelAlianza(); }, 0); }
     else if (a === 'al-perfil-miembros') { sonar('click'); abrirPerfilAlianza(b.getAttribute('data-tag'), true); }
-    else if (a === 'al-muro-enviar') { var im = $('al-muro-txt'); if (im && im.value.trim() && canalAlianza()) { iniciarChat(); enviarMensaje(im, canalAlianza()); setTimeout(pintarHubAlianza, 600); } }
+    else if (a === 'al-muro-enviar') { /* v12.17: el muro va aparte del chat */
+      var im = $('al-muro-txt'), alM = alCache && alCache.al, txM = im ? im.value.replace(/\s+/g, ' ').trim().slice(0, 140) : '';
+      if (txM && alM && hayCuenta()) { im.value = ''; muroAlianzaCambiar(alM.tag, function (m) { return m.concat([{ u: Cuentas.usuario().uid, n: Cuentas.nombrePublico(), t: txM, f: Date.now() }]); }).then(function (m) { alM.muro = m; sonar('click'); pintarHubAlianza(); }).catch(function () { im.value = txM; sonar('error'); consejoTemporal(L('Solo el Canciller y el Vicecanciller pueden publicar en el muro.', 'Only the Chancellor and Vice-chancellor can post on the wall.')); }); }
+    }
+    else if (a === 'al-muro-borrar') { var alB = alCache && alCache.al; var fB = +b.getAttribute('data-f'), uB = b.getAttribute('data-u'); if (alB && hayCuenta()) muroAlianzaCambiar(alB.tag, function (m) { return m.filter(function (p) { return !(p.f === fB && p.u === uB); }); }).then(function (m) { alB.muro = m; pintarHubAlianza(); }).catch(function () { sonar('error'); }); }
     else if (a === 'azar-sacar') sacarAzar(+b.getAttribute('data-n'), b.hasAttribute('data-c') ? +b.getAttribute('data-c') : null);
     else if (a === 'azar-varios') sacarAzarVarios(+b.getAttribute('data-n')); /* v9.49 */
     else if (a === 'inv-fichas-azar') { sonar('click'); abrirAzar('normal'); } /* v9.53 */
