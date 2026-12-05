@@ -112,6 +112,7 @@ exports.pagoWebV2 = onCall({ secrets: [STRIPE_SECRET], region: 'us-central1' }, 
       mode: 'payment', client_reference_id: uid,
       'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'usd', 'line_items[0][price_data][unit_amount]': String(cent),
       'line_items[0][price_data][product_data][name]': 'Brother Kingdom · ' + (NOMBRE_WEB[producto] || producto),
+      'line_items[0][price_data][product_data][tax_code]': 'txcd_10201003', /* v11.96: Stripe (Managed Payments) exige el código de impuestos: videojuego en línea, sin suscripción, derechos limitados */
       'metadata[producto]': producto, 'metadata[srv]': srv, 'metadata[uid]': uid,
       'payment_intent_data[metadata][producto]': producto, 'payment_intent_data[metadata][uid]': uid,
       success_url: origen + '/?pago=ok&sid={CHECKOUT_SESSION_ID}', cancel_url: origen + '/?pago=cancelado'
