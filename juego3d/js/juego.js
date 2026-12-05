@@ -4003,10 +4003,13 @@
       var crC = cristalesAscension(L2, true); if (crC) l.push(filaObjeto(crC.k, crC.n));
       return l;
     }
+    var REQ_SUAVE = 5; /* v11.98 (dueño): subir edificios y muralla hasta el Nv 5 solo pide el castillo a ese nivel */
+    if (que === 'muralla' && L2 <= REQ_SUAVE) { l.push(filaReq('castillo', L2)); return l; }
     if (que === 'muralla') { l.push(filaReq('castillo', L2)); l.push(filaReq('cantera', Math.min(NIVEL_MAX, L2))); l.push(filaReq('jugador', L2 + 2)); if (ESPECIAL_EDIFICIO[L2]) l.push(filaObjeto(ESPECIAL_EDIFICIO[L2])); var crM = cristalesAscension(L2, false); if (crM) l.push(filaObjeto(crM.k, crM.n)); return l; }
     if (ESPECIAL_EDIFICIO[L2]) l.push(filaObjeto(ESPECIAL_EDIFICIO[L2]));
     var crE = cristalesAscension(L2, false); if (crE) l.push(filaObjeto(crE.k, crE.n));
     if (L2 >= 2) l.push(filaReq('castillo', L2));
+    if (L2 >= 2 && L2 <= REQ_SUAVE) return l; /* v11.98: del Nv 2 al 5, nada más que el castillo */
     if (que === 'cuartel' && L2 >= 2) l.push(filaReq('jugador', L2));
     if (que === 'academia' && L2 >= 2) l.push(filaReq('jugador', L2 + 1));
     if (REQ_ARBOL[que]) REQ_ARBOL[que].forEach(function (q) { if (q[0] === 'castillo' && L2 >= 2) return; l.push(filaReq(q[0], Math.min(NIVEL_MAX, Math.max(q[1], L2)))); }); // v8.00
