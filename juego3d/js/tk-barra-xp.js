@@ -23,7 +23,10 @@
     var pct = parseFloat(xr.style.width) || 0, falta = +xb.getAttribute('data-falta'), en = ingles();
     var t = isFinite(falta) && xb.hasAttribute('data-falta') ? (en ? corto(falta) + ' → Lv ' : 'Faltan ' + corto(falta) + ' → Nv ') + (xb.getAttribute('data-sig') || '') : Math.round(pct) + '%';
     var clave = pct + '|' + t; if (clave === ultimo) return; ultimo = clave;
-    relleno.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    var antes = parseFloat(relleno.style.width) || 0, nuevo = Math.max(0, Math.min(100, pct));
+    /* v12.31: al subir de nivel la barra vuelve a cero de golpe (sin correr hacia atrás) y sigue llenándose */
+    if (nuevo < antes) { relleno.style.transition = 'none'; relleno.style.width = nuevo + '%'; void relleno.offsetWidth; relleno.style.transition = ''; }
+    else relleno.style.width = nuevo + '%';
     texto.textContent = t;
     barra.title = (xb.title || '') + ' · ' + t;
   }

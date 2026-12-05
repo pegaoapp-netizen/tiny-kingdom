@@ -2767,6 +2767,7 @@ html body #panel#panel#panel#panel .ta-nodo.sel small { background: #ffe08a !imp
 html.tk-ios #panel, html.tk-ios .panel-cab, html.tk-ios #panel .carta, html.tk-ios #panel .heroe-ficha, html.tk-ios #panel .ficha-tropa, html.tk-ios #panel .mail-cuerpo { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
 /* v12.30: barra verde fina de experiencia en la caja del jugador (arriba a la izquierda) */
-#tk-xp { position: relative; display: block; width: 100%; min-width: 100px; height: 10px; margin-top: 1px; border-radius: 6px; background: rgba(0,0,0,.55); border: 1px solid rgba(120,220,120,.55); overflow: hidden; box-sizing: border-box; }
+/* v12.31 (dueño: «que no diga, que se vea verde y que vaya caminando»): solo la barra verde, sin texto (el texto sigue al dejar el dedo encima) */
+#tk-xp { position: relative; display: block; width: 100%; min-width: 100px; height: 6px; margin-top: 3px; border-radius: 6px; background: rgba(0,0,0,.55); border: 1px solid rgba(120,220,120,.55); overflow: hidden; box-sizing: border-box; }
 #tk-xp i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #2e9d3a, #5fdc4f); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); transition: width .6s ease; }
-#tk-xp em { position: relative; display: block; font-style: normal; font-size: 7.5px; line-height: 9px; font-weight: 800; color: #fff; text-align: center; white-space: nowrap; text-shadow: 0 1px 1px #000, 0 0 2px #000; letter-spacing: .1px; }
+#tk-xp em { display: none !important; position: relative; font-style: normal; font-size: 7.5px; line-height: 9px; font-weight: 800; color: #fff; text-align: center; white-space: nowrap; text-shadow: 0 1px 1px #000, 0 0 2px #000; letter-spacing: .1px; }
