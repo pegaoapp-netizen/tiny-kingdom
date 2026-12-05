@@ -115,7 +115,7 @@ exports.pagoWebV2 = onCall({ secrets: [STRIPE_SECRET], region: 'us-central1' }, 
       'line_items[0][price_data][product_data][tax_code]': 'txcd_10201003', /* v11.96: Stripe (Managed Payments) exige el código de impuestos: videojuego en línea, sin suscripción, derechos limitados */
       'metadata[producto]': producto, 'metadata[srv]': srv, 'metadata[uid]': uid,
       'payment_intent_data[metadata][producto]': producto, 'payment_intent_data[metadata][uid]': uid,
-      success_url: origen + '/?pago=ok&sid={CHECKOUT_SESSION_ID}', cancel_url: origen + '/?pago=cancelado'
+      success_url: origen + '/?jugar=1&pago=ok&sid={CHECKOUT_SESSION_ID}', cancel_url: origen + '/?jugar=1&pago=cancelado' /* v12.06: volver directo al juego, no a la página web */
     });
     return { url: s.url, sid: s.id };
   }
