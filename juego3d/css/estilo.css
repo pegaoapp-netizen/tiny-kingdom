@@ -2741,3 +2741,12 @@ html body #panel#panel#panel .ico-acel .acel-tag { color: #fff !important; }
 .lista-construir .dv-fila .cs-switch { flex: 0 0 96px; width: 96px; max-width: 96px; }
 html body #panel#panel#panel#panel .lista-construir .banner-rojo, html body #panel#panel#panel#panel .lista-construir .banner-rojo * { color: #fff !important; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
 .lista-construir .dv-fila .cs-switch.on i { left: auto; right: 4px; }
+/* v12.11 (dueño): defensa de la villa y formación de defensa con colores claros (antes cajas casi negras con letra oscura) */
+html body #panel#panel#panel#panel .dv-h { background: linear-gradient(#fff6dc, #f0dcaa) !important; border: 2px solid #b07a2e !important; color: #3b2612 !important; }
+html body #panel#panel#panel#panel .dv-h.activo { background: linear-gradient(#ffe89a, #f2c45a) !important; border-color: #c8901e !important; box-shadow: 0 0 8px rgba(242, 196, 90, .8) !important; }
+html body #panel#panel#panel#panel .dv-h b, html body #panel#panel#panel#panel .dv-h small { color: #3b2612 !important; }
+html body #panel#panel#panel#panel .dv-caja .aviso-rojo, html body #panel#panel#panel#panel .dv-caja .aviso-rojo * { background: #fde3dc !important; background-image: none !important; color: #a8221a !important; border: 1px solid #e8a598 !important; border-radius: 8px; padding: 6px 8px; text-shadow: none !important; }
+html body #panel#panel#panel#panel .tkf button { background: linear-gradient(#fff6dc, #f0dcaa) !important; border: 2px solid #b07a2e !important; color: #3b2612 !important; text-shadow: none !important; opacity: 1 !important; }
+html body #panel#panel#panel#panel .tkf button.activo, html body #panel#panel#panel#panel .tkf button.on, html body #panel#panel#panel#panel .tkf button[aria-pressed="true"] { background: linear-gradient(#ffe89a, #f2c45a) !important; border-color: #c8901e !important; box-shadow: 0 0 8px rgba(242, 196, 90, .8) !important; }
+.dv-fila > div { flex: 1 1 auto; min-width: 0; }
+.dv-fila .cs-switch.on i { left: auto; right: 4px; }
