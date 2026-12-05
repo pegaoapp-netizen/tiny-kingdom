@@ -12534,7 +12534,7 @@
     return l;
   }
   // v7.95: COFRE REAL DE BIENVENIDA: sale una sola vez al empezar un reino nuevo (bandera regaloBienvenidaReclamado)
-  var COFRE_BIENVENIDA = { gemas: 0, /* v9.85 (dueño y Felix): sin gemas de regalo, así nadie abre cuentas falsas para sacar gemas */ heroe: 'luna', recursos: 250000, oro: 50000, objetos: { acel_5m: 10, acel_15m: 5, portal_elegir: 1 }, fichas: 3, escudoHoras: 72 };
+  var COFRE_BIENVENIDA = { gemas: 0, /* v9.85 (dueño y Felix): sin gemas de regalo, así nadie abre cuentas falsas para sacar gemas */ heroe: 'luna', recursos: 1000000, oro: 1000000, /* v11.99 (dueño): 1 millón de cada recurso */ objetos: { acel_5m: 10, acel_15m: 5, portal_elegir: 1 }, fichas: 3, escudoHoras: 72 };
   var SVG_COFRE_BIENV = '<svg viewBox="0 0 200 150" class="cb-svg" aria-hidden="true">' +
     '<defs><radialGradient id="cbBrillo" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".95"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient>' +
     '<linearGradient id="cbMadera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a5a2b"/><stop offset="1" stop-color="#5b3016"/></linearGradient></defs>' +
