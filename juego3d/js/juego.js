@@ -12478,6 +12478,7 @@
     }
   };
   function abrirPanelConquista() {
+    if (campanaBloqueada()) return; // v12.09
     if (window.TKCampana && !oleadaActiva && !window.__campanaVieja) { if (panelActual) cerrarPanel(); if (TKCampana.abrir()) return; } // v8.27: la Campaña es una batalla de 5 héroes
     vistos().campana = estado.oleada;
     var n = oleadaActiva ? oleadaActual : estado.oleada, total = OLEADAS.length;
@@ -12766,6 +12767,13 @@
   function fichasRuleta() { return estado.gemasInfinitas ? 9999 : Math.max(0, estado.fichasRul || 0); }
   function sortearAzar(lista) { var t = lista.reduce(function (a, x) { return a + x[1]; }, 0), n = Math.random() * t; for (var i = 0; i < lista.length; i++) { n -= lista[i][1]; if (n <= 0) return lista[i][0]; } return lista[0][0]; }
   // v8.00: CANDADOS por nivel (Azar Premium, Torneo de Temporada, Equipo de héroe)
+  // v12.09 (dueño): la Campaña se abre al llegar al nivel 20 de jugador (el dueño y los socios la ven siempre)
+  function campanaBloqueada() {
+    if (cuentaDelEquipo() || !bloqueo('campana')) return false;
+    if (panelActual) cerrarPanel();
+    abrirPanel(L('Campaña', 'Campaign'), htmlCandado('campana', L('La Campaña se desbloquea al llegar al nivel ' + DESBLOQUEO.campana.jugador + '. ¡Sigue creciendo tu reino!', 'The Campaign unlocks at level ' + DESBLOQUEO.campana.jugador + '. Keep growing your kingdom!')), { tipo: 'campana-bloq' });
+    return true;
+  }
   function bloqueo(k) { var q = DESBLOQUEO[k]; if (!q || estado.dueno) return null; if (q.jugador && nivelJugador() < q.jugador) return { que: 'jugador', n: q.jugador }; if (q.castillo && (estado.castillo || 1) < q.castillo) return { que: 'castillo', n: q.castillo }; return null; }
   function htmlCandado(k, texto) { var b = bloqueo(k); return '<div class="candado-nivel"><div class="cn-ico">🔒</div><p>' + texto + '</p><small>' + (b.que === 'jugador' ? L('Tu nivel: ', 'Your level: ') + nivelJugador() + ' / ' + b.n : L('Tu castillo: Nv ', 'Your castle: Lv ') + (estado.castillo || 1) + ' / ' + b.n) + '</small></div>'; }
   var azarAvisoVisto = false, azarEsperaVale = ''; /* v9.86 (dueño): el cartel «¡Toca el cofre…!» solo al abrir el Azar; al primer cofre se quita hasta que lo vuelvas a abrir */
@@ -14893,7 +14901,7 @@
       if (panelActual && tipos.indexOf(panelActual.tipo) >= 0) cerrarPanel(); else abrir();
     });
   }
-  botonMenu('btn-conquista', ['conquista'], function () { vistos().campana = estado.oleada; ponerBadge('badge-conquista', ''); /* v10.42 (dueño): al abrir Campaña su «1» se borra (antes el mapa abría sin marcarla vista) */ if (window.TKMapa && !oleadaActiva && TKMapa.abrir()) return; abrirPanelConquista(); }); // v9.00: el botón Campaña abre el mapa (las Etapas siguen dentro)
+  botonMenu('btn-conquista', ['conquista'], function () { if (campanaBloqueada()) return; /* v12.09 */ vistos().campana = estado.oleada; ponerBadge('badge-conquista', ''); /* v10.42 (dueño): al abrir Campaña su «1» se borra (antes el mapa abría sin marcarla vista) */ if (window.TKMapa && !oleadaActiva && TKMapa.abrir()) return; abrirPanelConquista(); }); // v9.00: el botón Campaña abre el mapa (las Etapas siguen dentro)
   botonMenu('btn-heroes', ['tropas', 'invocar', 'heroes', 'heroe', 'reclutado'], function () { abrirPanelHeroes(); }); /* v9.59 (dueño): el botón de abajo es Héroes; las tropas están en el Cuartel y en el Punto de reunión */
   botonMenu('btn-mochila', ['mochila'], function () { if (panelActual && panelActual.tipo === 'tienda' && pestTiendaArriba === 'mios' && !$('panel').classList.contains('oculto')) { cerrarPanel(); return; } pestTiendaArriba = 'mios'; abrirMisObjetos(); }); /* v9.57 (dueño): un solo inventario: el mismo de Tienda › Mis objetos */
   botonMenu('btn-tienda', ['tienda'], function () { abrirPanelTienda(); });
