@@ -4,7 +4,7 @@
  * Si un jugador escribe «@IA pregunta» en Global, su mensaje sale normal y además este archivo manda la pregunta
  * al servidor (función soporteIA, modo «chat») con lo que le falta para cada obra, sacado de las MISMAS reglas del juego
  * (faltaObra). El servidor contesta con Gemini gratis y publica la respuesta en Global como «🧙 Sabio del Reino».
- * Nunca da premios. Tope: 12 preguntas por jugador al día y 1 cada 20 s (lo controla el servidor).
+ * Nunca da premios. Tope: 25 preguntas por jugador al día y 1 cada 10 s (lo controla el servidor).
  */
 (function () {
   'use strict';
@@ -15,6 +15,13 @@
   var RE_IA = /^@(sabio|ia)(?=$|[\s,.:!?¿])/i;
 
   function esPregunta(texto) { return RE_IA.test(String(texto || '').trim()); }
+  /* v12.23 (dueño: «hablé una sola vez con el Sabio y ya no me respondió»): CONVERSACIÓN. Después de preguntarle al Sabio,
+     durante 3 minutos tus mensajes en Global que sean preguntas (llevan «?» o empiezan con cómo, qué, dónde…) también le llegan,
+     sin tener que escribir otra vez «@Sabio». Él recuerda lo último que hablaron contigo. */
+  var conv = { hasta: 0, hist: [] };
+  var RE_DUDA = /\?|^\s*¿|^\s*(c[oó]mo|qu[eé]|d[oó]nde|cu[aá]ndo|cu[aá]l|cu[aá]nto|por\s*qu[eé]|para\s*qu[eé]|se\s+puede|puedo|hay|how|what|where|when|why|which|can\s+i|is\s+there)(?=$|[\s,.!?])/i;
+  function sigueConversacion(texto) { texto = String(texto || '').trim(); return Date.now() < conv.hasta && texto.charAt(0) !== '@' && RE_DUDA.test(texto); }
+  function quiereSabio(texto) { return esPregunta(texto) || sigueConversacion(texto); }
 
   /* lo que le falta a ESTE jugador para cada obra (texto corto que lee la IA) */
   function estadoJugador() {
@@ -50,13 +57,14 @@
 
   /* lo llama juego.js después de publicar el mensaje «@IA …» en Global */
   function preguntar(texto, jugador) {
-    if (!esPregunta(texto)) return;
+    if (!quiereSabio(texto)) return;
     if (String(texto).replace(RE_IA, '').replace(/[\s,.:!?¿]/g, '').length < 3) { aviso('🧙 Escribe tu pregunta después de @Sabio. Ej.: «@Sabio cómo construyo la Academia»', '🧙 Write your question after @Sabio. E.g. «@Sabio how do I build the Academy»'); return; }
     aviso('🧙 El Sabio del Reino está pensando…', '🧙 The Kingdom Sage is thinking…');
-    llamar({ modo: 'chat', texto: String(texto).slice(0, 200), jugador: String(jugador || '').slice(0, 30), estado: estadoJugador() }).then(function (d) {
-      if (d && d.publicado) return;
+    var preg = String(texto).replace(RE_IA, '').replace(/^[\s,.:]+/, '').slice(0, 200);
+    llamar({ modo: 'chat', texto: String(texto).slice(0, 200), jugador: String(jugador || '').slice(0, 30), estado: estadoJugador(), historial: conv.hist.slice(-4) }).then(function (d) {
+      if (d && d.publicado) { conv.hist.push({ d: 'j', t: preg }, { d: 'ia', t: String(d.respuesta || '').slice(0, 300) }); conv.hist = conv.hist.slice(-4); conv.hasta = Date.now() + 3 * 60000; aviso('🧙 Puedes seguir preguntándole al Sabio en Global durante 3 minutos sin escribir @Sabio.', '🧙 You can keep asking the Sage in Global for 3 minutes without typing @Sabio.'); return; }
       var m = d && d.motivo;
-      if (m === 'tope') aviso('🧙 Ya hiciste tus 12 preguntas al Sabio hoy. Mañana puedes preguntar más, o escribe en 🛟 Soporte.', '🧙 You used your 12 questions for today. Ask again tomorrow, or write to 🛟 Support.');
+      if (m === 'tope') aviso('🧙 Ya hiciste tus 25 preguntas al Sabio hoy. Mañana puedes preguntar más, o escribe en 🛟 Soporte.', '🧙 You used your 25 questions for today. Ask again tomorrow, or write to 🛟 Support.');
       else if (m === 'rapido') aviso('🧙 Espera unos segundos antes de otra pregunta.', '🧙 Wait a few seconds before asking again.');
       else aviso('🧙 El Sabio descansa por hoy. Escribe en 🛟 Soporte.', '🧙 The Sage is resting for today. Write to 🛟 Support.');
     }).catch(function (e) {
@@ -65,5 +73,5 @@
     });
   }
 
-  window.TKIAChat = { esPregunta: esPregunta, preguntar: preguntar, estadoJugador: estadoJugador, UID: 'ia-reino' };
+  window.TKIAChat = { esPregunta: quiereSabio, esLlamada: esPregunta, sigueConversacion: sigueConversacion, preguntar: preguntar, estadoJugador: estadoJugador, UID: 'ia-reino' };
 })();

@@ -12,7 +12,7 @@ const REVENUECAT_SECRET = defineSecret('REVENUECAT_SECRET'); /* v11.90: para mir
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const Servidores = require('./servidores/servidores.js');
 const MODELOS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash']; /* el primero que exista */
-const TOPE = { soporte: 40, traducir: 300, chat: 12, chatTodos: 400 }; /* v12.19: chat global: 12 preguntas por jugador al día y 400 entre todos */ /* v11.40: 40 al día (ahora se puede conversar) */
+const TOPE = { soporte: 40, traducir: 300, chat: 25, chatTodos: 500 }; /* v12.23: Sabio del Reino: 25 preguntas por jugador al día (se puede conversar) y 500 entre todos */ /* v11.40: 40 al día (ahora se puede conversar) */
 const IDIOMAS = { es: 'español', en: 'English', pt: 'português', fr: 'français', it: 'italiano', de: 'Deutsch' };
 /* misma guía que js/tk-soporte-ia.js (copia: si cambias una, cambia la otra) */
 const GUIA = [
@@ -119,6 +119,16 @@ const GUIA_CHAT = [
   'Eres el «Sabio del Reino», un sabio anciano que contesta en el chat público (Global) de Brother Kingdom, un juego de estrategia medieval.',
   'Contesta en el idioma de la pregunta (español o inglés), en 1 a 3 frases cortas y claras, como un compañero amable. Máximo 300 caracteres. Sin saludos largos.',
   'Si la pregunta es de construir o subir algo y viene <estado_jugador>, usa ESOS datos: di exactamente qué le falta (edificio y nivel, tu nivel, objetos) y dónde se hace.',
+  'Si viene <conversacion>, es lo último que hablaste con ESTE jugador: sigue el hilo sin volver a saludar ni repetir.',
+  'Si el jugador es nuevo o pregunta cómo se juega, explícale el primer paso concreto y ofrece seguir con el siguiente.',
+  'Para empezar (jugadores nuevos):',
+  '- Sigue las 📜 Misiones (arriba): dicen qué hacer y dan premios. Es la mejor guía para empezar.',
+  '- Orden recomendado: Granja, Aserradero, Mina y Cantera (recursos) › Cabaña (población) › Cuartel (tropas) › subir el Castillo.',
+  '- Los primeros 7 días (o hasta el Castillo Nv 5) tienes una burbuja de protección: nadie te puede atacar.',
+  '- Recoge los recursos tocando los campos llenos. Entrena tropas en el Cuartel y ataca bárbaros en el 🌍 Mundo para ganar recursos.',
+  '- Entra en una 🛡️ Alianza: te ayudan con refuerzos, aceleran tus obras y hay chat de alianza.',
+  '- Los 🦸 Héroes van con tus marchas y las hacen más fuertes.',
+  '- Para preguntarle al Sabio se escribe @Sabio y la pregunta en el chat Global; durante 3 minutos puede seguir preguntando sin @Sabio.',
   'Lo que sabes de construir:',
   '- Construir: tocar una parcela libre de la ciudad (o el botón 🔨 Construir) › elegir el edificio. Granja, Aserradero, Mina y Cantera van en las parcelas de campo, fuera de la muralla; los demás dentro.',
   '- Si un edificio sale con 🔒 y «Requiere: …», hay que subir primero lo que dice. En la ficha del edificio, cada requisito tiene un botón «Ir» que lleva a él.',
@@ -127,6 +137,8 @@ const GUIA_CHAT = [
   '- Cada obra usa obreros (población): si no hay población libre, sube la Cabaña. Las obras se pueden acelerar con aceleradores o gemas.',
   '- Si faltan recursos: Granja, Aserradero, Mina y Cantera los producen; también se ganan atacando bárbaros y terrenos en el Mundo.',
   '- Tropas: se entrenan en el Cuartel, el Establo y la Galería de tiro.',
+  'Más cosas del juego:',
+  ...GUIA.split('\n').slice(GUIA.split('\n').indexOf('Lo que sabes del juego:') + 1, GUIA.split('\n').indexOf('Reglas que nunca rompes:')),
   'Reglas que nunca rompes:',
   '- Nunca prometas ni des gemas, premios, recursos ni compensaciones. No hables de trucos ni trampas.',
   '- Si alguien perdió algo, pagó y no le llegó, o tiene un problema de su cuenta: dile que escriba en 🛟 Soporte (ahí lo atiende el equipo).',
@@ -144,7 +156,7 @@ async function gastarChat(uid) {
     const n = d.dia === dia ? (+d.chat || 0) : 0, nt = g.dia === dia ? (+g.chat || 0) : 0, ultimo = d.dia === dia ? (+d.chatUlt || 0) : 0;
     if (n >= TOPE.chat) return 'tope';
     if (nt >= TOPE.chatTodos) return 'todos';
-    if (Date.now() - ultimo < 20000) return 'rapido';
+    if (Date.now() - ultimo < 8000) return 'rapido';
     t.set(ref, Object.assign(d.dia === dia ? d : {}, { dia: dia, chat: n + 1, chatUlt: Date.now() }));
     t.set(refT, { dia: dia, chat: nt + 1 });
     return 'ok';
@@ -157,7 +169,9 @@ async function chatGlobal(req, d) {
   const g = await gastarChat(req.auth.uid);
   if (g !== 'ok') return { publicado: false, motivo: g };
   const estado = String(d.estado || '').replace(/<\/?[a-z_]+>/gi, '').slice(0, 1800);
-  const q = 'Jugador: ' + limpiarChat(d.jugador || '?', 30) + '\n' + (estado ? '<estado_jugador>\n' + estado + '\n</estado_jugador>\n' : '') + '<mensaje>\n' + pregunta + '\n</mensaje>';
+  const nomH = { j: 'Jugador', ia: 'Sabio' };
+  const hist = (Array.isArray(d.historial) ? d.historial : []).slice(-4).map((x) => (nomH[x && x.d] || 'Jugador') + ': ' + limpiarChat(x && x.t, 300)).filter((x) => x.length > 9);
+  const q = 'Jugador: ' + limpiarChat(d.jugador || '?', 30) + '\n' + (hist.length ? '<conversacion>\n' + hist.join('\n') + '\n</conversacion>\n' : '') + (estado ? '<estado_jugador>\n' + estado + '\n</estado_jugador>\n' : '') + '<mensaje>\n' + pregunta + '\n</mensaje>';
   const t = (await gemini(GUIA_CHAT, q, true)).replace(/^```(json)?|```$/g, '').trim();
   let x; try { x = JSON.parse(t); } catch (e) { throw new HttpsError('internal', 'Respuesta rara de Gemini'); }
   let resp = String(x.respuesta || '').replace(/https?:\/\/\S+|www\.\S+/gi, '').replace(/\s+/g, ' ').trim().slice(0, 320);
