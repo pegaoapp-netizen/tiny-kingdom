@@ -114,7 +114,7 @@ async function revisarCompras(req, uid) {
  * (sacado de las mismas reglas del juego). El servidor le pide a Gemini una respuesta corta y la publica en el chat Global
  * de SU servidor como «🧙 Sabio del Reino» (uid «ia-reino»: ningún jugador puede escribir con ese uid, las reglas lo impiden).
  * Tope: 12 preguntas por jugador al día, 1 cada 20 s, y 400 entre todos (para no gastar el cupo gratis). Nunca da premios. */
-const IA_UID = 'ia-reino', IA_NOMBRE = '🧙 Sabio del Reino';
+const IA_UID = 'ia-reino', IA_NOMBRE = '🧙 Sabio del Reino'; /* v12.21 */
 const GUIA_CHAT = [
   'Eres el «Sabio del Reino», un sabio anciano que contesta en el chat público (Global) de Brother Kingdom, un juego de estrategia medieval.',
   'Contesta en el idioma de la pregunta (español o inglés), en 1 a 3 frases cortas y claras, como un compañero amable. Máximo 300 caracteres. Sin saludos largos.',
