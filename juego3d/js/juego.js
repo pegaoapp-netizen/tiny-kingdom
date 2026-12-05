@@ -5360,7 +5360,7 @@
     if (que === 'muralla') return obraMuralla ? (obraMuralla.total - obraMuralla.t) / velObras() : 0;
     // v6.47: una sola fuente de verdad: el tiempo real que falta (el mismo que muestra el panel de Tropas)
     if (que === 'entreno') return faltaEntreno();
-    if (esEnt(que)) return faltaOrden(+que.split(':')[1]);
+    if (esEnt(que)) return faltaOrden(+que.split(':')[1], true); // v12.10 (dueño): solo corre la primera cola; las demás muestran su tiempo propio, parado
     if (que === 'invest') return faltaInvestigacion();
     if (esHer(que)) return window.TkHeroes2 && TkHeroes2.falta ? TkHeroes2.falta(que.slice(6)) : 0; /* v11.30: héroe descansando */
     var s = slots[+String(que).split(':')[1]];
@@ -8925,7 +8925,7 @@
     return '<div class="carta cola-ordenes"><p class="nota co-cuenta">' + L('Colas en uso: ', 'Queues in use: ') + '<b>' + l.length + '/' + MAX_ORDENES + '</b></p>' + l.map(function (q, i) {
       var pct = q.frente ? Math.round(Math.min(1, (q.tot - q.rest - (c0.total - c0.t)) / q.tot) * 100) : Math.round(Math.max(0, 1 - q.rest / q.tot) * 100);
       return '<div class="co-orden' + (q.frente ? ' activa' : '') + '" data-orden="' + q.o + '"><span class="co-num">' + (i + 1) + '/' + MAX_ORDENES + '</span><span class="foto mini">' + fotoHTML(q.tipo, TROPAS[q.tipo] ? TROPAS[q.tipo].icono : '⚔️') + '</span>' +
-        '<div class="co-od"><b>' + N(q.tipo) + ' <span class="chip">×' + formatoNumero(q.n) + '</span></b><div class="ped-barra"><div style="width:' + Math.max(2, pct) + '%"></div><span class="co-reloj">' + (q.frente ? '⚔️ ' : '⏳ ') + fmtTiempo(Math.ceil(faltaOrden(q.o))) + '</span></div></div>' +
+        '<div class="co-od"><b>' + N(q.tipo) + ' <span class="chip">×' + formatoNumero(q.n) + '</span></b><div class="ped-barra"><div style="width:' + Math.max(2, pct) + '%"></div><span class="co-reloj">' + (q.frente ? '⚔️ ' : '⏸ ' + L('En espera · ', 'Waiting · ')) + fmtTiempo(Math.ceil(faltaOrden(q.o, true))) + '</span></div></div>' +
         '<span class="co-btns"><button class="comprar mini naranja" data-accion="acelerar-orden" data-o="' + q.o + '">⚡ ' + T('mb_acelerar') + '</button>' +
         (esDoble(q.o) ? '<span class="chip co-x2">×2 ✓</span>' : '<button class="comprar mini verde co-x2" data-accion="doble-orden" data-o="' + q.o + '" title="' + N('tropa_x2') + '">⚔️ ×2' + (estado.mochila.tropa_x2 > 0 ? ' (' + estado.mochila.tropa_x2 + ')' : '') + '</button>') + '</span></div>';
     }).join('') + '</div>';
@@ -10658,6 +10658,7 @@
     guardar(true); actualizarHUD(); reabrirPanel();
     return true;
   }
+  function ordenEnEspera(que) { if (!/^entreno:/.test(String(que))) return false; var l = infoCola().ordenes; return !!(l.length && l[0].o !== +String(que).split(':')[1]); } // v12.10: cola parada esperando su turno
   function esEnt(que) { return que === 'entreno' || String(que).indexOf('entreno:') === 0; }
   function esHer(que) { return String(que).indexOf('heroe:') === 0; } /* v11.30: descanso de un héroe de la Fortaleza */
   function faltaEntreno() {
@@ -15927,7 +15928,7 @@
     c.style.display = '';
     var h = lista.map(function (p) { return '<div class="dkp-fila" data-q="' + p.que + '"><span class="dkp-ico">' + p.ico + '</span><span class="dkp-nom">' + escaparHTML(p.nom) + '</span><b class="dkp-t"></b><button class="dkp-acel" data-pacel="' + p.que + '">⏩ ' + L('Acelerar', 'Speed up') + '</button></div>'; }).join('');
     if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; }
-    c.querySelectorAll('.dkp-fila').forEach(function (fi) { var t = fi.querySelector('.dkp-t'), v = '⏱ ' + fmtTiempo(Math.ceil(faltaDe(fi.getAttribute('data-q')))); if (t.textContent !== v) t.textContent = v; });
+    c.querySelectorAll('.dkp-fila').forEach(function (fi) { var t = fi.querySelector('.dkp-t'), q9 = fi.getAttribute('data-q'), v = (ordenEnEspera(q9) ? '⏸ ' : '⏱ ') + fmtTiempo(Math.ceil(faltaDe(q9))); if (t.textContent !== v) t.textContent = v; });
   }
   // ON: las tropas defienden cuando te atacan (y pueden morir). OFF: se quedan guardadas.
   function actualizarBotonDefensa() {
