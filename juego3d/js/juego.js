@@ -2917,8 +2917,12 @@
   };
   function pintarVista() {
     var q = VISTAS[vistaActual], b = $('btn-vista'); if (!b || !q) return;
-    var h = '<span class="bv-ico">' + (vistaActual === 'ciudad' ? '<img class="bv-img" src="iconos/ui/b_ciudad.webp" alt="🏰">' : q.ico) + '</span><small>' + (estado.idioma === 'en' ? q.en : q.es) + '</small>';
+    /* v11.97: medallón con el dibujo de la vista (castillo · granja · mundo) y anillo dorado que gira al cambiar (css/tk-vista.css) */
+    var img = { ciudad: 'iconos/ui/b_ciudad.webp', campos: 'iconos/ui/e_granja.webp', mundo: 'iconos/ui/b_mundo.webp' }[vistaActual];
+    var sig = VISTAS[vistaActual === 'ciudad' ? 'campos' : vistaActual === 'campos' ? 'mundo' : 'ciudad'];
+    var h = '<span class="bv-m v-' + vistaActual + '"><img src="' + img + '" alt="' + q.ico + '"><i class="bv-anillo"></i><i class="bv-arco"></i></span><small>' + (estado.idioma === 'en' ? q.en : q.es) + '</small>';
     if (b.dataset.h !== h) { b.innerHTML = h; b.dataset.h = h; }
+    b.classList.add('bv-med'); b.title = (estado.idioma === 'en' ? 'Go to ' + sig.en : 'Ir a ' + sig.es);
   }
   function avisoVista(v) {
     var q = VISTAS[v], d = $('vista-aviso'); if (!q || !d) return;
@@ -2938,6 +2942,7 @@
       cam.vel.set(0, 0, 0); cam.suaveHasta = performance.now() + 1800;
     }
     vistaActual = v; pintarVista(); avisoVista(v); sonar('click');
+    var bv = $('btn-vista'); if (bv) { bv.classList.remove('bv-gira'); void bv.offsetWidth; bv.classList.add('bv-gira'); clearTimeout(bv._gira); bv._gira = setTimeout(function () { bv.classList.remove('bv-gira'); }, 1000); }
   }
   function siguienteVista() { irAVista(vistaActual === 'ciudad' ? 'campos' : vistaActual === 'campos' ? 'mundo' : 'ciudad'); }
   // ---------- MENÚ DESPLEGADO: rejilla de iconos grandes en la mitad de abajo ----------

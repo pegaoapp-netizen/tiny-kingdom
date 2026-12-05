@@ -1,0 +1,43 @@
+/* Brother Kingdom · botón de VISTAS en medallón (v11.97, dueño: «algo parecido para entrar al castillo cuando estás en los campos»)
+   Un medallón redondo con el dibujo de la vista en la que estás (castillo · granja · mundo) y un anillo dorado que da la vuelta
+   al cambiar. Un toque: Ciudad → Campos → Mundo → Ciudad. Va al final de los estilos para mandar sobre los anteriores. */
+html body #abajo #btn-vista.bv-med, html body #btn-vista.bv-med {
+  background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 10px !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-end !important;
+  overflow: visible !important; padding: 0 1px 2px !important; min-height: 0 !important;
+}
+html body #btn-vista.bv-med::after { display: none !important; }
+#btn-vista.bv-med .bv-m {
+  position: relative; display: block; width: 44px; height: 44px; margin-top: 3px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #6f8f3a 0%, #3d5a1e 58%, #22340f 100%);
+  border: 3px solid #4a2e12;
+  box-shadow: 0 0 0 2px #b98a3a, 0 0 0 4px #3a2410, 0 4px 6px rgba(0,0,0,.6), inset 0 2px 6px rgba(0,0,0,.55);
+}
+#btn-vista.bv-med .bv-m.v-campos { background: radial-gradient(circle at 50% 38%, #8fae47 0%, #557a26 58%, #2c4512 100%); }
+#btn-vista.bv-med .bv-m.v-mundo { background: radial-gradient(circle at 50% 38%, #f0d9a0 0%, #c9a25a 60%, #7d5a26 100%); }
+#btn-vista.bv-med .bv-m img {
+  position: absolute; left: 50%; top: 50%; width: 118%; height: 118%; translate: -50% -54%; object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); pointer-events: none;
+}
+#btn-vista.bv-med .bv-m.v-mundo img { width: 104%; height: 104%; translate: -50% -50%; border-radius: 50%; }
+/* anillo dorado fino de siempre + el arco que gira al cambiar de vista */
+#btn-vista.bv-med .bv-anillo, #btn-vista.bv-med .bv-arco { position: absolute; inset: -6px; border-radius: 50%; pointer-events: none; }
+#btn-vista.bv-med .bv-anillo { border: 2px solid rgba(255, 210, 90, .55); }
+#btn-vista.bv-med .bv-arco {
+  opacity: 0;
+  background: conic-gradient(from 0deg, rgba(255, 214, 74, 0) 0deg, rgba(255, 214, 74, 0) 150deg, #ffb81c 300deg, #fff6c0 360deg);
+  filter: drop-shadow(0 0 3px #ffd64a) drop-shadow(0 0 6px rgba(255, 200, 60, .8));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+}
+#btn-vista.bv-med.bv-gira .bv-arco { animation: bvArco .95s ease-out forwards; }
+#btn-vista.bv-med.bv-gira .bv-m img { animation: bvSalta .5s ease-out; }
+@keyframes bvArco { 0% { opacity: 1; transform: rotate(-90deg); } 80% { opacity: 1; transform: rotate(270deg); } 100% { opacity: 0; transform: rotate(300deg); } }
+@keyframes bvSalta { 0% { transform: scale(.6); opacity: .2; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+#btn-vista.bv-med:active .bv-m { transform: scale(.94); }
+html body #abajo #btn-vista.bv-med small, html body #btn-vista.bv-med small {
+  display: block !important; margin-top: 3px !important; font-size: 10px !important; font-weight: 900 !important; line-height: 1.1 !important;
+  color: #ffe9b8 !important; text-shadow: 0 1px 2px #000 !important;
+}
+@media (max-width: 400px) { #btn-vista.bv-med .bv-m { width: 42px; height: 42px; } }
+@media (prefers-reduced-motion: reduce) { #btn-vista.bv-med.bv-gira .bv-arco, #btn-vista.bv-med.bv-gira .bv-m img { animation: none; } }
