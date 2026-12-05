@@ -6445,6 +6445,7 @@
   }
   var COLOR_ARM_EFECTO = [0xffffff, 0xd6dde5, 0x6f8fb5, 0xf5c542, 0xff4a1a];
   function invocarTres() {
+    if (tropasGemasBloq(true)) return; // v12.13
     if (!pagar(0, INVOCAR.tres)) return;
     var tipos = ['espadachin', 'arquero', 'guardian', 'caballeria'], salieron = [];
     for (var i = 0; i < 3; i++) {
@@ -8791,6 +8792,7 @@
   };
   function tipoAlAzar(l) { var t = l.reduce(function (a, x) { return a + x[1]; }, 0), r = Math.random() * t; for (var i = 0; i < l.length; i++) { r -= l[i][1]; if (r <= 0) return l[i][0]; } return l[0][0]; }
   function invocarAltar(cual) {
+    if (tropasGemasBloq(true)) return; // v12.13
     var a = ALTAR[cual]; if (!a) return;
     if (!pagar(0, a.gemas)) return;
     var lista = a.tipos || ALTAR.normal.tipos, salen = {}, fr = '';
@@ -8812,6 +8814,7 @@
     function prob(l) { var t = l.reduce(function (a, x) { return a + x[1]; }, 0); return l.map(function (x) { return '<span class="al-p"><span class="al-f">' + fotoHTML(x[0], TROPAS[x[0]].icono) + '</span><small>' + N(x[0]) + '</small><b>' + Math.round(x[1] / t * 100) + '%</b></span>'; }).join(''); }
     var g = estado.gemasInfinitas ? Infinity : (estado.gemas || 0);
     function boton(cual, txt) { var a = ALTAR[cual]; return '<button class="al-btn ' + cual + '" data-accion="altar" data-t="' + cual + '"' + (g >= a.gemas ? '' : ' disabled') + '><b>' + txt + '</b><span><span class="ico gema"></span>' + a.gemas + '</span></button>'; }
+    if (tropasGemasBloq()) { abrirPanel(T('p_heroes'), subtabsHeroes('invocar') + htmlCandado('tropasGemas', L('El Altar de Invocación (comprar tropas con gemas) se desbloquea al llegar al nivel ' + DESBLOQUEO.tropasGemas.jugador + '.', 'The Summoning Altar (buying troops with gems) unlocks at level ' + DESBLOQUEO.tropasGemas.jugador + '.')), { tipo: 'invocar' }); return; } // v12.13
     var html = subtabsHeroes('invocar') +
       '<div class="al-banner"><div class="al-luz"></div><div class="al-runa">✨</div><h3>' + L('Altar de Invocación', 'Summoning Altar') + '</h3><p>' + L('Las tropas invocadas aparecen al momento y pelean en tu próxima batalla.', 'Summoned troops appear at once and fight in your next battle.') + '</p></div>' +
       '<div class="carta al-caja"><div class="al-cab"><b>🔮 ' + L('Invocación Normal', 'Normal Summon') + '</b><small>' + L('3 tropas por tirada', '3 troops per summon') + '</small></div><div class="al-probs">' + prob(ALTAR.normal.tipos) + '</div>' +
@@ -12770,6 +12773,13 @@
   function sortearAzar(lista) { var t = lista.reduce(function (a, x) { return a + x[1]; }, 0), n = Math.random() * t; for (var i = 0; i < lista.length; i++) { n -= lista[i][1]; if (n <= 0) return lista[i][0]; } return lista[0][0]; }
   // v8.00: CANDADOS por nivel (Azar Premium, Torneo de Temporada, Equipo de héroe)
   // v12.09 (dueño): la Campaña se abre al llegar al nivel 20 de jugador (el dueño y los socios la ven siempre)
+  // v12.13 (dueño): las tropas se compran con gemas solo desde el nivel 20 (paquetes de la Tienda y Altar de Invocación)
+  var TROPAS_CON_GEMAS = ['reclutas', 'tropas_mil', 'tropas_esp', 'tropas_arq', 'tropas_gua', 'tropas_cab', 'tropas_bal', 'tropas_ari', 'tropas_cat'];
+  function tropasGemasBloq(avisar) {
+    if (cuentaDelEquipo() || !bloqueo('tropasGemas')) return false;
+    if (avisar) { consejoTemporal('🔒 ' + L('Comprar tropas con gemas se desbloquea al llegar al nivel ' + DESBLOQUEO.tropasGemas.jugador + '. Mientras tanto, entrénalas en el Cuartel.', 'Buying troops with gems unlocks at level ' + DESBLOQUEO.tropasGemas.jugador + '. Until then, train them in the Barracks.')); sonar('error'); }
+    return true;
+  }
   function campanaBloqueada() {
     if (cuentaDelEquipo() || !bloqueo('campana')) return false;
     if (panelActual) cerrarPanel();
@@ -13784,6 +13794,7 @@
   function textoFichasPack(fp) { return [fp.azar ? '🪙 +' + fp.azar + ' ' + L('fichas de Azar', 'Lucky tokens') : '', fp.ruleta ? '🎡 +' + fp.ruleta + ' ' + L('fichas de Ruleta', 'Wheel tokens') : ''].filter(Boolean).join(' · '); }
   function comprarTienda(i, n) {
     var it = TIENDA[i]; if (!it) return;
+    if (TROPAS_CON_GEMAS.indexOf(it.id) >= 0 && tropasGemasBloq(true)) return; // v12.13
     if (n == null) { abrirUsoMasa(it.id, i); return; } /* v9.07: primero eliges cuántos */
     n = Math.max(1, Math.min(999, Math.floor(+n || 1)));
     var ok; gemasOk = true; try { ok = pagar(0, it.gemas * n); } finally { gemasOk = false; }
