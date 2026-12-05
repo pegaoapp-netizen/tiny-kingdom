@@ -3981,7 +3981,7 @@
     embajada: [['castillo', 3], ['mercado', 2]], enfermeria: [['academia', 2], ['cabana', 3]], relevo: [['cuartel', 1]], salon: [['castillo', 2], ['cuartel', 1]], fortaleza: [['castillo', 3]] }; /* v11.01 */
   function filaReq(que, pide) {
     if (que === 'jugador') pide = nivelReq(pide); // v7.79
-    var tiene = que === 'jugador' ? nivelJugador() : que === 'castillo' ? (estado.castillo || 1) : que === 'muralla' ? (estado.muralla || 0) : nivelMayor(que);
+    var tiene = que === 'jugador' ? nivelJugador() : que === 'castillo' ? (estado.castillo || 1) : que === 'muralla' ? (estado.muralla || 0) : nivelParaRequisito(que);
     var nom = que === 'jugador' ? '⭐ ' + L('Tu nivel', 'Your level') : que === 'castillo' ? '🏰 ' + T('castillo') : que === 'muralla' ? '🧱 ' + L('Muralla', 'Wall') : (EDIFICIOS[que] ? EDIFICIOS[que].icono + ' ' : '') + N(que);
     return { nombre: nom, pide: L('Nv ', 'Lv ') + pide, tiene: L('Nv ', 'Lv ') + tiene, ok: tiene >= pide || !!estado.dueno, k: que, n: pide };
   }
@@ -5530,6 +5530,7 @@
   // ---------- ALMACÉN, HERRERÍA, ESTABLO, GALERÍA Y MERCADO ----------
   function edificiosDe(tipo) { return slots.filter(function (s) { return s.edificio && s.edificio.tipo === tipo; }); }
   function nivelMayor(tipo) { return edificiosDe(tipo).reduce(function (a, s) { return Math.max(a, s.edificio.nivel); }, 0); }
+  function nivelParaRequisito(tipo) { return slots.reduce(function (a, s) { if (s.edificio && s.edificio.tipo === tipo) return Math.max(a, s.edificio.nivel); if (s.obra && s.obra.tipo === tipo) return Math.max(a, (s.obra.nivel || 1) - 1); return a; }, 0); } // v12.12: para los requisitos, un edificio que se está mejorando cuenta con el nivel que ya tiene (antes salía «Nv 0» como si no existiera)
   // qué edificio entrena cada tropa
   function edificioTropa(tipo) { return (TROPA_REQ[tipo] || {}).ed || 'cuartel'; }
   function faltaTropa(tipo) {
