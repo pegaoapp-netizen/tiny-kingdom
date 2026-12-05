@@ -102,7 +102,11 @@ service cloud.firestore {
         && request.resource.data.actualizado is int
         && (request.resource.data.alianza == null
             || (request.resource.data.alianza is string
-                && exists(/databases/$(database)/documents/alianzas/$(request.resource.data.alianza))))
+                && exists(/databases/$(database)/documents/alianzas/$(request.resource.data.alianza))
+                /* v12.21: a una alianza «solo con permiso» solo se entra si el Canciller te aceptó (los que ya estaban dentro siguen igual) */
+                && ((resource != null && resource.data.get('alianza', null) == request.resource.data.alianza)
+                  || get(/databases/$(database)/documents/alianzas/$(request.resource.data.alianza)).data.get('cerrada', false) != true
+                  || get(/databases/$(database)/documents/alianzas/$(request.resource.data.alianza)).data.get('aceptados', {}).get(uid, 0) > 0)))
         );
       allow delete: if acceso() && (request.auth != null && request.auth.uid == uid
         );
@@ -156,7 +160,10 @@ service cloud.firestore {
       // solo el canciller (líder) cambia el idioma, el anuncio, los puestos (vicecanciller, mariscal, oficial) y puede ceder la cancillería
       // v7.17: antes solo dejaba idioma y anuncio, por eso no se podía nombrar un vicecanciller ni ceder la cancillería
       allow update: if acceso() && (request.auth != null && resource.data.lider == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['idioma', 'descripcion', 'rangos', 'lider', 'liderNombre', 'bonif', 'ma', 'expulsados', 'muro'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['idioma', 'descripcion', 'rangos', 'lider', 'liderNombre', 'bonif', 'ma', 'expulsados', 'muro', 'cerrada', 'solicitudes', 'aceptados'])
+        && (!('cerrada' in request.resource.data) || request.resource.data.cerrada is bool)
+        && (!('solicitudes' in request.resource.data) || (request.resource.data.solicitudes is map && request.resource.data.solicitudes.size() <= 100))
+        && (!('aceptados' in request.resource.data) || (request.resource.data.aceptados is map && request.resource.data.aceptados.size() <= 300))
         /* mejora-seguridad fase 4: con «aplicar», el mérito (ma) solo baja y cada mejora (bonif) cuesta al menos 1.000 de mérito y no pasa de 10 */
         && (!guardianAplica() || (request.resource.data.get('ma', 0) <= resource.data.get('ma', 0)
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['bonif']) || request.resource.data.get('ma', 0) <= resource.data.get('ma', 0) - 1000)))
@@ -176,6 +183,25 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['expulsados'])
         && request.resource.data.expulsados is map && request.resource.data.expulsados.size() <= 300
         && request.resource.data.expulsados.get(resource.data.lider, 0) == resource.data.get('expulsados', {}).get(resource.data.lider, 0)
+        );
+      // v12.21 (dueño): alianza «solo con permiso». El Vicecanciller también acepta o rechaza solicitudes (y al aceptar quita la expulsión, nunca la del Canciller)
+      allow update: if acceso() && (request.auth != null
+        && resource.data.get('rangos', {}).get(request.auth.uid, '') == 'vice'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['solicitudes', 'aceptados', 'expulsados'])
+        && request.resource.data.get('solicitudes', {}) is map && request.resource.data.get('solicitudes', {}).size() <= 100
+        && request.resource.data.get('aceptados', {}) is map && request.resource.data.get('aceptados', {}).size() <= 300
+        && request.resource.data.get('expulsados', {}) is map && request.resource.data.get('expulsados', {}).size() <= 300
+        && request.resource.data.get('expulsados', {}).get(resource.data.lider, 0) == resource.data.get('expulsados', {}).get(resource.data.lider, 0)
+        );
+      // v12.21: cualquier jugador con cuenta pide entrar (o retira su petición): solo toca SU línea de «solicitudes»
+      allow update: if acceso() && (request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['solicitudes'])
+        && request.resource.data.solicitudes is map && request.resource.data.solicitudes.size() <= 100
+        && request.resource.data.solicitudes.diff(resource.data.get('solicitudes', {})).affectedKeys().hasOnly([request.auth.uid])
+        && (!(request.auth.uid in request.resource.data.solicitudes)
+          || (request.resource.data.solicitudes[request.auth.uid] is map
+            && request.resource.data.solicitudes[request.auth.uid].keys().hasOnly(['n', 'p', 't'])
+            && request.resource.data.solicitudes[request.auth.uid].n is string && request.resource.data.solicitudes[request.auth.uid].n.size() <= 30))
         );
       // v12.17 (dueño): el MURO de la alianza (aparte del chat): solo escriben el Canciller (regla de arriba) y el Vicecanciller
       allow update: if acceso() && (request.auth != null

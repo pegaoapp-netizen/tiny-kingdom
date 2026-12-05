@@ -3632,7 +3632,10 @@
       .catch(function () { b.disabled = false; consejoTemporal(T('ref_error')); sonar('error'); });
   }
   var SECCIONES_AL = [['donar', '🤝', 'Donar', 'Donate'], ['guerra', '⚔️', 'Guerra', 'War'], ['cajas', '🎁', 'Cajas', 'Boxes'], ['territorio', '🗺️', 'Territorio', 'Territory'], ['batalla', '🏆', 'Batalla de alianza', 'Alliance battle'], ['tienda', '🛍️', 'Tienda de alianza', 'Alliance shop'], ['tecnologia', '📜', 'Bonif. de alianza', 'Alliance bonuses'], ['poder', '🎖️', 'Mi mérito', 'My merit'], ['ayuda', '🤝', 'Ayuda', 'Help'], ['miembros', '👥', 'Miembros', 'Members'], ['incentivo', '📅', 'Incentivo', 'Incentive'], ['ajustes', '⚙️', 'Ajustes', 'Settings']];
+  SECCIONES_AL.push(['reclutar', '🚪', 'Modo reclutamiento', 'Recruitment mode'], ['pendientes', '📨', 'Quieren unirse', 'Join requests']); /* v12.21 */
+  function nSolicitudesAl(al) { return Object.keys((al && al.solicitudes) || {}).length; }
   function avisoSeccionAl(k) {
+    if (k === 'pendientes') return alCache && puedeDiploAl(alCache.al, Cuentas.usuario().uid) ? nSolicitudesAl(alCache.al) : 0;
     if (k === 'cajas') return alLoc().regalos.length;
     if (k === 'incentivo') return incentivoListo() ? 1 : 0;
     if (k === 'ayuda') { var yoU = Cuentas.usuario().uid; return alCache.pedidos.filter(function (p) { return p.uid !== yoU && (p.recibido || 0) < (p.cantidad || 0); }).length; }
@@ -3701,9 +3704,9 @@
         (al.descripcion ? '<p class="al-desc">📢 ' + escaparHTML(al.descripcion) + '</p>' : '') +
         '<div class="al-nivel"><div class="al-nv-ic">🤝<b>' + L('Nv', 'Lv') + nv.n + '</b></div><div class="pr-barra al-nv-barra"><i style="width:' + Math.round(nv.act / nv.need * 100) + '%"></i><span>' + formatoNumero(nv.act) + ' / ' + formatoNumero(nv.need) + '</span></div></div>' +
         '<div class="al-3b"><button data-accion="al-sec" data-sec="poder">' + L('Mi mérito', 'My merit') + '</button><button data-accion="al-sec" data-sec="cajas">' + L('Regalos', 'Gifts') + (alLoc().regalos.length ? ' (' + alLoc().regalos.length + ')' : '') + '</button><button data-accion="al-sec" data-sec="donar">' + L('Donar', 'Donate') + '</button></div>' +
-        '<div class="al-filas">' + [['tecnologia', L('Ver bonif. de alianza', 'See alliance bonuses'), L('Mejora las bonif. con mérito de alianza (MA).', 'Upgrade bonuses with alliance merit (AM).')], ['tienda', L('Ver tienda de alianza', 'See alliance shop'), L('Compra objetos con tu mérito personal (MP).', 'Buy items with your personal merit (PM).')], ['ayuda', L('Ayuda de la alianza', 'Alliance help'), L('Pedidos de recursos y refuerzos.', 'Resource and reinforcement requests.')],
+        '<div class="al-filas">' + [['reclutar', L('Modo reclutamiento: ', 'Recruitment mode: ') + (al.cerrada ? '🔒 ' + L('solo con permiso', 'approval only') : '🔓 ' + L('libre', 'open')), al.cerrada ? L('Los jugadores piden entrar y el Canciller los acepta.', 'Players request to join and the Chancellor accepts them.') : L('Cualquiera puede unirse al momento.', 'Anyone can join right away.')]].concat(puedeDiploAl(al, Cuentas.usuario().uid) ? [['pendientes', nSolicitudesAl(al) + ' ' + L('quieren unirse a tu alianza', 'want to join your alliance'), L('Mostrar pendientes', 'Show pending')]] : []).concat([['tecnologia', L('Ver bonif. de alianza', 'See alliance bonuses'), L('Mejora las bonif. con mérito de alianza (MA).', 'Upgrade bonuses with alliance merit (AM).')], ['tienda', L('Ver tienda de alianza', 'See alliance shop'), L('Compra objetos con tu mérito personal (MP).', 'Buy items with your personal merit (PM).')], ['ayuda', L('Ayuda de la alianza', 'Alliance help'), L('Pedidos de recursos y refuerzos.', 'Resource and reinforcement requests.')],
           ['incentivo', L('Incentivo diario', 'Daily incentive'), L('Entra cada día y cobra tu racha.', 'Log in daily and claim your streak.')], ['guerra', L('Guerras de la alianza', 'Alliance wars'), L('Ataques y defensas recientes.', 'Recent attacks and defenses.')],
-          ['territorio', L('Territorio', 'Territory'), L('Las casillas de tu alianza en el mundo.', 'Your alliance tiles on the world map.')], ['batalla', L('Batalla de alianza', 'Alliance battle'), L('Compite con otras alianzas.', 'Compete with other alliances.')], ['ajustes', L('Ajustes de la alianza', 'Alliance settings'), L('Idioma, anuncio y salir.', 'Language, notice and leave.')]].map(function (q) {
+          ['territorio', L('Territorio', 'Territory'), L('Las casillas de tu alianza en el mundo.', 'Your alliance tiles on the world map.')], ['batalla', L('Batalla de alianza', 'Alliance battle'), L('Compite con otras alianzas.', 'Compete with other alliances.')], ['ajustes', L('Ajustes de la alianza', 'Alliance settings'), L('Idioma, anuncio y salir.', 'Language, notice and leave.')]]).map(function (q) {
           var av = avisoSeccionAl(q[0]); return '<button class="al-fila" data-accion="al-sec" data-sec="' + q[0] + '"><span><b>' + q[1] + (av ? ' <i class="al-new">' + av + '</i>' : '') + '</b><small>' + q[2] + '</small></span><i class="al-chev">›</i></button>';
         }).join('') + '</div>';
     }
@@ -3878,6 +3881,22 @@
     }
     if (k === 'ayuda') return htmlRefuerzos(alCache.pedidos, alCache.recibidos, alCache.enviados);
     if (k === 'miembros') return htmlMiembrosAlianza(al, alCache.miembros);
+    if (k === 'reclutar') { /* v12.21 (dueño, como su vídeo): On = entra cualquiera; Off = solo con permiso del Canciller */
+      var esLid = al.lider === yoU;
+      return '<div class="carta al-recl"><h3>[' + escaparHTML(al.tag) + '] ' + escaparHTML(al.nombre) + '</h3>' +
+        '<div class="al-recl-fila"><b>' + L('Modo reclutamiento', 'Recruitment mode') + '</b><button class="al-recl-sw' + (al.cerrada ? '' : ' on') + '" data-accion="al-recl"' + (esLid ? '' : ' disabled') + '><span>' + (al.cerrada ? 'Off' : 'On') + '</span><i></i></button></div>' +
+        '<p class="al-recl-txt">' + (al.cerrada ? L('Solo con permiso: los jugadores mandan una solicitud y tú (o el Vicecanciller) decides si entran, en «Quieren unirse».', 'Approval only: players send a request and you (or the Vice-chancellor) decide who joins, in «Join requests».') : L('Otros jugadores podrán unirse a tu alianza al momento mientras el modo reclutamiento esté activo. Así conseguirás nuevos miembros rápido.', 'Other players can join your alliance right away while recruitment mode is on. A fast way to get new members.')) + '</p>' +
+        (esLid ? '' : '<p class="nota">' + L('Solo el Canciller cambia este modo.', 'Only the Chancellor changes this mode.') + '</p>') +
+        '<button class="comprar naranja" data-accion="al-sec" data-sec="">' + L('Hecho', 'Done') + '</button></div>';
+    }
+    if (k === 'pendientes') {
+      var sol = al.solicitudes || {}, ids = Object.keys(sol).sort(function (x, y) { return (sol[y].p || 0) - (sol[x].p || 0); });
+      if (!puedeDiploAl(al, yoU)) return '<div class="carta"><p class="nota">' + L('Solo el Canciller y el Vicecanciller ven las solicitudes.', 'Only the Chancellor and Vice-chancellor see requests.') + '</p></div>';
+      return '<div class="carta">' + (al.cerrada ? '' : '<p class="nota">' + L('Tu alianza está abierta: los jugadores entran solos. Las solicitudes aparecen cuando el modo reclutamiento está en Off.', 'Your alliance is open: players join by themselves. Requests appear when recruitment mode is Off.') + '</p>') +
+        (ids.length ? ids.map(function (u) { var q = sol[u] || {}; return '<div class="fila-miembro al-sol"><b class="rk-nom">' + escaparHTML(q.n || '?') + '</b><span class="chip">💪 ' + corto(q.p || 0) + '</span>' +
+          '<button class="comprar mini naranja" data-accion="al-sol" data-u="' + escaparHTML(u) + '" data-ok="1">✔ ' + L('Aceptar', 'Accept') + '</button><button class="comprar mini rojo" data-accion="al-sol" data-u="' + escaparHTML(u) + '" data-ok="0">✖</button></div>'; }).join('')
+          : '<p class="nota">' + L('Nadie ha pedido entrar todavía.', 'Nobody has asked to join yet.') + '</p>') + '</div>';
+    }
     if (k === 'ajustes') {
       var lider = al.lider === yoU;
       return '<div class="carta"><p><b>🌐 ' + L('Idioma', 'Language') + '</b></p>' + (lider ? '<select id="al-idioma" class="campo">' + Object.keys(IDIOMAS_AL).map(function (q) { return '<option value="' + q + '"' + ((al.idioma || 'es') === q ? ' selected' : '') + '>' + IDIOMAS_AL[q] + '</option>'; }).join('') + '</select>' +
@@ -4382,7 +4401,7 @@
         '<div class="al-bandera kb-bandera">' + banderaAlianza(al.tag) + '</div></div>' +
         '<div class="al-pf-desc">' + (al.descripcion ? '📢 ' + escaparHTML(al.descripcion) : L('Sin descripción pública.', 'No public description.')) + '</div>';
       if (verMiembros) h += '<div class="al-pf-lista">' + (mi.length ? mi.map(function (m, k) { return '<div class="fila-miembro"><b class="rk-pos">#' + (k + 1) + '</b><b class="rk-nom">' + escaparHTML(m.nombre || '?') + (m.uid === al.lider ? ' 👑' : '') + '</b><span class="chip">💪 ' + corto(m.poder) + '</span><span class="chip rk-kp">⚔️ ' + corto(m.kp) + '</span></div>'; }).join('') : '<p class="nota">' + L('Sin miembros.', 'No members.') + '</p>') + '</div>';
-      h += '<div class="al-pf-botones">' + (!estado.alianza ? '<button class="comprar naranja" data-accion="al-unirse" data-tag="' + escaparHTML(al.tag) + '">' + L('Solicitar unirse', 'Request to join') + '</button>' : mia ? '<span class="chip">' + L('Es tu alianza', 'Your alliance') + '</span>' : '') +
+      h += '<div class="al-pf-botones">' + (!estado.alianza ? (estado.alPedida === al.tag && (al.solicitudes || {})[Cuentas.usuario().uid] ? '<span class="chip">⏳ ' + L('Solicitud enviada', 'Request sent') + '</span>' : '<button class="comprar naranja" data-accion="al-unirse" data-tag="' + escaparHTML(al.tag) + '">' + (al.cerrada ? '🔒 ' + L('Solicitar unirse', 'Request to join') : L('Unirse', 'Join')) + '</button>') : mia ? '<span class="chip">' + L('Es tu alianza', 'Your alliance') + '</span>' : '') +
         (verMiembros ? '' : '<button class="comprar" data-accion="al-perfil-miembros" data-tag="' + escaparHTML(al.tag) + '">👥 ' + L('Ver lista de miembros', 'See members') + '</button>') + '</div></div>';
       cuerpo.innerHTML = tabs + h; cuerpo.scrollTop = 0;
     }).catch(function () { cuerpo.innerHTML = '<div class="carta"><button class="comprar mini" data-accion="al-perfil-volver">◀ ' + L('Volver', 'Back') + '</button><p class="nota aviso-rojo">' + T('mundo_error') + '</p></div>'; });
@@ -4402,7 +4421,7 @@
     if (!lista.length) h += '<p>' + (pintarListaAlianzas.busqueda ? L('No hay ninguna alianza con ese nombre. Prueba con otra palabra o crea la tuya.', 'No alliance with that name. Try another word or create yours.') : T('al_ninguna')) + '</p>';
     lista.forEach(function (al) {
       h += '<div class="fila-miembro"><span class="etiqueta-al al-toca" data-accion="al-ver" data-tag="' + escaparHTML(al.tag) + '">' + escaparHTML(al.tag) + '</span><b class="al-toca" data-accion="al-ver" data-tag="' + escaparHTML(al.tag) + '">' + escaparHTML(al.nombre) + ' ›</b><span class="chip">👑 ' + escaparHTML(al.liderNombre) + '</span>' +
-        '<button class="comprar" data-accion="al-unirse" data-tag="' + escaparHTML(al.tag) + '">' + T('al_unirse') + '</button></div>';
+        '<button class="comprar" data-accion="al-unirse" data-tag="' + escaparHTML(al.tag) + '">' + (al.cerrada ? '🔒 ' + L('Solicitar', 'Request') : T('al_unirse')) + '</button></div>';
     });
     $('panel-cuerpo').innerHTML = h + '</div>';
     var ib = $('al-buscar'); if (ib) ib.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') buscarAlianza(); });
@@ -4431,8 +4450,15 @@
     b.disabled = true;
     Cuentas.alianza(tag).then(function (al) {
       if (!al) { consejoTemporal(T('al_borrada')); abrirPanelAlianza(); return; }
-      if ((al.expulsados || {})[Cuentas.usuario().uid]) { b.disabled = false; consejoTemporal('🚪 ' + L('Te expulsaron de esta alianza. Pídele al Canciller que te vuelva a aceptar.', 'You were removed from this alliance. Ask the Chancellor to accept you again.')); sonar('error'); return; } // v8.04
-      estado.alianza = tag; estado.alUnion = Date.now(); guardar(true);
+      var yoA = Cuentas.usuario().uid, aceptadoA = (al.aceptados || {})[yoA] || 0; /* v12.21 */
+      if (al.cerrada && !aceptadoA) { /* alianza «solo con permiso»: se manda la solicitud */
+        if (estado.alPedida && estado.alPedida !== tag) TkAlRecl.quitar(estado.alPedida);
+        TkAlRecl.pedir(tag, calcularPoder()).then(function () { estado.alPedida = tag; guardar(true); sonar('listo'); consejoTemporal('📨 ' + L('Solicitud enviada a ', 'Request sent to ') + '[' + escaparHTML(tag) + ']. ' + L('Entrarás cuando el Canciller te acepte.', 'You will join when the Chancellor accepts you.')); b.textContent = '⏳ ' + L('Solicitud enviada', 'Request sent'); })
+          .catch(function () { b.disabled = false; sonar('error'); consejoTemporal(T('mundo_error')); });
+        return;
+      }
+      if ((al.expulsados || {})[Cuentas.usuario().uid] && !(aceptadoA > al.expulsados[yoA])) { b.disabled = false; consejoTemporal('🚪 ' + L('Te expulsaron de esta alianza. Pídele al Canciller que te vuelva a aceptar.', 'You were removed from this alliance. Ask the Chancellor to accept you again.')); sonar('error'); return; } // v8.04
+      estado.alianza = tag; estado.alUnion = Date.now(); estado.alPedida = null; guardar(true);
       publicarAldea(true);
       consejoTemporal(T('al_unido', { t: tag })); sonar('listo');
       setTimeout(abrirPanelAlianza, 600);
@@ -4445,6 +4471,30 @@
     Cuentas.alianza(tag).then(function (al) { if (estado.alianza !== tag) return; if (!al || meExpulsaron(al)) { estado.alianza = null; alCache = null; try { localStorage.removeItem(alCacheClave()); } catch (e) {} guardar(true); publicarAldea(true); consejoTemporal(al ? '🚪 ' + L('Te expulsaron de la alianza ', 'You were removed from the alliance ') + escaparHTML(al.nombre || tag) + '.' : T('al_borrada')); } }).catch(function () {});
   }
   setTimeout(revisarExpulsion, 9000); setInterval(revisarExpulsion, 300000);
+  /* v12.21: si pediste entrar a una alianza «solo con permiso», entras solo en cuanto te aceptan (o se avisa si te rechazaron) */
+  function revisarSolicitudAl() {
+    if (!hayCuenta() || !estado.alPedida || !Cuentas.alianza) return; var tag = estado.alPedida, yo = Cuentas.usuario().uid;
+    if (estado.alianza) { estado.alPedida = null; guardar(true); return; }
+    Cuentas.alianza(tag).then(function (al) {
+      if (estado.alPedida !== tag || estado.alianza) return;
+      if (al && (al.aceptados || {})[yo]) { estado.alianza = tag; estado.alUnion = Date.now(); estado.alPedida = null; guardar(true); publicarAldea(true); sonar('listo'); consejoTemporal('🎉 ' + L('¡Te aceptaron en la alianza ', 'You were accepted into the alliance ') + escaparHTML(al.nombre || tag) + '!'); if (panelActual && panelActual.tipo === 'alianza') setTimeout(abrirPanelAlianza, 400); return; }
+      if (!al || !(al.solicitudes || {})[yo]) { estado.alPedida = null; guardar(true); consejoTemporal(al ? '📨 ' + L('Tu solicitud a ', 'Your request to ') + escaparHTML(al.nombre || tag) + L(' no fue aceptada.', ' was not accepted.') : T('al_borrada')); }
+    }).catch(function () {});
+  }
+  setTimeout(revisarSolicitudAl, 12000); setInterval(revisarSolicitudAl, 120000);
+  function responderSolicitudAl(b) { /* Canciller o Vice: aceptar o rechazar */
+    var al = alCache && alCache.al, u = b.getAttribute('data-u'), ok = b.getAttribute('data-ok') === '1'; if (!al || !u) return;
+    b.disabled = true;
+    TkAlRecl.responder(al.tag, u, ok, !!(al.expulsados || {})[u]).then(function () {
+      var n = ((al.solicitudes || {})[u] || {}).n || '?';
+      if (al.solicitudes) delete al.solicitudes[u]; if (ok) { al.aceptados = al.aceptados || {}; al.aceptados[u] = Date.now(); if (al.expulsados) delete al.expulsados[u]; }
+      sonar(ok ? 'listo' : 'click'); consejoTemporal(ok ? '✔ ' + escaparHTML(n) + L(' entrará en la alianza al conectarse.', ' will join the alliance when online.') : '✖ ' + L('Solicitud rechazada.', 'Request declined.')); pintarHubAlianza();
+    }).catch(function () { b.disabled = false; sonar('error'); consejoTemporal(T('ref_error')); });
+  }
+  function cambiarReclutamientoAl(b) {
+    var al = alCache && alCache.al; if (!al || al.lider !== Cuentas.usuario().uid) return; var cerrar = !al.cerrada; b.disabled = true;
+    Cuentas.ajustesAlianza(al.tag, { cerrada: cerrar }).then(function () { al.cerrada = cerrar; sonar('click'); pintarHubAlianza(); }).catch(function () { b.disabled = false; sonar('error'); consejoTemporal(T('ref_error')); });
+  }
   /* los demás: alguien expulsado de MI alianza ya no cuenta como aliado, aunque su ficha aún no se haya actualizado */
   function expulsadoDeMiAlianza(a) { return !!(a && a.alianza && alCache && alCache.al && alCache.al.tag === a.alianza && (alCache.al.expulsados || {})[a.uid] && (alCache.al.expulsados[a.uid] > (a.actualizado || 0))); }
   function meExpulsaron(al) { var u = hayCuenta() ? Cuentas.usuario().uid : ''; var t = (al && al.expulsados || {})[u]; return !!t && t > (estado.alUnion || 0); }
@@ -14463,6 +14513,8 @@
     else if (a === 'barricada') entrarModoBarricada();
     else if (a === 'al-crear') crearAlianzaDesdePanel(b);
     else if (a === 'al-unirse') unirseAlianza(b.getAttribute('data-tag'), b);
+    else if (a === 'al-recl') cambiarReclutamientoAl(b); /* v12.21 */
+    else if (a === 'al-sol') responderSolicitudAl(b);
     else if (a === 'al-buscar') { sonar('click'); buscarAlianza(); }
     else if (a === 'al-buscar-limpiar') { sonar('click'); buscarAlianza(''); }
     else if (a === 'rk-tab') { sonar('click'); abrirPanelRanking(b.getAttribute('data-t')); }

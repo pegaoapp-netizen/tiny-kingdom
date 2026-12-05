@@ -142,8 +142,42 @@ async function funciones() {
   await prueba('Funciones: todos() recorre s0 y reino-1 (juez de batallas)', async () => { const l = await S.todos(Date.now() + 60000); assert.deepStrictEqual(l.map((x) => x.id).sort(), ['reino-1', 's0']); });
 }
 
+/* v12.21 (dueño): alianza «solo con permiso» (Modo reclutamiento Off) */
+async function reglasReclutamiento() {
+  const env = await entorno('demo-recl', 'firestore.reinos.rules');
+  const { updateDoc, deleteField } = require(process.env.FS_MOD || 'firebase/firestore');
+  const aldea = (n, al) => ({ nombre: n, nivel: 1, poder: 100, x: 5, y: 5, alianza: al, actualizado: Date.now() });
+  await env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, 'config/servidor'), { id: 'reino-1', estado: 'abierto', autorizados: [], equipo: [] });
+    await setDoc(doc(db, 'alianzas/ABC'), { nombre: 'Abierta', tag: 'ABC', lider: 'lider1', liderNombre: 'L', creada: 1, rangos: { vice1: 'vice' } });
+    await setDoc(doc(db, 'aldeas/lider1'), aldea('L', 'ABC'));
+    await setDoc(doc(db, 'aldeas/viejo1'), aldea('Viejo', 'ABC'));
+  });
+  const ctx = (u) => env.authenticatedContext(u, { email: u + '@jugador.tinykingdom.app' }).firestore();
+  const lid = ctx('lider1'), vice = ctx('vice1'), j1 = ctx('j1'), j2 = ctx('j2'), viejo = ctx('viejo1');
+  await prueba('Recl: alianza abierta, cualquiera entra', () => RUT.assertSucceeds(setDoc(doc(j2, 'aldeas/j2'), aldea('J2', 'ABC'))));
+  await prueba('Recl: solo el Canciller cierra la alianza', () => RUT.assertFails(updateDoc(doc(vice, 'alianzas/ABC'), { cerrada: true })));
+  await prueba('Recl: el Canciller pone Off (solo con permiso)', () => RUT.assertSucceeds(updateDoc(doc(lid, 'alianzas/ABC'), { cerrada: true })));
+  await prueba('Recl: cerrada, NO se entra sin permiso', () => RUT.assertFails(setDoc(doc(j1, 'aldeas/j1'), aldea('J1', 'ABC'))));
+  await prueba('Recl: cerrada, los de dentro siguen guardando', () => RUT.assertSucceeds(setDoc(doc(viejo, 'aldeas/viejo1'), aldea('Viejo2', 'ABC'))));
+  await prueba('Recl: el jugador manda su solicitud', () => RUT.assertSucceeds(updateDoc(doc(j1, 'alianzas/ABC'), { 'solicitudes.j1': { n: 'J1', p: 100, t: 1 } })));
+  await prueba('Recl: NO puede mandar la solicitud de otro', () => RUT.assertFails(updateDoc(doc(j1, 'alianzas/ABC'), { 'solicitudes.zz': { n: 'Z', p: 1, t: 1 } })));
+  await prueba('Recl: NO puede aceptarse a sí mismo', () => RUT.assertFails(updateDoc(doc(j1, 'alianzas/ABC'), { 'aceptados.j1': 1 })));
+  await prueba('Recl: el Vicecanciller acepta', () => RUT.assertSucceeds(updateDoc(doc(vice, 'alianzas/ABC'), { 'solicitudes.j1': deleteField(), 'aceptados.j1': 5 })));
+  await prueba('Recl: aceptado, ya entra', () => RUT.assertSucceeds(setDoc(doc(j1, 'aldeas/j1'), aldea('J1', 'ABC'))));
+  await prueba('Recl: el Canciller rechaza una solicitud', async () => {
+    await RUT.assertSucceeds(updateDoc(doc(ctx('j3'), 'alianzas/ABC'), { 'solicitudes.j3': { n: 'J3', p: 1, t: 1 } }));
+    await RUT.assertSucceeds(updateDoc(doc(lid, 'alianzas/ABC'), { 'solicitudes.j3': deleteField() }));
+  });
+  await prueba('Recl: rechazado, NO entra', () => RUT.assertFails(setDoc(doc(ctx('j3'), 'aldeas/j3'), aldea('J3', 'ABC'))));
+  await prueba('Recl: el Canciller vuelve a On y entra cualquiera', async () => { await RUT.assertSucceeds(updateDoc(doc(lid, 'alianzas/ABC'), { cerrada: false })); await RUT.assertSucceeds(setDoc(doc(ctx('j3'), 'aldeas/j3'), aldea('J3', 'ABC'))); });
+  await env.cleanup();
+}
+
 (async function () {
   try { await reglasS0(); } catch (e) { res.push(['❌', 'Reglas S0: ' + e.message]); }
+  try { await reglasReclutamiento(); } catch (e) { res.push(['❌', 'Reglas reclutamiento: ' + e.message]); }
   try { await reglasReino(); } catch (e) { res.push(['❌', 'Reglas reinos: ' + e.message]); }
   try { await funciones(); } catch (e) { res.push(['❌', 'Funciones: ' + (e.stack || e.message)]); }
   const txt = res.map((r) => r[0] + ' ' + r[1]).join('\n'), malos = res.filter((r) => r[0] === '❌').length;

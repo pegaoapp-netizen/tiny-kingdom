@@ -1725,3 +1725,12 @@ html body #perfil-jugador .pj-x { display: grid !important; place-items: center;
 /* v12.20: el botón grande se vuelve «⏩ ACELERAR» (azul) mientras hay una investigación en marcha */
 #panel .ta-det .comprar.ta-btn-inv.ta-btn-acel { background: linear-gradient(180deg, #3a8fd8, #1d5a9c) !important; box-shadow: 0 3px 0 #123a66, 0 0 12px rgba(243,210,122,.45); }
 #panel .ta-det .comprar.ta-btn-acel small { width: 100%; font: 600 13px Georgia, serif; color: #eaf3ff; }
+/* v12.21: Modo reclutamiento de la alianza (On/Off) y solicitudes */
+.al-recl h3 { text-align: center; }
+.al-recl-fila { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 12px 0; }
+.al-recl-sw { position: relative; width: 84px; height: 36px; border-radius: 18px; border: 2px solid #3a2410; background: #4a2c18; color: #f6e6c0; font: 700 15px Georgia, serif; padding: 0 12px; text-align: right; cursor: pointer; }
+.al-recl-sw i { position: absolute; top: 3px; left: 4px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(#c9c2b2, #6e675a); border: 1px solid #222; transition: left .2s; }
+.al-recl-sw.on { background: #5a1a10; text-align: left; } .al-recl-sw.on i { left: 50px; }
+.al-recl-sw:disabled { opacity: .75; }
+.al-recl-txt { margin: 8px 4px 12px; line-height: 1.4; }
+.al-sol .rk-nom { flex: 1; }
