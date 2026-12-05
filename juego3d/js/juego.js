@@ -10635,13 +10635,15 @@
     return 0;
   }
   // v10.13 (dueño, como en su vídeo): la Leva real duplica las tropas de una orden; cada tropa tarda la mitad, así la orden acaba a la misma hora
+  var LEVA_MAX = 50;
   function doblarOrden(o) {
     var i0 = -1, n = 0;
     for (var i = 0; i < colaEntreno.length; i++) { if (colaEntreno[i].o === o) { if (i0 < 0) i0 = i; n++; } else if (i0 >= 0) break; }
     if (!n) return 'nada';
     if (colaEntreno[i0].x2) return 'ya';
     /* v10.14: cada tropa de la orden sale doble (m: 2); ya no se añaden tropas a la cola, así funciona aunque la cola esté llena */
-    var tot = 0; for (var k = 0; k < n; k++) { var c = colaEntreno[i0 + k]; c.x2 = 1; tot += c.m || 1; c.m = (c.m || 1) * 2; }
+    /* v12.14 (dueño): por ahora da muy pocas: como mucho +LEVA_MAX tropas por orden (antes duplicaba la orden entera) */
+    var tot = 0; for (var k = 0; k < n; k++) { var c = colaEntreno[i0 + k], extra = Math.min(c.m || 1, LEVA_MAX - tot); c.x2 = 1; if (extra > 0) { tot += extra; c.m = (c.m || 1) + extra; } }
     colaVer++;
     sumarLogro('tropas', tot);
     return tot;
@@ -13607,7 +13609,7 @@
   var TROPAS_COFRE = {};
   /* v11.66 (Félix: «el cofre de plata solo da oro; ligarlo con tropas T1–T3, hasta 10k, pero al principio no regalar tanta»):
      cada Cofre de plata trae además UNA tropa T1, T2 o T3 al azar. La cantidad sube con el nivel del castillo. Se cambia solo aquí. */
-  var PLATA_TROPAS = { tiers: [['miliciano|arquero', 0.5], ['espadachin|ballestero', 0.35], ['guardian|arquero_largo', 0.15]], porCastillo: [[1, 50], [5, 300], [10, 1000], [15, 3000], [20, 6000], [25, 10000]] };
+  var PLATA_TROPAS = { tiers: [['miliciano|arquero', 0.5], ['espadachin|ballestero', 0.35], ['guardian|arquero_largo', 0.15]], porCastillo: [[1, 10], [5, 20], [10, 30], [15, 40], [20, 50]] }; /* v12.14 (dueño): por ahora muy pocas tropas (antes de 50 hasta 10.000) */
   function cantPlataTropas() { var c = estado.castillo || 1, q = PLATA_TROPAS.porCastillo[0][1]; PLATA_TROPAS.porCastillo.forEach(function (x) { if (c >= x[0]) q = x[1]; }); return q; }
   function tropaPlata() { var r = Math.random(), t = PLATA_TROPAS.tiers[PLATA_TROPAS.tiers.length - 1][0]; for (var i = 0, a = 0; i < PLATA_TROPAS.tiers.length; i++) { a += PLATA_TROPAS.tiers[i][1]; if (r < a) { t = PLATA_TROPAS.tiers[i][0]; break; } } var op = t.split('|').filter(function (x) { return TROPAS[x]; }); return op[Math.floor(Math.random() * op.length)]; }
   function nomRarezaEq(r) { return { comun: L('común', 'common'), raro: L('rara', 'rare'), legendario: L('legendaria', 'legendary'), mitico: L('mítica', 'mythic') }[r] || r; }
