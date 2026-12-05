@@ -124,10 +124,10 @@ exports.pagoWebV2 = onCall({ secrets: [STRIPE_SECRET], region: 'us-central1' }, 
        de los últimos 7 días y entrega los que falten (mismo id que verificar: nunca dos veces). No depende de que el teléfono
        haya guardado el aviso al volver de pagar (Safari puede cerrar la página justo ahí). */
     const desde = Math.floor(Date.now() / 1000) - 7 * 86400;
-    const l = await stripeApi('GET', 'checkout/sessions?limit=100&status=complete&created[gte]=' + desde);
+    const l = await stripeApi('GET', 'checkout/sessions?limit=100&created[gte]=' + desde);
     let n = 0;
     const todas = (l && l.data) || [];
-    console.log('Stripe recuperar', uid.slice(0, 8), 'sesiones', todas.length, JSON.stringify(todas.slice(0, 8).map((x) => [String(x.id).slice(0, 14), String(x.client_reference_id || '').slice(0, 8), x.payment_status, x.metadata && x.metadata.producto, x.metadata && x.metadata.srv, x.amount_subtotal, x.amount_total])));
+    console.log('Stripe recuperar', uid.slice(0, 8), 'sesiones', todas.length, JSON.stringify(todas.slice(0, 8).map((x) => [String(x.id).slice(0, 14), String(x.client_reference_id || '').slice(0, 8), x.payment_status, x.metadata && x.metadata.producto, x.metadata && x.metadata.srv, x.amount_subtotal, x.amount_total, x.status])));
     for (const s of todas) {
       if (s.client_reference_id !== uid || s.payment_status !== 'paid') continue;
       const producto = (s.metadata && s.metadata.producto) || '', prod = CATALOGO[producto], srv = (s.metadata && s.metadata.srv) || 's0';
