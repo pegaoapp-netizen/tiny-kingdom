@@ -5593,8 +5593,9 @@
     if (!tropaLanzada(tipo)) return L('Esta tropa llegará pronto.', 'This troop is coming soon.'); /* v10.52 */
     var r = TROPA_REQ[tipo]; if (!r || estado.dueno) return null;
     var f = [];
-    if (nivelMayor(r.ed) < r.n) f.push(N(r.ed) + ' ' + L('Nv ', 'Lv ') + r.n);
-    if (r.otro && nivelMayor(r.otro[0]) < r.otro[1]) f.push(N(r.otro[0]) + ' ' + L('Nv ', 'Lv ') + r.otro[1]);
+    /* v12.27 (dueño: «Lur no puede entrenar arqueros»): un edificio que se está mejorando cuenta con el nivel que ya tiene, igual que en la tabla de requisitos (antes la Galería en obras bloqueaba los arqueros) */
+    if (nivelParaRequisito(r.ed) < r.n) f.push(N(r.ed) + ' ' + L('Nv ', 'Lv ') + r.n);
+    if (r.otro && nivelParaRequisito(r.otro[0]) < r.otro[1]) f.push(N(r.otro[0]) + ' ' + L('Nv ', 'Lv ') + r.otro[1]);
     if (r.inv && ((estado.invest || {})[r.inv[0]] || 0) < r.inv[1]) f.push(N('inv_' + r.inv[0]) + ' ' + L('Nv ', 'Lv ') + r.inv[1]);
     if (r.jugador && nivelJugador() < nivelReq(r.jugador)) f.push(L('Tu nivel ', 'Your level ') + nivelReq(r.jugador));
     if (r.nivel && nivelJugador() < r.nivel) f.push(L('Tu nivel ', 'Your level ') + r.nivel); /* v10.52: tropas especiales */
