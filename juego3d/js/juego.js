@@ -8556,7 +8556,7 @@
   }
   function abrirPanelConstruir(slot) {
     slotElegido = slot === undefined ? null : slot;
-    var html = '<div class="lista">';
+    var html = '<div class="lista lista-construir">';
     var sl = slotElegido !== null ? slots[slotElegido] : null;
     ['granja', 'aserradero', 'mina', 'cantera', 'cabana', 'cuartel', 'establo', 'galeria', 'torre', 'enfermeria', 'academia', 'herreria', 'almacen', 'mercado', 'vigia', 'embajada', 'relevo', 'salon', 'fortaleza'].filter(function (t) { return !sl || parcelaAcepta(sl, t); }).forEach(function (t) {
       var fo = faltaObra(t, 1), lleno = !repetibleCiudad(t) && !esCampo(t) && contarEdificios(t) >= 1;

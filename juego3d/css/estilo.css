@@ -2728,3 +2728,16 @@ html body #panel#panel#panel .ico-acel .acel-tag { color: #fff !important; }
 .vg-sos span { flex: 1 1 100%; }
 .vg-sos .vg-niv { flex: 0 0 auto; font-size: 10px; opacity: .8; }
 .vg-sos code { font-size: 10px; background: rgba(0,0,0,.2); padding: 0 4px; border-radius: 4px; word-break: break-all; user-select: all; -webkit-user-select: all; }
+
+/* v12.08: Construir en el teléfono: Barricada y Muralla ocupan todo el ancho y nada se sale de la pantalla */
+.lista.lista-construir { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 760px) { .lista.lista-construir { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lista-construir > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.lista-construir > :not(.fila-construir) { grid-column: 1 / -1; }
+.lista-construir .carta.compacta > table.req, .lista-construir .carta.compacta > .banner-rojo, .lista-construir .carta.compacta > .obra-botones { grid-column: 1 / -1; min-width: 0; }
+.lista-construir table.req { table-layout: fixed; word-break: break-word; }
+.lista-construir .banner-rojo { white-space: normal; }
+.lista-construir .dv-fila > div { flex: 1 1 auto; min-width: 0; }
+.lista-construir .dv-fila .cs-switch { flex: 0 0 96px; width: 96px; max-width: 96px; }
+html body #panel#panel#panel#panel .lista-construir .banner-rojo, html body #panel#panel#panel#panel .lista-construir .banner-rojo * { color: #fff !important; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+.lista-construir .dv-fila .cs-switch.on i { left: auto; right: 4px; }
