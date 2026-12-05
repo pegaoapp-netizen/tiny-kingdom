@@ -1308,6 +1308,9 @@ body:has(#mision:not(.oculto)) #consejo { top: 136px !important; }
 
 /* ===== v6.1: candados en listas ===== */
 .fila-construir.bloq, .fila-tropa.bloq { filter: saturate(.55); opacity: .88; }
+/* v12.07 (dueño, foto de Construir: «no se lee nada»): el «Requiere…» de los edificios bloqueados, letra blanca y caja roja fuerte, sin el gris del bloqueo */
+html body #panel#panel#panel#panel .fila-construir small.fc-req, html body #panel#panel#panel#panel .fila-construir small.fc-req * { color: #fff !important; background: #8f1d1d !important; opacity: 1 !important; text-shadow: 0 1px 1px rgba(0,0,0,.6) !important; font-weight: 800 !important; padding: 3px 6px !important; border-radius: 5px !important; display: inline-block; }
+html body #panel#panel#panel#panel .fila-construir.bloq { filter: none !important; }
 .fila-construir .candado, .fila-tropa .candado { position: absolute; top: 2px; right: 2px; font-size: 16px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
 .comprar.morado[data-accion="comprar-mejora"] { font-size: 13px; }
 /* ===== v6.1: barra de arriba: jugador con nivel y experiencia, ciudad con coordenadas, gemas con + ===== */
