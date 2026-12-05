@@ -2762,3 +2762,6 @@ html body #panel#panel#panel#panel .ta-nodo.sel small { background: #ffe08a !imp
 
 /* v12.22: nombre completo de la alianza en el ranking del torneo: puede ocupar 2 líneas sin salirse de la fila */
 .ev-tr small.tq-al { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; max-height: 2.4em; overflow: hidden; }
+
+/* v12.29: en iPhone las ventanas no desenfocan el 3D de detrás (el desenfoque gasta mucha memoria y Safari recargaba el juego); se ven un poco más sólidas */
+html.tk-ios #panel, html.tk-ios .panel-cab, html.tk-ios #panel .carta, html.tk-ios #panel .heroe-ficha, html.tk-ios #panel .ficha-tropa, html.tk-ios #panel .mail-cuerpo { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

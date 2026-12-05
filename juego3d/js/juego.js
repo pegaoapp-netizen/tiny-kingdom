@@ -16518,7 +16518,10 @@
     // HUD cada 0.2 s
     cuentaHUD += dtReal;
     if (cuentaHUD > 0.2) { cuentaHUD = 0; pintarColas(); actualizarPanel(); mostrarConsejo(); actualizarBadges(); actualizarEscudo(); revisarAtaques(); revisarRefuerzos(); $('tropas').textContent = textoTropas(); $('oleada').textContent = textoOleada(); actualizarPillEntreno(); procesarCarretas(); procesarRegresos(); if (MODO_CAMPO) pintarBarraBatalla(); }
-    if (!enMundo && !(window.TKPremium && TKPremium.dibujar(escena, camara))) render.render(escena, camara); /* v9.91: gráficos premium (js/tk-premium.js) dibujan con post-proceso si está activo · v9.42: con el Mundo abierto la ciudad está tapada: no se dibuja (la mitad de trabajo para el teléfono) */
+    /* v12.29 (dueño: «cada vez que toco la ruleta o el soporte me saca del juego»): en iPhone, con una ventana abierta la ciudad 3D no se vuelve a dibujar
+       (queda la última imagen detrás) para que Safari no se quede sin memoria y recargue la página. El juego sigue corriendo igual. */
+    var pausa3D = ES_IOS && panelActual && !$('panel').classList.contains('oculto');
+    if (!enMundo && !pausa3D && !(window.TKPremium && TKPremium.dibujar(escena, camara))) render.render(escena, camara); /* v9.91: gráficos premium (js/tk-premium.js) dibujan con post-proceso si está activo · v9.42: con el Mundo abierto la ciudad está tapada: no se dibuja (la mitad de trabajo para el teléfono) */
   }
 
   window.addEventListener('resize', function () {
