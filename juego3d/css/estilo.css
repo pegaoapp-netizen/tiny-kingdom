@@ -2759,3 +2759,6 @@ html body #panel#panel#panel#panel .ta-nodo.sel small { background: #ffe08a !imp
 .chat-m.chat-ia .chat-quien-ia { color: #1f4fa3 !important; font-weight: 800; margin-right: 6px; }
 .chat-m.chat-ia .chat-t { color: #1d2a44 !important; }
 #chat-barra .cb-m.cb-ia b { color: #9cc4ff !important; }
+
+/* v12.22: nombre completo de la alianza en el ranking del torneo: puede ocupar 2 líneas sin salirse de la fila */
+.ev-tr small.tq-al { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; max-height: 2.4em; overflow: hidden; }
