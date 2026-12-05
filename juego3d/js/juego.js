@@ -10521,7 +10521,10 @@
       var tn = buscarTec(nodoArbol), lvn = estado.invest[nodoArbol] || 0, sig = lvn + 1;
       html += '<div class="ta-det ta-det-fija"><b>' + tn.icono + ' ' + N('inv_' + tn.id) + (tn.tropa ? ' · ' + N(tn.tropa) : '') + ' (' + lvn + '/' + tn.max + ')</b>' +
         (lvn ? '<p>' + T('inv_ahora') + ': ' + textoTec(tn, lvn) + '</p>' : '') + (lvn < tn.max ? '<p>' + T('inv_siguiente') + ': ' + textoTec(tn, sig) + '</p>' : '<p>' + L('Has alcanzado el máximo nivel', 'Max level reached') + '</p>');
-      if (lvn < tn.max) {
+      if (inv) { /* v12.20 (dueño): con una investigación en marcha, el mismo botón grande sirve para acelerarla */
+        var ti2 = buscarTec(inv.id);
+        html += '<button class="comprar ta-btn-inv ta-btn-acel" data-accion="inv-acel"><span class="ta-inv-txt">⏩ ' + L('ACELERAR', 'SPEED UP') + '</span>' + (inv.id !== tn.id ? '<small>' + ti2.icono + ' ' + N('inv_' + inv.id) + ' → ' + L('Nv ', 'Lv ') + inv.nivel + '</small>' : '') + ' ⏱<b id="inv-acel-t">' + fmtTiempo(faltaInvestigacion()) + '</b></button>';
+      } else if (lvn < tn.max) {
         if (aca && sig > tope) html += '<p class="nota aviso-rojo">' + T('inv_tope', { n: tope }) + '</p>';
         else html += botonInvestigar(sig, tn.id, !aca || inv, '<span class="ta-inv-txt">📚 ' + T('investigar').toUpperCase() + '</span> ⏱' + fmtTiempo(tiempoInvestigacion(sig)) + ' ').replace('class="comprar"', 'class="comprar ta-btn-inv"'); /* v12.19: botón grande y fijo abajo, que se vea */
       }
@@ -14571,6 +14574,7 @@
     else if (a === 'tropa-ya') entrenarYa(vistaTropa.tipo, vistaTropa.n);
     else if (a === 'investigacion') abrirPanelInvestigacion(b.getAttribute('data-rama') || ramaInv, !!b.getAttribute('data-rama'));
     else if (a === 'investigar') empezarInvestigacion(b.getAttribute('data-id'));
+    else if (a === 'inv-acel') { sonar('click'); abrirAcelerar('invest'); } /* v12.20: Acelerar desde la ficha del talento */
     else if (a === 'sub-invocar') abrirPanelInvocar();
     else if (a === 'sub-heroes') abrirPanelHeroes();
     else if (a === 'sub-cargos' || a === 'pf-cargos') { sonar('click'); abrirCargos(); }
@@ -14790,6 +14794,7 @@
       $('inv-barra').style.width = Math.round(Math.min(1, ii.t / ii.total) * 100) + '%';
       $('inv-falta').textContent = '⏱ ' + T('faltan_t', { t: fmtTiempo(faltaInvestigacion()) });
     }
+    if ($('inv-acel-t')) { if (estado.investigando) $('inv-acel-t').textContent = fmtTiempo(faltaInvestigacion()); else if (panelActual && panelActual.tipo === 'investigacion' && !panelActual.lista && !$('panel').classList.contains('oculto')) abrirArbolTalentos(); } /* v12.20 */
     if ($('reloj-obra')) { var so = slots[+$('reloj-obra').dataset.slot]; if (so && so.obra) $('reloj-obra').textContent = '⏱ ' + fmtTiempo((so.obra.total - so.obra.t) / velObras()); else reabrirPanel(); }
     if ($('reloj-castillo') && estado.obraCastillo) { var ob2 = estado.obraCastillo; $('reloj-castillo').textContent = '⏱ ' + fmtTiempo((ob2.total - ob2.t) / velObras()); $('castillo-barra').style.width = Math.round(ob2.t / ob2.total * 100) + '%'; }
     if ($('reloj-diario')) $('reloj-diario').textContent = T('proximo_cofre', { t: fmtTiempo(segHastaManana()) });

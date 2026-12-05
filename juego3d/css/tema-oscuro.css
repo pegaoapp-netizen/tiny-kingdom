@@ -1722,3 +1722,6 @@ html body #perfil-jugador .pj-x { display: grid !important; place-items: center;
 #panel .ta-det .comprar.ta-btn-inv:disabled { background: linear-gradient(180deg, #7a6a55, #4d4234) !important; box-shadow: none; opacity: .9; }
 #panel .ta-det .comprar.ta-btn-inv:not(:disabled) { animation: taInvBrillo 1.8s ease-in-out infinite; }
 @keyframes taInvBrillo { 50% { box-shadow: 0 3px 0 #1d4f10, 0 0 22px rgba(243,210,122,.9); } }
+/* v12.20: el botón grande se vuelve «⏩ ACELERAR» (azul) mientras hay una investigación en marcha */
+#panel .ta-det .comprar.ta-btn-inv.ta-btn-acel { background: linear-gradient(180deg, #3a8fd8, #1d5a9c) !important; box-shadow: 0 3px 0 #123a66, 0 0 12px rgba(243,210,122,.45); }
+#panel .ta-det .comprar.ta-btn-acel small { width: 100%; font: 600 13px Georgia, serif; color: #eaf3ff; }
