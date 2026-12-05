@@ -3929,9 +3929,12 @@
   function nivelJugador() { var x = estado.xp || 0, n = 1; while (n < 5000 && x >= xpParaNivel(n + 1)) n++; return n; }
   // los requisitos de nivel de jugador se pensaron con la curva vieja: se pasan a la nueva con la misma EXP (×3, porque ahora se gana más)
   var reqCache = {};
-  function nivelReq(viejo) { if (!viejo || viejo <= 1) return viejo || 0; if (reqCache[viejo]) return reqCache[viejo]; var x = 75 * (viejo - 1) * viejo, n = 1; while (xpParaNivel(n + 1) <= x) n++; return (reqCache[viejo] = Math.max(2, n)); }
+  function nivelReq(viejo) { if (!viejo || viejo <= 1) return viejo || 0; if (reqCache[viejo]) return reqCache[viejo]; var x = 75 * (viejo - 1) * viejo * XP_MULT, n = 1; while (xpParaNivel(n + 1) <= x) n++; return (reqCache[viejo] = Math.max(2, n)); }
+  /* v12.25 (dueño: «sube muy lento el nivel»): toda la EXP de jugador se gana ×5. Los requisitos de edificios por nivel de jugador
+     siguen pidiendo el mismo esfuerzo (nivelReq también ×5) y las partidas viejas reciben su EXP ×5 una sola vez (estado.xp5). */
+  var XP_MULT = 5;
   function sumarXP(n, sinHUD) {
-    if (!(n > 0)) return;
+    if (!(n > 0)) return; n = n * XP_MULT;
     var antes = nivelJugador(); estado.xp = (estado.xp || 0) + n;
     var ahora = nivelJugador();
     if (ahora > antes) {
@@ -15591,7 +15594,7 @@
       estado.destinos = g.destinos || {};
       estado.enemigos = g.enemigos || {};
       estado.villas = g.villas || null; estado.fundando = g.fundando || null; estado.envios = g.envios || []; estado.heroeDefensor = g.heroeDefensor || null; estado.villaDesde = g.villaDesde || 0; estado.villaNueva = g.villaNueva || 0; // v7.82
-      estado.xp = g.xp; estado.xp2 = g.xp2; estado.talentos = g.talentos || {}; // v7.79
+      estado.xp = g.xp; estado.xp2 = g.xp2; estado.xp5 = g.xp5; estado.talentos = g.talentos || {}; // v7.79
       estado.regaloBienvenidaReclamado = g.regaloBienvenidaReclamado !== undefined ? !!g.regaloBienvenidaReclamado : true; // v7.95: los reinos que ya existían no lo reciben
       estado.bestias = g.bestias || {};
       estado.alLocal = g.alLocal || null;
@@ -15715,6 +15718,7 @@
     ponerMuralla(estado.muralla);
     if (typeof estado.xp !== 'number') estado.xp = xpDeProgreso();
     if (!estado.xp2) { var vj = 1; while (vj < 60 && estado.xp >= 25 * vj * (vj + 1)) vj++; estado.xp = Math.max(estado.xp, xpParaNivel(vj)); estado.xp2 = 1; } // v7.79: curva nueva, se queda tu nivel
+    if (!estado.xp5) { estado.xp = Math.floor((estado.xp || 0) * XP_MULT); estado.xp5 = 1; } /* v12.25: la EXP que ya tenías también cuenta ×5 */
     estado.vidaCastillo = vidaMaxCastillo();
     tiempoJuego = 0;
     cam.objetivo.copy(CENTRO_REINO); cam.meta.copy(CENTRO_REINO); cam.vel.set(0, 0, 0); cam.distMeta = distInicial();
