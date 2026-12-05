@@ -14429,7 +14429,7 @@
     else if (a === 'sub-fortaleza') { sonar('click'); abrirFortaleza(); }
     else if (a === 'fortaleza-explorar') explorarHeroe(b.getAttribute('data-id'));
     else if (a === 'arbol-rama') { sonar('click'); ramaArbol = b.getAttribute('data-r'); nodoArbol = null; abrirArbolTalentos(); }
-    else if (a === 'arbol-nodo') { sonar('click'); nodoArbol = b.getAttribute('data-id'); abrirArbolTalentos(); }
+    else if (a === 'arbol-nodo') { sonar('click'); nodoArbol = b.getAttribute('data-id'); abrirArbolTalentos(); /* v12.18: la ficha con el botón Investigar sale abajo del todo y no se veía: la llevamos a la vista */ setTimeout(function () { var dt = document.querySelector('#panel-cuerpo .ta-det'); if (dt && dt.scrollIntoView) dt.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
     else if (a === 'arbol-lista') { sonar('click'); abrirPanelInvestigacion(ramaInv, true); }
     else if (a === 'hl-tab') { sonar('click'); hlTab = b.getAttribute('data-t'); abrirPanelHeroes(); }
     else if (a === 'cast-tab') { sonar('click'); castTab = b.getAttribute('data-t'); abrirPanelCastillo(); }

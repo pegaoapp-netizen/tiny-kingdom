@@ -2750,3 +2750,6 @@ html body #panel#panel#panel#panel .tkf button { background: linear-gradient(#ff
 html body #panel#panel#panel#panel .tkf button.activo, html body #panel#panel#panel#panel .tkf button.on, html body #panel#panel#panel#panel .tkf button[aria-pressed="true"] { background: linear-gradient(#ffe89a, #f2c45a) !important; border-color: #c8901e !important; box-shadow: 0 0 8px rgba(242, 196, 90, .8) !important; }
 .dv-fila > div { flex: 1 1 auto; min-width: 0; }
 .dv-fila .cs-switch.on i { left: auto; right: 4px; }
+/* v12.18 (dueño): en la Academia los nombres de los talentos parecían apagados (gris sobre gris); ahora se leen bien */
+html body #panel#panel#panel#panel .ta-nodo small { background: #fff3d6 !important; color: #3b2612 !important; border: 1px solid #c9a35a; opacity: 1 !important; }
+html body #panel#panel#panel#panel .ta-nodo.sel small { background: #ffe08a !important; border-color: #c8901e; }
