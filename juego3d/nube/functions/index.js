@@ -25,6 +25,7 @@ async function dbPara(req) {
 const REVENUECAT_SECRET = defineSecret('REVENUECAT_SECRET');
 const STRIPE_SECRET = defineSecret('STRIPE_SECRET');
 const STRIPE_WEBHOOK_SECRET = defineSecret('STRIPE_WEBHOOK_SECRET');
+const BK_STRIPE_WEB = defineSecret('BK_STRIPE_WEB'); /* v11.96: clave propia del cobro web del juego (el dueño ya tenía un STRIPE_SECRET de otra app; no se toca) */
 
 // el mismo catálogo que js/sistemas/pagos.js (lo que se entrega lo decide el servidor, nunca el teléfono)
 const CATALOGO = {
@@ -86,18 +87,18 @@ exports.webhookStripe = onRequest({ secrets: [STRIPE_SECRET, STRIPE_WEBHOOK_SECR
  *                        y su servidor; devuelve la dirección de la página de pago de Stripe.
  *   accion «verificar» → al volver de Stripe (o al abrir el juego otra vez) pregunta a Stripe si esa sesión está PAGADA y es de ESTE jugador;
  *                        si sí, crea compras/st_<sesión> una sola vez (la misma que usaría el webhook: nunca se entrega dos veces).
- * Clave: secreto STRIPE_SECRET (una «clave restringida» rk_live_… con permiso de escritura en Checkout Sessions). Nunca va en el código. */
+ * Clave: secreto BK_STRIPE_WEB (una «clave restringida» rk_live_… con permiso de escritura en Checkout Sessions). Nunca va en el código. */
 const PRECIO_USD = { tk_gemas_100: 499, tk_gemas_300: 999, tk_gemas_700: 1999, tk_gemas_2100: 4999, tk_gemas_6300: 6999, tk_gemas_12600: 9999, tk_pack_constructor: 299, tk_pack_guerrero: 999, tk_pack_pirata: 1999 }; /* centavos, igual que js/sistemas/pagos.js */
 const NOMBRE_WEB = { tk_gemas_100: '100 gemas', tk_gemas_300: '300 gemas', tk_gemas_700: '700 gemas', tk_gemas_2100: '2.100 gemas', tk_gemas_6300: '6.300 gemas', tk_gemas_12600: '12.600 gemas', tk_pack_constructor: 'Pack Constructor', tk_pack_guerrero: 'Pack Guerrero', tk_pack_pirata: 'Pack Pirata' };
 const ORIGENES = ['https://brotherkingdom.com', 'https://www.brotherkingdom.com', 'https://tinykingdom-pegao.web.app', 'https://tinykingdom-pegao.firebaseapp.com'];
-function claveStripe() { const k = String(STRIPE_SECRET.value() || '').trim(); return /^(sk|rk)_(live|test)_/.test(k) ? k : ''; }
+function claveStripe() { const k = String(BK_STRIPE_WEB.value() || '').trim(); return /^(sk|rk)_(live|test)_/.test(k) ? k : ''; }
 async function stripeApi(metodo, ruta, campos) {
   const r = await fetch('https://api.stripe.com/v1/' + ruta, { method: metodo, headers: Object.assign({ Authorization: 'Bearer ' + claveStripe() }, campos ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}), body: campos ? new URLSearchParams(campos).toString() : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { console.error('Stripe ' + ruta + ' ' + r.status + ': ' + JSON.stringify(j.error || j).slice(0, 300)); throw new HttpsError('unavailable', 'Stripe no respondió'); }
   return j;
 }
-exports.pagoWebV2 = onCall({ secrets: [STRIPE_SECRET], region: 'us-central1' }, async (req) => {
+exports.pagoWebV2 = onCall({ secrets: [BK_STRIPE_WEB], region: 'us-central1' }, async (req) => {
   const d = req.data || {}, accion = String(d.accion || '');
   if (accion === 'estado') return { listo: !!claveStripe(), prueba: /_test_/.test(claveStripe()) };
   if (!req.auth) throw new HttpsError('unauthenticated', 'Necesitas una cuenta');
