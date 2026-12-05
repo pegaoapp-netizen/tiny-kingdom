@@ -14902,6 +14902,7 @@
     var nj = nivelJugador(), x0 = xpParaNivel(nj), x1 = xpParaNivel(nj + 1);
     if ($('xp-relleno')) $('xp-relleno').style.width = Math.round(Math.min(1, ((estado.xp || 0) - x0) / Math.max(1, x1 - x0)) * 100) + '%';
     if ($('xp-barra')) $('xp-barra').title = L('Experiencia: ', 'Experience: ') + formatoNumero((estado.xp || 0) - x0) + ' / ' + formatoNumero(x1 - x0);
+    if ($('xp-barra')) { $('xp-barra').setAttribute('data-falta', String(Math.max(0, Math.ceil(x1 - (estado.xp || 0))))); $('xp-barra').setAttribute('data-sig', String(nj + 1)); } /* v12.30: para la barra verde de arriba (js/tk-barra-xp.js) */
     if ($('perfil-nombre')) { var pn = (hayCuenta() ? Cuentas.nombrePublico() : L('Rey', 'King')) + ' · ' + L('Nv ', 'Lv ') + nj; if ($('perfil-nombre').textContent !== pn) $('perfil-nombre').textContent = pn; }
     $('avatar').classList.toggle('dueno', !!estado.dueno);
     var pobT = $('pob-txt'); if (pobT) { pobT.textContent = formatoNumero(Math.max(0, poblacionMax() - poblacionLibre())) + ' / ' + formatoNumero(poblacionMax()); pobT.parentNode.classList.toggle('llena', poblacionLibre() < OBREROS_OBRA); }
