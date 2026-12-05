@@ -2753,3 +2753,9 @@ html body #panel#panel#panel#panel .tkf button.activo, html body #panel#panel#pa
 /* v12.18 (dueño): en la Academia los nombres de los talentos parecían apagados (gris sobre gris); ahora se leen bien */
 html body #panel#panel#panel#panel .ta-nodo small { background: #fff3d6 !important; color: #3b2612 !important; border: 1px solid #c9a35a; opacity: 1 !important; }
 html body #panel#panel#panel#panel .ta-nodo.sel small { background: #ffe08a !important; border-color: #c8901e; }
+
+/* v12.19: respuesta del Sabio del Reino (IA) en el chat Global */
+.chat-m.chat-ia { background: #e6f0ff !important; border-color: #7aa2e3 !important; color: #1d2a44 !important; }
+.chat-m.chat-ia .chat-quien-ia { color: #1f4fa3 !important; font-weight: 800; margin-right: 6px; }
+.chat-m.chat-ia .chat-t { color: #1d2a44 !important; }
+#chat-barra .cb-m.cb-ia b { color: #9cc4ff !important; }
