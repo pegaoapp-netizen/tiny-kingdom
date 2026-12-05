@@ -63,7 +63,12 @@
   var CLAVE_PEND = 'tk_pagos_pendientes';
   function leerPend() { try { return JSON.parse(localStorage.getItem(CLAVE_PEND) || '[]') || []; } catch (e) { return []; } }
   function guardarPend(l) { try { localStorage.setItem(CLAVE_PEND, JSON.stringify(l)); } catch (e) {} }
+  var recuperado = false;
   function reintentar() {
+    /* v12.05: una vez por sesión, el servidor busca en Stripe pagos de esta cuenta que no se entregaron */
+    if (!recuperado && CONFIG.webListo && uidActual() && detectarPlataformaPago() === 'web') { recuperado = true;
+      return llamarFuncion({ accion: 'recuperar' }, CONFIG.funcionWeb).then(function (r) { return (r && r.nuevas) || 0; }, function () { recuperado = false; return 0; })
+        .then(function (n0) { return reintentar().then(function (n) { return n0 + n; }); }); }
     var l = leerPend(); if (!l.length || !uidActual()) return Promise.resolve(0);
     return l.reduce(function (pr, d) {
       if (d.web) { /* v11.96: pago de Stripe en la web: se pregunta si ya está pagado */

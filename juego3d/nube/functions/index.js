@@ -119,6 +119,22 @@ exports.pagoWebV2 = onCall({ secrets: [STRIPE_SECRET], region: 'us-central1' }, 
     });
     return { url: s.url, sid: s.id };
   }
+  if (accion === 'recuperar') {
+    /* v12.05 (dueño: «me cobraron los $5,65 y no me dieron las 100 gemas»): el servidor busca en Stripe los pagos de esta cuenta
+       de los últimos 7 días y entrega los que falten (mismo id que verificar: nunca dos veces). No depende de que el teléfono
+       haya guardado el aviso al volver de pagar (Safari puede cerrar la página justo ahí). */
+    const desde = Math.floor(Date.now() / 1000) - 7 * 86400;
+    const l = await stripeApi('GET', 'checkout/sessions?limit=100&status=complete&created[gte]=' + desde);
+    let n = 0;
+    for (const s of (l && l.data) || []) {
+      if (s.client_reference_id !== uid || s.payment_status !== 'paid') continue;
+      const producto = (s.metadata && s.metadata.producto) || '', prod = CATALOGO[producto], srv = (s.metadata && s.metadata.srv) || 's0';
+      if (!prod || !Servidores.ID_OK.test(srv)) continue;
+      if (PRECIO_USD[producto] && (s.amount_subtotal || s.amount_total) < PRECIO_USD[producto]) continue;
+      if (await crearCompra('st_' + s.id, { uid, producto, plataforma: 'web', gemas: prod.gemas, objetos: prod.objetos || {} }, Servidores.dbDe(srv))) { n++; console.log('Stripe recuperado', s.id.slice(0, 16), producto, srv); }
+    }
+    return { nuevas: n };
+  }
   if (accion === 'verificar') {
     const sid = String(d.sid || ''); if (!/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(sid)) throw new HttpsError('invalid-argument', 'Sesión no válida');
     const s = await stripeApi('GET', 'checkout/sessions/' + encodeURIComponent(sid));
@@ -127,7 +143,8 @@ exports.pagoWebV2 = onCall({ secrets: [STRIPE_SECRET], region: 'us-central1' }, 
     if (s.payment_status !== 'paid') return { estado: 'sin-pagar' };
     const producto = (s.metadata && s.metadata.producto) || '', prod = CATALOGO[producto], srv = (s.metadata && s.metadata.srv) || 's0';
     if (!prod || !Servidores.ID_OK.test(srv)) throw new HttpsError('invalid-argument', 'Producto desconocido');
-    if (PRECIO_USD[producto] && s.amount_total < PRECIO_USD[producto]) throw new HttpsError('failed-precondition', 'El importe no cuadra');
+    if (PRECIO_USD[producto] && (s.amount_subtotal || s.amount_total) < PRECIO_USD[producto]) throw new HttpsError('failed-precondition', 'El importe no cuadra');
+    console.log('Stripe verificar', s.id.slice(0, 16), s.status, s.payment_status, producto, srv);
     const nueva = await crearCompra('st_' + s.id, { uid, producto, plataforma: 'web', gemas: prod.gemas, objetos: prod.objetos || {} }, Servidores.dbDe(srv));
     return { estado: 'pagado', nueva };
   }
