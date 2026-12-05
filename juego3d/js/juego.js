@@ -4044,7 +4044,7 @@
   function irARequisito(k, inv) {
     if (inv) { var ac = academiaLista(); if (ac) { cerrarPanel(); ramaArbol = 'militar'; nodoArbol = inv; vistaInv = 'arbol'; abrirArbolTalentos(); return; } k = 'academia'; }
     if (k === 'castillo' || k === 'muralla') { cerrarPanel(); abrirPanelCastillo(); return; }
-    var s = edificiosDe(k).sort(function (a, b) { return b.edificio.nivel - a.edificio.nivel; })[0];
+    var s = edificiosDe(k).sort(function (a, b) { return edifDe(b).nivel - edifDe(a).nivel; })[0];
     if (s) { cerrarPanel(); pestCuartel = 'detalles'; tropaDetalle = null; abrirPanelEdificio(s.i); return; }
     cerrarPanel(); consejoTemporal('🔨 ' + L('Construye ', 'Build ') + N(k) + L(' en una parcela libre.', ' on a free plot.')); abrirPanelConstruir();
   }
@@ -5370,7 +5370,7 @@
   // ---------- ACELERADORES CON TIEMPO ----------
   var ACELERADORES = ['acel_1m', 'acel_5m', 'acel_15m', 'acel_1h', 'acel_2h5', 'acel_8h', 'acel_12h', 'acel_15h', 'acel_24h', 'inv_1m', 'inv_15m', 'inv_1h', 'inv_2h5', 'inv_8h', 'inv_15h', 'inv_24h', 'inv_3d'];
   function totalAceleradores() { return ACELERADORES.concat(['acelerador']).reduce(function (a, k) { return a + ((estado.mochila && estado.mochila[k]) || 0); }, 0); }
-  function rapidezAcademia() { var ia = academiaLista(); return (ia ? EDIFICIOS.academia.rapidez[ia.edificio.nivel - 1] : 1) * (1 + vipProd()); } // v7.79: +3% por VIP
+  function rapidezAcademia() { var ia = academiaLista(); return (ia ? EDIFICIOS.academia.rapidez[edifDe(ia).nivel - 1] : 1) * (1 + vipProd()); } // v7.79: +3% por VIP
   // segundos reales que faltan para terminar
   // lo que hay con tiempo pendiente ahora mismo (para elegir qué acelerar)
   function cosasConTiempo(soloInv) {
@@ -5583,8 +5583,11 @@
     });
   }
   // ---------- ALMACÉN, HERRERÍA, ESTABLO, GALERÍA Y MERCADO ----------
-  function edificiosDe(tipo) { return slots.filter(function (s) { return s.edificio && s.edificio.tipo === tipo; }); }
-  function nivelMayor(tipo) { return edificiosDe(tipo).reduce(function (a, s) { return Math.max(a, s.edificio.nivel); }, 0); }
+  /* v12.28 (dueño: «mientras se mejoran parece que no hay»): un edificio que se está MEJORANDO sigue funcionando con el nivel que ya tenía
+     (tropas, población, espacio, investigación, enfermería, mercado, punto de reunión, requisitos…). Uno que se construye de cero (obra de nivel 1) aún no cuenta. */
+  function edifDe(s) { return s.edificio || (s.obra && s.obra.nivel > 1 ? { tipo: s.obra.tipo, nivel: s.obra.nivel - 1 } : null); }
+  function edificiosDe(tipo) { return slots.filter(function (s) { var e = edifDe(s); return e && e.tipo === tipo; }); }
+  function nivelMayor(tipo) { return edificiosDe(tipo).reduce(function (a, s) { return Math.max(a, edifDe(s).nivel); }, 0); }
   function nivelParaRequisito(tipo) { return slots.reduce(function (a, s) { if (s.edificio && s.edificio.tipo === tipo) return Math.max(a, s.edificio.nivel); if (s.obra && s.obra.tipo === tipo) return Math.max(a, (s.obra.nivel || 1) - 1); return a; }, 0); } // v12.12: para los requisitos, un edificio que se está mejorando cuenta con el nivel que ya tiene (antes salía «Nv 0» como si no existiera)
   // qué edificio entrena cada tropa
   function edificioTropa(tipo) { return (TROPA_REQ[tipo] || {}).ed || 'cuartel'; }
@@ -5764,7 +5767,7 @@
   function equivCarretas() { var c = sumin(); return c.n + (c.tipos.carretilla || 0) * SUMINISTRO.carretilla.carga + (c.tipos.convoy || 0) * SUMINISTRO.convoy.carga; }
   function carretasLibres() { var c = carretas(); return Math.max(0, Math.floor(equivCarretas() - c.viajes.reduce(function (s, v) { return s + v.n; }, 0) + 1e-6)); }
   function carretasPara(total) { return Math.max(1, Math.ceil(total / capCarreta())); }
-  function mercadoNivel() { return edificiosDe('mercado').reduce(function (m, s) { return Math.max(m, (s.edificio && s.edificio.nivel) || 0); }, 0); }
+  function mercadoNivel() { return edificiosDe('mercado').reduce(function (m, s) { return Math.max(m, edifDe(s).nivel || 0); }, 0); }
   // la velocidad del viaje la marca la más lenta que haga falta (se usan primero las más rápidas)
   function velViaje(n) {
     var falta = n, vel = 1, usadas = carretas().viajes.reduce(function (s, v) { return s + v.n; }, 0);
@@ -6066,14 +6069,14 @@
   function contarEdificios(tipo) {
     return slots.filter(function (s) { return (s.edificio && s.edificio.tipo === tipo) || (s.obra && s.obra.tipo === tipo); }).length;
   }
-  function cuartelesListos() { return slots.filter(function (s) { return s.edificio && s.edificio.tipo === 'cuartel'; }); }
+  function cuartelesListos() { return edificiosDe('cuartel'); } /* v12.28: también el que se está mejorando */
   function capacidad() {
-    var c = cuartelesListos().reduce(function (a, s) { return a + EDIFICIOS.cuartel.capacidad[s.edificio.nivel - 1]; }, 0) + edificiosDe('establo').length + edificiosDe('galeria').length;
+    var c = cuartelesListos().reduce(function (a, s) { return a + EDIFICIOS.cuartel.capacidad[edifDe(s).nivel - 1]; }, 0) + edificiosDe('establo').length + edificiosDe('galeria').length;
     // sin tope: se entrena mientras haya materiales (el límite es la comida, porque las tropas comen)
     return c ? Infinity : 0; // v7.75: de verdad sin tope (con 1e8 los que tienen recursos infinitos se quedaban sin poder entrenar)
   }
   function rapidezEntreno() {
-    return cuartelesListos().reduce(function (a, s) { return Math.max(a, EDIFICIOS.cuartel.rapidez[s.edificio.nivel - 1]); }, 1) * (1 + bono('entreno'));
+    return cuartelesListos().reduce(function (a, s) { return Math.max(a, EDIFICIOS.cuartel.rapidez[edifDe(s).nivel - 1]); }, 1) * (1 + bono('entreno'));
   }
   // v6.94: HOSPITAL (Enfermería) como los juegos clásicos de castillos: camas ocupadas, cada tropa herida en su fila con su foto,
   // y curar ya (por tipo o todas) pagando el 40 % de lo que cuesta entrenarlas. Si no, se curan solas al acabar la oleada.
@@ -6143,7 +6146,7 @@
     actualizarHUD();
   }
   // ---- POBLACIÓN (v6.33): base del castillo + regalo a los que ya jugaban + cabañas. Las tropas la ocupan. ----
-  function poblacionMax() { return POB_BASE + (estado.pobRegalo || 0) + edificiosDe('cabana').reduce(function (a, s) { return a + EDIFICIOS.cabana.poblacion[s.edificio.nivel - 1]; }, 0); }
+  function poblacionMax() { return POB_BASE + (estado.pobRegalo || 0) + edificiosDe('cabana').reduce(function (a, s) { return a + EDIFICIOS.cabana.poblacion[edifDe(s).nivel - 1]; }, 0); }
   function obrerosOcupados() { var n = slots.filter(function (s) { return s.obra; }).length + (estado.obraCastillo ? 1 : 0) + (obraMuralla ? 1 : 0); if (n > 0 && vipNivel() >= 8) n--; return OBREROS_OBRA * n; } // v7.79: VIP 8 = 2.º constructor
   function poblacionLibre() { return poblacionMax() - obrerosOcupados() - Math.ceil(estado.pobGastada || 0); }
   // v7.96 (como en juegos clásicos): los reclutas salen de la población libre; después la villa la recupera sola, un 5% del máximo por minuto
@@ -7370,7 +7373,7 @@
     if (a === 'entrenar') {
       var te = slots[i] && slots[i].edificio && slots[i].edificio.tipo;
       if (te === 'establo') { vistaTropa.pest = 'establo'; vistaTropa.tipo = 'caballeria'; } else if (te === 'galeria') { vistaTropa.pest = 'tiro'; vistaTropa.tipo = 'arquero'; } else if (te === 'cuartel' && vistaTropa.pest !== 'cuartel') { vistaTropa.pest = 'cuartel'; vistaTropa.tipo = 'espadachin'; }
-      if (te === 'establo' || te === 'galeria') { var scE = slots.filter(function (x) { return x.edificio && x.edificio.tipo === 'cuartel'; })[0]; if (!scE) { cerrarMenuEdif(); consejoTemporal(L('Las tropas se entrenan en el Cuartel. Construye uno.', 'Troops are trained in the Barracks. Build one.')); return; } i = scE.i; te = 'cuartel'; } /* v9.59 (dueño): todas las tropas en el Cuartel */
+      if (te === 'establo' || te === 'galeria') { var scE = edificiosDe('cuartel')[0]; if (!scE) { cerrarMenuEdif(); consejoTemporal(L('Las tropas se entrenan en el Cuartel. Construye uno.', 'Troops are trained in the Barracks. Build one.')); return; } i = scE.i; te = 'cuartel'; } /* v9.59 (dueño): todas las tropas en el Cuartel */
       vistaTropa.rango = null; cerrarMenuEdif(); if (te === 'cuartel' || te === 'establo' || te === 'galeria') { pestCuartel = 'entrenar'; tropaDetalle = null; panelActual = { tipo: 'edificio', slot: i }; abrirPanelEdificio(i); } else abrirPanelTropas(); return;
     }
     if (a === 'comerciar') { cerrarMenuEdif(); abrirPanelMercado(); return; }
@@ -9016,7 +9019,7 @@
     marcarSlot(s);
     var tipo = s.edificio ? s.edificio.tipo : s.obra.tipo;
     var nivel = s.edificio ? s.edificio.nivel : s.obra.nivel;
-    var esCuartel = tipo === 'cuartel' && s.edificio; /* v9.59: Establo y Campo de tiro solo con Detalles; se entrena en el Cuartel */
+    var esCuartel = tipo === 'cuartel' && !!edifDe(s); /* v12.28: también mientras se mejora */ /* v9.59: Establo y Campo de tiro solo con Detalles; se entrena en el Cuartel */
     if (!panelActual || panelActual.tipo !== 'edificio' || panelActual.slot !== i) { if (!esCuartel || pestCuartel === 'detalles') pestCuartel = esCuartel && panelActual && panelActual.tipo === 'cuartel-abrir' ? 'entrenar' : 'detalles'; }
     if (esCuartel && pestCuartel !== 'detalles') {
       var arribaP = panelActual && panelActual.tipo === 'edificio' && panelActual.slot === i && tropaDetalle ? $('panel').scrollTop : 0;
@@ -9074,7 +9077,7 @@
   // pestañas: Detalles y las pantallas propias del edificio
   // v6.60: PUNTO DE REUNIÓN: Detalles, Mis tropas y Mis Marchas
   function abrirReunion(i, p) {
-    var s = slots[i]; if (!s || !s.edificio) return;
+    var s = slots[i]; if (!s || !edifDe(s)) return; /* v12.28 */
     var tabs = pestanasVentana(i, 'relevo').replace('class="activo" data-accion="cafe-det"', 'class="" data-accion="cafe-det"').replace('data-p="' + p + '"', 'data-p="' + p + '" data-act="1"');
     tabs = tabs.replace(/<button class="" data-accion="reunion-pest" data-p="(\w+)" data-act="1"/, '<button class="activo" data-accion="reunion-pest" data-p="$1"');
     var h = '<div class="ru-caja">';
@@ -9103,7 +9106,7 @@
         : '<p class="iv-vacio">' + L('No tienes marchas ahora. Ve al Mundo, toca un lugar y elige Marchar.', 'No marches right now. Go to the World, tap a place and choose March.') + '</p>';
     }
     h += '</div>';
-    abrirPanel(N('relevo') + ' (' + L('Nvl.', 'Lvl.') + s.edificio.nivel + ')', tabs + h, { tipo: 'edificio', slot: i, reunion: p });
+    abrirPanel(N('relevo') + ' (' + L('Nvl.', 'Lvl.') + edifDe(s).nivel + ')', tabs + h, { tipo: 'edificio', slot: i, reunion: p });
     ponerCafe();
   }
   // v7.63: MARCHAR desde Mis tropas: se eligen las coordenadas y se abre la ventana de Marcha con todas las tropas de casa
@@ -9289,7 +9292,7 @@
     h += '<table class="req"><tr><th>' + L('Tipo', 'Type') + '</th><th>' + L('Habitantes', 'People') + '</th><th></th></tr>' +
       '<tr class="si"><td>🏰 ' + T('castillo') + '</td><td>' + formatoNumero(POB_BASE) + '</td><td>✅</td></tr>' +
       (estado.pobRegalo ? '<tr class="si"><td>🎁 ' + L('Regalo del reino', 'Kingdom gift') + '</td><td>' + formatoNumero(estado.pobRegalo) + '</td><td>✅</td></tr>' : '') +
-      cab.map(function (c, k) { return '<tr class="si"><td>🛖 ' + N('cabana') + ' ' + (k + 1) + ' (' + L('Nv ', 'Lv ') + c.edificio.nivel + ')</td><td>+' + formatoNumero(EDIFICIOS.cabana.poblacion[c.edificio.nivel - 1]) + '</td><td>✅</td></tr>'; }).join('') +
+      cab.map(function (c, k) { return '<tr class="si"><td>🛖 ' + N('cabana') + ' ' + (k + 1) + ' (' + L('Nv ', 'Lv ') + edifDe(c).nivel + ')</td><td>+' + formatoNumero(EDIFICIOS.cabana.poblacion[edifDe(c).nivel - 1]) + '</td><td>✅</td></tr>'; }).join('') +
       '<tr class="tiempo"><td>🔨 ' + L('Obreros en obras', 'Workers on builds') + '</td><td colspan="2">' + formatoNumero(obrerosOcupados()) + '</td></tr>' +
       '<tr class="tiempo"><td>⚔️ ' + L('Reclutados (se recupera)', 'Recruited (recovering)') + '</td><td colspan="2">' + formatoNumero(gast) + (gast ? ' · +' + formatoNumero(pobRecuperaMin()) + L('/min', '/min') : '') + '</td></tr></table>';
     h += '<div class="obra-botones"><button class="comprar azul cafe-cancelar" data-accion="cafe-cerrar">' + L('Cancelar', 'Cancel') + '</button><button class="comprar verde cafe-principal" data-accion="cafe-det" data-slot="' + i + '">⬆️ ' + T('mejorar') + '</button></div></div>';
@@ -9347,7 +9350,7 @@
   function topeNivelViejo(id) { var e = estado.heroes[id]; var t = Math.min(HEROE_NIVEL_MAX, (e.estrellas || 1) * 10); if ((e.estrellas || 1) >= 5) t += 10 * Math.min(ASC_HEROE.length, e.asc || 0); if ((e.asc || 0) >= ASC_HEROE.length) t += 100 + 10 * Math.min(MAESTRIA_MAX, e.maes || 0); return t; }
   /* v10.63 (dueño, su tabla de caballeros): cada nivel del Salón de Caballeros deja subir 20 niveles (Salón 1 = Nv 20 … Salón 10 = Nv 200; desde el Salón 10 manda solo el tope de estrellas/Maestría).
      Sin Salón, hasta el Nv 10 para que los nuevos puedan empezar. Nunca le baja el nivel a nadie: si ya estaba por encima, se queda donde está. */
-  function nivelSalon() { var sl = typeof slotSalon === 'function' ? slotSalon() : null, n = sl ? (sl.edificio.nivel || 1) : 0; if (n > (estado.salonNv || 0)) estado.salonNv = n; return Math.max(n, estado.salonNv || 0); }
+  function nivelSalon() { var sl = typeof slotSalon === 'function' ? slotSalon() : null, n = sl ? (edifDe(sl).nivel || 1) : 0; if (n > (estado.salonNv || 0)) estado.salonNv = n; return Math.max(n, estado.salonNv || 0); }
   function topeSalon() { var n = nivelSalon(); return n >= 10 ? NIVEL_CAB_BASICO : n ? 20 * n : 10; } /* v10.64: con la EXP se llega como mucho al Nv 215 */
   function topeNivel(id) { var e = estado.heroes[id]; return Math.max(topeNivelEstrellas(id), Math.min(e.topeObj || 0, NIVEL_CAB_EMBLEMA)); } /* v10.68: los HÉROES vuelven a su tope de estrellas, Ascensión y Maestría (el Salón es de los caballeros) */
   /* v10.64: escudos, códices y emblemas */
@@ -10557,7 +10560,7 @@
 
   // ---------- INVESTIGACIÓN ----------
   var ramaInv = 'crecimiento', filtroInv = 'espadachin';
-  function academiaLista() { return slots.filter(function (s) { return s.edificio && s.edificio.tipo === 'academia'; }).sort(function (a, b) { return b.edificio.nivel - a.edificio.nivel; })[0]; }
+  function academiaLista() { return edificiosDe('academia').sort(function (a, b) { return edifDe(b).nivel - edifDe(a).nivel; })[0]; } /* v12.28: también la que se está mejorando */
   function buscarTec(id) { for (var r in INVESTIGACION) for (var k = 0; k < INVESTIGACION[r].length; k++) if (INVESTIGACION[r][k].id === id) return INVESTIGACION[r][k]; return null; }
   function textoTec(t, lv) { var v = t.cada * lv; return D('inv_' + t.id).replace('{v}', t.cada >= 1 ? v : Math.round(v * 100)); }
   // v6.69: ÁRBOL DE TALENTOS: pestañas Militar / Civil, el talento principal arriba y los demás unidos con líneas
@@ -10568,7 +10571,7 @@
   };
   function abrirArbolTalentos() {
     cobrarAmatista();
-    var aca = academiaLista(), tope = aca ? EDIFICIOS.academia.tope[aca.edificio.nivel - 1] : 0, inv = estado.investigando;
+    var aca = academiaLista(), tope = aca ? EDIFICIOS.academia.tope[edifDe(aca).nivel - 1] : 0, inv = estado.investigando;
     var html = '<div class="cafe-tabs ve-tabs"><button data-accion="cafe-det" data-slot="' + (aca ? aca.i : '') + '">' + L('Detalles', 'Details') + '</button><button class="activo">' + L('Dominar', 'Master') + '</button></div>' +
       '<div class="al-sub ta-sub"><button data-accion="arbol-rama" data-r="militar" class="' + (ramaArbol === 'militar' ? 'activo' : '') + '">' + L('Militar', 'Military') + '</button><button data-accion="arbol-rama" data-r="civil" class="' + (ramaArbol === 'civil' ? 'activo' : '') + '">' + L('Civil', 'Civil') + '</button></div>';
     if (!aca) html += '<p class="nota aviso-rojo">' + T('inv_necesitas') + '</p>';
@@ -10594,7 +10597,7 @@
     } else html += '<p class="ta-ayuda">' + L('Toca un talento para ver qué da y aprenderlo.', 'Tap a talent to see what it gives and learn it.') + '</p>';
     html += '<div class="inv-amatista saldo">🔮 ' + L('Amatista rúnica: ', 'Runic amethyst: ') + '<b>' + formatoNumero(estado.amatista || 0) + '</b> <small>' + L('(desde el nivel 11)', '(from level 11)') + '</small></div>';
     html += '<button class="ta-lista" data-accion="arbol-lista">' + L('Ver todas las investigaciones', 'See all research') + ' ›</button>';
-    abrirPanel(N('academia') + (aca ? ' (' + L('Nvl.', 'Lvl.') + aca.edificio.nivel + ')' : ''), html, { tipo: 'investigacion', rama: ramaInv });
+    abrirPanel(N('academia') + (aca ? ' (' + L('Nvl.', 'Lvl.') + edifDe(aca).nivel + ')' : ''), html, { tipo: 'investigacion', rama: ramaInv });
     ponerCafe();
   }
   function abrirPanelInvestigacion(rama, comoLista) {
@@ -10615,7 +10618,7 @@
         '<p class="nota reloj-panel" id="inv-falta">⏱ ' + T('faltan_t', { t: fmtTiempo(faltaInvestigacion()) }) + '</p></div>';
     }
     html += '<div class="lista">';
-    var tope = aca ? EDIFICIOS.academia.tope[aca.edificio.nivel - 1] : 0;
+    var tope = aca ? EDIFICIOS.academia.tope[edifDe(aca).nivel - 1] : 0;
     INVESTIGACION[ramaInv].filter(function (t) { return !t.tropa || t.tropa === filtroInv; }).forEach(function (t) {
       var lv = estado.invest[t.id] || 0, sig = lv + 1;
       html += '<div class="carta compacta" title="' + textoTec(t, 1) + '"><div class="cab"><div class="foto">' + t.icono + '</div><div><h3>' + N('inv_' + t.id) + '</h3></div></div>' +
@@ -11710,7 +11713,7 @@
     mostrarRecompensas('🧭 ' + NH(id) + ' · ' + L('Exploración', 'Exploration') + ' (' + (EXPLORAR_DIA - exploracionesHoy(id)) + '/' + EXPLORAR_DIA + ')', items);
   }
   /* v9.76: el Salón de Caballeros (edificio): sus pestañas arriba; si no lo has construido, se avisa */
-  function slotSalon() { return slots.filter(function (x) { return x.edificio && x.edificio.tipo === 'salon'; })[0] || null; }
+  function slotSalon() { return edificiosDe('salon')[0] || null; }
   function cabeceraSalon(cual) {
     var sl = slotSalon(); if (!sl) return '<p class="nota aviso-rojo">🛡️ ' + L('Construye el Salón de Caballeros (Edificios) para tener aquí a tus caballeros.', 'Build the Knights Hall (Buildings) to keep your knights here.') + '</p>';
     var tb = pestanasVentana(sl.i, 'salon').replace('class="activo" data-accion="cafe-det"', 'class="" data-accion="cafe-det"');
@@ -11735,7 +11738,7 @@
         return '<div class="salon-fila cab-cand"><div class="salon-foto">' + fotoRet(q.ret) + '</div><div class="salon-dat"><b>' + escaparHTML(q.nom) + '</b><div class="salon-st"><span>' + T('nivel_corto') + ' ' + q.nivel + '</span><span>🪙 ' + formatoNumero(costoCab(q.nivel)) + '</span></div></div>' +
           '<div class="salon-bts"><button class="comprar mini dorado" data-accion="cab-contratar" data-i="' + i + '"' + (!sl || mios.length >= max ? ' disabled' : '') + '>' + L('Contratar', 'Hire') + '</button></div></div>';
       }).join('') + '</div><p class="nota">' + L('Cada día llegan caballeros nuevos para contratar.', 'New knights arrive every day.') + '</p>';
-    abrirPanel(N('salon') + (sl ? ' (' + L('Nvl.', 'Lvl.') + sl.edificio.nivel + ')' : ''), html, { tipo: 'salon' }); if (sl) ponerCafe();
+    abrirPanel(N('salon') + (sl ? ' (' + L('Nvl.', 'Lvl.') + edifDe(sl).nivel + ')' : ''), html, { tipo: 'salon' }); if (sl) ponerCafe();
   }
   // ==================================================================
   //  v6.80: CARGOS DE CABALLEROS · FELICIDAD · VIP · EVENTO DE FIN DE SEMANA · LOGROS · PERFIL
@@ -15007,7 +15010,7 @@
   $('btn-vista').addEventListener('click', function () { siguienteVista(); });
   $('btn-menu-mas').addEventListener('click', function () { if (!enMenu) abrirMenuGrande(); });
   // v6.55: tocar el recuadro de tropas abre el Cuartel para entrenar
-  $('pill-tropas').addEventListener('click', function () { sonar('click'); var sc = slots.filter(function (s) { return s.edificio && s.edificio.tipo === 'cuartel'; })[0]; if (!sc) { consejoTemporal(L('Primero construye un Cuartel.', 'Build a Barracks first.')); return; } pestCuartel = 'entrenar'; tropaDetalle = null; slotElegido = sc.i; abrirPanelEdificio(sc.i); });
+  $('pill-tropas').addEventListener('click', function () { sonar('click'); var sc = edificiosDe('cuartel')[0]; if (!sc) { consejoTemporal(L('Primero construye un Cuartel.', 'Build a Barracks first.')); return; } pestCuartel = 'entrenar'; tropaDetalle = null; slotElegido = sc.i; abrirPanelEdificio(sc.i); });
   // v6.88: tocar fuera del menú (la parte oscura) lo cierra; los botones rápidos que abren ventanas también lo cierran
   document.addEventListener('pointerdown', function (ev) { if (document.body.classList.contains('mg-abierto') && (ev.target === document.body || ev.target === document.documentElement)) cerrarMenuGrande(); });
   $('menu-grande').addEventListener('click', function (ev) { var r = ev.target.closest('.mg-rapidos .redondo'); if (r && (r.id === 'btn-ranking' || r.id === 'btn-ajustes' || r.id === 'btn-centrar')) setTimeout(cerrarMenuGrande, 0); });
@@ -15019,8 +15022,8 @@
     if (id === 'mg-lanzar') { sonar('click'); abrirLanzarHeroes(); return; } // v8.40
     if (id === 'mg-soporte') { sonar('click'); abrirSoporte('escribir'); return; }
     if (id === 'mg-reliquia') { sonar('click'); abrirTiendaGemas(); return; }
-    if (id === 'mg-entrenar') { sonar('click'); var sc = slots.filter(function (s) { return s.edificio && s.edificio.tipo === 'cuartel'; })[0]; if (!sc) { consejoTemporal(L('Primero construye un Cuartel.', 'Build a Barracks first.')); return; } pestCuartel = 'entrenar'; tropaDetalle = null; slotElegido = sc.i; abrirPanelEdificio(sc.i); return; }
-    if (id === 'mg-reunion') { sonar('click'); var sr = slots.filter(function (s) { return s.edificio && s.edificio.tipo === 'relevo'; })[0]; if (!sr) { consejoTemporal(L('Primero construye un Punto de reunión.', 'Build a Rally point first.')); return; } slotElegido = sr.i; abrirReunion(sr.i, 'tropas'); return; } /* v9.59 */
+    if (id === 'mg-entrenar') { sonar('click'); var sc = edificiosDe('cuartel')[0]; if (!sc) { consejoTemporal(L('Primero construye un Cuartel.', 'Build a Barracks first.')); return; } pestCuartel = 'entrenar'; tropaDetalle = null; slotElegido = sc.i; abrirPanelEdificio(sc.i); return; }
+    if (id === 'mg-reunion') { sonar('click'); var sr = edificiosDe('relevo')[0]; if (!sr) { consejoTemporal(L('Primero construye un Punto de reunión.', 'Build a Rally point first.')); return; } slotElegido = sr.i; abrirReunion(sr.i, 'tropas'); return; } /* v9.59 */
     if (id === 'mg-equipo') { sonar('click'); pestHerreria = 'equipo'; abrirPanelHerreria(); return; } /* v9.57 (dueño): Equipo abre la Herrería › Equipo (todas tus piezas por tipo) */
     if (id === 'mg-publicar') { sonar('click'); var urlJ = 'https://tinykingdom-pegao.web.app', txtJ = L('¡Juega conmigo a Brother Kingdom!', 'Play Brother Kingdom with me!'); if (navigator.share) navigator.share({ title: 'Brother Kingdom', text: txtJ, url: urlJ }).catch(function () {}); else { try { navigator.clipboard.writeText(txtJ + ' ' + urlJ); } catch (e) {} consejoTemporal(L('Enlace copiado: compártelo con tus amigos.', 'Link copied: share it with your friends.')); } return; }
     if (id === 'mg-ciudad') irAVista('ciudad'); else if (id === 'mg-campos') irAVista('campos'); else if (id === 'mg-investigar') { sonar('click'); abrirPanelInvestigacion(ramaInv); } else if (id === 'mg-procesos') { sonar('click'); abrirPanelVigia(); } else if ($(id)) $(id).click();
@@ -15779,7 +15782,7 @@
   function abrirDockAuto() { dockPest = 'marchar'; dockAbierto = true; var t = dockAuto = Date.now(); setTimeout(function () { if (dockAuto === t) recogerDock(); }, 5000); } /* v9.29 (dueño): las marchas se esconden solas a los 5 s (se había perdido en la v8.56) */
   (function () { var p0 = null; document.addEventListener('pointerdown', function (ev) { p0 = ev.target && ev.target.tagName === 'CANVAS' ? { x: ev.clientX, y: ev.clientY } : null; }, true); document.addEventListener('pointermove', function (ev) { if (p0 && Math.hypot(ev.clientX - p0.x, ev.clientY - p0.y) > 14) { p0 = null; recogerDock(); } }, true); document.addEventListener('pointerup', function (ev) { var toque = p0 && Math.hypot(ev.clientX - p0.x, ev.clientY - p0.y) <= 14; p0 = null; if (toque && dockPest === 'marchar') recogerDock(); }, true); })(); /* v9.29: tocar el mapa también esconde las marchas */
   function guardarDock() { try { localStorage.setItem('tinykingdom_dock', JSON.stringify({ p: dockPest, a: dockAbierto })); } catch (e) {} }
-  function slotRelevo() { return slots.filter(function (s) { return s.edificio && s.edificio.tipo === 'relevo'; })[0]; }
+  function slotRelevo() { return edificiosDe('relevo')[0]; }
   // v7.02: la misión se pone justo encima de la barra de procesos (antes quedaba escondida detrás)
   // v7.62: el aviso de "Elige un terreno que brille para tu …" va siempre completo ENCIMA de la barra de procesos
   function subirBarraColocar() {
