@@ -360,10 +360,11 @@ async function puesto(db, uid, correo, datos, ahora) {
   if (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id)) no('invalid-argument', 'Clasificación no válida.');
   const pe = periodo(col, id, ahora); if (!pe || !(pe.fin <= ahora)) no('failed-precondition', 'Esa clasificación todavía no ha terminado.');
   const refL = db.collection('seguridad').doc(uid), puntosCol = db.collection(col).doc(id).collection('puntos');
+  const eq = await require('./equipo.js').equipo(db); /* v12.34 (dueño): el equipo no cuenta en los premios */
   return db.runTransaction(async function (t) {
     const [dL, dYo, top] = await Promise.all([t.get(refL), t.get(puntosCol.doc(uid)), t.get(puntosCol.orderBy('puntos', 'desc').limit(100))]);
     const L = Object.assign(libroNuevo(), dL.exists ? dL.data() : {}); L.premios = L.premios || {};
-    const k = col.slice(0, 1) + id, lista = top.docs.map(function (d) { const x = d.data(); return { uid: d.id, nombre: x.nombre, puntos: x.puntos || 0 }; });
+    const k = col.slice(0, 1) + id, lista = top.docs.map(function (d) { const x = d.data(); return { uid: d.id, nombre: x.nombre, puntos: x.puntos || 0 }; }).filter(function (x) { return x.uid === uid || !eq.has(x.uid) || require('./equipo.js').esNormal(x.nombre); });
     const i = lista.findIndex(function (x) { return x.uid === uid; }), pos = i >= 0 ? i + 1 : 101, yo = dYo.exists ? dYo.data() : {};
     const res = { ok: true, pos: pos, puntos: +yo.puntos || 0, liq: +yo.liq || 0, lista: lista.slice(0, 3) };
     if (L.premios[k]) return Object.assign(res, { repetida: true, pos: L.premios[k].pos }); /* ya lo cobró (en este o en otro aparato) */

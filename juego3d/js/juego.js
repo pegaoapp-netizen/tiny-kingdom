@@ -10893,7 +10893,7 @@
     if ((a.escudo || 0) > Date.now()) { consejoTemporal(MSG_PROT); sonar('error'); return; } /* v8.41: con burbuja no se espía */
     var exp = cuentaTipo('explorador');
     var sociosP = (window.firebase && firebase.firestore) ? firebase.firestore().collection('config').doc('socios').get().then(function (d) { var x = d.exists ? d.data() : {}; SOCIOS = { uids: Array.isArray(x.uids) ? x.uids.map(String) : [], nombres: Array.isArray(x.nombres) ? x.nombres.map(String) : [], duenos: Array.isArray(x.duenos) ? x.duenos.map(String) : [] }; }).catch(function () {}) : Promise.resolve(); /* v9.65: la lista del equipo se lee AL ESPIAR (siempre al día) */
-    var frescoP = sociosP.then(function () { return Cuentas.leerAldea ? Cuentas.leerAldea(a.uid).catch(function () { return null; }) : null; });
+    var frescoP = sociosP.then(function () { return window.TKSinEquipo ? TKSinEquipo.cargar() : null; }).then(function () { /* v12.34 */ return Cuentas.leerAldea ? Cuentas.leerAldea(a.uid).catch(function () { return null; }) : null; });
     if (b) b.disabled = true;
     frescoP.then(function (al0) {
     if (b && document.body.contains(b)) b.disabled = false;
@@ -11260,6 +11260,7 @@
     if (a && a.pve) return tropas.some(function (u) { return !u.heroeId; }) || tropasNormales() > 0 ? '' : T('at_sin_tropas'); // v8.05: bestias, aldeas y terrenos
     if (a && a.bot) { var cdv = ((estado.cdVilla || {})[a.uid] || 0) - Date.now(); if (cdv > 0 && !estado.dueno) return T('camp_espera', { t: fmtTiempo(cdv / 1000) }); return (tropas.some(function (u) { return !u.heroeId; }) || tropasNormales() > 0) ? '' : T('at_sin_tropas'); } // v7.02: villas sin dueño
     if (!hayCuenta()) return T('at_cuenta');
+    if (window.TKSinEquipo && TKSinEquipo.esEquipo(a.uid, a.nombre)) return '🛡️ ' + L('Este reino es del equipo del juego: no se puede atacar ni espiar.', 'This kingdom belongs to the game team: it cannot be attacked or scouted.'); /* v12.34 (dueño) */
     if ((a.escudo || 0) > Date.now()) return T('at_protegido', { t: fmtTiempo((a.escudo - Date.now()) / 1000) });
     if (estado.alianza && a.alianza === estado.alianza) return T('at_aliado');
     var cd = (estado.cdAtaque || {})[a.uid] || 0;
@@ -11449,7 +11450,7 @@
     paso.then(function (r) {
       if (!r || !r.resuelto) { if (juezServidor()) setTimeout(function () { resolviendo[m.id] = false; }, 15000); else resolviendo[m.id] = false; return; } /* v10.25: sin martillear al servidor */
       marchas = marchas.filter(function (x) { return x.id !== m.id; });
-      if (r.cancelado) { Cuentas.cobrarAtaque(r.id).catch(function () {}); consejoTemporal(T('mar_cancelada', { n: r.defensorNombre })); sonar('magia'); guardar(true); actualizarAlertas(); return; }
+      if (r.cancelado) { Cuentas.cobrarAtaque(r.id).catch(function () {}); consejoTemporal(r.motivoCancel === 'equipo' ? '🛡️ ' + L('Ese reino es del equipo del juego: no se puede atacar. Tus tropas regresan sin pelear.', 'That kingdom belongs to the game team: it cannot be attacked. Your troops go back without fighting.') : T('mar_cancelada', { n: r.defensorNombre })); sonar('magia'); guardar(true); actualizarAlertas(); return; } /* v12.34 */
       /* v10.24 (auditoría): una sola verdad. Si mi simulación es la que quedó guardada, se usan sus bajas tipo por tipo;
          si no (la resolvió el defensor), se quitan de las tropas que fueron a la marcha las bajas que dice la nube. */
       var ubM = ultimaBatalla && !ultimaBatalla.defensa && ultimaBatalla.deAtaque === r.id && !ultimaBatalla.aplicada ? ultimaBatalla : null, ladoNube = null, caidas;
@@ -14120,7 +14121,7 @@
       /* v9.64: la cuenta del dueño se apunta sola en la lista de protegidos (nadie la puede espiar) */
       var yo = Cuentas.usuario() && Cuentas.usuario().uid; if (yo && esCuentaDueno() && SOCIOS.duenos.indexOf(yo) < 0) { SOCIOS.duenos = SOCIOS.duenos.concat([yo]).slice(-5); ref.set({ uids: SOCIOS.uids, nombres: SOCIOS.nombres, duenos: SOCIOS.duenos, fecha: Date.now() }).catch(function () {}); } if (cuentaDelEquipo()) publicarAldea(true); /* v9.64: en cuanto se sabe que es del equipo, se tapa lo que ven los espías */ if (hecho) hecho(); }).catch(function () {}); } catch (e) {} }
   /* v9.64 (dueño): las cuentas del equipo (dueño y socios fundadores) NUNCA se pueden espiar */
-  function esProtegidoUid(uid) { return !!uid && (esSocioUid(uid) || SOCIOS.duenos.indexOf(String(uid)) >= 0); }
+  function esProtegidoUid(uid) { return !!uid && (esSocioUid(uid) || SOCIOS.duenos.indexOf(String(uid)) >= 0 || !!(window.TKSinEquipo && TKSinEquipo.esEquipo(uid))); } /* v12.34: también el equipo de Soporte */
   function cuentaDelEquipo() { return esCuentaDueno() || esCuentaSocio(); }
   /* v10.86 (dueño): las cuentas de sus SOCIOS reciben lo mismo que la del dueño para subir caballeros y héroes
      (50 de cada objeto de caballero, medallas doradas y guías, 500 tomos y 1.000 medallas propias por héroe). Nunca gemas. */

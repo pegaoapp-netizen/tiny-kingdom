@@ -3,7 +3,8 @@
  * Quita de las listas de Poder, Liquidación, Torneos, Temporada, Campaña y eventos a las cuentas que están en
  * config/socios (Guardianes del reino y cuentas del dueño) y en config/soporte (equipo de Soporte).
  * El_cubanito21 sigue saliendo. Cada uno siempre se ve a sí mismo en la lista.
- * Solo cambia lo que se ve: no toca puntos ni premios (esos los calcula el servidor).
+ * v12.34: el servidor tampoco las cuenta en los premios (guardian.js) y nadie las puede atacar ni espiar
+ * (aquí: esEquipo(); en el servidor: combate/resolver.js cancela la marcha y las tropas vuelven).
  */
 (function () {
   'use strict';
@@ -16,9 +17,9 @@
     if (!window.firebase || !firebase.firestore || !firebase.auth || !firebase.auth().currentUser) return Promise.resolve(equipo || {});
     var c = firebase.firestore().collection('config');
     function lista(d, k) { var x = d && d.exists ? d.data() : {}; return Array.isArray(x[k]) ? x[k].map(String) : []; }
-    pidiendo = Promise.all([c.doc('socios').get(), c.doc('soporte').get()]).then(function (r) {
+    pidiendo = Promise.all([c.doc('socios').get(), c.doc('soporte').get(), c.doc('servidor').get().catch(function () { return null; })]).then(function (r) {
       var m = {};
-      lista(r[0], 'uids').concat(lista(r[0], 'duenos'), lista(r[1], 'uids')).forEach(function (u) { if (u) m[u] = 1; });
+      lista(r[0], 'uids').concat(lista(r[0], 'duenos'), lista(r[1], 'uids'), lista(r[2], 'equipo')).forEach(function (u) { if (u) m[u] = 1; });
       equipo = m; cuando = Date.now(); pidiendo = null; return m;
     }).catch(function () { pidiendo = null; return equipo || {}; });
     /* si la nube tarda, la lista sale igual (sin esperar más de 2,5 s) */
@@ -50,5 +51,8 @@
   }
   poner();
   document.addEventListener('DOMContentLoaded', poner);
-  window.TKSinEquipo = { cargar: cargar, limpiar: limpiar };
+  /* ¿es del equipo? (con lo último que se leyó; El_cubanito21 juega normal) */
+  function esEquipo(uid, nombre) { return !!(uid && equipo && equipo[String(uid)]) && !SIEMPRE.test(String(nombre || '')); }
+  setTimeout(function () { cargar(); }, 8000); setInterval(function () { cargar(); }, 5 * 60000);
+  window.TKSinEquipo = { cargar: cargar, limpiar: limpiar, esEquipo: esEquipo };
 })();
