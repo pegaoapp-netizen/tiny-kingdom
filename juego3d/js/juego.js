@@ -1159,11 +1159,13 @@
     var l = trabajosPara(que, L); if (!l.length) return '';
     return '<div class="trabajos"><b>📋 ' + T('tr_titulo') + '</b>' + l.map(function (x) {
       var ok = x.ok || estado.dueno;
-      return '<div class="tr-fila ' + (ok ? 'si' : 'no') + '"><span>' + (ok ? '✅' : '⬜') + ' ' + T('tr_' + x.k, { n: x.need }) + '</span><b>' + x.have + '/' + x.need + '</b></div>';
+      return '<div class="tr-fila ' + (ok ? 'si' : 'no') + '"><span>' + (ok ? '✅' : '⬜') + ' ' + trTxt(x.k, x.need) + '</span><b>' + x.have + '/' + x.need + '</b></div>';
     }).join('') + '</div>';
   }
-  function botonBloqueadoTrabajos(pend) { return '<button class="comprar bloqueado-tr" disabled>' + T('tr_falta', { t: T('tr_' + pend[0].k, { n: pend[0].need }) }) + '</button>'; }
-  function avisoTrabajos(pend) { consejoTemporal(T('tr_falta', { t: T('tr_' + pend[0].k, { n: pend[0].need }) })); sonar('error'); }
+  /* v12.62 (dueño: «no sabemos qué es una oleada»): las «oleadas» de los trabajos son las misiones ganadas en la Campaña; si aún está cerrada, se dice en qué nivel se abre */
+  function trTxt(k, n) { var t = T('tr_' + k, { n: n }); if (k === 'oleadas' && !cuentaDelEquipo() && bloqueo('campana')) t += ' (' + L('la Campaña se abre en el nivel ', 'the Campaign opens at level ') + DESBLOQUEO.campana.jugador + ')'; return t; }
+  function botonBloqueadoTrabajos(pend) { return '<button class="comprar bloqueado-tr" disabled>' + T('tr_falta', { t: trTxt(pend[0].k, pend[0].need) }) + '</button>'; }
+  function avisoTrabajos(pend) { consejoTemporal(T('tr_falta', { t: trTxt(pend[0].k, pend[0].need) })); sonar('error'); }
   function mejorarCastillo() {
     var n = estado.castillo || 1;
     if (estado.obraCastillo || n >= CASTILLO_MAX) return;
@@ -8171,7 +8173,7 @@
   }
   // v7.27: los trabajos que faltan traen su botón «Ir» (al campamento más cercano, a los campos o a entrenar)
   var IR_TRABAJO = { campamentos: 'tr-ir-camp', recolectas: 'tr-ir-campos', tropas: 'tr-ir-tropas' };
-  function filasTrabajos(que, L2) { return trabajosPara(que, L2).map(function (x) { var ok = x.ok || estado.dueno; return { nombre: '📋 ' + T('tr_' + x.k, { n: x.need }) + (!ok && IR_TRABAJO[x.k] ? ' <button class="comprar mini naranja tr-ir" data-accion="' + IR_TRABAJO[x.k] + '">' + L('Ir ›', 'Go ›') + '</button>' : ''), pide: x.need, tiene: x.have, ok: ok }; }); }
+  function filasTrabajos(que, L2) { return trabajosPara(que, L2).map(function (x) { var ok = x.ok || estado.dueno; return { nombre: '📋 ' + trTxt(x.k, x.need) + (!ok && IR_TRABAJO[x.k] ? ' <button class="comprar mini naranja tr-ir" data-accion="' + IR_TRABAJO[x.k] + '">' + L('Ir ›', 'Go ›') + '</button>' : ''), pide: x.need, tiene: x.have, ok: ok }; }); }
   // dos botones como en los juegos de reino: Construir (azul) y Construcción instantánea (verde, con gemas)
   function faltanRecursos(costo) { var f = {}, n = 0; ['oro', 'comida', 'madera', 'piedra', 'hierro'].forEach(function (r) { var q = Math.max(0, (costo[r] || 0) - (estado.oroInfinito ? Infinity : cantidad(r))); if (q > 0) { f[r] = Math.ceil(q); n += q; } }); return n > 0 ? { f: f, n: n } : null; }
   function gemasRecursos(fr) { return fr ? Math.max(1, Math.ceil(fr.n / 400)) : 0; }
