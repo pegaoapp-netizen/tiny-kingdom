@@ -4020,7 +4020,10 @@
       // v6.87: castillo hasta el 12 (muralla como en los juegos de reinos: 10 pide muralla 8, 11 pide 10 y 12 pide 11)
       /* v12.45 (dueño: «en el nivel 15 y 16 la gente se queda estancada»): el Castillo 10 pedía nivel 20 de golpe (del 16 al 20);
          ahora sube poco a poco: Castillo 10 → nivel 18, 11 → 20, 12 → 22, 13 → 24, 14 → 26 (el resto igual) */
-      if (L2 >= 2) l.push(filaReq('jugador', [0, 0, 2, 4, 6, 9, 12, 16, 20, 26, 29, 34, 40, 46, 52, 57, 60][Math.min(16, L2)]));
+      /* v12.48 (dueño: «se están quedando estancados en el nivel 15 con los edificios»): con nivel 15 te quedabas en Castillo 8 y los
+         edificios no pasan del Castillo; subir todo un nivel da mucha menos EXP de la que pedía el siguiente Castillo.
+         Ahora desde el Castillo 9 se pide un nivel más por cada Castillo: 9 → nivel 15, 10 → 16, 11 → 17 … 16 → 22 */
+      if (L2 >= 2) l.push(filaReq('jugador', [0, 0, 2, 4, 6, 9, 12, 16, 20, 22, 24, 27, 29, 32, 34, 37, 40][Math.min(16, L2)]));
       if (L2 >= 3) l.push(filaReq('muralla', L2 <= 10 ? L2 - 2 : L2 - 1));
       [['cuartel', 3, 1], ['cabana', 3, 1], ['granja', 4, 1], ['academia', 4, 2], ['aserradero', 5, 2], ['mina', 5, 2], ['herreria', 6, 2], ['cantera', 6, 2], ['establo', 7, 3],
         ['galeria', 7, 3], ['enfermeria', 8, 3], ['torre', 8, 3], ['almacen', 9, 3], ['mercado', 10, 4], ['vigia', 11, 4]]
