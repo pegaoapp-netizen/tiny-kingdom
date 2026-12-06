@@ -29,6 +29,8 @@
     '- Alianza: el Canciller o Vicecanciller expulsa en Alianza › Miembros › tocar su puesto › Expulsar. Para salir, el Canciller primero cede la cancillería.',
     '- Villas: se cambia con el selector de arriba; hay que esperar a que vuelvan las marchas.',
     '- Héroes: suben hasta su tope; Ascensión y Maestría suben el tope 10 niveles cada paso con los materiales que piden.',
+    '- Objetos para subir el Castillo: Nv 10 Caracola Real, Nv 11 Perla del Rey, Nv 12 Corona de Coral, Nv 13 Elevación del Sol, Nv 14 a 16 Estrella del Rey. Se compran con gemas en Tienda › Objetos › Varios (Caracola Real 150, Perla del Rey 200, Corona de Coral 220, Elevación del Sol 300, Estrella del Rey 250). La Perla del Rey y la Estrella del Rey también salen en la Torre de promociones (Joyas).',
+    '- Objetos para subir otros edificios o la muralla: Nv 10 y 11 Caracola (45 gemas), Nv 12 Flor de Coral (55), Nv 13 a 16 Estrella de Mar (70). Están en Tienda › Objetos › Varios, y también salen en el Azar Premium (desde Nv 10) y en el Cofre del Galeón (5 llaves de la Ruleta). Al tocar Mejorar, el juego dice qué objeto falta.',
     '- Tropas: se entrenan en el Cuartel; si se llena, pasan a la reserva y siguen contando.',
     '- Si algo falla: cerrar el juego del todo y abrirlo otra vez.',
     'Reglas que nunca rompes:',
