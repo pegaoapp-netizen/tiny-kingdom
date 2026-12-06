@@ -1212,7 +1212,7 @@ INVESTIGACION.tropas = [];
 // Costo y tiempo del nivel L (1, 2, 3...): investigar toma tiempo de verdad
 function costoInvestigacion(L) {
   /* v12.47 (dueño): cada investigación pide todos los recursos, también comida y hierro */
-  if (L <= 6) return { oro: 120 * L + 60 * L * L, comida: 100 * L + 45 * L * L, madera: 100 * L + 45 * L * L, piedra: 40 * L * L, hierro: 20 * L + 20 * L * L };
+  if (L <= 6) return { oro: 120 * L + 60 * L * L, comida: 100 * L + 45 * L * L, madera: 100 * L + 45 * L * L, piedra: 40 * L * L, hierro: 10 * L * L };
   // v7.97: niveles 7 a 15: piden los 5 recursos y cada nivel cuesta el doble que el anterior
   var m = Math.pow(2, L - 6);
   return { oro: (120 * L + 60 * L * L) * m, comida: 150 * L * L * m, madera: (100 * L + 45 * L * L) * m, piedra: 40 * L * L * m, hierro: 60 * L * L * m };

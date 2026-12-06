@@ -5054,8 +5054,8 @@
     pulso('pill-' + (r === 'oro' ? 'monedas' : r));
     actualizarHUD();
   }
-  /* v12.47 (dueño): cada construcción y mejora pide TODOS los recursos: también comida (como la madera) y hierro (la mitad de la piedra) */
-  function conTodosRec(c) { if (!c) return c; var base = c.madera || c.oro || 0; if (!c.comida) c.comida = base; if (!c.hierro) c.hierro = Math.round((c.piedra || base) / 2); return c; }
+  /* v12.47 (dueño): cada construcción y mejora pide TODOS los recursos: también comida (como la madera) y un poco de hierro (la quinta parte de la piedra) */
+  function conTodosRec(c) { if (!c) return c; var base = c.madera || c.oro || 0; if (!c.comida) c.comida = base; if (!c.hierro) c.hierro = Math.round((c.piedra || base) / 5); return c; }
   function costoEdif(tipo, i) { var d = EDIFICIOS[tipo]; return conTodosRec({ oro: d.costo[i], madera: d.madera ? d.madera[i] : 0, piedra: d.piedra ? d.piedra[i] : 0 }); }
   function costoMuralla(i) { return conTodosRec({ oro: MURALLA.costo[i], madera: MURALLA.madera[i], piedra: MURALLA.piedra[i] }); }
   function costoBarricada(i) { return conTodosRec({ oro: BARRICADA.costo[i], madera: BARRICADA.madera[i], piedra: BARRICADA.piedra[i] }); }
