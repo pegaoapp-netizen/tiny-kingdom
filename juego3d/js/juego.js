@@ -3692,7 +3692,7 @@
     var al = alCache.al, mi = alCache.miembros.filter(function (m) { return !(alCache.al.expulsados || {})[m.uid]; }).sort(function (x, y) { return (y.poder || 0) - (x.poder || 0); }), a = alLoc(), yoU = Cuentas.usuario().uid;
     var total = mi.reduce(function (t, m) { return t + (m.poder || 0); }, 0);
     var h = htmlTabsAlianza();
-    h += '<div class="al-sub al-chats"><button data-accion="al-chat" data-c="al">💬 ' + L('Chat de la alianza', 'Alliance chat') + '</button>' + (canalMando() ? '<button data-accion="al-chat" data-c="mando">🛡️ ' + L('Chat de mandos', 'Officers chat') + '</button>' : '') + '</div>'; /* v12.58 */
+    h += '<div class="al-sub al-chats"><button data-accion="al-chat" data-c="al">💬 ' + L('Chat de la alianza', 'Alliance chat') + '</button>' + (canalMando() ? '<button data-accion="al-chat" data-c="mando">🛡️ ' + L('Chat de oficiales', 'Officers chat') + '</button>' : '') + '</div>'; /* v12.58 */
     if (alTab === 'info') {
       var nv = nivelAlianza(al.xp || 0), soyLider = al.lider === yoU; // v7.99: nivel compartido (donaciones de todos)
       // v7.17: como los juegos clásicos de castillos: Canciller, Clasificación entre todas las alianzas y tu puesto de verdad (Vicecanciller, Mariscal…)
@@ -16216,9 +16216,14 @@ function abrirCompensar() {
     if (canal) chat.canal = canal;
     if (!esPv(chat.canal) && chat.canal !== 'global' && !canalAlianza()) chat.canal = 'al';
     if (esMando(chat.canal) && chat.canal !== canalMando()) chat.canal = canalAlianza() || 'al';
-    var html = '<div class="subtabs chat-tabs">' + [['global', L('Global', 'Global'), nuevosEn('global')], ['al', L('Alianza', 'Alliance'), canalAlianza() ? nuevosEn(canalAlianza()) : 0], ['pv', L('Privado', 'Private'), nuevosPrivados()]].concat(canalMando() ? [['mando', '🛡️ ' + L('Mandos', 'Officers'), nuevosEn(canalMando())]] : []).map(function (p) {
-      var activo = p[0] === 'global' ? chat.canal === 'global' : p[0] === 'pv' ? esPv(chat.canal) : p[0] === 'mando' ? esMando(chat.canal) : (chat.canal !== 'global' && !esPv(chat.canal) && !esMando(chat.canal));
+    var html = '<div class="subtabs chat-tabs">' + [['global', L('Global', 'Global'), nuevosEn('global')], ['al', L('Alianza', 'Alliance'), (canalAlianza() ? nuevosEn(canalAlianza()) : 0) + (canalMando() ? nuevosEn(canalMando()) : 0)], ['pv', L('Privado', 'Private'), nuevosPrivados()]].map(function (p) {
+      var activo = p[0] === 'global' ? chat.canal === 'global' : p[0] === 'pv' ? esPv(chat.canal) : (chat.canal !== 'global' && !esPv(chat.canal));
       return '<button data-accion="chat-canal" data-c="' + p[0] + '" class="' + (activo ? 'activo' : '') + '">' + p[1] + (p[2] && !activo ? ' <span class="chat-n">' + p[2] + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+    /* v12.59 (dueño: «así está en otros juegos»): dentro de Alianza van dos sub-pestañas, Miembros (todos) y Oficiales (los mandos) */
+    if (hayCuenta() && canalMando() && (chat.canal === canalAlianza() || esMando(chat.canal))) html += '<div class="al-sub chat-sub">' + [['al', L('Miembros', 'Members'), nuevosEn(canalAlianza())], ['mando', '🛡️ ' + L('Oficiales', 'Officers'), nuevosEn(canalMando())]].map(function (p) {
+      var act = p[0] === 'mando' ? esMando(chat.canal) : !esMando(chat.canal);
+      return '<button data-accion="chat-canal" data-c="' + p[0] + '" class="' + (act ? 'activo' : '') + '">' + p[1] + (p[2] && !act ? ' <span class="chat-n">' + p[2] + '</span>' : '') + '</button>';
     }).join('') + '</div>';
     if (!hayCuenta()) html += '<p class="nota">' + T('chat_cuenta') + '</p>';
     else if (chat.canal === 'pv') {
@@ -16235,7 +16240,7 @@ function abrirCompensar() {
     }
     else if (chat.canal === 'al' || (chat.canal !== 'global' && !canalAlianza())) html += '<p class="nota">' + T('chat_sin_alianza') + '</p>';
     else {
-      if (esMando(chat.canal)) html += '<p class="nota chat-mando">🛡️ ' + L('Chat de mandos: solo lo ven el Canciller, los Vicecancilleres, los Mariscales y los Oficiales de tu alianza.', 'Officers chat: only the Chancellor, Vice-chancellors, Marshals and Officers of your alliance can see it.') + '</p>';
+      if (esMando(chat.canal)) html += '<p class="nota chat-mando">🛡️ ' + L('Chat de oficiales: solo lo ven el Canciller, los Vicecancilleres, los Mariscales y los Oficiales de tu alianza.', 'Officers chat: only the Chancellor, Vice-chancellors, Marshals and Officers of your alliance can see it.') + '</p>';
       html += '<div class="chat-lista" id="chat-lista"></div>' +
         '<div class="chat-escribir"><input id="chat-texto" maxlength="200" autocomplete="off" placeholder="' + T('chat_escribe') + '">' + (chat.canal === canalAlianza() ? '<button class="chat-mas" data-accion="chat-ayuda" title="' + L('Solicitar ayuda a la alianza', 'Ask the alliance for help') + '" aria-label="' + L('Solicitar ayuda a la alianza', 'Ask the alliance for help') + '">+</button>' : '') + '<button class="comprar naranja" data-accion="chat-enviar">➤</button></div>' + // v7.98: botón + como en los juegos de castillos
         '<p class="nota chat-normas">' + T('chat_normas') + (bloqueados().length ? ' · ' + T('chat_bloqueados', { n: bloqueados().length }) : '') + '</p>';
