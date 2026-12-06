@@ -14727,6 +14727,7 @@ function abrirCompensar() {
     else if (a === 'abrir-mercado') abrirPanelMercado();
     else if (a === 'chat-canal') { var cc = b.getAttribute('data-c'); sonar('click'); abrirPanelChat(cc === 'global' ? 'global' : cc === 'pv' ? 'pv' : cc === 'mando' ? (canalMando() || canalAlianza() || 'al') : (canalAlianza() || 'al')); }
     else if (a === 'al-chat') { var cq = b.getAttribute('data-c'); sonar('click'); abrirPanelChat(cq === 'mando' ? (canalMando() || canalAlianza() || 'al') : (canalAlianza() || 'al')); } /* v12.58 */
+    else if (a === 'chat-pv-buscar') { buscarParaPrivado(); }
     else if (a === 'chat-pv-abrir') { sonar('click'); abrirPrivado(b.getAttribute('data-uid'), b.getAttribute('data-n')); }
     else if (a === 'chat-pv-vaciar') { sonar('click'); Cuentas.vaciarPrivados().then(function () { consejoTemporal(L('Conversaciones borradas.', 'Conversations cleared.')); }).catch(function () { consejoTemporal(T('chat_error')); }); }
     else if (a === 'chat-enviar') enviarMensaje();
@@ -16229,9 +16230,11 @@ function abrirCompensar() {
     else if (chat.canal === 'pv') {
       // lista de conversaciones privadas
       var lp = (chat.privados || []).filter(function (c) { return bloqueados().indexOf(c.uid) < 0; });
+      /* v12.60 (dueño y Felix: «los susurros que vayan al privado» · «dar la posibilidad de hablar con alguien en privado»): escribir a cualquiera por su nombre desde Privado */
+      html += '<div class="pv-nuevo"><input id="pv-buscar" maxlength="30" autocomplete="off" placeholder="' + L('✉️ Escribe el nombre de un jugador', '✉️ Type a player name') + '"><button class="comprar naranja" data-accion="chat-pv-buscar">' + L('Buscar', 'Search') + '</button></div><div id="pv-res"></div>';
       html += '<div class="pv-lista">' + (lp.length ? lp.map(function (c) { var f = new Date(c.fecha), fs = ('0' + f.getDate()).slice(-2) + '/' + ('0' + (f.getMonth() + 1)).slice(-2) + ' ' + ('0' + f.getHours()).slice(-2) + ':' + ('0' + f.getMinutes()).slice(-2);
         return '<button class="pv-fila' + (c.nuevo ? ' nuevo' : '') + '" data-accion="chat-pv-abrir" data-uid="' + c.uid + '" data-n="' + escaparHTML(c.nombre) + '"><span class="pv-av">' + escaparHTML(String(c.nombre || '?').charAt(0).toUpperCase()) + '</span><span class="pv-dat"><span class="pv-top"><b>' + escaparHTML(c.nombre) + '</b><small>' + fs + '</small></span><span class="pv-txt">' + escaparHTML(filtrarTexto(c.texto)) + '</span></span><i>›</i></button>'; }).join('')
-        : '<p class="nota">' + L('Todavía no tienes conversaciones. Toca el nombre de un jugador en el chat y elige Enviar mensaje.', 'No conversations yet. Tap a player name in the chat and choose Send message.') + '</p>') + '</div>' +
+        : '<p class="nota">' + L('Todavía no tienes conversaciones. Escribe arriba el nombre de un jugador, o toca su nombre en el chat y elige «Susurrar».', 'No conversations yet. Type a player name above, or tap their name in the chat and choose «Whisper».') + '</p>') + '</div>' +
         '<div class="pv-pie"><span>' + lp.length + '/20 ' + L('Conversaciones', 'Conversations') + '<br><b>' + nuevosPrivados() + ' ' + L('Nuevo', 'New') + '</b></span><button class="comprar azul" data-accion="chat-pv-vaciar"' + (lp.length ? '' : ' disabled') + '>' + L('Vaciar', 'Clear') + '</button></div>';
     }
     else if (esPv(chat.canal)) {
@@ -16249,6 +16252,7 @@ function abrirCompensar() {
     if (hayCuenta()) { iniciarChat(); if (chat.canal !== 'pv') pintarMensajes(false); }
     var inp = $('chat-texto');
     if (inp) inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enviarMensaje(); } });
+    var pvb = $('pv-buscar'); if (pvb) pvb.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); buscarParaPrivado(); } }); /* v12.60 */
   }
   // v7.88: tarjetas «Pedir Recursos» dentro del chat de la alianza
   var pedidosChat = {}, pedidosChatT = 0, pedidoDesdeChat = false;
@@ -16490,6 +16494,16 @@ function abrirCompensar() {
       else { inp.value = texto; consejoTemporal('🔍 ' + L('No encontré a ', 'Could not find ') + escaparHTML(mm[1]) + L('. Toca su nombre en el chat y elige «Susurrar».', '. Tap their name in the chat and choose «Whisper».')); sonar('error'); }
     }).catch(function () { inp.value = texto; consejoTemporal(T('chat_error')); sonar('error'); });
     return true;
+  }
+  function buscarParaPrivado() { /* v12.60 */
+    var q = (($('pv-buscar') || {}).value || '').trim(), res = $('pv-res'); if (!q || !res) return;
+    var yo = Cuentas.usuario().uid; res.innerHTML = '<p class="nota">🔍 ' + L('Buscando…', 'Searching…') + '</p>'; sonar('click');
+    buscarJugadoresAmplio(q).then(function (l) {
+      l = (l || []).filter(function (x) { return x.uid && x.uid !== yo && bloqueados().indexOf(x.uid) < 0; }).slice(0, 8);
+      if (!$('pv-res')) return;
+      $('pv-res').innerHTML = l.length ? l.map(function (x) { return '<button class="pv-fila" data-accion="chat-pv-abrir" data-uid="' + escaparHTML(x.uid) + '" data-n="' + escaparHTML(x.nombre) + '"><span class="pv-av">' + escaparHTML(String(x.nombre || '?').charAt(0).toUpperCase()) + '</span><span class="pv-dat"><span class="pv-top"><b>' + escaparHTML(x.nombre) + '</b></span><span class="pv-txt">✉️ ' + L('Escribir en privado', 'Write in private') + (x.nivel ? ' · ' + L('Nv ', 'Lv ') + x.nivel : '') + '</span></span></button>'; }).join('')
+        : '<p class="nota">' + L('No encontré a nadie con ese nombre.', 'No player found with that name.') + '</p>';
+    });
   }
   function abrirPrivado(uid, nombre) {
     if (!hayCuenta() || !uid) return;

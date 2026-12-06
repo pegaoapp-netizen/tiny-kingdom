@@ -1737,3 +1737,4 @@ html body #perfil-jugador .pj-x { display: grid !important; place-items: center;
 .al-recl-txt { margin: 8px 4px 12px; line-height: 1.4; }
 .al-sol .rk-nom { flex: 1; }
 html body #panel .comp-esp { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; } html body #panel .comp-esp .comprar.mini { width: auto; padding: 6px 10px; }
+html body #panel .pv-nuevo { display: flex; gap: 6px; margin: 4px 0 8px; } html body #panel .pv-nuevo input { flex: 1; min-width: 0; } html body #panel #pv-res { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; } /* v12.60 */
