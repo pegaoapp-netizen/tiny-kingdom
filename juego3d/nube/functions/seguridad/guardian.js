@@ -397,11 +397,14 @@ async function regalo(db, uid, datos, ahora) {
 async function compensacion(db, uid, datos, ahora) {
   const id = String(datos.id || ''); if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) no('invalid-argument', 'Compensación no válida.');
   const refC = db.collection('compensaciones').doc(id), refL = db.collection('seguridad').doc(uid);
+  /* v12.40 (dueño): las compensaciones «para todos» son solo de las cuentas que ya existían al mandarlas (las ♾️ son para todos) */
+  let creada = 0; try { creada = Date.parse((await require('firebase-admin').auth().getUser(uid)).metadata.creationTime) || 0; } catch (e) { creada = 0; }
   return db.runTransaction(async function (t) {
     const [dC, dL] = await Promise.all([t.get(refC), t.get(refL)]);
     if (!dC.exists) return { ok: false, codigo: 'no-existe' };
     const c = dC.data(); if (c.para !== 'todos' && c.para !== uid) no('permission-denied', 'Esa compensación no es tuya.');
     if (c.vence && c.vence < ahora) return { ok: false, codigo: 'vencida' };
+    if (c.para === 'todos' && c.fecha && !((+c.vence || 0) - c.fecha > 365 * DIA_MS) && creada > c.fecha + 60000) return { ok: false, codigo: 'cuenta-nueva' };
     const L = Object.assign(libroNuevo(), dL.exists ? dL.data() : {}); L.comp = Array.isArray(L.comp) ? L.comp : [];
     if (L.comp.indexOf(id) >= 0) return { ok: true, repetida: true };
     L.comp.push(id); if (L.comp.length > 300) L.comp = L.comp.slice(-300);
