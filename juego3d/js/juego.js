@@ -1395,7 +1395,7 @@
     b.classList.remove('oculto'); b.dataset.que = r.o.que;
     var t = '🔨 ' + r.o.nombre + ' (' + L('Nv ', 'Lv ') + r.o.nivel + ') ' + fmtTiempo(r.o.falta) + (r.mas ? ' · +' + r.mas : '');
     if ($('bo-txt').textContent !== t) $('bo-txt').textContent = t;
-    var gr = r.o.falta <= vipMinGratis() * 60, ba = $('bo-acelerar'), bt = gr ? '🆓 ' + L('Gratis', 'Free') : '⏩'; // v7.79: VIP
+    var gr = r.o.falta <= minGratisObra() * 60, ba = $('bo-acelerar'), bt = gr ? '🆓 ' + L('Gratis', 'Free') : '⏩'; // v7.79: VIP
     if (ba.textContent !== bt) { ba.textContent = bt; ba.classList.toggle('bo-gratis', gr); }
   }
   var castilloPos = new V3(0, 0, 0), RADIO_CASTILLO = 4.6;
@@ -3692,6 +3692,7 @@
     var al = alCache.al, mi = alCache.miembros.filter(function (m) { return !(alCache.al.expulsados || {})[m.uid]; }).sort(function (x, y) { return (y.poder || 0) - (x.poder || 0); }), a = alLoc(), yoU = Cuentas.usuario().uid;
     var total = mi.reduce(function (t, m) { return t + (m.poder || 0); }, 0);
     var h = htmlTabsAlianza();
+    h += '<div class="al-sub al-chats"><button data-accion="al-chat" data-c="al">💬 ' + L('Chat de la alianza', 'Alliance chat') + '</button>' + (canalMando() ? '<button data-accion="al-chat" data-c="mando">🛡️ ' + L('Chat de mandos', 'Officers chat') + '</button>' : '') + '</div>'; /* v12.58 */
     if (alTab === 'info') {
       var nv = nivelAlianza(al.xp || 0), soyLider = al.lider === yoU; // v7.99: nivel compartido (donaciones de todos)
       // v7.17: como los juegos clásicos de castillos: Canciller, Clasificación entre todas las alianzas y tu puesto de verdad (Vicecanciller, Mariscal…)
@@ -3715,7 +3716,7 @@
         }).join('') + '</div>';
     }
     if (alTab === 'miembros') {
-      h += '<div class="al-sub">' + [['miembros', 'Miembros', 'Members'], ['lider', 'Líder', 'Leader'], ['hazanas', 'Hazañas', 'Feats']].map(function (t) { return '<button data-accion="al-submi" data-t="' + t[0] + '" class="' + (alSubMi === t[0] ? 'activo' : '') + '">' + L(t[1], t[2]) + '</button>'; }).join('') + '</div>';
+      h += '<div class="al-sub">' + [['miembros', 'Miembros', 'Members'], ['lider', 'Líderes', 'Leaders'], ['hazanas', 'Hazañas', 'Feats']].map(function (t) { return '<button data-accion="al-submi" data-t="' + t[0] + '" class="' + (alSubMi === t[0] ? 'activo' : '') + '">' + L(t[1], t[2]) + '</button>'; }).join('') + '</div>';
       if (alSubMi === 'miembros') {
         var porPag = 7, pags = Math.max(1, Math.ceil(mi.length / porPag)); alPag = Math.min(alPag, pags - 1);
         var nCon = mi.filter(function (m) { return conectado(m.actualizado); }).length, nAus = mi.filter(function (m) { return m.actualizado && Date.now() - m.actualizado >= 3 * 86400000; }).length;
@@ -3729,9 +3730,10 @@
           }).join('') + '</div>' +
           '<div class="al-pag"><button data-accion="al-pag" data-p="0">⏮</button><button data-accion="al-pag" data-p="' + Math.max(0, alPag - 1) + '">‹</button><span>' + (alPag + 1) + ' ' + L('de', 'of') + ' ' + pags + '</span><button data-accion="al-pag" data-p="' + Math.min(pags - 1, alPag + 1) + '">›</button><button data-accion="al-pag" data-p="' + (pags - 1) + '">⏭</button></div>';
       } else if (alSubMi === 'lider') {
-        var lid = mi.filter(function (m) { return m.uid === al.lider; });
+        /* v12.58 (dueño: «aquí van los vicecancilleres también»): el Canciller primero y después los Vicecancilleres */
+        var lid = mi.filter(function (m) { return m.uid === al.lider; }).concat(mi.filter(function (m) { return m.uid !== al.lider && rangoAl(al, m.uid) === 'vice'; }));
         h += '<div class="al-tabla"><div class="al-th al-th3"><span>' + L('Nombre', 'Name') + '</span><span>' + L('Nivel', 'Level') + '</span><span>' + L('Poder', 'Power') + '</span><span></span></div>' + lid.map(function (m) {
-          return '<div class="al-tr al-th3"><span><button class="al-nom" data-accion="al-perfil" data-uid="' + m.uid + '" data-n="' + escaparHTML(m.nombre) + '">' + escaparHTML(m.nombre) + '</button></span><span>' + (m.nivel || 1) + '</span><span>' + formatoNumero(m.poder || 0) + '</span><span>' + (m.uid !== yoU ? '<button class="al-carta" data-accion="al-escribir" data-uid="' + m.uid + '" data-n="' + escaparHTML(m.nombre) + '" title="' + L('Enviar mensaje', 'Send message') + '">📜</button>' : '') + '</span></div>';
+          var rl = rangoAl(al, m.uid); return '<div class="al-tr al-th3"><span><button class="al-nom" data-accion="al-perfil" data-uid="' + m.uid + '" data-n="' + escaparHTML(m.nombre) + '">' + escaparHTML(m.nombre) + '</button><small>' + L(RANGOS_AL[rl][1], RANGOS_AL[rl][2]) + '</small></span><span>' + (m.nivel || 1) + '</span><span>' + formatoNumero(m.poder || 0) + '</span><span>' + (m.uid !== yoU ? '<button class="al-carta" data-accion="al-escribir" data-uid="' + m.uid + '" data-n="' + escaparHTML(m.nombre) + '" title="' + L('Enviar mensaje', 'Send message') + '">📜</button>' : '') + '</span></div>';
         }).join('') + '</div>';
       } else {
         var gs = correoLista().filter(function (m) { return m.cat === 'guerras'; }).slice(0, 12);
@@ -3945,8 +3947,9 @@
       var oro = 0, en = 0;
       for (var lv = antes + 1; lv <= ahora; lv++) { oro += 1000 * lv; en += 2; }
       estado.mochila.energia_heroe = (estado.mochila.energia_heroe || 0) + en; sumarRecurso('oro', oro);
+      estado.mochila.obra_1h = (estado.mochila.obra_1h || 0) + (ahora - antes); /* v12.58: 1 acelerador de obras de 1 h por nivel */
       sonar('victoria');
-      consejoTemporal('⭐ ' + L('¡Subiste a nivel ' + ahora + '! +' + 2 * (ahora - antes) + ' puntos de talento · ⚡×' + en + ' · 💰' + formatoNumero(oro), 'You reached level ' + ahora + '! +' + 2 * (ahora - antes) + ' talent points · ⚡×' + en + ' · 💰' + formatoNumero(oro)));
+      consejoTemporal('⭐ ' + L('¡Subiste a nivel ' + ahora + '! +' + 2 * (ahora - antes) + ' puntos de talento · ⚡×' + en + ' · 💰' + formatoNumero(oro) + ' · 🔨×' + (ahora - antes), 'You reached level ' + ahora + '! +' + 2 * (ahora - antes) + ' talent points · ⚡×' + en + ' · 💰' + formatoNumero(oro) + ' · 🔨×' + (ahora - antes)));
       guardar();
     }
     if (!sinHUD || ahora > antes) actualizarHUD();
@@ -5381,29 +5384,29 @@
     return MAT_BASE_SOMBRA;
   }
   // ---------- ACELERADORES CON TIEMPO ----------
-  var ACELERADORES = ['acel_1m', 'acel_5m', 'acel_15m', 'acel_1h', 'acel_2h5', 'acel_8h', 'acel_12h', 'acel_15h', 'acel_24h', 'inv_1m', 'inv_15m', 'inv_1h', 'inv_2h5', 'inv_8h', 'inv_15h', 'inv_24h', 'inv_3d'];
+  var ACELERADORES = ['acel_1m', 'acel_5m', 'acel_15m', 'acel_1h', 'acel_2h5', 'acel_8h', 'acel_12h', 'acel_15h', 'acel_24h', 'inv_1m', 'inv_15m', 'inv_1h', 'inv_2h5', 'inv_8h', 'inv_15h', 'inv_24h', 'inv_3d', 'obra_15m', 'obra_1h', 'obra_3h']; /* v12.58: obra_* solo sirven para construir */
   function totalAceleradores() { return ACELERADORES.concat(['acelerador']).reduce(function (a, k) { return a + ((estado.mochila && estado.mochila[k]) || 0); }, 0); }
   function rapidezAcademia() { var ia = academiaLista(); return (ia ? EDIFICIOS.academia.rapidez[edifDe(ia).nivel - 1] : 1) * (1 + vipProd()); } // v7.79: +3% por VIP
   // segundos reales que faltan para terminar
   // lo que hay con tiempo pendiente ahora mismo (para elegir qué acelerar)
-  function cosasConTiempo(soloInv) {
+  function cosasConTiempo(soloInv, soloObra) {
     var l = [];
     if (!soloInv) {
       if (estado.obraCastillo) l.push({ que: 'castillo', ico: '🏰', nom: T('castillo') + ' (' + L('Nv ', 'Lv ') + estado.obraCastillo.nivel + ')' });
       if (obraMuralla) l.push({ que: 'muralla', ico: '🧱', nom: L('Muralla', 'Wall') + ' (' + L('Nv ', 'Lv ') + obraMuralla.nivel + ')' });
       slots.forEach(function (s) { if (s.obra) l.push({ que: 'obra:' + s.i, ico: EDIFICIOS[s.obra.tipo].icono, nom: N(s.obra.tipo) + ' (' + L('Nv ', 'Lv ') + s.obra.nivel + ')' }); });
-      infoCola().ordenes.forEach(function (q, i) { l.push({ que: 'entreno:' + q.o, ico: TROPAS[q.tipo] ? TROPAS[q.tipo].icono : '⚔️', nom: L('Cola ', 'Queue ') + (i + 1) + '/' + MAX_ORDENES + ': ' + N(q.tipo) + ' ×' + formatoNumero(q.n) }); });
+      if (!soloObra) infoCola().ordenes.forEach(function (q, i) { l.push({ que: 'entreno:' + q.o, ico: TROPAS[q.tipo] ? TROPAS[q.tipo].icono : '⚔️', nom: L('Cola ', 'Queue ') + (i + 1) + '/' + MAX_ORDENES + ': ' + N(q.tipo) + ' ×' + formatoNumero(q.n) }); });
     }
-    if (estado.investigando) l.push({ que: 'invest', ico: '📚', nom: L('Investigación', 'Research') });
+    if (estado.investigando && !soloObra) l.push({ que: 'invest', ico: '📚', nom: L('Investigación', 'Research') });
     return l.filter(function (c) { return faltaDe(c.que) > 0; });
   }
   function abrirUsarAcelerador(k) {
-    var o = OBJETOS[k], lista = cosasConTiempo(o.soloInv);
-    if (!lista.length) { consejoTemporal(o.soloInv ? L('No hay ninguna investigación en curso: guarda el acelerador para después.', 'No research in progress: keep the speed-up for later.') : L('No hay nada en curso para acelerar: guarda el acelerador para después.', 'Nothing in progress to speed up: keep the speed-up for later.')); sonar('error'); return; }
+    var o = OBJETOS[k], lista = cosasConTiempo(o.soloInv, o.soloObra);
+    if (!lista.length) { consejoTemporal(o.soloInv ? L('No hay ninguna investigación en curso: guarda el acelerador para después.', 'No research in progress: keep the speed-up for later.') : o.soloObra ? L('No hay ninguna obra en curso: guarda el acelerador para después.', 'No build in progress: keep the speed-up for later.') : L('No hay nada en curso para acelerar: guarda el acelerador para después.', 'Nothing in progress to speed up: keep the speed-up for later.')); sonar('error'); return; }
     var v = $('usar-acel'); if (v) v.remove();
     var d = document.createElement('div'); d.id = 'usar-acel';
     function pintar(resultado) {
-      var n = estado.mochila[k] || 0, l2 = cosasConTiempo(o.soloInv);
+      var n = estado.mochila[k] || 0, l2 = cosasConTiempo(o.soloInv, o.soloObra);
       d.innerHTML = '<div class="rc-caja"><div class="rc-cinta">' + o.icono + ' ' + N(k) + '</div><p class="nota"><b>' + L('Tienes: ', 'Owned: ') + n + '</b> · ' + L('Quita ', 'Takes off ') + fmtTiempo(o.segundos) + '</p>' +
         (resultado ? '<p class="nota" style="color:#2f7a22"><b>' + resultado + '</b></p>' : '') + '<p class="nota">' + L('Elige qué acelerar:', 'Choose what to speed up:') + '</p>' +
         (l2.length ? l2.map(function (c) { return '<div class="ua-fila"><span class="ua-ico">' + c.ico + '</span><span class="ua-txt"><b>' + escaparHTML(c.nom) + '</b><span>⏱ ' + L('Falta: ', 'Left: ') + fmtTiempo(faltaDe(c.que)) + '</span></span><button class="comprar mini naranja" data-ua="' + c.que + '"' + (n > 0 ? '' : ' disabled') + '>' + L('Usar', 'Use') + '</button></div>'; }).join('') : '<p class="nota"><b>' + L('¡Todo terminado!', 'All done!') + '</b></p>') +
@@ -5416,7 +5419,7 @@
           aplicarAcelerador(q, o.segundos);
           var despues = faltaDe(q);
           estado.mochila[k]--; sumarLogro('acel'); sonar('magia'); guardar(true); actualizarHUD(); reabrirPanel();
-          var nom = (cosasConTiempo(o.soloInv).concat(lista).filter(function (c) { return c.que === q; })[0] || {}).nom || '';
+          var nom = (cosasConTiempo(o.soloInv, o.soloObra).concat(lista).filter(function (c) { return c.que === q; })[0] || {}).nom || '';
           pintar('⏩ ' + nom + ': ' + fmtTiempo(antes) + ' → ' + (despues > 0 ? fmtTiempo(despues) : L('¡listo!', 'done!')));
         });
       });
@@ -5507,7 +5510,7 @@
     var falta = faltaDe(que), listo = falta <= 0.5, gem = estado.gemas || 0;
     var nom = nombreDeQue(que); if (nom) nombreAcel = nom; else nom = nombreAcel;
     var d = document.createElement('div'); d.id = 'acelerar-elegir';
-    var lista = ACELERADORES.filter(function (k) { return !OBJETOS[k].soloInv || que === 'invest'; }).sort(function (a, b) { return OBJETOS[a].segundos - OBJETOS[b].segundos; });
+    var lista = ACELERADORES.filter(function (k) { return (!OBJETOS[k].soloInv || que === 'invest') && (!OBJETOS[k].soloObra || que === 'castillo' || que === 'muralla' || /^obra:/.test(que)); }).sort(function (a, b) { return OBJETOS[a].segundos - OBJETOS[b].segundos; });
     var filas = listo ? '' : lista.map(function (k) {
       var n = (estado.mochila && estado.mochila[k]) || 0, it = TIENDA.filter(function (x) { return x.id === k; })[0], cubre = OBJETOS[k].segundos >= falta;
       return '<div class="ac-fila' + (cubre ? ' ac-cubre' : '') + '"><span class="ac-ico">' + OBJETOS[k].icono + '</span><div class="ac-txt"><b>' + N(k) + '</b><span>' + L('Tienes ', 'Owned ') + '×' + n + ' · −' + fmtTiempo(OBJETOS[k].segundos) + (cubre ? ' · <em>' + L('¡lo termina!', 'finishes it!') + '</em>' : '') + '</span></div><div class="ac-bts">' +
@@ -5517,14 +5520,14 @@
     var real = (estado.mochila && estado.mochila.acelerador) || 0;
     if (real && !listo && !esHer(que)) filas += '<div class="ac-fila"><span class="ac-ico">⏩</span><div class="ac-txt"><b>' + N('acelerador') + '</b><span>' + T('acel_todo') + ' · ×' + real + '</span></div><div class="ac-bts"><button class="comprar mini naranja" data-ac="acelerador">' + L('Usar', 'Use') + '</button></div></div>';
     var gFin = listo ? 0 : gemasParaTerminar(falta);
-    var gratis = !listo && !esEnt(que) && !esHer(que) && que !== 'invest' && falta <= vipMinGratis() * 60; // v7.79: VIP termina gratis los últimos minutos de una obra
+    var gratis = !listo && !esEnt(que) && !esHer(que) && que !== 'invest' && falta <= minGratisObra() * 60; // v7.79: VIP termina gratis los últimos minutos de una obra
     d.innerHTML = '<div class="ac-caja"><div class="ac-cab"><button class="ac-volver" id="ac-volver">◀ ' + L('Volver', 'Back') + '</button><h3>⏩ ' + L('Acelerar', 'Speed up') + '</h3><button class="cerrar" id="ac-cerrar">✕</button></div>' + /* v10.20 (dueño): volver sin salir del cuartel */
       '<p class="ac-nom">' + escaparHTML(nom) + '</p>' +
       (listo ? '<div class="ac-terminado">✅ ' + L('¡Terminado!', 'Finished!') + '</div>' : '<div class="ac-reloj" id="ac-reloj">⏱ ' + fmtTiempo(falta) + '</div>') +
       (resultado ? '<p class="ac-res">' + resultado + '</p>' : '') +
       '<div class="ac-gemas">' + L('Tus gemas: ', 'Your gems: ') + '<span class="ico gema"></span><b id="ac-saldo">' + formatoNumero(gem) + '</b></div>' +
       (listo ? '<button class="comprar boton-oleada-grande" id="ac-ok">' + L('Aceptar', 'OK') + '</button>' :
-        (gratis ? '<button class="comprar verde boton-oleada-grande ac-gratis" id="ac-gratis">🆓 ' + L('Gratis', 'Free') + ' <small>(VIP ' + vipNivel() + ' · ' + vipMinGratis() + ' min)</small></button>' : '') +
+        (gratis ? '<button class="comprar verde boton-oleada-grande ac-gratis" id="ac-gratis">🆓 ' + L('Gratis', 'Free') + ' <small>(' + (vipNivel() ? 'VIP ' + vipNivel() + ' · ' : '') + minGratisObra() + ' min)</small></button>' : '') +
         (!esEnt(que) ? '<button class="comprar verde boton-oleada-grande ac-fin" id="ac-fin"' + (gem >= gFin ? '' : ' disabled') + '>⚡ ' + L('Finalizar ahora', 'Finish now') + ' <span class="ico gema"></span><b id="ac-fin-g">' + gFin + '</b></button>' : '') +
         '<p class="ac-sub">' + L('Aceleradores (de menor a mayor)', 'Speed-ups (shortest first)') + '</p><div class="ac-lista">' + filas + '</div>' +
         '<button class="comprar boton-oleada-grande ac-volver-abajo" id="ac-volver2">◀ ' + (esEnt(que) ? L('Volver a la cola', 'Back to the queue') : L('Volver', 'Back')) + '</button>') + '</div>';
@@ -5536,7 +5539,7 @@
     if ($('ac-ok')) $('ac-ok').addEventListener('click', function (ev) { ev.stopPropagation(); sonar('click'); cerrar(); });
     if (!listo) relojAcel = setInterval(function () {
       if (!document.body.contains(d)) { clearInterval(relojAcel); relojAcel = null; return; }
-      var f = faltaDe(que); if (f <= 0.5 || (!gratis && !esEnt(que) && !esHer(que) && que !== 'invest' && f <= vipMinGratis() * 60)) { abrirAcelerar(que, resultado); return; }
+      var f = faltaDe(que); if (f <= 0.5 || (!gratis && !esEnt(que) && !esHer(que) && que !== 'invest' && f <= minGratisObra() * 60)) { abrirAcelerar(que, resultado); return; }
       var r = $('ac-reloj'); if (r) r.textContent = '⏱ ' + fmtTiempo(f);
       var g = $('ac-fin-g'); if (g) g.textContent = gemasParaTerminar(f);
     }, 500);
@@ -5551,7 +5554,7 @@
       if (ev.target === d) { cerrar(); return; }
       var fin = ev.target.closest('#ac-fin'), b = ev.target.closest('[data-ac]'), cy = ev.target.closest('[data-ac-cyu]');
       var antes = faltaDe(que);
-      if (ev.target.closest('#ac-gratis')) { if (antes > 0 && antes <= vipMinGratis() * 60 + 1) { aplicarAcelerador(que, antes + 2); sonar('magia'); despues(antes, '🆓 VIP ' + vipNivel()); } return; }
+      if (ev.target.closest('#ac-gratis')) { if (antes > 0 && antes <= minGratisObra() * 60 + 1) { aplicarAcelerador(que, antes + 2); sonar('magia'); despues(antes, '🆓 ' + L('Gratis', 'Free')); } return; }
       if (fin) {
         if (fin.disabled || antes <= 0) return;
         var g0 = estado.gemas; gemasOk = true; try { terminarConGemas(que); } finally { gemasOk = false; } /* v9.97: al primer toque */
@@ -11892,6 +11895,8 @@
       '<div class="bg-barra"><i style="width:' + pct + '%"></i><span>' + formatoNumero(lleva) + ' / ' + formatoNumero(BONO_GEMAS.meta) + ' ' + L('gemas', 'gems') + ' · ' + N(BONO_GEMAS.premio) + '</span></div></div></div>';
   }
   function vipMinGratis(n) { return 5 + 2 * ((n || vipNivel()) - 1); }
+  /* v12.58 (Felix: «ponerle a los clientes las cosas fáciles para construir»): TODOS terminan gratis los últimos 5 min de una obra; el VIP suma sus minutos encima */
+  function minGratisObra() { return 5 + (vipNivel() > 0 ? vipMinGratis() : 0); }
   function vipProd(n) { return 0.03 * (n || vipNivel()); }
   function vipCombate(n) { return Math.max(0, (n || vipNivel()) - 5) * 0.01; }
   function vipSumar(n) {
@@ -12690,6 +12695,7 @@
     if (p.gemas) l.push({ ico: GEMA_HTML, nom: L('Gemas', 'Gems'), n: p.gemas });
     if (p.objeto) l.push({ ico: OBJETOS[p.objeto].icono, nom: N(p.objeto), n: 1 });
     if (p.objetos) Object.keys(p.objetos).forEach(function (k) { l.push({ ico: OBJETOS[k].icono, nom: N(k), n: p.objetos[k] }); });
+    if (p.objs) Object.keys(p.objs).forEach(function (k) { if (OBJETOS[k]) l.push({ ico: OBJETOS[k].icono, nom: N(k), n: p.objs[k] }); }); /* v12.58 */
     if (p.tropas) Object.keys(p.tropas).forEach(function (t) { l.push({ ico: TROPAS[t] ? TROPAS[t].icono : '🛡️', nom: N(t), n: p.tropas[t] }); });
     if (p.piezas) p.piezas.forEach(function (pz) { l.push({ ico: icoPieza(pz), nom: nombrePieza(pz), n: 1 }); });
     if (p.heroe && HEROE[p.heroe]) l.push({ ico: '🦸', nom: L('Héroe ', 'Hero ') + NH(p.heroe), n: 1 }); /* v12.44: héroe en una compensación del dueño */
@@ -13738,7 +13744,7 @@ function abrirCompensar() {
     (EXTRA_COFRE[k] || []).forEach(function (e) { var pr = Math.round(e[2] * 100) + '%'; if (e[0].indexOf('tropa:') === 0) { var op = e[0].slice(6).split('|'); l.push(['⚔️', e[1] + ' ' + op.map(function (t) { return N(t); }).join(L(' o ', ' or ')), L('a veces ', 'sometimes ') + pr]); return; } if (e[0] === 'pieza') l.push([EQ.pechera.icono, L('Armadura o arma ', 'Armor or weapon ') + nomRarezaEq(e[1]), L('a veces ', 'sometimes ') + pr]); else if (OBJETOS[e[0]]) l.push([OBJETOS[e[0]].icono, N(e[0]) + (e[1] > 1 ? ' ×' + e[1] : ''), L('a veces ', 'sometimes ') + pr]); });
     if (o.da) Object.keys(o.da).forEach(function (r) { l.push([ICONO_RECURSO[r], T('r_' + r), formatoNumero(o.da[r])]); });
     if (o.tropas) Object.keys(o.tropas).forEach(function (t) { l.push([TROPAS[t].icono, N(t), '×' + o.tropas[t]]); });
-    if (o.segundos) l.push(['⏱️', o.soloInv ? L('Quita tiempo a una investigación', 'Takes time off a research') : L('Quita tiempo a una obra, entrenamiento o investigación', 'Takes time off a build, training or research'), fmtTiempo(o.segundos)]);
+    if (o.segundos) l.push(['⏱️', o.soloInv ? L('Quita tiempo a una investigación', 'Takes time off a research') : o.soloObra ? L('Quita tiempo a una obra (edificios, muralla y castillo)', 'Takes time off a build (buildings, wall and castle)') : L('Quita tiempo a una obra, entrenamiento o investigación', 'Takes time off a build, training or research'), fmtTiempo(o.segundos)]);
     if (o.acelera) l.push(['⏩', L('Adelanta todas las obras', 'Speeds up all builds'), fmtTiempo(ACELERADOR_SEG)]);
     if (o.escudo) l.push(['🛡️', L('Nadie te puede atacar durante', 'No one can attack you for'), o.escudo + ' h']);
     if (o.exp) l.push(['📘', L('Experiencia para un héroe', 'Experience for a hero'), formatoNumero(o.exp)]);
@@ -14719,7 +14725,8 @@ function abrirCompensar() {
     else if (a === 'armas') forjarArmas(b.getAttribute('data-tipo'), false);
     else if (a === 'armas-gemas') forjarArmas(b.getAttribute('data-tipo'), true);
     else if (a === 'abrir-mercado') abrirPanelMercado();
-    else if (a === 'chat-canal') { var cc = b.getAttribute('data-c'); sonar('click'); abrirPanelChat(cc === 'global' ? 'global' : cc === 'pv' ? 'pv' : (canalAlianza() || 'al')); }
+    else if (a === 'chat-canal') { var cc = b.getAttribute('data-c'); sonar('click'); abrirPanelChat(cc === 'global' ? 'global' : cc === 'pv' ? 'pv' : cc === 'mando' ? (canalMando() || canalAlianza() || 'al') : (canalAlianza() || 'al')); }
+    else if (a === 'al-chat') { var cq = b.getAttribute('data-c'); sonar('click'); abrirPanelChat(cq === 'mando' ? (canalMando() || canalAlianza() || 'al') : (canalAlianza() || 'al')); } /* v12.58 */
     else if (a === 'chat-pv-abrir') { sonar('click'); abrirPrivado(b.getAttribute('data-uid'), b.getAttribute('data-n')); }
     else if (a === 'chat-pv-vaciar') { sonar('click'); Cuentas.vaciarPrivados().then(function () { consejoTemporal(L('Conversaciones borradas.', 'Conversations cleared.')); }).catch(function () { consejoTemporal(T('chat_error')); }); }
     else if (a === 'chat-enviar') enviarMensaje();
@@ -15222,7 +15229,7 @@ function abrirCompensar() {
   $('bo-acelerar').addEventListener('click', function () {
     var q = $('barra-obra').dataset.que; if (!q || enMenu) return;
     var f = faltaDe(q);
-    if (f > 0 && f <= vipMinGratis() * 60) { aplicarAcelerador(q, f + 2); sonar('magia'); consejoTemporal('🆓 ' + L('Obra terminada gratis (VIP ', 'Build finished for free (VIP ') + vipNivel() + ')'); guardar(true); actualizarHUD(); return; }
+    if (f > 0 && f <= minGratisObra() * 60) { aplicarAcelerador(q, f + 2); sonar('magia'); consejoTemporal('🆓 ' + L('Obra terminada gratis', 'Build finished for free') + (vipNivel() ? ' (VIP ' + vipNivel() + ')' : '')); guardar(true); actualizarHUD(); return; }
     sonar('click'); abrirAcelerar(q);
   });
   $('bo-txt').addEventListener('click', function () { var q = $('barra-obra').dataset.que || ''; if (enMenu) return; sonar('click'); if (q === 'castillo') { enfocar(castillo.position); abrirPanelCastillo(); } else if (q.indexOf('obra:') === 0) { var si = +q.split(':')[1]; enfocar(slots[si].pos); abrirPanelEdificio(si); } });
@@ -15959,7 +15966,7 @@ function abrirCompensar() {
     var v = $('acelerar-elegir'); if (v) v.remove();
     var falta = (m.llega - Date.now()) / 1000, gem = estado.gemas || 0, moch = estado.mochila || {};
     if (falta < 2) { consejoTemporal(L('Ya casi llegan.', 'Almost there.')); return; } // v8.09
-    var lista = ['marcha_rapida'].concat(ACELERADORES.filter(function (k) { return !OBJETOS[k].soloInv; }).sort(function (a, b) { return OBJETOS[a].segundos - OBJETOS[b].segundos; }));
+    var lista = ['marcha_rapida'].concat(ACELERADORES.filter(function (k) { return !OBJETOS[k].soloInv && !OBJETOS[k].soloObra; }).sort(function (a, b) { return OBJETOS[a].segundos - OBJETOS[b].segundos; }));
     var tengo = lista.filter(function (k) { return (moch[k] || 0) > 0; });
     var filas = lista.map(function (k) { /* v8.78: siempre todos (desde 1 minuto): los que tienes con Usar, los demás con Compra y usa */
       var n = moch[k] || 0, o = OBJETOS[k] || {}, it = TIENDA.filter(function (x) { return x.id === k; })[0], mitad = k === 'marcha_rapida', cubre = !mitad && o.segundos >= falta;
@@ -16161,13 +16168,18 @@ function abrirCompensar() {
     return s;
   }
   function canalAlianza() { return estado.alianza ? 'al_' + estado.alianza : null; }
+  /* v12.58 (dueño y Felix: «un lugar donde el canciller, oficiales y vicecanciller puedan organizar estrategias sin que los demás miembros estén»):
+     canal mando_TAG solo para Canciller, Vicecanciller, Mariscal y Oficial. Lo protege nube/firestore.rules (enCanal), no solo el botón. */
+  var RANGOS_MANDO = ['canciller', 'vice', 'mariscal', 'oficial'];
+  function canalMando() { if (!estado.alianza || !hayCuenta() || !alCache || !alCache.al || alCache.al.tag !== estado.alianza) return null; return RANGOS_MANDO.indexOf(rangoAl(alCache.al, Cuentas.usuario().uid)) >= 0 ? 'mando_' + estado.alianza : null; }
+  function esMando(c) { return String(c || '').indexOf('mando_') === 0; }
   function bloqueados() { return estado.bloqueados || (estado.bloqueados = []); }
   // escuchar los dos canales mientras haya cuenta (para el numerito de mensajes nuevos)
   function iniciarChat() {
     if (!hayCuenta()) return;
     var uid = Cuentas.usuario().uid;
     if (chat.uid !== uid) { for (var k in chat.escucha) { try { chat.escucha[k](); } catch (e) {} } chat.escucha = {}; chat.msgs = {}; chat.uid = uid; }
-    ['global', canalAlianza()].forEach(function (c) {
+    ['global', canalAlianza(), canalMando()].forEach(function (c) {
       if (!c || chat.escucha[c]) return;
       chat.escucha[c] = Cuentas.escucharChat(c, function (lista) {
         if (lista === null) { chat.msgs[c] = []; return; }
@@ -16182,14 +16194,14 @@ function abrirCompensar() {
     // la conversación privada abierta
     if (chat.pv && !chat.escucha[chat.pv.canal]) { var cp = chat.pv.canal; chat.escucha[cp] = Cuentas.escucharChat(cp, function (lista) { chat.msgs[cp] = lista || []; if (panelActual && panelActual.tipo === 'chat' && chat.canal === cp) pintarMensajes(true); }); }
     // si cambió de hermandad, deja el canal viejo
-    Object.keys(chat.escucha).forEach(function (c) { if (c !== 'global' && c !== canalAlianza() && !(chat.pv && c === chat.pv.canal)) { try { chat.escucha[c](); } catch (e) {} delete chat.escucha[c]; delete chat.msgs[c]; } });
+    Object.keys(chat.escucha).forEach(function (c) { if (c !== 'global' && c !== canalAlianza() && c !== canalMando() && !(chat.pv && c === chat.pv.canal)) { try { chat.escucha[c](); } catch (e) {} delete chat.escucha[c]; delete chat.msgs[c]; } });
   }
   function nuevosEn(c) {
     var l = chat.msgs[c] || [], v = chat.visto[c] || 0, yo = hayCuenta() ? Cuentas.usuario().uid : '';
     return l.filter(function (m) { return m.fecha > v && m.uid !== yo && bloqueados().indexOf(m.uid) < 0; }).length;
   }
   function actualizarBadgeChat() {
-    var n = nuevosEn('global') + (canalAlianza() ? nuevosEn(canalAlianza()) : 0) + nuevosPrivados();
+    var n = nuevosEn('global') + (canalAlianza() ? nuevosEn(canalAlianza()) : 0) + (canalMando() ? nuevosEn(canalMando()) : 0) + nuevosPrivados();
     ponerBadge('badge-chat', n ? (n > 9 ? '9+' : n) : '');
   }
   function marcarVistoChat(c) {
@@ -16203,8 +16215,9 @@ function abrirCompensar() {
   function abrirPanelChat(canal) {
     if (canal) chat.canal = canal;
     if (!esPv(chat.canal) && chat.canal !== 'global' && !canalAlianza()) chat.canal = 'al';
-    var html = '<div class="subtabs chat-tabs">' + [['global', L('Global', 'Global'), nuevosEn('global')], ['al', L('Alianza', 'Alliance'), canalAlianza() ? nuevosEn(canalAlianza()) : 0], ['pv', L('Privado', 'Private'), nuevosPrivados()]].map(function (p) {
-      var activo = p[0] === 'global' ? chat.canal === 'global' : p[0] === 'pv' ? esPv(chat.canal) : (chat.canal !== 'global' && !esPv(chat.canal));
+    if (esMando(chat.canal) && chat.canal !== canalMando()) chat.canal = canalAlianza() || 'al';
+    var html = '<div class="subtabs chat-tabs">' + [['global', L('Global', 'Global'), nuevosEn('global')], ['al', L('Alianza', 'Alliance'), canalAlianza() ? nuevosEn(canalAlianza()) : 0], ['pv', L('Privado', 'Private'), nuevosPrivados()]].concat(canalMando() ? [['mando', '🛡️ ' + L('Mandos', 'Officers'), nuevosEn(canalMando())]] : []).map(function (p) {
+      var activo = p[0] === 'global' ? chat.canal === 'global' : p[0] === 'pv' ? esPv(chat.canal) : p[0] === 'mando' ? esMando(chat.canal) : (chat.canal !== 'global' && !esPv(chat.canal) && !esMando(chat.canal));
       return '<button data-accion="chat-canal" data-c="' + p[0] + '" class="' + (activo ? 'activo' : '') + '">' + p[1] + (p[2] && !activo ? ' <span class="chat-n">' + p[2] + '</span>' : '') + '</button>';
     }).join('') + '</div>';
     if (!hayCuenta()) html += '<p class="nota">' + T('chat_cuenta') + '</p>';
@@ -16222,6 +16235,7 @@ function abrirCompensar() {
     }
     else if (chat.canal === 'al' || (chat.canal !== 'global' && !canalAlianza())) html += '<p class="nota">' + T('chat_sin_alianza') + '</p>';
     else {
+      if (esMando(chat.canal)) html += '<p class="nota chat-mando">🛡️ ' + L('Chat de mandos: solo lo ven el Canciller, los Vicecancilleres, los Mariscales y los Oficiales de tu alianza.', 'Officers chat: only the Chancellor, Vice-chancellors, Marshals and Officers of your alliance can see it.') + '</p>';
       html += '<div class="chat-lista" id="chat-lista"></div>' +
         '<div class="chat-escribir"><input id="chat-texto" maxlength="200" autocomplete="off" placeholder="' + T('chat_escribe') + '">' + (chat.canal === canalAlianza() ? '<button class="chat-mas" data-accion="chat-ayuda" title="' + L('Solicitar ayuda a la alianza', 'Ask the alliance for help') + '" aria-label="' + L('Solicitar ayuda a la alianza', 'Ask the alliance for help') + '">+</button>' : '') + '<button class="comprar naranja" data-accion="chat-enviar">➤</button></div>' + // v7.98: botón + como en los juegos de castillos
         '<p class="nota chat-normas">' + T('chat_normas') + (bloqueados().length ? ' · ' + T('chat_bloqueados', { n: bloqueados().length }) : '') + '</p>';
