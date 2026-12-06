@@ -13757,8 +13757,7 @@
         '<div class="tg-paq-cosas"><span><span class="ico gema"></span><b>' + formatoNumero(p.gemas) + '</b></span>' + p.cosas.map(function (c) { return '<span>' + OBJETOS[c[0]].icono + '<b>×' + c[1] + '</b><small>' + N(c[0]) + '</small></span>'; }).join('') + '</div>' +
         '<button class="az-b verde tg-comprar" data-accion="paquete-oferta" data-i="' + i + '">US$ ' + p.precio + '</button></div>';
     });
-    /* v12.37 (dueño, su foto): el aviso salía siempre aunque Stripe ya cobra; ahora dice lo mismo que la pestaña Gemas */
-    h += '<p class="nota" style="opacity:.8">💳 ' + (window.Pagos && Pagos.activo() ? L('Pago seguro con tarjeta (Stripe). Lo que compras llega solo al volver al juego.', 'Secure card payment (Stripe). What you buy arrives by itself when you come back.') : L('Las compras con dinero real todavía no están activas: no se cobra nada.', 'Real-money purchases are not active yet: nothing is charged.')) + '</p>';
+    /* v12.38 (dueño): sin aviso de pago debajo de los paquetes */
     if (window.TKPaqReino) h = h.replace('<p class="pr-nota">', TKPaqReino.html() + '<p class="pr-nota">'); /* v12.35 */
     abrirPanel(L('Tienda', 'Shop'), h, { tipo: 'tienda' }); $('panel').classList.add('iv-panel', 'tg-panel');
   }
