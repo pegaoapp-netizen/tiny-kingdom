@@ -10443,7 +10443,7 @@
     if (a === 'reclutar') { abrirPanelHeroes(); setTimeout(function () { $('panel').scrollTop = 99999; }, 30); }
     else if (a === 'oleadas') abrirPanelConquista();
     else if (a === 'diario') abrirPanelMochila();
-    else if (a === 'tienda') abrirPanelTienda();
+    else if (a === 'tienda') { pestTiendaArriba = 'tienda'; abrirPanelTienda(); } /* v12.56 */
   }
   function ofertaFragmentos(id) {
     var e = estado.heroes[id]; if (!e || estado.ofertaFrag === hoyTexto()) return;
@@ -15103,7 +15103,7 @@
   botonMenu('btn-conquista', ['conquista'], function () { if (campanaBloqueada()) return; /* v12.09 */ vistos().campana = estado.oleada; ponerBadge('badge-conquista', ''); /* v10.42 (dueño): al abrir Campaña su «1» se borra (antes el mapa abría sin marcarla vista) */ if (window.TKMapa && !oleadaActiva && TKMapa.abrir()) return; abrirPanelConquista(); }); // v9.00: el botón Campaña abre el mapa (las Etapas siguen dentro)
   botonMenu('btn-heroes', ['tropas', 'invocar', 'heroes', 'heroe', 'reclutado'], function () { abrirPanelHeroes(); }); /* v9.59 (dueño): el botón de abajo es Héroes; las tropas están en el Cuartel y en el Punto de reunión */
   botonMenu('btn-mochila', ['mochila'], function () { if (panelActual && panelActual.tipo === 'tienda' && pestTiendaArriba === 'mios' && !$('panel').classList.contains('oculto')) { cerrarPanel(); return; } pestTiendaArriba = 'mios'; abrirMisObjetos(); }); /* v9.57 (dueño): un solo inventario: el mismo de Tienda › Mis objetos */
-  botonMenu('btn-tienda', ['tienda'], function () { abrirPanelTienda(); });
+  botonMenu('btn-tienda', [], function () { if (panelActual && panelActual.tipo === 'tienda' && pestTiendaArriba !== 'mios' && !$('panel').classList.contains('oculto')) { cerrarPanel(); return; } pestTiendaArriba = 'tienda'; abrirPanelTienda(); }); /* v12.56 (dueño: «solo sale inventario»): después de abrir el Inventario, el botón Tienda abría Mis objetos */
   $('btn-ajustes').addEventListener('click', function () { sonar('click'); abrirPanelAjustes(); });
   $('btn-mundo').addEventListener('click', function () { if (enMenu) return; sonar('click'); salirModoColocar(); cerrarPanel(); if (enMundo) entrarCiudad(); else irAlMundo(); });
   $('mundo-volver').addEventListener('click', function () { sonar('click'); entrarCiudad(); });
