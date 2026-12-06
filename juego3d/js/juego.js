@@ -13072,11 +13072,20 @@
         caduco && pend ? '<p class="nota aviso-rojo">' + L('Esta recompensa caducó.', 'This reward expired.') + '</p>' : '<p class="nota">✓ ' + L('Cobrado', 'Claimed') + '</p>') +
       (m.ig && (!pend || caduco || m.igAbierto) ? '<button class="az-b verde comp-cobrar comp-ig-abrir" data-accion="co-ig" data-id="' + m.id + '">📸 ' + L('Abrir Instagram', 'Open Instagram') + ' @' + escaparHTML(m.ig) + '</button>' : ''); /* v11.93: el enlace siempre se puede tocar */
   }
+  /* v12.40 (dueño: «creé otra cuenta y me dio una compensación que di en la mañana; los que se registran después no tienen derecho»):
+     una compensación «para todos» solo la reciben las cuentas creadas ANTES de que se mandara. Las ♾️ (también a los nuevos, p. ej. la de Instagram) siguen llegando a todos. */
+  function esCompDeAntes(c) {
+    if (!c || c.para !== 'todos' || !c.fecha) return false;
+    if ((c.vence || 0) - c.fecha > 365 * 86400000) return false; /* ♾️ */
+    var u = window.firebase && firebase.auth && firebase.auth().currentUser, creada = u && u.metadata && Date.parse(u.metadata.creationTime);
+    return !!creada && creada > c.fecha + 60000;
+  }
   function revisarCompensaciones() {
     if (!hayCuenta() || !Cuentas.misCompensaciones) return;
     Cuentas.misCompensaciones().then(function (l) {
       var vistas = estado.compVistas || (estado.compVistas = {}), hubo = false;
       l.sort(function (a, b) { return a.fecha - b.fecha; }).forEach(function (c) {
+        if (!vistas[c.id] && esCompDeAntes(c)) { vistas[c.id] = 1; return; } /* v12.40 */
         if (vistas[c.id] || (c.vence && c.vence < Date.now())) return; vistas[c.id] = 1; hubo = true;
         if (window.TkSeguridad && TkSeguridad.pedir) TkSeguridad.pedir({ accion: 'compensacion', id: c.id }).catch(function () {}); /* mejora-seguridad: el servidor apunta lo que llega */
         nuevoCorreo('sistema', '🎁 ' + String(c.titulo || L('Compensación', 'Compensation')).slice(0, 80), c.deNombre || 'Brother Kingdom', '<p>' + escaparHTML(c.texto || '') + '</p>', c.premio || {}, (function () { var ex = { comp: true, vence: Math.min(c.vence || Infinity, Date.now() + 10 * 86400000) }, ig = (String(c.titulo || '') + ' ' + String(c.texto || '')).match(/instagram\.com\/([A-Za-z0-9_.]{1,30})/i); if (ig) ex.ig = ig[1]; return ex; /* v11.93: también si el enlace va en el título */ })()); /* v11.70: con enlace de Instagram, primero se abre el perfil */
