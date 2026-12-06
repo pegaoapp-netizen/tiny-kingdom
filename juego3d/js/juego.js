@@ -10474,7 +10474,7 @@
   function lanzado(id) { return heroesLanzados.indexOf(id) >= 0; }
   /* v10.52 (dueño): TROPAS NUEVAS y VILLAS 2–5 se sacan poco a poco desde la cuenta del dueño (config/heroes en la nube).
      Lo que no ha salido no se ve en el Cuartel ni se puede fundar. Cuando sale algo, a cada jugador le llega un correo. */
-  var TROPAS_LANZABLES = Object.keys(TROPAS).filter(function (k) { return TROPAS[k].lanzable; }), tropasLanzadas = [], villasLanzadas = null; /* null = sin límite (como antes) */
+  var TROPAS_LANZABLES = Object.keys(TROPAS).filter(function (k) { return TROPAS[k].lanzable; }), tropasLanzadas = [], villasLanzadas = []; /* v12.51 (dueño: «que nadie tenga la 2.ª ciudad»): antes null = todas abiertas si la config no traía «villas»; ahora cerradas hasta que el dueño las lance */
   /* v10.66 (dueño): OBJETOS DE CABALLERO CON FECHA DE SALIDA. El dueño elige el día de cada uno (config/heroes, campo cab).
      Hasta ese día no salen en el Torneo, los jefes de la Campaña ni el Azar premium. El dueño los tiene siempre para probarlos. */
   var cabFechas = {};
@@ -10520,7 +10520,7 @@
   function abrirLanzarHeroes() {
     if (!lanzadosOk && hayCuenta()) { consejoTemporal(L('Cargando lo que ya salió…', 'Loading what is already out…')); cargarLanzados(abrirLanzarHeroes); return; } /* v12.49 */
     var sel = heroesLanzados.slice(), selA = armadurasLanzadas.slice(); abrirLanzarHeroes.selA = selA;
-    var selT = tropasLanzadas.slice(), selV = villasLanzadas ? villasLanzadas.slice() : [2, 3, 4, 5]; abrirLanzarHeroes.selT = selT; abrirLanzarHeroes.selV = selV; /* v10.52 */
+    var selT = tropasLanzadas.slice(), selV = villasLanzadas ? villasLanzadas.slice() : []; /* v12.51: sin config, ninguna marcada */ abrirLanzarHeroes.selT = selT; abrirLanzarHeroes.selV = selV; /* v10.52 */
     var selC = JSON.parse(JSON.stringify(cabFechas)); abrirLanzarHeroes.selC = selC; /* v10.66 */
     function diaTxt(ms) { if (!ms) return ''; var d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
     function multPrev(l, id) { var g = heroesLanzados; heroesLanzados = l; multSalidaHeroe.c = null; var v = multSalidaHeroe(id); heroesLanzados = g; multSalidaHeroe.c = null; return v; }
