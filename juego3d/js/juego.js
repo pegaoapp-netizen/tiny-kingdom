@@ -1148,7 +1148,7 @@
     var tabla = que === 'castillo' ? TRABAJOS_CASTILLO : TRABAJOS_EDIFICIO, lista = [];
     for (var k in tabla) {
       var need = tabla[k][L] || 0; if (!need) continue;
-      var have = k === 'oleadas' ? Math.max(0, (estado.oleada || 1) - 1) : logro(k);
+      var have = k === 'oleadas' ? oleadasGanadas() : logro(k);
       lista.push({ k: k, need: need, have: Math.min(have, need), ok: have >= need });
     }
     return lista;
@@ -1218,7 +1218,7 @@
     { es: 'Construye una Cantera', en: 'Build a Quarry', ok: function () { return hayEdif('cantera'); }, p: { oro: 200, piedra: 300 } },
     { es: 'Construye un Cuartel', en: 'Build a Barracks', ok: function () { return hayEdif('cuartel'); }, p: { oro: 300, comida: 300 } },
     { es: 'Entrena 10 tropas', en: 'Train 10 troops', ok: function () { return logro('tropas') >= 10; }, p: { comida: 500 } },
-    { es: 'Gana la oleada 1', en: 'Win wave 1', ok: function () { return (estado.oleada || 1) > 1; }, p: { oro: 400 } },
+    { es: 'Gana 1 misión de la Campaña', en: 'Win 1 Campaign mission', ok: function () { return oleadasGanadas() > 0; }, p: { oro: 400 } },
     { es: 'Construye una Mina de oro', en: 'Build a Gold mine', ok: function () { return hayEdif('mina'); }, p: { oro: 400 } },
     { es: 'Recolecta tus campos 5 veces', en: 'Collect your fields 5 times', ok: function () { return logro('recolectas') >= 5; }, p: { madera: 500, piedra: 500 } },
     { es: 'Sube el Castillo a nivel 2', en: 'Upgrade the Castle to level 2', ok: function () { return (estado.castillo || 1) >= 2; }, p: { oro: 600 } },
@@ -1233,7 +1233,9 @@
   var pestMis = 'misiones';
   function sumaInvest() { var n = 0, iv = estado.invest || {}; for (var k in iv) n += iv[k] || 0; return n; }
   function nEdificios() { return slots.filter(function (s) { return s.edificio; }).length; }
-  function oleadasGanadas() { return Math.max(0, (estado.oleada || 1) - 1); }
+  /* v12.63 (dueño: «ya se hizo campaña y sigue saliendo»): las misiones del mapa de Campaña no subían estado.oleada. Ahora cuentan todas las victorias de Campaña */
+  function victoriasCampana() { var m = estado.campMapa && estado.campMapa.m, t = 0; if (m && typeof m === 'object') for (var k in m) t += Math.max(0, +(m[k] && m[k].n) || 0); return t; }
+  function oleadasGanadas() { return Math.max(0, (estado.oleada || 1) - 1, victoriasCampana()); }
   function nEd(t) { return function () { return edificiosDe(t).length; }; }
   function nvEd(t) { return function () { return nivelMayor(t); }; }
   function lg(k) { return function () { return logro(k); }; }
@@ -1252,7 +1254,7 @@
     { id: 'ejercito', ico: '⚔️', es: 'Haz más poderoso tu ejército', en: 'Make your army stronger', t: [
       tm('e_cuartel', 'Construye un Cuartel', 'Build a Barracks', nEd('cuartel'), 1, { oro: 400, comida: 400 }),
       tm('e_trop10', 'Entrena 10 tropas', 'Train 10 troops', lg('tropas'), 10, { comida: 600, objeto: 'acel_5m' }),
-      tm('e_ole1', 'Gana la oleada 1', 'Win wave 1', oleadasGanadas, 1, { oro: 500 }),
+      tm('e_ole1', 'Gana 1 misión de la Campaña', 'Win 1 Campaign mission', oleadasGanadas, 1, { oro: 500 }),
       tm('e_trop50', 'Entrena 50 tropas', 'Train 50 troops', lg('tropas'), 50, { comida: 2000, oro: 1000 }),
       tm('e_inv1', 'Investiga un nivel en la Academia', 'Research one level at the Academy', sumaInvest, 1, { oro: 800, piedra: 400 }),
       tm('e_camp', 'Vence un campamento en el Mundo', 'Beat a camp in the World', lg('campamentos'), 1, { oro: 1000, objeto: 'acel_15m' }),
@@ -1281,7 +1283,7 @@
   var MIS_DIA = [
     tm('d_rec', 'Recolecta tus campos 3 veces', 'Collect your fields 3 times', deHoy('recolectas'), 3, { madera: 600, piedra: 600 }),
     tm('d_trop', 'Entrena 10 tropas', 'Train 10 troops', deHoy('tropas'), 10, { comida: 800 }),
-    tm('d_ole', 'Gana 1 oleada', 'Win 1 wave', deHoy('oleadas'), 1, { oro: 800 }),
+    tm('d_ole', 'Gana 1 misión de la Campaña', 'Win 1 Campaign mission', deHoy('oleadas'), 1, { oro: 800 }),
     tm('d_acel', 'Usa 1 acelerador', 'Use 1 speed-up', deHoy('acel'), 1, { oro: 500 }),
     tm('d_todo', 'Completa las 4 misiones del día', 'Finish the 4 daily quests', function () { var h = misDia().hechas; return ['d_rec', 'd_trop', 'd_ole', 'd_acel'].filter(function (id) { return h[id]; }).length; }, 4, { gemas: 15, objeto: 'acel_15m' })
   ];
@@ -11954,7 +11956,7 @@
 
   // ---------- logros con medallas (bronce, plata, oro), cada medalla da su premio una vez ----------
   var LOGROS = [
-    { id: 'oleadas', ico: '⚔️', es: 'Defensor', en: 'Defender', txt: ['Gana oleadas', 'Win waves'], v: function () { return oleadasGanadas(); }, n: [5, 25, 100] },
+    { id: 'oleadas', ico: '⚔️', es: 'Defensor', en: 'Defender', txt: ['Gana misiones de la Campaña', 'Win Campaign missions'], v: function () { return oleadasGanadas(); }, n: [5, 25, 100] },
     { id: 'tropas', ico: '🛡️', es: 'General', en: 'General', txt: ['Entrena tropas', 'Train troops'], v: function () { return logro('tropas'); }, n: [50, 500, 5000] },
     { id: 'recolectas', ico: '🌾', es: 'Granjero', en: 'Farmer', txt: ['Recolecta tus campos', 'Collect your fields'], v: function () { return logro('recolectas'); }, n: [20, 200, 1000] },
     { id: 'campamentos', ico: '👹', es: 'Cazador', en: 'Hunter', txt: ['Vence campamentos', 'Beat camps'], v: function () { return logro('campamentos'); }, n: [1, 20, 100] },
