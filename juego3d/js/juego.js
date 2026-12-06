@@ -2767,6 +2767,10 @@
     var n = 1 + (Math.random() < 0.35 ? 1 : 0);
     estado.mochila[k] = (estado.mochila[k] || 0) + n;
     setTimeout(function () { consejoTemporal(OBJETOS[k].icono + ' +' + n + ' ' + N(k)); }, 1800);
+    /* v12.54 (dueño): los objetos para subir edificios también se ganan jugando: la mitad de las victorias en el mapa da uno
+       (Nv 5-7 Caracola, Nv 8-10 Flor de Coral, Nv 11+ Estrella de Mar). */
+    var ke = nv >= 11 ? 'estrella_mar' : nv >= 8 ? 'flor_coral' : 'caracola';
+    if (Math.random() < 0.5) { estado.mochila[ke] = (estado.mochila[ke] || 0) + 1; setTimeout(function () { consejoTemporal(OBJETOS[ke].icono + ' +1 ' + N(ke)); }, 3400); }
     return { k: k, n: n };
   }
   function premioBestia(n) {
@@ -4011,7 +4015,7 @@
   }
   // v6.87: objeto especial que pide la obra (se gasta al empezarla)
   function filaObjeto(k, n) { n = n || 1; var t = (estado.mochila && estado.mochila[k]) || 0; return { nombre: OBJETOS[k].icono + ' ' + N(k), pide: '×' + n, tiene: '×' + t, ok: t >= n || !!estado.dueno, k: k, n: n, objeto: true }; }
-  function gastarEspecial(que, L2) { var k = que === 'castillo' ? ESPECIAL_CASTILLO[L2] : ESPECIAL_EDIFICIO[L2]; if (k && estado.mochila && estado.mochila[k] > 0) estado.mochila[k]--;
+  function gastarEspecial(que, L2) { var k = que === 'castillo' ? ESPECIAL_CASTILLO[L2] : esCampo(que) ? null : ESPECIAL_EDIFICIO[L2]; /* v12.54: los campos no gastan objeto especial */ if (k && estado.mochila && estado.mochila[k] > 0) estado.mochila[k]--;
     var cr = cristalesAscension(L2, que === 'castillo'); if (cr && estado.mochila && !estado.dueno) estado.mochila[cr.k] = Math.max(0, (estado.mochila[cr.k] || 0) - cr.n); } // v7.14: cristales de ascensión
   function requisitosObra(que, L2) {
     var l = [];
@@ -4035,7 +4039,9 @@
     var REQ_SUAVE = 5; /* v11.98 (dueño): subir edificios y muralla hasta el Nv 5 solo pide el castillo a ese nivel */
     if (que === 'muralla' && L2 <= REQ_SUAVE) { l.push(filaReq('castillo', L2)); return l; }
     if (que === 'muralla') { l.push(filaReq('castillo', L2)); l.push(filaReq('cantera', Math.min(NIVEL_MAX, L2))); l.push(filaReq('jugador', L2 + 2)); if (ESPECIAL_EDIFICIO[L2]) l.push(filaObjeto(ESPECIAL_EDIFICIO[L2])); var crM = cristalesAscension(L2, false); if (crM) l.push(filaObjeto(crM.k, crM.n)); return l; }
-    if (ESPECIAL_EDIFICIO[L2]) l.push(filaObjeto(ESPECIAL_EDIFICIO[L2]));
+    /* v12.54 (dueño, queja de lur: «todos los edificios? eso no se sostiene»): los CAMPOS (granjas, minas, aserraderos, canteras del
+       campo) ya no piden Caracola, Flor de Coral ni Estrella de Mar. Solo los edificios de la ciudad y la muralla. */
+    if (ESPECIAL_EDIFICIO[L2] && !esCampo(que)) l.push(filaObjeto(ESPECIAL_EDIFICIO[L2]));
     var crE = cristalesAscension(L2, false); if (crE) l.push(filaObjeto(crE.k, crE.n));
     if (L2 >= 2) l.push(filaReq('castillo', L2));
     if (L2 >= 2 && L2 <= REQ_SUAVE) return l; /* v11.98: del Nv 2 al 5, nada más que el castillo */
@@ -4053,7 +4059,7 @@
     if (s) { cerrarPanel(); pestCuartel = 'detalles'; tropaDetalle = null; abrirPanelEdificio(s.i); return; }
     cerrarPanel(); consejoTemporal('🔨 ' + L('Construye ', 'Build ') + N(k) + L(' en una parcela libre.', ' on a free plot.')); abrirPanelConstruir();
   }
-  function faltaObra(que, L2) { var f = requisitosObra(que, L2).filter(function (x) { return !x.ok; }); return f.length ? L('Requiere: ', 'Requires: ') + f.slice(0, 3).map(function (x) { return x.nombre.replace(/^\S+ /, '') + ' ' + x.pide; }).join(L(' y ', ' and ')) : null; }
+  function faltaObra(que, L2) { var f = requisitosObra(que, L2).filter(function (x) { return !x.ok; }); return f.length ? L('Requiere: ', 'Requires: ') + f.slice(0, 3).map(function (x) { return (/^<img/.test(x.nombre) ? x.nombre.replace(/^<img[^>]*>\s*/, '') : x.nombre.replace(/^\S+ /, '')) + ' ' + x.pide; }).join(L(' y ', ' and ')) /* v12.54: sin el código del icono del objeto */ : null; }
   function botonFalta(txt) { return '<button class="comprar bloqueado-tr" disabled>🔒 ' + txt + '</button>'; }
   var pedidosCache = [];
   function htmlPedido(p, mio) {
