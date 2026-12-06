@@ -12016,6 +12016,7 @@
       '<label class="rg-celda"><span>' + L('Rareza', 'Rarity') + '</span><select class="campo" id="rg-eq-r">' + ['comun', 'raro', 'legendario', 'mitico'].map(function (r) { return '<option value="' + r + '"' + (r === 'legendario' ? ' selected' : '') + '>' + T('rareza_' + r) + '</option>'; }).join('') + '</select></label>' +
       '<label class="rg-celda"><span>' + L('Cantidad', 'Amount') + '</span><input class="campo" id="rg-eq-n" type="number" min="0" max="30" inputmode="numeric" placeholder="0"></label>' +
       '<label class="rg-celda"><span>' + L('Juego de héroe', 'Hero set') + '</span><select class="campo" id="rg-eq-s"><option value="">' + L('Ninguno (pieza normal)', 'None (normal piece)') + '</option>' + Object.keys(ARMADURA_HEROE).map(function (k) { return '<option value="' + k + '">' + NH(k) + ' · ' + ARMADURA_HEROE[k][en ? 'en' : 'es'] + '</option>'; }).join('') + '</select></label></div>' +
+      '<h4>🦸 ' + L('Héroe', 'Hero') + '</h4><div class="rg-rejilla"><label class="rg-celda"><span>' + L('Héroe para regalar', 'Hero to gift') + '</span><select class="campo" id="rg-heroe"><option value="">' + L('Ninguno', 'None') + '</option>' + HEROES.map(function (h) { return '<option value="' + h.id + '">' + NH(h.id) + ' · ' + T('rareza_' + h.rareza) + '</option>'; }).join('') + '</select></label></div>' + /* v12.43 (dueño): regalar un héroe */
       '<button class="comprar morado" data-accion="rg-set-completo">👑 ' + L('Regalar el juego completo (6 piezas) del héroe elegido', 'Gift the full 6-piece set of the chosen hero') + '</button>' +
       '<h4>💰 ' + L('Gemas y recursos', 'Gems and resources') + '</h4><div class="rg-rejilla">' +
       ['gemas', 'oro', 'comida', 'madera', 'piedra', 'hierro'].map(function (r) { return '<label class="rg-celda"><span>' + ICONO_RECURSO[r] + ' ' + (r === 'gemas' ? L('Gemas', 'Gems') : r === 'hierro' ? L('Mineral (hierro)', 'Ore (iron)') : T('r_' + r) || r) + '</span><input class="campo rg-r" data-r="' + r + '" type="number" min="0" max="1000000000000" inputmode="numeric" placeholder="0"></label>'; }).join('') + '</div>' +
@@ -12092,7 +12093,8 @@
     rgSetCompleto = false;
     for (var k = 0; k < ne; k++) { var pq = { t: $('rg-eq-t').value || TIPOS_EQ[Math.floor(Math.random() * TIPOS_EQ.length)], r: sj ? 'mitico' : ($('rg-eq-r').value || 'comun') }; if (sj) pq.s = sj; pz.push(pq); }
     var maxR = rgMaximo; rgMaximo = false;
-    if (!maxR && !nt && !gemas && !pz.length && !Object.keys(rec).length) { consejoTemporal(L('Elige al menos una cosa para regalar.', 'Choose at least one thing to give.')); sonar('error'); return; }
+    var hR = $('rg-heroe') && HEROE[$('rg-heroe').value] ? $('rg-heroe').value : ''; /* v12.43: va en la nota como [HEROE:id] (las reglas de la nube no cambian) */
+    if (!maxR && !hR && !nt && !gemas && !pz.length && !Object.keys(rec).length) { consejoTemporal(L('Elige al menos una cosa para regalar.', 'Choose at least one thing to give.')); sonar('error'); return; }
     var b = document.querySelector('#panel .rg-enviar'); if (b) b.disabled = true;
     var est = $('rg-estado'); if (!est && b) { est = document.createElement('p'); est.id = 'rg-estado'; est.className = 'nota'; b.parentNode.insertBefore(est, b.nextSibling); }
     function aviso(t, ok) { if (est) { est.textContent = t; est.style.color = ok ? '#7fe07a' : '#ff8a7a'; est.style.fontWeight = '700'; } consejoTemporal(t); }
@@ -12101,7 +12103,7 @@
     var listoR = false, tR = setTimeout(function () { if (listoR) return; listoR = true; if (b) b.disabled = false; rgSetCompleto = false; aviso(L('La nube no respondió. Revisa el internet y vuelve a tocar Enviar.', 'The cloud did not answer. Check the internet and tap Send again.'), false); sonar('error'); }, 15000);
     var nomDest = rgElegido.nombre;
     Cuentas.enviarRegalo({ de: Cuentas.usuario().uid, deNombre: String(Cuentas.nombrePublico()).slice(0, 30), para: rgElegido.uid, paraNombre: String(rgElegido.nombre).slice(0, 30),
-      tropas: tropasR, piezas: pz, gemas: gemas, recursos: rec, nota: ((maxR ? '[MAXIMO] ' : '') + String(($('rg-nota') && $('rg-nota').value) || '')).slice(0, 120), fecha: Date.now() })
+      tropas: tropasR, piezas: pz, gemas: gemas, recursos: rec, nota: ((maxR ? '[MAXIMO] ' : '') + (hR ? '[HEROE:' + hR + '] ' : '') + String(($('rg-nota') && $('rg-nota').value) || '')).slice(0, 120), fecha: Date.now() })
       .then(function () { if (listoR) return; listoR = true; clearTimeout(tR); sonar('magia'); abrirRegalar(); aviso('🎁 ' + L('¡Regalo enviado a ', 'Gift sent to ') + nomDest + '! ' + L('Le llega en menos de un minuto.', 'It arrives within a minute.'), true); })
       .catch(function (er) { if (listoR) return; listoR = true; clearTimeout(tR); if (b) b.disabled = false; rgSetCompleto = false; sonar('error');
         if (er && er.code === 'permission-denied') aviso(L('La nube dijo «sin permiso»: hay que publicar las reglas nuevas (firebase deploy --only firestore:rules en la carpeta nube) y entrar con la cuenta del dueño.', 'Cloud said permission denied: publish the new rules and sign in with the owner account.'), false);
@@ -12130,6 +12132,10 @@
           var r = g.recursos || {}; ['oro', 'comida', 'madera', 'piedra', 'hierro'].forEach(function (k) { var n = Math.min(TOPE_REGALO_REC, Math.floor(+r[k] || 0)); if (n > 0) { if (k === 'hierro') { estado.hierro = (estado.hierro || 0) + n; try { actualizarHUD(); } catch (e) {} } else sumarRecurso(k, n); partes.push(n + ' ' + ICONO_RECURSO[k]); } }); // v7.45: también mineral
           // v7.43: regalo «todo al máximo» del dueño: se aplica en este reino (esperando a que no haya oleada)
           var esMax = String(g.nota || '').indexOf('[MAXIMO]') === 0; if (esMax) { g.nota = String(g.nota).slice(8).trim(); partes.push(L('👑 Tu reino al máximo', '👑 Your kingdom maxed out')); maximoPorRegalo(); }
+          var mh = /^\[HEROE:([a-z0-9_]{1,20})\]\s*/.exec(String(g.nota || '')); /* v12.43: héroe regalado por el dueño */
+          if (mh) { g.nota = String(g.nota).slice(mh[0].length); var hid = mh[1]; if (HEROE[hid]) { estado.heroes = estado.heroes || {};
+            if (!estado.heroes[hid]) { estado.heroes[hid] = { nivel: 1, estrellas: 1, frag: 0 }; if (estado.medH) delete estado.medH[hid]; try { cargarModelosHeroes(); } catch (e) {} partes.push('🦸 ' + L('Héroe ', 'Hero ') + NH(hid)); }
+            else { estado.heroes[hid].frag = (estado.heroes[hid].frag || 0) + 30; partes.push('🦸 ' + NH(hid) + ' ' + L('(ya lo tenías: +30 fragmentos)', '(already owned: +30 fragments)')); } } }
           var de = g.deNombre || 'MaikelR';
           sonar('magia'); chispas(new V3(0, 6, 0), 0xffd24a, 30, 5);
           consejoTemporal('🎁 ' + L('¡Regalo del dueño ', 'Gift from the owner ') + escaparHTML(de) + '!');
