@@ -2783,3 +2783,4 @@ html body #panel#panel.rul-panel .rul-centro small { display: inline-flex !impor
 #panel .tk-pr .tk-pr-h small { font-size: 10px; color: #cdb88e; line-height: 1.1; text-align: center; }
 #panel .tk-pr .tk-pr-h.sel { border-color: #5ad86a; background: rgba(40,120,50,.35); box-shadow: 0 0 8px #5ad86a88; }
 #panel .tk-pr .tk-pr-i { width: 34px; height: 34px; object-fit: contain; }
+#panel .tk-pr .tk-pr-aviso { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: #7a1a14; color: #fff !important; font: 600 13px system-ui; line-height: 1.3; }
