@@ -1132,7 +1132,7 @@
     escena.add(insigniaCastillo);
   }
   function danoCastillo() { return CASTILLO.dano + ((estado.castillo || 1) - 1) * MEJORA_CASTILLO.dano; }
-  function costoCastillo(L) { return { oro: MEJORA_CASTILLO.costo[L - 1], madera: MEJORA_CASTILLO.madera[L - 1], piedra: MEJORA_CASTILLO.piedra[L - 1] }; }
+  function costoCastillo(L) { return conTodosRec({ oro: MEJORA_CASTILLO.costo[L - 1], madera: MEJORA_CASTILLO.madera[L - 1], piedra: MEJORA_CASTILLO.piedra[L - 1] }); }
   function tiempoCastillo(L) { return MEJORA_CASTILLO.tiempo[L - 1] * (1 - bono('obras')); }
   function andamiosDelCastillo(mostrar) {
     andamiosCastillo.forEach(function (a) { escena.remove(a); }); andamiosCastillo = [];
@@ -5054,9 +5054,11 @@
     pulso('pill-' + (r === 'oro' ? 'monedas' : r));
     actualizarHUD();
   }
-  function costoEdif(tipo, i) { var d = EDIFICIOS[tipo]; return { oro: d.costo[i], madera: d.madera ? d.madera[i] : 0, piedra: d.piedra ? d.piedra[i] : 0 }; }
-  function costoMuralla(i) { return { oro: MURALLA.costo[i], madera: MURALLA.madera[i], piedra: MURALLA.piedra[i] }; }
-  function costoBarricada(i) { return { oro: BARRICADA.costo[i], madera: BARRICADA.madera[i], piedra: BARRICADA.piedra[i] }; }
+  /* v12.47 (dueño): cada construcción y mejora pide TODOS los recursos: también comida (como la madera) y hierro (la mitad de la piedra) */
+  function conTodosRec(c) { if (!c) return c; var base = c.madera || c.oro || 0; if (!c.comida) c.comida = base; if (!c.hierro) c.hierro = Math.round((c.piedra || base) / 2); return c; }
+  function costoEdif(tipo, i) { var d = EDIFICIOS[tipo]; return conTodosRec({ oro: d.costo[i], madera: d.madera ? d.madera[i] : 0, piedra: d.piedra ? d.piedra[i] : 0 }); }
+  function costoMuralla(i) { return conTodosRec({ oro: MURALLA.costo[i], madera: MURALLA.madera[i], piedra: MURALLA.piedra[i] }); }
+  function costoBarricada(i) { return conTodosRec({ oro: BARRICADA.costo[i], madera: BARRICADA.madera[i], piedra: BARRICADA.piedra[i] }); }
   function costoTropa(tipo) { var d = TROPAS[tipo], x = COSTO_TROPA_EXTRA[tipo] || [0, 0]; return { oro: d.costo, comida: d.comida || 0, madera: x[0], piedra: x[1] }; } /* v10.17: + madera y piedra */
   function pagarViejo(monedas, gemas) {
     if (monedas && !estado.oroInfinito && estado.monedas < monedas) { consejoTemporal(T('sin_monedas')); sonar('error'); return false; }
@@ -5569,7 +5571,7 @@
   function cancelarObra(i) {
     var s = slots[i]; if (!s || !s.obra) return;
     var o = s.obra, c = costoEdif(o.tipo, o.nivel - 1), dev = {};
-    ['oro', 'madera', 'piedra'].forEach(function (r) { if (c[r]) dev[r] = Math.floor(c[r] / 2); });
+    ['oro', 'comida', 'madera', 'piedra', 'hierro'].forEach(function (r) { if (c[r]) dev[r] = Math.floor(c[r] / 2); });
     var txt = Object.keys(dev).map(function (r) { return formatoNumero(dev[r]) + ' ' + NOMBRE_R[r][estado.idioma === 'en' ? 1 : 0].toLowerCase(); }).join(', ');
     confirmarJuego('✖ ' + L('¿Cancelar la obra?', 'Cancel the build?'), escaparHTML(N(o.tipo)) + ' (' + L('Nv ', 'Lv ') + o.nivel + '). ' + L('Recuperas la mitad de los materiales: ', 'You get half the materials back: ') + txt + '.', L('Sí, cancelar', 'Yes, cancel'), function () {
       if (s.obra !== o) return;
@@ -8133,19 +8135,19 @@
 
   function htmlCosto(c) {
     var h = '';
-    ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) {
+    ['oro', 'comida', 'madera', 'piedra', 'hierro'].forEach(function (r) {
       if (!c[r]) return;
       var ok = estado.oroInfinito || cantidad(r) >= c[r];
       h += '<span class="costo-r' + (ok ? '' : ' no') + '">' + (r === 'oro' ? '<span class="ico moneda"></span>' : '<span class="emo">' + ICONO_RECURSO[r] + '</span>') + c[r] + '</span>';
     });
     return h;
   }
-  var NOMBRE_R = { oro: ['Oro', 'Gold'], comida: ['Comida', 'Food'], madera: ['Madera', 'Wood'], piedra: ['Piedra', 'Stone'] };
+  var NOMBRE_R = { oro: ['Oro', 'Gold'], comida: ['Comida', 'Food'], madera: ['Madera', 'Wood'], piedra: ['Piedra', 'Stone'], hierro: ['Hierro', 'Iron'] };
   function tablaRequisitos(costo, filas, seg) {
     var h = '<table class="req"><tr><th>' + L('Tipo', 'Type') + '</th><th>' + L('Pide', 'Required') + '</th><th>' + L('Tienes', 'You own') + '</th></tr>';
     (filas || []).forEach(function (f) { var ir = !f.ok && f.k && (EDIFICIOS[f.k] || f.k === 'castillo' || f.k === 'muralla') ? ' <button class="req-ir" data-accion="req-ir" data-k="' + f.k + '"' + (f.inv ? ' data-inv="' + f.inv + '"' : '') + '>' + L('Ir', 'Go') + '</button>' : ''; // v8.00: «Ir» al edificio que falta
       h += '<tr class="' + (f.ok ? 'si' : 'no') + '"><td>' + f.nombre + '</td><td>' + f.pide + '</td><td>' + (f.ok ? '✅ ' : '❌ ') + f.tiene + ir + '</td></tr>'; });
-    ['comida', 'madera', 'piedra', 'oro'].forEach(function (r) {
+    ['comida', 'madera', 'piedra', 'hierro', 'oro'].forEach(function (r) {
       if (!costo[r]) return;
       var ok = estado.oroInfinito || cantidad(r) >= costo[r];
       h += '<tr class="' + (ok ? 'si' : 'no') + '"><td>' + ICONO_RECURSO[r] + ' ' + NOMBRE_R[r][estado.idioma === 'en' ? 1 : 0] + '</td><td>' + formatoNumero(costo[r]) + '</td><td>' + (ok ? '✅ ' : '❌ ') + formatoNumero(cantidad(r)) + '</td></tr>';
@@ -8159,7 +8161,7 @@
   var IR_TRABAJO = { campamentos: 'tr-ir-camp', recolectas: 'tr-ir-campos', tropas: 'tr-ir-tropas' };
   function filasTrabajos(que, L2) { return trabajosPara(que, L2).map(function (x) { var ok = x.ok || estado.dueno; return { nombre: '📋 ' + T('tr_' + x.k, { n: x.need }) + (!ok && IR_TRABAJO[x.k] ? ' <button class="comprar mini naranja tr-ir" data-accion="' + IR_TRABAJO[x.k] + '">' + L('Ir ›', 'Go ›') + '</button>' : ''), pide: x.need, tiene: x.have, ok: ok }; }); }
   // dos botones como en los juegos de reino: Construir (azul) y Construcción instantánea (verde, con gemas)
-  function faltanRecursos(costo) { var f = {}, n = 0; ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { var q = Math.max(0, (costo[r] || 0) - (estado.oroInfinito ? Infinity : cantidad(r))); if (q > 0) { f[r] = Math.ceil(q); n += q; } }); return n > 0 ? { f: f, n: n } : null; }
+  function faltanRecursos(costo) { var f = {}, n = 0; ['oro', 'comida', 'madera', 'piedra', 'hierro'].forEach(function (r) { var q = Math.max(0, (costo[r] || 0) - (estado.oroInfinito ? Infinity : cantidad(r))); if (q > 0) { f[r] = Math.ceil(q); n += q; } }); return n > 0 ? { f: f, n: n } : null; }
   function gemasRecursos(fr) { return fr ? Math.max(1, Math.ceil(fr.n / 400)) : 0; }
   function botonesObra(costo, seg, accion, accionYa, extra, texto, bloqueado, que) {
     if (bloqueado) return '<div class="obra-botones">' + bloqueado + '</div>';
@@ -9065,11 +9067,11 @@
   }
   // tabla Tipo · Necesitas · Tienes con ✔ verde o ✖ rojo
   function tablaVentana(costo, filas) {
-    var IMG = { comida: 'r_comida', madera: 'r_madera', piedra: 'r_piedra', oro: 'r_oro' };
+    var IMG = { comida: 'r_comida', madera: 'r_madera', piedra: 'r_piedra', hierro: 'r_hierro', oro: 'r_oro' };
     function ok(b) { return '<span class="ve-ok ' + (b ? 'si' : 'no') + '">' + (b ? '✔' : '✖') + '</span>'; }
     var h = '<table class="ve-tabla"><tr><th>' + L('Tipo', 'Type') + '</th><th>' + L('Necesitas', 'Required') + '</th><th>' + L('Tienes', 'You have') + '</th></tr>';
     (filas || []).forEach(function (q) { var ir = !q.ok && q.k && (EDIFICIOS[q.k] || q.k === 'castillo' || q.k === 'muralla') ? ' <button class="req-ir" data-accion="req-ir" data-k="' + q.k + '"' + (q.inv ? ' data-inv="' + q.inv + '"' : '') + '>' + L('Ir', 'Go') + '</button>' : ''; h += '<tr class="' + (q.ok ? 'si' : 'no') + '"><td>' + q.nombre + '</td><td>' + q.pide + '</td><td>' + ok(q.ok) + q.tiene + ir + '</td></tr>'; }); // v8.00: «Ir»
-    ['comida', 'madera', 'piedra', 'oro'].forEach(function (r) {
+    ['comida', 'madera', 'piedra', 'hierro', 'oro'].forEach(function (r) {
       if (!costo[r]) return;
       var b = estado.oroInfinito || cantidad(r) >= costo[r];
       h += '<tr class="' + (b ? 'si' : 'no') + '"><td><img class="ve-r" src="iconos/ui/' + IMG[r] + '.webp" alt="">' + NOMBRE_R[r][estado.idioma === 'en' ? 1 : 0] + '</td><td>' + formatoNumero(costo[r]) + '</td><td>' + ok(b) + formatoNumero(cantidad(r)) + '</td></tr>';
