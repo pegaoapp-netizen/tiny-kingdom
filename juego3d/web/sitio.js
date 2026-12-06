@@ -7,7 +7,7 @@
 var BK_CONTACTO = {
   correo: '',                       /* correo de soporte, p. ej. 'soporte@brotherkingdom.com' */
   tiendas: { appStore: '', googlePlay: '' },
-  redes: { facebook: '', instagram: '', tiktok: '', youtube: '', x: '', discord: '', whatsapp: '' }
+  redes: { facebook: '', instagram: 'https://www.instagram.com/brotherkingdomgame/', tiktok: 'https://www.tiktok.com/@brotherkingdomgame', youtube: '', x: '', discord: '', whatsapp: '' }
 };
 (function () {
   var html = document.documentElement, b = document.body;
