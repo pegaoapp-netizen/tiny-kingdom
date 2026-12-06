@@ -13364,8 +13364,10 @@
   }
   // ---------- v6.58: CENTRO DE PROMOCIONES (cada una con su tiempo, su premio y su punto rojo) ----------
   function finDeHoy() { var d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime(); }
-  function finDeSemana() { var d = new Date(); d.setHours(24, 0, 0, 0); d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); return d.getTime(); }
-  function semanaTexto() { var f = new Date(finDeSemana() - 1); return f.getFullYear() + '-' + (f.getMonth() + 1) + '-' + f.getDate(); }
+  /* v12.41: antes también se llamaba finDeSemana y PISABA a la del torneo (línea ~7696): el reloj del torneo semanal enseñaba el domingo a medianoche local
+     (sábado: «5 horas»; domingo: «6 días») aunque el torneo de verdad termina el lunes 00:00 UTC. Este es solo el de las ofertas y misiones de la semana. */
+  function finSemanaLocal() { var d = new Date(); d.setHours(24, 0, 0, 0); d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); return d.getTime(); }
+  function semanaTexto() { var f = new Date(finSemanaLocal() - 1); return f.getFullYear() + '-' + (f.getMonth() + 1) + '-' + f.getDate(); }
   var PROMOS = [
     { id: 'regalo', ico: '👑', dia: true, es: ['Regalo del Rey', 'Entra cada día y llévate tu regalo.'], en: ['King\'s gift', 'Come back every day for your gift.'], need: 0, premio: { fichas: 2, oro: 300 } },
     { id: 'cosecha', ico: '🌾', k: 'recolectas', es: ['Fiebre de la cosecha', 'Recolecta tus campos 30 veces esta semana.'], en: ['Harvest fever', 'Collect your fields 30 times this week.'], need: 30, premio: { objeto: 'cofre_plata', madera: 2000 } },
@@ -13386,7 +13388,7 @@
   function abrirPromos() {
     var ahora = Date.now();
     var html = '<p class="pr-nota">' + L('Completa las promociones antes de que se acabe el tiempo y reclama tu premio.', 'Finish promotions before time runs out and claim your prize.') + '</p><div class="pr-lista">' + htmlFinde() + PROMOS.map(function (x) {
-      var lista = promoLista(x), hecha = promoHecha(x), prog = Math.min(progresoPromo(x), x.need), fin = x.dia ? finDeHoy() : finDeSemana(), t = L(x.es[0], x.en[0]), d = L(x.es[1], x.en[1]);
+      var lista = promoLista(x), hecha = promoHecha(x), prog = Math.min(progresoPromo(x), x.need), fin = x.dia ? finDeHoy() : finSemanaLocal(), t = L(x.es[0], x.en[0]), d = L(x.es[1], x.en[1]);
       return '<div class="pr-fila' + (lista ? ' lista' : '') + '"><span class="pr-ico">' + x.ico + (lista ? '<i class="punto-rojo"></i>' : '') + '</span><div class="pr-dat"><div class="pr-top"><b>' + t + '</b><span class="pr-reloj">⏱ ' + fmtLargo((fin - ahora) / 1000) + '</span></div><small>' + d + '</small>' +
         (x.need ? '<div class="pr-barra"><i style="width:' + Math.round(prog / x.need * 100) + '%"></i><span>' + prog + ' / ' + x.need + '</span></div>' : '') +
         '<div class="pr-premio">🎁 ' + textoPremioPromo(x.premio) + '</div></div>' +
@@ -13760,7 +13762,7 @@
     { id: 'pirata', ico: '🏴‍☠️', nombre: ['Tesoro del Pirata', "Pirate's treasure"], gemas: 700, cosas: [['cofre_oro', 2], ['libro_gra', 2], ['acel_8h', 2], ['portal_elegir', 1]], precio: '19,99', valor: 8 }
   ];
   function abrirPaquetes() {
-    var fin = finDeSemana(), h = tabsTienda('paquetes') + '<p class="pr-nota">' + L('Ofertas de la semana. Cada paquete trae gemas y objetos.', 'This week\'s offers. Each bundle brings gems and items.') + '</p>';
+    var fin = finSemanaLocal(), h = tabsTienda('paquetes') + '<p class="pr-nota">' + L('Ofertas de la semana. Cada paquete trae gemas y objetos.', 'This week\'s offers. Each bundle brings gems and items.') + '</p>';
     PAQUETES_OFERTA.forEach(function (p, i) {
       h += '<div class="tg-paq"><div class="tg-paq-cab"><span class="tg-paq-ico">' + p.ico + '</span><div><b>' + p.nombre[estado.idioma === 'en' ? 1 : 0] + '</b><small>⏱ ' + L('La oferta termina en ', 'Offer ends in ') + fmtLargo((fin - Date.now()) / 1000) + '</small></div><i class="tg-valor">' + L('Valor ', 'Value ') + p.valor + 'x</i></div>' +
         '<div class="tg-paq-cosas"><span><span class="ico gema"></span><b>' + formatoNumero(p.gemas) + '</b></span>' + p.cosas.map(function (c) { return '<span>' + OBJETOS[c[0]].icono + '<b>×' + c[1] + '</b><small>' + N(c[0]) + '</small></span>'; }).join('') + '</div>' +
