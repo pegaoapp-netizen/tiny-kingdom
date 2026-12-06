@@ -2735,6 +2735,9 @@ html body #panel#panel#panel .ico-acel .acel-tag { color: #fff !important; }
 .lista-construir > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .lista-construir > :not(.fila-construir) { grid-column: 1 / -1; }
 .lista-construir .carta.compacta > table.req, .lista-construir .carta.compacta > .banner-rojo, .lista-construir .carta.compacta > .obra-botones { grid-column: 1 / -1; min-width: 0; }
+/* v12.53 (dueño, foto del Castillo › Muralla): en cualquier carta compacta el aviso rojo, la tabla y los botones van a todo lo ancho (se metían en la columna de la foto, 46 px) */
+.carta.compacta > table.req, .carta.compacta > .banner-rojo, .carta.compacta > .obra-botones { grid-column: 1 / -1; min-width: 0; }
+.carta.compacta > .banner-rojo { white-space: normal; }
 .lista-construir table.req { table-layout: fixed; word-break: break-word; }
 .lista-construir .banner-rojo { white-space: normal; }
 .lista-construir .dv-fila > div { flex: 1 1 auto; min-width: 0; }
