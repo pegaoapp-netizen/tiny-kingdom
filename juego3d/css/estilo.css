@@ -2774,3 +2774,12 @@ html.tk-ios #panel, html.tk-ios .panel-cab, html.tk-ios #panel .carta, html.tk-i
 
 /* v12.32 (dueño: «en la ruleta el 15 gemas del medio no se llega a ver»): el precio del botón «Tira» va en una pastilla oscura con letra blanca */
 html body #panel#panel.rul-panel .rul-centro small { display: inline-flex !important; align-items: center; gap: 2px; margin-top: 2px; padding: 1px 6px !important; border-radius: 9px; background: rgba(30,16,4,.85) !important; color: #fff !important; font: 800 12px system-ui, sans-serif !important; line-height: 1.2 !important; text-shadow: none !important; opacity: 1 !important; visibility: visible !important; white-space: nowrap; }
+/* v12.35: Paquete del Reino (Tienda › Paquetes) */
+#panel .tk-pr { border-color: #e0b040 !important; box-shadow: 0 0 0 1px #e0b04066, 0 4px 14px #0006; }
+#panel .tk-pr .tk-pr-t { margin: 8px 0 4px; font-weight: 700; font-size: 13px; color: #f2c45a; }
+#panel .tk-pr .tk-pr-heroes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#panel .tk-pr .tk-pr-h { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 10px; background: rgba(0,0,0,.3); border: 2px solid #6a5434; color: #f3e6c8; font: 600 12px system-ui; cursor: pointer; }
+#panel .tk-pr .tk-pr-h img { width: 52px; height: 52px; object-fit: contain; }
+#panel .tk-pr .tk-pr-h small { font-size: 10px; color: #cdb88e; line-height: 1.1; text-align: center; }
+#panel .tk-pr .tk-pr-h.sel { border-color: #5ad86a; background: rgba(40,120,50,.35); box-shadow: 0 0 8px #5ad86a88; }
+#panel .tk-pr .tk-pr-i { width: 34px; height: 34px; object-fit: contain; }

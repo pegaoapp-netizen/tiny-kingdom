@@ -12472,6 +12472,24 @@
     }
   };
   /* v11.06: puente para el registro de caballeros del servidor (js/tk-caballeros2.js) */
+  /* v12.35 (dueño): PAQUETE DEL REINO (399 gemas) · héroe común a elegir + caballero listo + 6 piezas raras. La ventana está en js/tk-paquete-reino.js */
+  window.__tkPaq = {
+    L: L, sonar: sonar, consejo: consejoTemporal, idioma: function () { return estado.idioma; }, gemas: function () { return estado.gemasInfinitas ? 1e9 : (estado.gemas || 0); },
+    heroes: function () { return HEROES.filter(function (h) { return h.rareza === 'comun' && lanzado(h.id); }).map(function (h) { return { id: h.id, nom: NH(h.id), tiene: !!estado.heroes[h.id] }; }); },
+    sinSitioCab: function () { if (!slotSalon()) return L('Primero construye el Salón de Caballeros para recibir al caballero.', 'Build the Knights Hall first to receive the knight.'); if (cabsAqui().length >= maxCabs()) return L('Tu Salón de Caballeros está lleno: súbelo de nivel o despide a un caballero.', 'Your Knights Hall is full: upgrade it or dismiss a knight.'); return ''; },
+    nivelCab: function () { return Math.max(1, Math.min(topeSalon(), 5 * Math.max(1, nivelSalon()))); },
+    pagar: function (g) { return pagar(0, g); },
+    dar: function (hid) {
+      var items = [];
+      if (HEROE[hid] && HEROE[hid].rareza === 'comun') { if (estado.heroes[hid]) { estado.heroes[hid].frag = (estado.heroes[hid].frag || 0) + 20; items.push({ ico: '🦸', n: 20, nom: L('Medallas de ', 'Medals of ') + NH(hid) }); } else { darMedallas(hid, medallasPara(hid)); items.push({ ico: '🦸', n: 1, nom: NH(hid) }); } }
+      var a = APODOS_CAB[Math.floor(Math.random() * APODOS_CAB.length)], nv = window.__tkPaq.nivelCab();
+      var c = { id: 'cb_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), nom: 'Sir ' + NOMBRES_CAB[Math.floor(Math.random() * NOMBRES_CAB.length)] + ' ' + L(a[0], a[1]), ret: RETRATOS_CAB[Math.floor(Math.random() * RETRATOS_CAB.length)], nivel: nv, exp: 0, estN: 0, ptsE: 0, mult: multCabNuevo(), vi: villaActiva() }; c.topeObj = Math.min(c.nivel, topeSalon());
+      cabs().push(c); items.push({ ico: '🛡️', n: 1, nom: c.nom + ' · ' + T('nivel_corto') + ' ' + nv });
+      TIPOS_EQ.forEach(function (t) { darPieza(t, 'raro'); }); items.push({ ico: '🧰', n: 6, nom: L('Piezas raras de armadura (una de cada)', 'Rare armor pieces (one of each)') });
+      estado.paqReino = (estado.paqReino || 0) + 1; guardar(true); actualizarHUD();
+      mostrarRecompensas('👑 ' + L('Paquete del Reino', 'Kingdom Bundle'), items);
+    }
+  };
   window.__tkCab = {
     listo: function () { return !!(window.Cuentas && Cuentas.usuario && Cuentas.usuario() && Cuentas.nubeLeida && Cuentas.nubeLeida() && !cambiandoVilla); },
     esCab: esCab,
@@ -13739,6 +13757,7 @@
         '<button class="az-b verde tg-comprar" data-accion="paquete-oferta" data-i="' + i + '">US$ ' + p.precio + '</button></div>';
     });
     h += '<p class="nota" style="opacity:.8">💳 ' + L('Las compras con dinero real todavía no están activas: no se cobra nada.', 'Real-money purchases are not active yet: nothing is charged.') + '</p>';
+    if (window.TKPaqReino) h = h.replace('<p class="pr-nota">', TKPaqReino.html() + '<p class="pr-nota">'); /* v12.35 */
     abrirPanel(L('Tienda', 'Shop'), h, { tipo: 'tienda' }); $('panel').classList.add('iv-panel', 'tg-panel');
   }
   function abrirPanelTienda() {
