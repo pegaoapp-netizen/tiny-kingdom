@@ -4018,7 +4018,7 @@
     if (que === 'castillo') {
       // v6.32: cada nivel del castillo pide tu nivel, la muralla y subir los demás edificios (del 18 al 30, todos al 17)
       // v6.87: castillo hasta el 12 (muralla como en los juegos de reinos: 10 pide muralla 8, 11 pide 10 y 12 pide 11)
-      /* v12.44 (dueño: «en el nivel 15 y 16 la gente se queda estancada»): el Castillo 10 pedía nivel 20 de golpe (del 16 al 20);
+      /* v12.45 (dueño: «en el nivel 15 y 16 la gente se queda estancada»): el Castillo 10 pedía nivel 20 de golpe (del 16 al 20);
          ahora sube poco a poco: Castillo 10 → nivel 18, 11 → 20, 12 → 22, 13 → 24, 14 → 26 (el resto igual) */
       if (L2 >= 2) l.push(filaReq('jugador', [0, 0, 2, 4, 6, 9, 12, 16, 20, 26, 29, 34, 40, 46, 52, 57, 60][Math.min(16, L2)]));
       if (L2 >= 3) l.push(filaReq('muralla', L2 <= 10 ? L2 - 2 : L2 - 1));
@@ -10674,7 +10674,7 @@
   }
   function terminarInvestigacion() {
     var inv = estado.investigando; estado.investigando = null;
-    /* v12.44 (dueño): cada investigación da más EXP que subir un edificio: el doble de lo que da un edificio del nivel de tu Academia (o del de la investigación, el mayor) */
+    /* v12.45 (dueño): cada investigación da más EXP que subir un edificio: el doble de lo que da un edificio del nivel de tu Academia (o del de la investigación, el mayor) */
     var acaXP = academiaLista(), nvXP = Math.max(inv.nivel || 1, acaXP ? edifDe(acaXP).nivel : 1);
     sumarXP(2 * (10 * nvXP + 45));
     var antesCastillo = vidaMaxCastillo();
@@ -12658,6 +12658,7 @@
     if (p.objetos) Object.keys(p.objetos).forEach(function (k) { l.push({ ico: OBJETOS[k].icono, nom: N(k), n: p.objetos[k] }); });
     if (p.tropas) Object.keys(p.tropas).forEach(function (t) { l.push({ ico: TROPAS[t] ? TROPAS[t].icono : '🛡️', nom: N(t), n: p.tropas[t] }); });
     if (p.piezas) p.piezas.forEach(function (pz) { l.push({ ico: icoPieza(pz), nom: nombrePieza(pz), n: 1 }); });
+    if (p.heroe && HEROE[p.heroe]) l.push({ ico: '🦸', nom: L('Héroe ', 'Hero ') + NH(p.heroe), n: 1 }); /* v12.44: héroe en una compensación del dueño */
     return l;
   }
   // v7.95: COFRE REAL DE BIENVENIDA: sale una sola vez al empezar un reino nuevo (bandera regaloBienvenidaReclamado)
@@ -13153,6 +13154,7 @@
       '<h4>' + L('Objetos y cofres', 'Items and chests') + '</h4><div class="comp-fila"><select id="comp-obj">' + objs.map(function (k) { return '<option value="' + k + '">' + escaparHTML(N(k)) + '</option>'; }).join('') + '</select><input id="comp-cant" type="number" min="1" value="1"><button class="comprar mini" data-accion="comp-anadir">＋</button></div>' +
       '<div class="comp-items">' + Object.keys(compSel.objetos).map(function (k) { return '<div class="comp-it"><span class="comp-ic">' + OBJETOS[k].icono + '</span><small>' + N(k) + '</small><b>×' + formatoNumero(compSel.objetos[k]) + '</b><button class="co-borrar" data-accion="comp-quitar" data-k="' + k + '">✕</button></div>'; }).join('') + '</div>' +
       '<h4>' + L('Gemas y recursos', 'Gems and resources') + '</h4><div class="comp-rec">' + [['gemas', '💎'], ['oro', '🪙'], ['comida', '🍞'], ['madera', '🪵'], ['piedra', '🪨'], ['hierro', '🔩']].map(function (q) { return '<label>' + q[1] + '<input id="comp-' + q[0] + '" type="number" min="0" value="0"></label>'; }).join('') + '</div>' +
+      (esCuentaDueno() ? '<h4>🦸 ' + L('Héroe', 'Hero') + '</h4><div class="comp-fila"><select id="comp-heroe"><option value="">' + L('Ninguno', 'None') + '</option>' + HEROES.map(function (hh) { return '<option value="' + hh.id + '">' + escaparHTML(NH(hh.id)) + ' · ' + T('rareza_' + hh.rareza) + '</option>'; }).join('') + '</select></div><p class="nota">' + L('Si ya lo tiene, recibe 30 fragmentos de ese héroe.', 'If they already own it, they get 30 fragments of that hero.') + '</p>' : '') + /* v12.44 (dueño): dar un héroe en la compensación */
       '<p class="nota aviso-rojo" id="comp-error"></p><button class="comprar verde sp-enviar" data-accion="comp-enviar">📨 ' + L('Enviar compensación', 'Send compensation') + '</button></div>';
     abrirPanel('📨 ' + L('Compensación', 'Compensation'), htmlSociosDueno() + h, { tipo: 'compensar' }); /* v9.66: Socios fundadores arriba del todo */
   }
@@ -13201,7 +13203,8 @@
     var premio = {}, num = function (id) { var e = $(id); return e ? Math.max(0, Math.floor(+e.value || 0)) : 0; };
     if (Object.keys(compSel.objetos).length) premio.objetos = JSON.parse(JSON.stringify(compSel.objetos));
     ['gemas', 'oro', 'comida', 'madera', 'piedra', 'hierro'].forEach(function (k) { var v = num('comp-' + k); if (v) premio[k] = v; });
-    if (!Object.keys(premio).length) { $('comp-error').textContent = L('Agrega al menos un objeto, gemas o recursos.', 'Add at least one item, gems or resources.'); sonar('error'); return; }
+    var hC = esCuentaDueno() && $('comp-heroe') && HEROE[$('comp-heroe').value] ? $('comp-heroe').value : ''; if (hC) premio.heroe = hC; /* v12.44 */
+    if (!Object.keys(premio).length) { $('comp-error').textContent = L('Agrega al menos un objeto, un héroe, gemas o recursos.', 'Add at least one item, a hero, gems or resources.'); sonar('error'); return; }
     if (compSel.para !== 'todos' && (!compSel.para || compSel.para === 'uno')) { $('comp-error').textContent = L('Busca y elige al jugador.', 'Search and choose the player.'); sonar('error'); return; }
     b.disabled = true;
     var doc = { para: compSel.para, paraNombre: String(compSel.para === 'todos' ? L('Todos', 'All') : compSel.paraNombre).slice(0, 30), deNombre: esCuentaDueno() ? 'Brother Kingdom' : 'Brother Kingdom · ' + String(Cuentas.nombrePublico() || '').slice(0, 20), titulo: String(($('comp-titulo') || {}).value || '').slice(0, 80) || L('Compensación', 'Compensation'), texto: String(($('comp-texto') || {}).value || '').slice(0, 600), premio: premio, fecha: Date.now(), vence: Date.now() + (compSel.para === 'todos' && esCuentaDueno() && ($('comp-nuevos') || {}).checked ? 3650 : 10) * 86400000 /* v11.71: ♾️ = 10 años */ };
@@ -14352,6 +14355,9 @@
     if (p.objeto) estado.mochila[p.objeto] = (estado.mochila[p.objeto] || 0) + 1;
     if (p.pieza) darPieza(null, p.pieza);
     if (p.puntos) sumarPuntosAlianza(p.puntos);
+    if (m.comp && p.heroe && HEROE[p.heroe]) { estado.heroes = estado.heroes || {}; /* v12.44: héroe de una compensación (si ya lo tiene: +30 fragmentos) */
+      if (!estado.heroes[p.heroe]) { estado.heroes[p.heroe] = { nivel: 1, estrellas: 1, frag: 0 }; if (estado.medH) delete estado.medH[p.heroe]; try { cargarModelosHeroes(); } catch (e) {} }
+      else estado.heroes[p.heroe].frag = (estado.heroes[p.heroe].frag || 0) + 30; }
     return true;
   }
   // ================= v6.88: CORREO que sube desde abajo: Sistema / Correo / Informe / Enviados =================
