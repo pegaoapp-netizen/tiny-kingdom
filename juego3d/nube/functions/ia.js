@@ -58,18 +58,27 @@ async function gemini(sistema, texto, json) {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clave() },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: sistema }] }, contents: [{ role: 'user', parts: [{ text: texto }] }],
-        generationConfig: Object.assign({ temperature: 0.3, maxOutputTokens: 800 }, json ? { responseMimeType: 'application/json' } : {}) })
+        generationConfig: Object.assign({ temperature: 0.3, maxOutputTokens: 4096 }, json ? { responseMimeType: 'application/json' } : {}) }) /* v12.61: los modelos flash nuevos «piensan» y ese pensar cuenta en el tope: con 800 la respuesta salía cortada y el JSON roto (el Sabio no contestaba) */
     });
     const j = await r.json().catch(() => ({}));
     if (r.status === 404) { ultimo = 'modelo ' + m + ' no existe'; continue; }
     if (!r.ok) { console.error('Gemini ' + m + ' respondió ' + r.status + ': ' + JSON.stringify(j.error || j).slice(0, 400)); throw new HttpsError('unavailable', 'Gemini: ' + ((j.error && j.error.message) || r.status).toString().slice(0, 200)); } /* v10.67: que el error quede en el registro */
     modeloBueno = m;
-    const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-    return parts.map((p) => p.text || '').join('').trim();
+    const cand = (j.candidates || [])[0] || {}, parts = (cand.content || {}).parts || [];
+    if (cand.finishReason && cand.finishReason !== 'STOP') console.warn('Gemini ' + m + ' terminó con ' + cand.finishReason);
+    return parts.filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
   }
   console.error('Gemini: ' + ultimo); throw new HttpsError('unavailable', 'Gemini: ' + ultimo);
 }
 
+/* v12.61: lee el JSON de Gemini aunque venga con ``` o texto alrededor; si viene cortado, rescata «respuesta» */
+function leerJSON(t) {
+  t = String(t || '').replace(/^```(json)?|```$/g, '').trim();
+  try { return JSON.parse(t); } catch (e) {}
+  const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
+  const m = t.match(/"respuesta"\s*:\s*"((?:[^"\\]|\\.)*)/); if (m) { try { return { respuesta: JSON.parse('"' + m[1] + '"') }; } catch (e) { return { respuesta: m[1] }; } }
+  console.error('Gemini: JSON ilegible: ' + t.slice(0, 300)); return null;
+}
 async function gastar(uid, modo) {
   const dia = new Date().toISOString().slice(0, 10), ref = admin.firestore().collection('iaUso').doc(uid);
   return admin.firestore().runTransaction(async (t) => {
@@ -141,6 +150,7 @@ const GUIA_CHAT = [
   '- Cada obra usa obreros (población): si no hay población libre, sube la Cabaña. Las obras se pueden acelerar con aceleradores o gemas.',
   '- Si faltan recursos: Granja, Aserradero, Mina y Cantera los producen; también se ganan atacando bárbaros y terrenos en el Mundo.',
   '- Tropas: se entrenan en el Cuartel, el Establo y la Galería de tiro.',
+  '- «Gana N oleadas» (lo piden el Castillo y los edificios para subir al Nv 11 o más: el Castillo 11 pide 3, el 12 pide 6…): son las batallas de la CAMPAÑA (botón Campaña abajo): cada etapa que ganas defendiendo el reino cuenta 1 oleada. No es atacar a jugadores, y ganar en el mapa del Mundo no cuenta.',
   'Más cosas del juego:',
   ...GUIA.split('\n').slice(GUIA.split('\n').indexOf('Lo que sabes del juego:') + 1, GUIA.split('\n').indexOf('Reglas que nunca rompes:')),
   'Reglas que nunca rompes:',
@@ -176,8 +186,7 @@ async function chatGlobal(req, d) {
   const nomH = { j: 'Jugador', ia: 'Sabio' };
   const hist = (Array.isArray(d.historial) ? d.historial : []).slice(-4).map((x) => (nomH[x && x.d] || 'Jugador') + ': ' + limpiarChat(x && x.t, 300)).filter((x) => x.length > 9);
   const q = 'Jugador: ' + limpiarChat(d.jugador || '?', 30) + '\n' + (hist.length ? '<conversacion>\n' + hist.join('\n') + '\n</conversacion>\n' : '') + (estado ? '<estado_jugador>\n' + estado + '\n</estado_jugador>\n' : '') + '<mensaje>\n' + pregunta + '\n</mensaje>';
-  const t = (await gemini(GUIA_CHAT, q, true)).replace(/^```(json)?|```$/g, '').trim();
-  let x; try { x = JSON.parse(t); } catch (e) { throw new HttpsError('internal', 'Respuesta rara de Gemini'); }
+  const x = leerJSON(await gemini(GUIA_CHAT, q, true)); if (!x) throw new HttpsError('internal', 'Respuesta rara de Gemini');
   let resp = String(x.respuesta || '').replace(/https?:\/\/\S+|www\.\S+/gi, '').replace(/\s+/g, ' ').trim().slice(0, 320);
   if (!resp) throw new HttpsError('internal', 'Sin respuesta');
   const nombre = String(d.jugador || '').normalize('NFC').replace(/[^\p{L}\p{N}_ .\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20); /* solo letras y números: nadie cuela enlaces en el nombre */
@@ -205,8 +214,7 @@ exports.soporteIA = onCall({ secrets: [GEMINI_KEY, REVENUECAT_SECRET], region: '
   let compras = null;
   if (RE_COMPRA.test(String(d.texto || '') + ' ' + String(d.tipo || ''))) { try { compras = await revisarCompras(req, req.auth.uid); } catch (e) { console.error('compras soporte', e && e.message); } }
   const q2 = compras ? q + '\n<datos_del_servidor>\n' + compras.nota + '\n</datos_del_servidor>\n(Usa estos datos solo para entender el caso: no le digas números internos al jugador. Si la tienda cobró y no se entregó, dile que ya lo vimos y que el equipo se lo da pronto.)' : q;
-  const t = (await gemini(GUIA, q2, true)).replace(/^```(json)?|```$/g, '').trim();
-  let x; try { x = JSON.parse(t); } catch (e) { throw new HttpsError('internal', 'Respuesta rara de Gemini'); }
+  const x = leerJSON(await gemini(GUIA, q2, true)); if (!x) throw new HttpsError('internal', 'Respuesta rara de Gemini'); /* v12.61 */
   const resp = String(x.respuesta || '').trim().slice(0, 600);
   if (!resp) throw new HttpsError('internal', 'Sin respuesta');
   const nec = !!x.necesitaPremio || !!(compras && compras.faltan), mot = String(x.motivoPremio || '').trim();
