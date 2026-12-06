@@ -1135,6 +1135,8 @@ body.tema-oscuro #panel.hi-panel .hi-hab p, body.tema-oscuro #panel.hi-panel .hi
 .ta-nodo { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; cursor: pointer; max-width: 110px; }
 .ta-ico { position: relative; width: 64px; height: 64px; border-radius: 6px; display: grid; place-items: center; font-size: 30px; background: linear-gradient(135deg, #e86a2a, #8a2a10); border: 2px solid #d4a94a; box-shadow: 0 3px 6px rgba(0,0,0,.5); }
 .ta-nodo.lleno .ta-ico { background: linear-gradient(135deg, #4caf3a, #1f5e17); }
+.ta-nodo.bloq .ta-ico { filter: grayscale(.85) brightness(.8); }
+.ta-nodo.bloq .ta-ico::after { content: '🔒'; position: absolute; top: -4px; right: -4px; font-size: 16px; }
 .ta-nodo.sel .ta-ico { box-shadow: 0 0 0 3px #fff2b8, 0 0 12px rgba(255,220,120,.9); }
 .ta-lv { position: absolute; left: -4px; right: -4px; bottom: -8px; font-style: normal; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 1px 4px; border-radius: 3px; background: linear-gradient(180deg, #3a2a1a, #140c05); border: 1px solid #d4a94a; color: #fff; font: 700 11px Georgia, serif; }
 .ta-lv b { color: #f2c45a; font-size: 9px; }

@@ -10569,6 +10569,18 @@
     militar: [['espadas'], ['t_espadachin_ataque', 't_caballeria_ataque', 't_arquero_ataque'], ['t_espadachin_vida', 't_caballeria_vida', 't_arquero_vida'], ['escudos', 'flechas', 'muros'], ['ballesteria', 'arco_compuesto', 'equitacion'], ['monturas', 'armadura_placas', 'ingenieria']],
     civil: [['obras'], ['cosecha', 'lenadores', 'canteros'], ['impuestos', 'carga', 'entreno'], ['cuarteles'], ['carretas_ref', 'logistica']]
   };
+  /* v12.42 (dueño): para investigar una fila del árbol hay que tener antes unos cuantos niveles en la fila de arriba */
+  var NIVELES_FILA_ARRIBA = 5;
+  function bloqueoFila(id) {
+    for (var r in ARBOL) for (var f = 1; f < ARBOL[r].length; f++) if (ARBOL[r][f].indexOf(id) >= 0) {
+      var arriba = ARBOL[r][f - 1], tiene = 0, maxT = 0;
+      arriba.forEach(function (k) { var t = buscarTec(k); if (!t) return; tiene += Math.min(t.max, estado.invest[k] || 0); maxT += t.max; });
+      var pide = Math.min(NIVELES_FILA_ARRIBA, maxT);
+      return tiene >= pide ? null : { tiene: tiene, pide: pide, nombres: arriba.map(function (k) { return N('inv_' + k); }).join(', ') };
+    }
+    return null;
+  }
+  function textoBloqueoFila(b) { return '🔒 ' + L('Primero investiga ' + b.pide + ' niveles en la fila de arriba (' + b.nombres + '). Llevas ' + b.tiene + '/' + b.pide + '.', 'First research ' + b.pide + ' levels in the row above (' + b.nombres + '). You have ' + b.tiene + '/' + b.pide + '.'); }
   function abrirArbolTalentos() {
     cobrarAmatista();
     var aca = academiaLista(), tope = aca ? EDIFICIOS.academia.tope[edifDe(aca).nivel - 1] : 0, inv = estado.investigando;
@@ -10578,8 +10590,8 @@
     if (inv) { var ti = buscarTec(inv.id); html += '<div class="ta-curso">' + ti.icono + ' ' + N('inv_' + inv.id) + ' → ' + L('Nv ', 'Lv ') + inv.nivel + ' · ⏱ <b id="inv-falta">' + fmtTiempo(faltaInvestigacion()) + '</b></div>'; }
     html += '<div class="ta-arbol">' + ARBOL[ramaArbol].map(function (fila, fi) {
       return (fi ? '<div class="ta-lineas n' + fila.length + ' p' + ARBOL[ramaArbol][fi - 1].length + '"></div>' : '') + '<div class="ta-fila n' + fila.length + '">' + fila.map(function (id) {
-        var t = buscarTec(id); if (!t) return ''; var lv = estado.invest[id] || 0;
-        return '<button class="ta-nodo' + (nodoArbol === id ? ' sel' : '') + (lv >= t.max ? ' lleno' : '') + '" data-accion="arbol-nodo" data-id="' + id + '"><span class="ta-ico">' + t.icono + '<i class="ta-lv"><b>Lv</b>' + lv + '/' + t.max + '</i></span><small>' + N('inv_' + id) + (t.tropa ? ' · ' + N(t.tropa) : '') + '</small></button>';
+        var t = buscarTec(id); if (!t) return ''; var lv = estado.invest[id] || 0, bq = lv < t.max && bloqueoFila(id);
+        return '<button class="ta-nodo' + (nodoArbol === id ? ' sel' : '') + (lv >= t.max ? ' lleno' : '') + (bq ? ' bloq' : '') + '" data-accion="arbol-nodo" data-id="' + id + '"><span class="ta-ico">' + t.icono + '<i class="ta-lv"><b>Lv</b>' + lv + '/' + t.max + '</i></span><small>' + N('inv_' + id) + (t.tropa ? ' · ' + N(t.tropa) : '') + '</small></button>';
       }).join('') + '</div>';
     }).join('') + '</div>';
     if (nodoArbol) {
@@ -10590,7 +10602,9 @@
         var ti2 = buscarTec(inv.id);
         html += '<button class="comprar ta-btn-inv ta-btn-acel" data-accion="inv-acel"><span class="ta-inv-txt">⏩ ' + L('ACELERAR', 'SPEED UP') + '</span>' + (inv.id !== tn.id ? '<small>' + ti2.icono + ' ' + N('inv_' + inv.id) + ' → ' + L('Nv ', 'Lv ') + inv.nivel + '</small>' : '') + ' ⏱<b id="inv-acel-t">' + fmtTiempo(faltaInvestigacion()) + '</b></button>';
       } else if (lvn < tn.max) {
-        if (aca && sig > tope) html += '<p class="nota aviso-rojo">' + T('inv_tope', { n: tope }) + '</p>';
+        var bqn = bloqueoFila(tn.id);
+        if (bqn) html += '<p class="nota aviso-rojo">' + textoBloqueoFila(bqn) + '</p>';
+        else if (aca && sig > tope) html += '<p class="nota aviso-rojo">' + T('inv_tope', { n: tope }) + '</p>';
         else html += botonInvestigar(sig, tn.id, !aca || inv, '<span class="ta-inv-txt">📚 ' + T('investigar').toUpperCase() + '</span> ⏱' + fmtTiempo(tiempoInvestigacion(sig)) + ' ').replace('class="comprar"', 'class="comprar ta-btn-inv"'); /* v12.19: botón grande y fijo abajo, que se vea */
       }
       html += '</div>';
@@ -10626,7 +10640,9 @@
         (lv ? '<span>' + T('inv_ahora') + ': ' + textoTec(t, lv) + '</span>' : '') +
         (lv < t.max ? '<span>' + T('inv_siguiente') + ': ' + textoTec(t, sig) + '</span>' : '<span>' + T('nivel_max') + '</span>') + '</div>';
       if (lv < t.max) {
-        if (aca && sig > tope) html += '<span class="nota aviso-rojo" style="grid-area:boton">' + T('inv_tope', { n: tope }) + '</span>';
+        var bql = bloqueoFila(t.id);
+        if (bql) html += '<span class="nota aviso-rojo" style="grid-area:boton">' + textoBloqueoFila(bql) + '</span>';
+        else if (aca && sig > tope) html += '<span class="nota aviso-rojo" style="grid-area:boton">' + T('inv_tope', { n: tope }) + '</span>';
         else html += botonInvestigar(sig, t.id, !aca || inv, T('investigar') + ' ⏱' + fmtTiempo(tiempoInvestigacion(sig)) + ' · ' + T('poder_sube', { n: PODER_INVEST }) + ' ');
       }
       html += '</div>';
@@ -10644,6 +10660,7 @@
     cobrarAmatista();
     if (estado.investigando) { consejoTemporal(T('inv_ocupada')); sonar('error'); return; }
     if (!academiaLista()) { consejoTemporal(T('inv_necesitas')); sonar('error'); return; }
+    var bqi = bloqueoFila(id); if (bqi) { consejoTemporal(textoBloqueoFila(bqi)); sonar('error'); return; }
     var sig = (estado.invest[id] || 0) + 1, am = amatistaInvestigacion(sig);
     if (am && (estado.amatista || 0) < am && !estado.gemasInfinitas) { consejoTemporal('🔮 ' + L('Te faltan ' + formatoNumero(am - (estado.amatista || 0)) + ' de Amatista rúnica. Se gana en torneos, cofres de mejora III/IV y combates de nivel alto.', 'You need ' + formatoNumero(am - (estado.amatista || 0)) + ' more Runic amethyst. Win it in tournaments, upgrade chests III/IV and high-level battles.')); sonar('error'); return; }
     if (!pagar(costoInvestigacion(sig))) return;
