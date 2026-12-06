@@ -58,6 +58,6 @@
   "abrirPanelChat": "9a6fef2cc5d1b6d1"
  },
  "reglas": {
-  "nube/firestore.rules": "9a55cbb110bd52d7"
+  "nube/firestore.rules": "49df5e232e1d556e"
  }
 }
