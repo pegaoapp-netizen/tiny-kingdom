@@ -8343,13 +8343,33 @@
     var f = estado.fundando; if (!f) return;
     estado.fundando = null;
     var v = misVillas();
-    if (v.lista.length >= 5 || villaEn(f.x, f.y) >= 0) { ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { sumarRecurso(r, VILLA_COSTO); }); if (window.TkSitios && villaEn(f.x, f.y) < 0) TkSitios.soltar(f.x, f.y); guardar(true); return; }
+    if (v.lista.length >= 5 || villaEn(f.x, f.y) >= 0 || (lanzadosOk && !estado.dueno && !esCuentaDueno() && v.lista.length >= maxVillas())) { /* v12.52: tampoco si la villa aún no salió */ ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { sumarRecurso(r, VILLA_COSTO); }); if (window.TkSitios && villaEn(f.x, f.y) < 0) TkSitios.soltar(f.x, f.y); guardar(true); return; }
     v.lista.push({ nombre: '', x: f.x, y: f.y, datos: datosVillaNueva(f.x, f.y) });
     guardar(true);
     if (M3 && M3.ultimaLista) ponerCosasMundo(M3.ultimaLista, M3.ultimoYo);
     sonar('victoria'); pintarSelectorVillas();
     var n = v.lista.length - 1;
     confirmarJuego('🏘️ ' + L('¡Villa fundada!', 'Village founded!'), nombreVilla(n) + ' · X ' + f.x + ' · Y ' + f.y + '<br>' + L('Tiene su propio Castillo, campos y edificios. Cambia de villa con el botón 🏘️ de arriba.', 'It has its own Castle, fields and buildings. Switch village with the 🏘️ button at the top.'), L('Ir ahora', 'Go now'), function () { cambiarVilla(n); });
+  }
+  /* v12.52 (dueño: «quítala»): las villas que fundó un jugador cuando todavía no habían salido se le quitan.
+     Antes pasa a la Villa Principal; las tropas de la villa quitada vuelven a la Principal (no se pierden). El dueño se queda con todo. */
+  function quitarVillasCerradas() {
+    if (estado.dueno || esCuentaDueno() || !lanzadosOk || !Array.isArray(villasLanzadas)) return;
+    var v = estado.villas; if (!v || !v.lista || v.lista.length < 2) return;
+    var n = 1; while (n < 5 && villasLanzadas.indexOf(n + 1) >= 0) n++;
+    if (v.lista.length <= n) return;
+    if (v.activa >= n) { if (puedeCambiarVilla() || cambiandoVilla || cambiarVilla.cargando) { setTimeout(quitarVillasCerradas, 60000); return; } cambiarVilla(0); setTimeout(quitarVillasCerradas, 5000); return; }
+    var vuelven = 0;
+    for (var i = v.lista.length - 1; i >= n; i--) {
+      var e = v.lista[i], d = e.datos || {};
+      ['tropas', 'reserva'].forEach(function (c) { var t = d[c]; if (t && typeof t === 'object') Object.keys(t).forEach(function (k) { var q = +t[k] || 0; if (q > 0 && TROPAS[k]) { estado.tropas = estado.tropas || {}; estado.tropas[k] = (estado.tropas[k] || 0) + q; vuelven += q; } }); });
+      if (window.TkSitios && hayCuenta()) { try { TkSitios.soltar(e.x, e.y); } catch (er) {} }
+      v.lista.splice(i, 1);
+    }
+    if (v.activa >= v.lista.length) v.activa = 0;
+    (estado.envios || []).forEach(function (x) { if (x.a !== undefined && x.a >= v.lista.length) x.a = 0; }); /* lo que iba a la villa quitada llega a la Principal */
+    guardar(true); try { pintarSelectorVillas(); } catch (er) {} try { if (M3 && M3.ultimaLista) ponerCosasMundo(M3.ultimaLista, M3.ultimoYo); } catch (er) {}
+    consejoTemporal('🏘️ ' + L('Las villas que aún no han salido se cerraron.', 'Villages not released yet were closed.') + (vuelven ? ' ' + L('Tus tropas volvieron a la Villa Principal.', 'Your troops returned to the Main Village.') : ''));
   }
   // v7.83: ataques a la Villa Principal mientras miras otra villa: se aplican a su foto
   function nivelEnFoto(d, tipo) { var n = 0; (d.edificios || []).forEach(function (e) { if (e && e.tipo === tipo && e.nivel > n) n = e.nivel; }); return n; }
@@ -10468,7 +10488,7 @@
   /* v12.49 (dueño: «se abrieron todas las villas»): hasta leer config/heroes las villas 2–5 salían abiertas (null = sin límite) y el panel
      «Lanzar» mostraba todo marcado; al guardarlo así se abrían todas. Ahora se sabe si ya se leyó (lanzadosOk) y, si no, se espera. */
   var lanzadosOk = false;
-  function cargarLanzados(luego) { if (!hayCuenta() || !Cuentas.leerConfigJuego) return; Cuentas.leerConfigJuego().then(function (c) { lanzadosOk = true; if (typeof luego === 'function') setTimeout(luego, 0); if (!c) return; if (Array.isArray(c.lanzados) && c.lanzados.length) heroesLanzados = c.lanzados.filter(function (id) { return HEROE[id]; }); if (Array.isArray(c.armaduras)) { var arL = c.armaduras.filter(function (id) { return ARMADURAS_TODAS.indexOf(id) >= 0; }); armadurasLanzadas = arL.length ? arL : ARMADURAS_INICIO.slice(); } /* v11.64/v11.65: si la lista llega vacía, solo las 3 primeras y el Dragón */ if (Array.isArray(c.tropas)) tropasLanzadas = c.tropas.filter(function (k) { return TROPAS[k] && TROPAS[k].lanzable; }); if (Array.isArray(c.villas)) villasLanzadas = c.villas.map(Number).filter(function (n) { return n >= 2 && n <= 5; }); if (c.cab && typeof c.cab === 'object') { cabFechas = {}; Object.keys(c.cab).forEach(function (k) { if (OBJETOS[k] && OBJETOS[k].cab && +c.cab[k] > 0) cabFechas[k] = +c.cab[k]; }); } avisarLanzados(); }).catch(function () {}); }
+  function cargarLanzados(luego) { if (!hayCuenta() || !Cuentas.leerConfigJuego) return; Cuentas.leerConfigJuego().then(function (c) { lanzadosOk = true; if (typeof luego === 'function') setTimeout(luego, 0); if (!c) return; if (Array.isArray(c.lanzados) && c.lanzados.length) heroesLanzados = c.lanzados.filter(function (id) { return HEROE[id]; }); if (Array.isArray(c.armaduras)) { var arL = c.armaduras.filter(function (id) { return ARMADURAS_TODAS.indexOf(id) >= 0; }); armadurasLanzadas = arL.length ? arL : ARMADURAS_INICIO.slice(); } /* v11.64/v11.65: si la lista llega vacía, solo las 3 primeras y el Dragón */ if (Array.isArray(c.tropas)) tropasLanzadas = c.tropas.filter(function (k) { return TROPAS[k] && TROPAS[k].lanzable; }); if (Array.isArray(c.villas)) villasLanzadas = c.villas.map(Number).filter(function (n) { return n >= 2 && n <= 5; }); setTimeout(quitarVillasCerradas, 0); /* v12.52 */ if (c.cab && typeof c.cab === 'object') { cabFechas = {}; Object.keys(c.cab).forEach(function (k) { if (OBJETOS[k] && OBJETOS[k].cab && +c.cab[k] > 0) cabFechas[k] = +c.cab[k]; }); } avisarLanzados(); }).catch(function () {}); }
   setTimeout(function () { if (hayCuenta() && estado.alianza && !alCache) { alCache = alCacheLocal(); var tg = estado.alianza; Promise.all([Cuentas.alianza(tg), Cuentas.miembros(tg)]).then(function (r) { if (r[0] && estado.alianza === tg && !(panelActual && panelActual.tipo === 'alianza')) { var v = alCache || {}; alCache = { al: r[0], miembros: r[1] || [], pedidos: v.pedidos || [], recibidos: v.recibidos || [], enviados: v.enviados || [] }; try { localStorage.setItem(alCacheClave(), JSON.stringify({ al: r[0], miembros: (r[1] || []).slice(0, 120), pedidos: [], recibidos: [], enviados: [] })); } catch (e) {} } }).catch(function () {}); } }, 9000); /* v8.41: la alianza se precarga */
   setTimeout(cargarLanzados, 6000); setInterval(cargarLanzados, 600000);
   function lanzado(id) { return heroesLanzados.indexOf(id) >= 0; }
