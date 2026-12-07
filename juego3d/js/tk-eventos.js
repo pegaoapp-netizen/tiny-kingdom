@@ -270,7 +270,7 @@
     ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.dias * DIA, mult: form.mult, extra: form.extra, gemas: form.tipo === 'cof' ? 0 : form.gemas };
     var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n' + txtPremios(e) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
     if (!window.confirm(txt)) return;
-    sacando = true;
+    sacando = true; J().consejo('⏳ ' + L('Sacando el torneo… espera un momento.', 'Releasing the tournament… please wait.')); /* v12.93 (dueño: «se tardó y no reaccionó y le volví a dar»): se ve que está trabajando */
     guardarLista(function (l) { if (l.some(function (x) { return x.id === e.id; })) { J().consejo(L('Ya hay uno igual a esa hora.', 'There is already one at that time.')); return null; }
       /* v12.92 (dueño: salieron dos Liquidación a la vez por tocar dos veces): no se puede sacar uno del mismo tipo que coincida en fechas */
       var choca = l.filter(function (x) { return x.tipo === e.tipo && x.ini < e.fin && e.ini < x.fin; })[0];
@@ -283,6 +283,7 @@
     var e = evs.filter(function (x) { return x.id === id; })[0]; if (!e) return;
     var yaEmpezo = e.ini <= Date.now(); /* v12.92: también se puede quitar uno en marcha (avisando) */
     if (!window.confirm(L('¿Quitar ', 'Remove ') + nombre(e) + ' (' + fecha(e.ini) + ')?' + (yaEmpezo ? L('\n\nYa empezó: desaparece de Clasificación, los puntos que lleven no cuentan y no habrá premios de este torneo.', '\n\nIt already started: it disappears from Ranking, points do not count and there will be no prizes.') : ''))) return;
+    J().consejo('⏳ ' + L('Quitando… espera un momento.', 'Removing… please wait.'));
     guardarLista(function (l) { return l.filter(function (q) { return q.id !== id; }); })
       .then(function (l) { if (l) { J().consejo(L('Quitado.', 'Removed.')); pintarDueno(); } })
       .catch(function (x) { J().consejo('⚠️ ' + (x && x.message || x)); });
