@@ -16770,7 +16770,7 @@ function abrirCompensar() {
      en un momento tranquilo: al volver a la app, o tras 20 s sin tocar nada, sin ventana abierta, sin batalla y sin escribir. Nunca a mitad de algo. */
   function momentoTranquilo() {
     var foco = document.activeElement, escribiendo = foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName);
-    return !escribiendo && !oleadaActiva && !enBatallaVista() && !panelActual && !document.getElementById('marcha') && !document.getElementById('confirmar-juego') && Date.now() - ultimoToque > 20000;
+    return !escribiendo && !oleadaActiva && !enBatallaVista() && !panelActual && !document.getElementById('marcha') && !document.getElementById('confirmar-juego') && !document.getElementById('recompensas') /* v12.69: nunca con una ventana de premios abierta (se perdía el premio) */ && Date.now() - ultimoToque > 20000;
   }
   function recargarYa() {
     if (actualizando) return; actualizando = true;
