@@ -199,7 +199,10 @@
   }
 
   // ---------- panel del dueño ----------
-  var form = { tipo: 'liq', dias: 3, mult: 1, extra: '', gemas: 0 };
+  var form = { tipo: 'liq', horas: 72, mult: 1, extra: '', gemas: 0 };
+  /* v12.95 (dueño: «regular el tiempo que duren los torneos por ejemplo de 2 horas de 6 y de 12»): duración en horas */
+  var DURAS = [2, 6, 12, 24, 48, 72, 168];
+  function txtDura(h) { return h < 24 ? h + ' h' : (h / 24) + ' ' + (h === 24 ? L('día', 'day') : L('días', 'days')); }
   function seccionPremios() {
     if (form.tipo === 'cof') return '<p class="nota">🧰 ' + L('Aquí no hay tabla: cada jugador que compre 3 Cofres de fichas grandes (229 💎 cada uno) recibe 1 gratis al momento, y así cada 3.', 'No standings here: every player who buys 3 Large token chests (229 💎 each) gets 1 free right away, and so on every 3.') + '</p>';
     return '<b>' + L('4. Premios', '4. Prizes') + '</b><small class="nota">' + L('Tamaño (oro, aceleradores, cofres, botellas…).', 'Size (gold, speed-ups, chests, flasks…).') + '</small><div class="tkev-tipos tkev-dias">' + MULTS.map(function (m) { return '<button data-tkev="mult" data-m="' + m + '" class="' + (form.mult === m ? 'activo' : '') + '">' + (m === 1 ? L('Normal', 'Normal') : '×' + m) + '</button>'; }).join('') + '</div>' +
@@ -238,13 +241,13 @@
   function pintarDueno() {
     var ahora = Date.now(), srv = window.TK_SRV && TK_SRV.nombre ? TK_SRV.nombre() : '';
     var ini = form.ini || (Math.ceil(ahora / 3600000) * 3600000);
-    var h = '<div id="tkev-dueno"><p class="nota">' + L('Elige el torneo, el día y la hora en que empieza y cuántos días dura. Les llega un correo a todos y sale en Clasificación › Torneos. Los premios son sin gemas.', 'Pick the tournament, the day and time it starts and how many days it lasts. Everyone gets a mail and it shows in Ranking › Tournaments. Prizes have no gems.') +
+    var h = '<div id="tkev-dueno"><p class="nota">' + L('Elige el torneo, el día y la hora en que empieza y cuánto dura (de 2 horas a 7 días). Les llega un correo a todos y sale en Clasificación › Torneos. Los premios son sin gemas.', 'Pick the tournament, the day and time it starts and how long it lasts (2 hours to 7 days). Everyone gets a mail and it shows in Ranking › Tournaments. Prizes have no gems.') +
       (srv ? ' <b>' + L('Servidor: ', 'Server: ') + esc(srv) + '</b>' : '') + '</p>' +
       '<div class="carta"><b>' + L('1. Tipo de torneo', '1. Tournament type') + '</b><div class="tkev-tipos">' + Object.keys(TIPOS).map(function (k) { var c = TIPOS[k];
         return '<button data-tkev="tipo" data-t="' + k + '" class="' + (form.tipo === k ? 'activo' : '') + '"><i>' + c.ico + '</i><span>' + esc(L(c.es, c.en).replace(/^Torneo de /, '')) + '</span></button>'; }).join('') + '</div>' +
       '<small class="nota">' + esc(L(TIPOS[form.tipo].des[0], TIPOS[form.tipo].des[1])) + '</small>' +
       '<b>' + L('2. Empieza', '2. Starts') + '</b><div class="tkev-fila"><input type="datetime-local" id="tkev-ini" value="' + aLocal(ini) + '"><button data-tkev="ahora">' + L('Ahora', 'Now') + '</button></div>' +
-      '<b>' + L('3. Dura', '3. Lasts') + '</b><div class="tkev-tipos tkev-dias">' + [1, 2, 3, 7].map(function (d) { return '<button data-tkev="dias" data-d="' + d + '" class="' + (form.dias === d ? 'activo' : '') + '">' + d + ' ' + (d === 1 ? L('día', 'day') : L('días', 'days')) + '</button>'; }).join('') + '</div>' +
+      '<b>' + L('3. Dura', '3. Lasts') + '</b><div class="tkev-tipos tkev-dias">' + DURAS.map(function (h) { return '<button data-tkev="horas" data-h="' + h + '" class="' + (form.horas === h ? 'activo' : '') + '">' + txtDura(h) + '</button>'; }).join('') + '</div>' +
       seccionPremios() +
       '<button class="comprar naranja tkev-sacar" data-tkev="sacar">🏆 ' + L('Sacar torneo', 'Release tournament') + '</button></div>' +
       '<div class="carta"><b>' + L('Torneos sacados', 'Released tournaments') + '</b>' + (evs.length ? evs.slice().sort(function (a, b) { return b.ini - a.ini; }).map(function (e) { var st = estadoDe(e, ahora);
@@ -267,7 +270,7 @@
     var v = (document.getElementById('tkev-ini') || {}).value, ini = v ? new Date(v).getTime() : Date.now();
     if (!(ini > 0)) { J().consejo(L('Elige el día y la hora.', 'Pick the day and time.')); return; }
     if (ini < Date.now() - 300000) { J().consejo(L('Esa hora ya pasó. Toca «Ahora» o elige otra.', 'That time has passed. Tap «Now» or pick another.')); return; }
-    ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.dias * DIA, mult: form.mult, extra: form.extra, gemas: form.tipo === 'cof' ? 0 : form.gemas };
+    ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.horas * 3600000, mult: form.mult, extra: form.extra, gemas: form.tipo === 'cof' ? 0 : form.gemas };
     var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n' + txtPremios(e) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
     if (!window.confirm(txt)) return;
     sacando = true; J().consejo('⏳ ' + L('Sacando el torneo… espera un momento.', 'Releasing the tournament… please wait.')); /* v12.93 (dueño: «se tardó y no reaccionó y le volví a dar»): se ve que está trabajando */
@@ -296,7 +299,7 @@
     if (a === 'premios') { vista.premios = !vista.premios; var e1 = evs.filter(function (x) { return x.id === vista.id; })[0]; if (e1) pintar(e1); }
     else if (a === 'pag') { vista.pag = +b.getAttribute('data-p') || 0; var e2 = evs.filter(function (x) { return x.id === vista.id; })[0]; if (e2) pintar(e2); }
     else if (a === 'tipo') { form.tipo = b.getAttribute('data-t'); guardarIni(); pintarDueno(); }
-    else if (a === 'dias') { form.dias = +b.getAttribute('data-d') || 3; guardarIni(); pintarDueno(); }
+    else if (a === 'horas') { form.horas = DURAS.indexOf(+b.getAttribute('data-h')) >= 0 ? +b.getAttribute('data-h') : 72; guardarIni(); pintarDueno(); }
     else if (a === 'gemas') { form.gemas = +b.getAttribute('data-g') || 0; guardarIni(); pintarDueno(); }
     else if (a === 'mult') { form.mult = +b.getAttribute('data-m') || 1; guardarIni(); pintarDueno(); }
     else if (a === 'extra') { form.extra = b.getAttribute('data-x') || ''; guardarIni(); pintarDueno(); }
