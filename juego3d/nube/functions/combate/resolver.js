@@ -155,13 +155,13 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     if (a.cancelado) return { estado: 'cancelado', ataque: a };
     if ((+a.llega || 0) > ahora) return { estado: 'aun-no-llega', llega: a.llega };
     /* v12.34 (dueño): a las cuentas del equipo nadie las puede atacar. Si llega una marcha, se cancela y las tropas vuelven a casa. */
-    if (!EQ.esNormal(a.defensorNombre) && (await EQ.equipo(db)).has(String(a.defensor))) {
+    const refD = db.collection('aldeas').doc(String(a.defensor));
+    const dd = await t.get(refD), aldea = dd.exists ? dd.data() : null;
+    if (!EQ.esNormal(a.defensorNombre) && !EQ.esAtacable(aldea && aldea.nombre) /* v12.97 */ && (await EQ.equipo(db)).has(String(a.defensor))) {
       const can = { cancelado: true, resuelto: true, gano: false, bajas: 0, defensa: 0, botin: { oro: 0, comida: 0, madera: 0, piedra: 0 }, motivoCancel: 'equipo', resueltoEn: ahora };
       t.update(ref, can); return { estado: 'cancelado', ataque: Object.assign(a, can) };
     }
-    const refD = db.collection('aldeas').doc(String(a.defensor));
     const refL = db.collection('liquidacion').doc(String(a.atacante)), refV = db.collection('vigilancia').doc(String(a.atacante)), refAA = db.collection('aldeas').doc(String(a.atacante));
-    const dd = await t.get(refD), aldea = dd.exists ? dd.data() : null;
     const dl = await t.get(refL), dv = await t.get(refV), daa = await t.get(refAA), dfm = await t.get(db.collection('formaciones').doc(String(a.defensor)));
     const refDF = db.collection('defensas').doc(String(a.defensor)), ddf = await t.get(refDF);
     /* heroes-v2: si algo falla al leer los héroes, la batalla se decide igual, sin ellos (nunca se queda un ataque sin resolver) */

@@ -52,7 +52,9 @@
   poner();
   document.addEventListener('DOMContentLoaded', poner);
   /* ¿es del equipo? (con lo último que se leyó; El_cubanito21 juega normal) */
-  function esEquipo(uid, nombre) { return !!(uid && equipo && equipo[String(uid)]) && !SIEMPRE.test(String(nombre || '')); }
+  /* v12.97 (dueño): maikelramirez55 no sale en rankings ni cobra premios, pero SÍ se puede atacar y espiar */
+  function atacable(nombre) { return /^maikelramirez55$/i.test(String(nombre || '').trim()); }
+  function esEquipo(uid, nombre) { return !!(uid && equipo && equipo[String(uid)]) && !SIEMPRE.test(String(nombre || '')) && !atacable(nombre); }
   setTimeout(function () { cargar(); }, 8000); setInterval(function () { cargar(); }, 5 * 60000);
-  window.TKSinEquipo = { cargar: cargar, limpiar: limpiar, esEquipo: esEquipo };
+  window.TKSinEquipo = { cargar: cargar, limpiar: limpiar, esEquipo: esEquipo, atacable: atacable };
 })();

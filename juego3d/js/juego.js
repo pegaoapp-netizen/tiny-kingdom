@@ -1674,7 +1674,7 @@
     try { if (window.TkJuez) { var hdF = heroeDefensor(); TkJuez.publicarFormacion((window.TkForm && TkForm.valida(estado.formDef)) || 'equilibrada', hdF && HEROE[hdF] ? HEROE[hdF].hab || null : null, habsDefensa() || []); } } catch (eF) {} /* v10.26: formación de defensa para el servidor */
     try { if (window.TkDefensa) TkDefensa.publicar(datosDefensaServidor()); } catch (eDS) {} /* v10.37: ficha de defensa completa para el servidor */
     var l = vp ? lugarVilla(0) : miLugar(), espP = vp ? espiaDeVilla(vp) : datosEspia(), defP = vp ? (estado.defPrincipal || defensaDeEspia(espP)) : (estado.defPrincipal = Math.round(defensaReino()));
-    Cuentas.publicarAldea({ nombre: Cuentas.nombrePublico(), nivel: nivelJugador(), poder: Math.round(calcularPoder()), x: l.x, y: l.y, alianza: estado.alianza || null, escudo: estado.escudoHasta || 0, kp: estado.kpTotal || 0, kpt: estado.kpSem === semanaActual() ? (estado.kpTemp || 0) : 0, kps: semanaActual(), defensa: defP, espia: cuentaDelEquipo() ? { oculto: true } : espP }) /* v9.64: el equipo no publica nada para los espías */
+    Cuentas.publicarAldea({ nombre: Cuentas.nombrePublico(), nivel: nivelJugador(), poder: Math.round(calcularPoder()), x: l.x, y: l.y, alianza: estado.alianza || null, escudo: estado.escudoHasta || 0, kp: estado.kpTotal || 0, kpt: estado.kpSem === semanaActual() ? (estado.kpTemp || 0) : 0, kps: semanaActual(), defensa: defP, espia: cuentaDelEquipo() && !(window.TKSinEquipo && TKSinEquipo.atacable(Cuentas.nombrePublico())) ? { oculto: true } : espP }) /* v12.97: maikelramirez55 se puede espiar */ /* v9.64: el equipo no publica nada para los espías */
       .catch(function () {
         // v6.94: si la nube no acepta los datos completos, se publica lo mínimo para que el reino SIEMPRE salga en el mapa
         Cuentas.publicarAldea({ nombre: Cuentas.nombrePublico(), nivel: nivelJugador(), poder: Math.round(calcularPoder()), x: l.x, y: l.y, alianza: estado.alianza || null, escudo: estado.escudoHasta || 0, minimo: true }).catch(function () {});
@@ -10984,7 +10984,7 @@
     if (estado.alianza && a.alianza === estado.alianza) { consejoTemporal(L('No hace falta espiar a tu alianza.', 'No need to scout your alliance.')); return; }
     var MSG_PROT = '🛡️ ' + L('Está protegido: no se puede espiar ni atacar.', 'Protected: cannot be scouted or attacked.');
     var MSG_EQUIPO = '🛡️ ' + L('Este reino es del equipo del juego: no se puede espiar.', 'This kingdom belongs to the game team: it cannot be spied on.');
-    if (esProtegidoUid(a.uid) || (a.espia && a.espia.oculto)) { consejoTemporal(MSG_EQUIPO); sonar('error'); return; } /* v9.64 */
+    if ((esProtegidoUid(a.uid) && !(window.TKSinEquipo && TKSinEquipo.atacable(a.nombre))) || (a.espia && a.espia.oculto)) { consejoTemporal(MSG_EQUIPO); sonar('error'); return; } /* v9.64 */
     if ((a.escudo || 0) > Date.now()) { consejoTemporal(MSG_PROT); sonar('error'); return; } /* v8.41: con burbuja no se espía */
     var exp = cuentaTipo('explorador');
     var sociosP = (window.firebase && firebase.firestore) ? firebase.firestore().collection('config').doc('socios').get().then(function (d) { var x = d.exists ? d.data() : {}; SOCIOS = { uids: Array.isArray(x.uids) ? x.uids.map(String) : [], nombres: Array.isArray(x.nombres) ? x.nombres.map(String) : [], duenos: Array.isArray(x.duenos) ? x.duenos.map(String) : [], listo: true }; if (novPend) { try { mandarNovedadesVer(); } catch (e) {} } /* v12.81: ya se sabe quién es del equipo */ }).catch(function () {}) : Promise.resolve(); /* v9.65: la lista del equipo se lee AL ESPIAR (siempre al día) */
@@ -10992,7 +10992,7 @@
     if (b) b.disabled = true;
     frescoP.then(function (al0) {
     if (b && document.body.contains(b)) b.disabled = false;
-    if (esProtegidoUid(a.uid)) { consejoTemporal(MSG_EQUIPO); sonar('error'); return; } /* v9.64-9.65: del equipo → nunca se espía */
+    if (esProtegidoUid(a.uid) && !(window.TKSinEquipo && TKSinEquipo.atacable(a.nombre))) { consejoTemporal(MSG_EQUIPO); sonar('error'); return; } /* v9.64-9.65: del equipo → nunca se espía */
     if (al0 && (al0.escudo || 0) > Date.now()) { a.escudo = al0.escudo; consejoTemporal(MSG_PROT); sonar('error'); return; } /* v8.41 */
     if (!exp && !pagar({ oro: COSTO_ESPIAR })) return;
     if (b) b.disabled = true; sonar('click');

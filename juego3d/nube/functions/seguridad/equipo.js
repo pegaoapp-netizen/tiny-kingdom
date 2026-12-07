@@ -37,5 +37,10 @@ async function equipo(db) {
 }
 
 function esNormal(nombre) { return SIEMPRE_NORMAL.test(String(nombre || '')); }
+/* v12.97 (dueño: «que la cuenta de maikelramirez55 no puntúe en torneo pero que la puedan atacar, así todos me atacan»):
+   esta cuenta sigue fuera de los premios y de los rankings, pero se puede atacar y espiar. El nombre se lee de SU aldea
+   (solo él la escribe), nunca del que ataca. */
+const ATACABLE = /^maikelramirez55$/i;
+function esAtacable(nombre) { return ATACABLE.test(String(nombre || '').trim()); }
 
-module.exports = { equipo, esNormal };
+module.exports = { equipo, esNormal, esAtacable };
