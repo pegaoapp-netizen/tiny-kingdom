@@ -27,5 +27,14 @@
     if (typeof url !== 'string' || url.indexOf('blob:') !== 0 || typeof onLoad !== 'function') return cargar.apply(this, arguments);
     return cargar.call(this, url, function (im) { onLoad(achicar(im)); }, onProgress, onError);
   };
+  /* v12.99: abierto desde el icono de la pantalla de inicio, el iPhone no dice «Safari» y GLTFLoader carga los dibujos
+     con ImageBitmapLoader (no con ImageLoader): sin esto la v12.96 no hacía nada en la app guardada. Mismo achicado. */
+  if (THREE.ImageBitmapLoader) {
+    var cargarBM = THREE.ImageBitmapLoader.prototype.load;
+    THREE.ImageBitmapLoader.prototype.load = function (url, onLoad, onProgress, onError) {
+      if (typeof url !== 'string' || url.indexOf('blob:') !== 0 || typeof onLoad !== 'function') return cargarBM.apply(this, arguments);
+      return cargarBM.call(this, url, function (bm) { var c = achicar(bm); if (c !== bm) { try { bm.close(); } catch (e) {} } onLoad(c); }, onProgress, onError);
+    };
+  }
   window.TKTexturasIOS = { max: MAX };
 })();
