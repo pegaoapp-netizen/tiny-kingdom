@@ -7969,6 +7969,23 @@
     if (n === undefined && hayCuenta()) { NOMBRES_AL[tag] = null; Cuentas.alianza(tag).then(function (d) { NOMBRES_AL[tag] = (d && d.nombre) ? String(d.nombre) : ''; if (!NOMBRES_AL[tag]) return; document.querySelectorAll('small.tq-al').forEach(function (e) { if (e.getAttribute('data-al') === tag) e.textContent = NOMBRES_AL[tag] + ' [' + tag + ']'; }); }).catch(function () { NOMBRES_AL[tag] = ''; }); }
     return '<small class="tq-al" data-al="' + escaparHTML(tag) + '">' + escaparHTML(n ? n + ' [' + tag + ']' : '[' + tag + ']') + '</small>';
   }
+  /* v12.70: «Así quedó la semana pasada» debajo de la tabla de los torneos semanales (los 20 primeros y tu puesto) */
+  var cacheSemPasada = {};
+  function anexarSemanaPasada(idP, tab, yo) {
+    if (!hayCuenta() || !Cuentas.topTorneo) return;
+    var pinta = function (lista) {
+      var c = $('rk-cuerpo'); if (!c || !panelActual || panelActual.tipo !== 'ranking' || abrirPanelRanking.tab !== tab || c.querySelector('.tq-pasada')) return;
+      lista = (lista || []).filter(function (a) { return (a.puntos || 0) > 0; }); if (!lista.length) return;
+      var i = lista.map(function (x) { return x.uid; }).indexOf(yo), fila = function (a, n) { return '<div class="ev-tr' + (a.uid === yo ? ' yo' : '') + (n % 2 ? '' : ' par') + '"><span>' + (['🥇', '🥈', '🥉'][n - 1] || n) + '</span><span><b>' + escaparHTML(a.nombre || '?') + '</b>' + (a.alianza ? htmlNombreAl(a.alianza) : '') + '</span><span>' + formatoNumero(Math.round(a.puntos || 0)) + '</span></div>'; };
+      var d = document.createElement('div'); d.className = 'tq-pasada';
+      d.innerHTML = '<h3>🏁 ' + L('Así quedó la semana pasada', 'Last week\'s final standings') + '</h3><div class="ev-tabla"><div class="ev-th"><span>' + L('Puesto', 'Place') + '</span><span>' + L('Nombre', 'Name') + '</span><span>' + L('Puntos', 'Points') + '</span></div>' +
+        lista.slice(0, 20).map(function (a, k) { return fila(a, k + 1); }).join('') + (i >= 20 ? fila(lista[i], i + 1) : '') + '</div>' +
+        '<p class="nota">' + L('Los premios llegan a Correo › Correo y se cobran con «Reclamar».', 'Prizes arrive in Mail › Mail and are collected with «Claim».') + '</p>';
+      c.appendChild(d);
+    };
+    if (cacheSemPasada[idP]) { pinta(cacheSemPasada[idP]); return; }
+    Cuentas.topTorneo(idP, 100).then(function (l) { cacheSemPasada[idP] = l || []; pinta(l); }).catch(function () {});
+  }
   function filaRanking(pos, nombre, al, extra, yo, attr) {
     return '<div class="fila-miembro rk-fila' + (yo ? ' yo' : '') + '"' + (attr ? ' ' + attr : '') + '><b class="rk-pos">' + (['🥇', '🥈', '🥉'][pos - 1] || '#' + pos) + '</b>' +
       (al ? '<span class="etiqueta-al">' + escaparHTML(al) + '</span>' : '') + '<b class="rk-nom">' + escaparHTML(nombre || '?') + (yo ? ' · ' + L('Tú', 'You') : '') + '</b>' + extra + '</div>';
@@ -8006,7 +8023,9 @@
     abrirPanel('🏆 ' + L('Ranking', 'Ranking'), tabs + '<div id="rk-cuerpo"><p class="nota">' + L('Cargando…', 'Loading…') + '</p></div>', { tipo: 'ranking' });
     if (!hayCuenta()) { $('rk-cuerpo').innerHTML = '<div class="carta"><p>' + L('Crea una cuenta para aparecer en el ranking y jugar el torneo.', 'Create an account to show up in the ranking and play the tournament.') + '</p><button class="comprar" data-accion="ir-cuenta">' + T('entrar_o_crear') + '</button></div>'; return; }
     var yo = Cuentas.usuario().uid;
-    function listo(html) { if (panelActual && panelActual.tipo === 'ranking' && abrirPanelRanking.tab === tab && $('rk-cuerpo')) $('rk-cuerpo').innerHTML = html; }
+    function listo(html) { if (panelActual && panelActual.tipo === 'ranking' && abrirPanelRanking.tab === tab && $('rk-cuerpo')) { $('rk-cuerpo').innerHTML = html;
+      /* v12.70 (dueño: «no veo el puesto de los demás jugadores»): al empezar la semana la tabla queda vacía; debajo se sigue viendo cómo quedó la semana pasada */
+      var semP = semanaActual() - 1, idP = tab === 'torneo' ? semP : (tab === 'tx-e' || tab === 'tx-p') ? tab.slice(3) + semP : null; if (idP != null) anexarSemanaPasada(idP, tab, yo); } }
     function error() { listo('<p class="nota aviso-rojo">' + T('mundo_error') + '</p>'); }
     // v7.21: alianzas ordenadas por el poder y la liquidación de sus miembros (de los 100 más fuertes y los 100 que más matan)
     if (tab === 'alianzas') {
