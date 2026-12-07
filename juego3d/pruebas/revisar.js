@@ -182,6 +182,13 @@ try {
   if (r.status !== 0) err((r.stderr || r.stdout || 'Reglas de servidores sin generar').trim());
 } catch (e) { avi('No se pudo revisar las reglas de los servidores: ' + e.message); }
 
+// 14) v12.73 (dueño: «se reinicia mucho el juego»): la tabla de tiempos y costes del servidor (nube/functions/seguridad/tablas.json)
+//     tiene que ser igual a js/datos.js. Si no, el guardián ve obras «imposibles», devuelve el reino y recarga el juego.
+try {
+  const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'tablas-seguridad.js'), '--ver'], { encoding: 'utf8' });
+  if (r.status !== 0) err('La tabla del servidor no coincide con js/datos.js (tiempos y costes de obras). Corre  node pruebas/tablas-seguridad.js  y publica también el servidor.');
+} catch (e) { avi('No se pudo revisar la tabla del servidor: ' + e.message); }
+
 // resultado
 for (const a of avisos) console.log('  aviso: ' + a);
 if (errores.length) {

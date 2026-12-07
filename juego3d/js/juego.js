@@ -12508,7 +12508,7 @@
     premiosTX: PREMIOS_TX, premiosHTML: premiosHTML, sortear: sortearInsignias, itemsEspecial: itemsEspecial,
     objeto: function (k) { return OBJETOS[k] ? { ico: OBJETOS[k].icono, n: 1, nom: N(k) } : null; },
     recompensas: function (t, items, cb) { mostrarRecompensas(t, items, cb); },
-    darPremio: function (p) { p = Object.assign({}, p); delete p.gemas; darPremio(p); for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; },
+    darPremio: function (p) { p = Object.assign({}, p); delete p.gemas; darPremio(p); if (p.mitico) { var hm = darHeroeMitico(); consejoTemporal(hm.nuevo ? T('heroe_nuevo', { n: NH(hm.id) }) : T('heroe_frag', { f: 30, n: NH(hm.id) })); } for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; },
     ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || window.__tkCampanaAbierta); },
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'ranking' }); },
     abrirPanelDueno: function (t, h) { abrirPanel(t, h, { tipo: 'eventos' }); },
@@ -16824,9 +16824,13 @@ function abrirCompensar() {
     versionPendiente = true;
     var b = $('aviso-version'); if (b) b.remove();
     if (enMenu && !document.hidden) { recargarYa(); return; } /* v12.04 (dueño: «que se mantenga abierto hasta que yo lo cierre»): nunca se recarga mientras estás en otra app */
-    if (momentoTranquilo()) recargarYa();
+    if (momentoTranquilo() && puedeAuto()) { try { localStorage.setItem('tk_auto_recarga', String(Date.now())); } catch (e) {} recargarYa(); }
   }
-  setInterval(function () { if (versionPendiente && !actualizando && momentoTranquilo()) recargarYa(); }, 5000);
+  /* v12.73 (dueño: «se reinicia mucho el juego»): con muchas versiones en un día el juego se recargaba solo en cada una.
+     Ahora, jugando, se actualiza solo como mucho UNA vez cada 45 minutos (en el menú de inicio, al momento). */
+  var AUTO_CADA = 45 * 60 * 1000, inicioSesion = Date.now();
+  function puedeAuto() { var u = 0; try { u = +localStorage.getItem('tk_auto_recarga') || 0; } catch (e) {} return Date.now() - Math.max(u, inicioSesion) >= AUTO_CADA; }
+  setInterval(function () { if (versionPendiente && !actualizando && momentoTranquilo() && puedeAuto()) { try { localStorage.setItem('tk_auto_recarga', String(Date.now())); } catch (e) {} recargarYa(); } }, 5000);
   /* v12.04 (dueño): ya NO se recarga al salir a otra app (parecía que el juego se cerraba). Al volver se cuenta como un toque: la versión nueva espera a un momento tranquilo */
   document.addEventListener('visibilitychange', function () { if (!document.hidden) ultimoToque = Date.now(); });
   setTimeout(revisarVersion, 4000);

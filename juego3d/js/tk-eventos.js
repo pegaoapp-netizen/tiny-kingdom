@@ -31,7 +31,22 @@
     { hasta: 1e9, oro: 3000, objs: { acel_15m: 2 }, botellas: 3, reliquia: 50 }
   ];
   function tabla(tipo) { return tipo === 'ali' ? PREMIOS_AL : J().premiosTX; }
-  function premio(tipo, pos) { var t = tabla(tipo); for (var i = 0; i < t.length; i++) if (pos <= t[i].hasta) return t[i]; return t[t.length - 1]; }
+  /* v12.73 (dueño: «que yo escoja … lo que van a ganar»): tamaño de los premios (×1, ×2, ×3, ×5) y un premio especial para el 1.º. Nunca gemas. */
+  var MULTS = [1, 2, 3, 5];
+  var EXTRAS = { '': ['Ninguno', 'None', '—'], mitico: ['Héroe mítico (30 medallas)', 'Mythic hero (30 medals)', '🦸'], piezas: ['3 piezas de armadura mítica', '3 mythic armor pieces', '🛡️'], acel24: ['10 aceleradores de 24 h', '10 × 24 h speed-ups', '⏩'], cofres: ['5 cofres de fichas grandes', '5 big token chests', '🎁'] };
+  function multDe(e) { return e && MULTS.indexOf(+e.mult) >= 0 ? +e.mult : 1; }
+  function extraDe(e) { return e && EXTRAS[e.extra] && e.extra ? e.extra : ''; }
+  function ajustar(p, e, primero) {
+    var m = multDe(e), x = extraDe(e), q = JSON.parse(JSON.stringify(p)); delete q.gemas;
+    if (m > 1) { ['oro', 'botellas', 'reliquia', 'insignias', 'templado'].forEach(function (k) { if (q[k]) q[k] = q[k] * m; }); Object.keys(q.objs || {}).forEach(function (k) { q.objs[k] = q.objs[k] * m; }); }
+    if (primero && x) { q.objs = q.objs || {};
+      if (x === 'mitico') q.mitico = true; else if (x === 'piezas') q.piezas = (q.piezas || 0) + 3;
+      else if (x === 'acel24') q.objs.acel_24h = (q.objs.acel_24h || 0) + 10; else if (x === 'cofres') q.objs.cofre_fichas3 = (q.objs.cofre_fichas3 || 0) + 5; }
+    return q;
+  }
+  function tablaDe(e) { return tabla(e.tipo).map(function (p, i) { return ajustar(p, e, i === 0); }); }
+  function premio(tipo, pos, e) { var t = tabla(tipo), i = 0; while (i < t.length - 1 && pos > t[i].hasta) i++; return ajustar(t[i], e, i === 0); }
+  function txtPremios(e) { var m = multDe(e), x = extraDe(e); return '🎁 ' + L('Premios ×', 'Prizes ×') + m + (x ? ' · ' + EXTRAS[x][2] + ' ' + L(EXTRAS[x][0], EXTRAS[x][1]) + L(' al 1.º', ' for 1st') : ''); }
   function nombre(e) { var c = TIPOS[e.tipo]; return L(c.es, c.en); }
 
   // ---------- la lista de la nube ----------
@@ -101,10 +116,11 @@
         revisando[e.id] = 0; if (!r || r === 'directo' || !r.ok || m.cob) return;
         m.cob = 1;
         if (r.repetida || r.sinPuntos || !(r.puntos > 0)) { J().guardar(); return; }
-        var c = TIPOS[e.tipo], pos = r.pos || 101, txtPos = pos > 100 ? '100+' : '#' + pos, p = J().sortear(premio(e.tipo, pos));
+        var c = TIPOS[e.tipo], pos = r.pos || 101, txtPos = pos > 100 ? '100+' : '#' + pos, p = J().sortear(premio(e.tipo, pos, e));
         var items = [{ ico: '🪙', n: p.oro, nom: L('Oro', 'Gold') }]; if (p.objeto && J().objeto(p.objeto)) items.push(J().objeto(p.objeto)); if (p.botellas) items.push({ ico: '🧪', n: p.botellas, nom: L('Botellas de campaña', 'Campaign flasks') });
         for (var ip = 0; ip < (p.piezas || 0); ip++) items.push({ ico: '🛡️', n: 1, nom: L('Pieza de armadura de héroe', 'Hero armor piece') });
         if (p.templado) items.push({ ico: '💠', n: p.templado, nom: L('Piedra de Templado', 'Tempering stone') });
+        if (p.mitico) items.push({ ico: '🦸', n: 1, nom: L('Héroe mítico', 'Mythic hero') });
         items = items.concat(J().itemsEspecial(p));
         var gan = (r.lista || [])[0], filas = [[L('Tus puntos', 'Your points'), num(r.puntos)], [e.tipo === 'ali' ? L('Puesto de tu alianza', 'Your alliance place') : L('Puesto', 'Place'), txtPos]];
         if (gan) filas.push([L('Ganador', 'Winner'), '🥇 ' + esc(gan.nombre || '?') + ' · ' + num(gan.puntos)]);
@@ -123,7 +139,7 @@
       var c = TIPOS[e.tipo], st = estadoDe(e, ahora);
       return { id: e.id, nom: nombre(e), ico: c.ico, c1: c.c1, c2: c.c2, punto: st === 'ya',
         fin: st === 'ya' ? e.fin : 0, cerrado: st === 'prox' ? L('Empieza ', 'Starts ') + fecha(e.ini) : st === 'fin' ? L('Terminado', 'Finished') : '',
-        sub: L(c.des[0], c.des[1]) };
+        sub: (multDe(e) > 1 || extraDe(e) ? txtPremios(e) + ' · ' : '') + L(c.des[0], c.des[1]) };
     }) };
   }
 
@@ -151,7 +167,7 @@
     var reloj = st === 'prox' ? [L('Empieza en', 'Starts in'), J().fmtLargo((e.ini - ahora) / 1000)] : st === 'ya' ? [L('Termina en', 'Ends in'), J().fmtLargo((e.fin - ahora) / 1000)] : [L('Terminado', 'Finished'), fecha(e.fin)];
     var l = vista.lista, POR = 8, pags = Math.max(1, Math.ceil(l.length / POR)); if (vista.pag >= pags) vista.pag = pags - 1;
     var yoKey = e.tipo === 'ali' ? yoTag : uid(), i = l.map(function (x) { return x.uid; }).indexOf(yoKey), misP = misPuntos(e);
-    var miPr = (st !== 'prox' && misP > 0) ? premio(e.tipo, i >= 0 ? i + 1 : 101) : null;
+    var miPr = (st !== 'prox' && misP > 0) ? premio(e.tipo, i >= 0 ? i + 1 : 101, e) : null;
     var nota = e.tipo === 'liq' ? L('Ataca a otros jugadores en el Mundo: cada tropa enemiga que derrotas suma. Lo cuenta el servidor, así que tarda un poquito en salir.', 'Attack other players on the World map: every enemy troop you defeat scores. The server counts it, so it takes a moment to show.')
       : e.tipo === 'ent' ? L('Entrena tropas en el Cuartel para sumar.', 'Train troops in the Barracks to score.')
       : (yoTag ? L('Todo lo que hagas suma para tu alianza [', 'Everything you do scores for your alliance [') + esc(yoTag) + ']. ' + L('Cada miembro que sume se lleva el premio del puesto de la alianza.', 'Every member who scores gets the prize of the alliance place.')
@@ -159,7 +175,7 @@
     var h = J().volver(c.ico + ' ' + nombre(e)) + '<div id="tkev-vista">' +
       '<div class="ev-cab"><div class="ev-ico">' + c.ico + '</div><div class="ev-dat"><b>' + esc(nombre(e)) + '</b><small>' + esc(L(c.des[0], c.des[1])) + '</small><div class="ev-reloj"><span>' + reloj[0] + '</span><b>⏳ ' + esc(reloj[1]) + '</b></div></div></div>' +
       '<button class="ev-ver" data-tkev="premios">🎁 ' + (vista.premios ? L('Ocultar premios', 'Hide prizes') : L('Ver premios', 'See prizes')) + '</button>' +
-      (vista.premios ? '<div class="tkev-premios">' + (window.TkPremios ? TkPremios.lista(tabla(e.tipo), J().premiosHTML, L) : '') + '<p class="nota">' + (e.tipo === 'ali' ? L('El puesto es el de tu alianza. Necesitas al menos 1 punto tuyo. ', 'The place is your alliance\'s. You need at least 1 point of your own. ') : L('Necesitas al menos 1 punto. ', 'You need at least 1 point. ')) + L('El premio llega solo cuando entras después de que termine. Sin gemas.', 'The prize arrives when you log in after it ends. No gems.') + '</p></div>' : '') +
+      (vista.premios ? '<div class="tkev-premios">' + (window.TkPremios ? TkPremios.lista(tablaDe(e), J().premiosHTML, L) : '') + '<p class="nota">' + (e.tipo === 'ali' ? L('El puesto es el de tu alianza. Necesitas al menos 1 punto tuyo. ', 'The place is your alliance\'s. You need at least 1 point of your own. ') : L('Necesitas al menos 1 punto. ', 'You need at least 1 point. ')) + L('El premio llega solo cuando entras después de que termine. Sin gemas.', 'The prize arrives when you log in after it ends. No gems.') + '</p></div>' : '') +
       '<div class="ev-tuyo"><small>' + L('Tus puntos: ', 'Your points: ') + num(misP) + ' ' + L(c.unidad[0], c.unidad[1]) + '</small>' + (miPr ? '<span class="chip">🪙 ' + num(miPr.oro) + (miPr.botellas ? ' · 🧪 ' + miPr.botellas : '') + '</span>' : '') + '<p class="nota">' + nota + '</p></div>';
     if (st === 'prox') h += '<p class="nota">⏳ ' + L('Todavía no empieza: ', 'Not started yet: ') + esc(fecha(e.ini)) + '</p>';
     else {
@@ -175,7 +191,7 @@
   }
 
   // ---------- panel del dueño ----------
-  var form = { tipo: 'liq', dias: 3 };
+  var form = { tipo: 'liq', dias: 3, mult: 1, extra: '' };
   function aLocal(ms) { var d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
   function panelDueno() {
     if (!J() || !J().dueno()) return;
@@ -191,9 +207,12 @@
       '<small class="nota">' + esc(L(TIPOS[form.tipo].des[0], TIPOS[form.tipo].des[1])) + '</small>' +
       '<b>' + L('2. Empieza', '2. Starts') + '</b><div class="tkev-fila"><input type="datetime-local" id="tkev-ini" value="' + aLocal(ini) + '"><button data-tkev="ahora">' + L('Ahora', 'Now') + '</button></div>' +
       '<b>' + L('3. Dura', '3. Lasts') + '</b><div class="tkev-tipos tkev-dias">' + [1, 2, 3, 7].map(function (d) { return '<button data-tkev="dias" data-d="' + d + '" class="' + (form.dias === d ? 'activo' : '') + '">' + d + ' ' + (d === 1 ? L('día', 'day') : L('días', 'days')) + '</button>'; }).join('') + '</div>' +
+      '<b>' + L('4. Premios', '4. Prizes') + '</b><small class="nota">' + L('Tamaño (oro, aceleradores, cofres, botellas…). Sin gemas.', 'Size (gold, speed-ups, chests, flasks…). No gems.') + '</small><div class="tkev-tipos tkev-dias">' + MULTS.map(function (m) { return '<button data-tkev="mult" data-m="' + m + '" class="' + (form.mult === m ? 'activo' : '') + '">' + (m === 1 ? L('Normal', 'Normal') : '×' + m) + '</button>'; }).join('') + '</div>' +
+      '<small class="nota">' + L('Premio especial para el 1.º', 'Special prize for 1st place') + (form.tipo === 'ali' ? L(' (cada miembro de la alianza ganadora)', ' (every member of the winning alliance)') : '') + '</small><div class="tkev-tipos tkev-extras">' + Object.keys(EXTRAS).map(function (k) { return '<button data-tkev="extra" data-x="' + k + '" class="' + (form.extra === k ? 'activo' : '') + '"><i>' + EXTRAS[k][2] + '</i><span>' + esc(L(EXTRAS[k][0], EXTRAS[k][1])) + '</span></button>'; }).join('') + '</div>' +
+      '<p class="nota">' + L('El 1.º gana: ', '1st place wins: ') + esc(resumen(premio(form.tipo, 1, form))) + '</p>' +
       '<button class="comprar naranja tkev-sacar" data-tkev="sacar">🏆 ' + L('Sacar torneo', 'Release tournament') + '</button></div>' +
       '<div class="carta"><b>' + L('Torneos sacados', 'Released tournaments') + '</b>' + (evs.length ? evs.slice().sort(function (a, b) { return b.ini - a.ini; }).map(function (e) { var st = estadoDe(e, ahora);
-        return '<div class="tkev-item"><span>' + TIPOS[e.tipo].ico + ' <b>' + esc(nombre(e)) + '</b><small>' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small><small>' + (st === 'prox' ? '⏳ ' + L('Próximo', 'Upcoming') : st === 'ya' ? '🟢 ' + L('En marcha', 'Running') : '✔️ ' + L('Terminado', 'Finished')) + '</small></span>' +
+        return '<div class="tkev-item"><span>' + TIPOS[e.tipo].ico + ' <b>' + esc(nombre(e)) + '</b><small>' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small><small>' + esc(txtPremios(e)) + '</small><small>' + (st === 'prox' ? '⏳ ' + L('Próximo', 'Upcoming') : st === 'ya' ? '🟢 ' + L('En marcha', 'Running') : '✔️ ' + L('Terminado', 'Finished')) + '</small></span>' +
           (st === 'prox' ? '<button data-tkev="cancelar" data-id="' + esc(e.id) + '">✖ ' + L('Cancelar', 'Cancel') + '</button>' : '') + '</div>'; }).join('') : '<p class="nota">' + L('Todavía no has sacado ninguno.', 'None released yet.') + '</p>') + '</div></div>';
     J().abrirPanelDueno('🏆 ' + L('Sacar torneo', 'Release tournament'), h);
   }
@@ -210,8 +229,8 @@
     var v = (document.getElementById('tkev-ini') || {}).value, ini = v ? new Date(v).getTime() : Date.now();
     if (!(ini > 0)) { J().consejo(L('Elige el día y la hora.', 'Pick the day and time.')); return; }
     if (ini < Date.now() - 300000) { J().consejo(L('Esa hora ya pasó. Toca «Ahora» o elige otra.', 'That time has passed. Tap «Now» or pick another.')); return; }
-    ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.dias * DIA };
-    var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
+    ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.dias * DIA, mult: form.mult, extra: form.extra };
+    var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n' + txtPremios(e) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
     if (!window.confirm(txt)) return;
     guardarLista(function (l) { if (l.some(function (x) { return x.id === e.id; })) { J().consejo(L('Ya hay uno igual a esa hora.', 'There is already one at that time.')); return null; }
       if (l.length >= 20) { J().consejo(L('Hay 20 torneos en la lista. Espera a que terminen.', 'There are 20 tournaments listed. Wait for them to finish.')); return null; } return l.concat([e]); })
@@ -234,14 +253,17 @@
     else if (a === 'pag') { vista.pag = +b.getAttribute('data-p') || 0; var e2 = evs.filter(function (x) { return x.id === vista.id; })[0]; if (e2) pintar(e2); }
     else if (a === 'tipo') { form.tipo = b.getAttribute('data-t'); guardarIni(); pintarDueno(); }
     else if (a === 'dias') { form.dias = +b.getAttribute('data-d') || 3; guardarIni(); pintarDueno(); }
+    else if (a === 'mult') { form.mult = +b.getAttribute('data-m') || 1; guardarIni(); pintarDueno(); }
+    else if (a === 'extra') { form.extra = b.getAttribute('data-x') || ''; guardarIni(); pintarDueno(); }
     else if (a === 'ahora') { form.ini = Date.now(); pintarDueno(); }
     else if (a === 'sacar') sacar();
     else if (a === 'cancelar') cancelar(b.getAttribute('data-id'));
   });
+  function resumen(p) { var t = ['🪙 ' + num(p.oro)]; Object.keys(p.objs || {}).forEach(function (k) { t.push(k + ' ×' + p.objs[k]); }); if (p.botellas) t.push('🧪 ' + p.botellas); if (p.piezas) t.push('🛡️ ×' + p.piezas); if (p.mitico) t.push('🦸'); return t.join(' · ').replace(/acel_(\w+)/g, '⏩ $1').replace(/oro_500k/g, '🪙 500k').replace(/comida_500k/g, '🌾 500k').replace(/madera_500k/g, '🪵 500k').replace(/piedra_500k/g, '🪨 500k').replace(/cofre_fichas3/g, '🎁 cofre'); }
   function guardarIni() { var v = (document.getElementById('tkev-ini') || {}).value; if (v) form.ini = new Date(v).getTime(); }
 
   var CSS = '.tkev-tipos{display:flex;gap:6px;margin:6px 0 8px;flex-wrap:wrap}.tkev-tipos button{flex:1 1 0;min-width:84px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;border:2px solid #8a5a17;background:#3a2610;color:#f5e6c8;font:700 13px system-ui,sans-serif}' +
-    '.tkev-tipos button i{font-style:normal;font-size:22px}.tkev-tipos button.activo{background:linear-gradient(#ffe08a,#e2a93c);color:#3a2414}.tkev-dias button{min-height:40px}' +
+    '.tkev-tipos button i{font-style:normal;font-size:22px}.tkev-tipos button.activo{background:linear-gradient(#ffe08a,#e2a93c);color:#3a2414}.tkev-dias button{min-height:40px;min-width:60px}.tkev-extras button{flex:1 1 45%;min-height:52px;font-size:12px}' +
     '.tkev-fila{display:flex;gap:6px;margin:6px 0 8px}.tkev-fila input{flex:1;min-width:0;min-height:40px;border-radius:8px;border:2px solid #8a5a17;padding:4px 8px;font:600 15px system-ui,sans-serif}.tkev-fila button{min-height:40px;padding:0 14px;border-radius:8px;border:2px solid #8a5a17;background:#3a2610;color:#ffd86a;font-weight:800}' +
     '.tkev-sacar{width:100%;min-height:48px;font-size:17px;margin-top:4px}' +
     '.tkev-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(138,90,23,.35)}.tkev-item>span{flex:1;min-width:0;display:flex;flex-direction:column}.tkev-item small{opacity:.85}' +

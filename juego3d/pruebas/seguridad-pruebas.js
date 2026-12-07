@@ -226,7 +226,7 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
   await prueba('fase 3 · construir sin pagar los recursos: el libro se los descuenta (solo lo cubre el ritmo de producción)', async function () {
     var db = base3({ edificios: [{ tipo: 'granja', nivel: 1 }] }); G._olvidarAjustes(); db.datos.config.seguridad.recHora = 1; await guardar(db, { edificios: [{ tipo: 'granja', nivel: 1 }] });
     await guardar(db, { edificios: [{ tipo: 'granja', nivel: 1 }], obras: [{ tipo: 'granja', nivel: 2, t: 0, total: 108 }] }, T0 + 1000); /* no bajó el oro */
-    assert.ok(db.datos.seguridad.A.rec.monedas <= 4904 + 6, 'el libro cuenta ~96 de oro menos: ' + db.datos.seguridad.A.rec.monedas); });
+    assert.ok(db.datos.seguridad.A.rec.monedas <= 4933 + 6, 'el libro cuenta ~67 de oro menos (v12.58: obras −30 %): ' + db.datos.seguridad.A.rec.monedas); });
   await prueba('fase 3 · modo observar: la partida se guarda tal cual, se apunta y el libro no se lo cree', async function () {
     var db = base3({ castillo: 6 }, 'observar'); await guardar(db, { castillo: 6 }); var r = await guardar(db, { castillo: 8 }, T0 + MIN);
     assert.ok(!r.fix); assert.strictEqual(nube(db, 'A').castillo, 8); assert.strictEqual(db.datos.seguridad.A.ob['0'].cas.n, 6); assert.strictEqual(incid(db, 'obras').length, 1); });
