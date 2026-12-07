@@ -14472,7 +14472,9 @@ function abrirCompensar() {
   var TABS_CORREO = [['sistema', 'Sistema', 'System'], ['correo', 'Correo', 'Mail'], ['informe', 'Informe', 'Report'], ['enviados', 'Enviados', 'Sent']];
   var correoEditar = false;
   /* v12.68 (dueño): las compensaciones y los correos con premio (torneos, Campaña semanal…) van a la pestaña Correo, no a Sistema */
-  function tabDe(m) { return m.cat === 'sistema' && (m.comp || m.dar) ? 'correo' : m.cat === 'sistema' ? 'sistema' : (m.cat === 'guerras' || m.cat === 'informes') ? 'informe' : m.cat === 'enviados' ? 'enviados' : 'correo'; }
+  /* v12.74 (dueño: «pon que llegue a correo, no a sistema»): los regalos del dueño también van a Correo (también los que ya llegaron) */
+  function esRegaloDueno(m) { return /^🎁 (Regalo de |Gift from )/.test(String(m.titulo || '')); }
+  function tabDe(m) { return m.cat === 'sistema' && (m.comp || m.dar || esRegaloDueno(m)) ? 'correo' : m.cat === 'sistema' ? 'sistema' : (m.cat === 'guerras' || m.cat === 'informes') ? 'informe' : m.cat === 'enviados' ? 'enviados' : 'correo'; }
   function delTab(t) { return correoLista().filter(function (m) { return tabDe(m) === t; }).sort(function (a, b) { return (b.fecha || 0) - (a.fecha || 0); }); }
   /* v9.75 (dueño): carta CERRADA (con su sello) si no la has leído; carta ABIERTA si ya la leíste. El dibujito de la categoría va en la esquina */
   var SOBRE_CERRADO = '<svg viewBox="0 0 48 40" class="co-sobre" aria-hidden="true"><rect x="3" y="7" width="42" height="28" rx="3" fill="#f6e7c1" stroke="#7a5320" stroke-width="2"/><path d="M4 9l20 15 20-15" fill="none" stroke="#7a5320" stroke-width="2" stroke-linejoin="round"/><path d="M4 34l15-12M44 34L29 22" stroke="#b8925a" stroke-width="1.5"/><circle cx="24" cy="23" r="5.5" fill="#c62f22" stroke="#7a1410" stroke-width="1.5"/><path d="M21.5 23h5M24 20.5v5" stroke="#ffd2c8" stroke-width="1.3"/></svg>';
