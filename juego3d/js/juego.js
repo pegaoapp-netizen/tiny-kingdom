@@ -7761,12 +7761,7 @@
       for (var ip = 0; ip < (p.piezas || 0); ip++) items.push({ ico: '🛡️', n: 1, nom: L('Pieza de armadura de héroe', 'Hero armor piece') });
       if (p.mitico) items.push({ ico: '🦸', n: 1, nom: L('Héroe mítico', 'Mythic hero') });
       items = items.concat(itemsEspecial(p)); /* v10.52 */
-      mostrarRecompensas('🏆 ' + L('Torneo · puesto ', 'Tournament · place ') + (pos > 100 ? '100+' : pos), items, function () {
-        darPremio(p);
-        for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe();
-        if (p.mitico) { var hm = darHeroeMitico(); consejoTemporal(hm.nuevo ? T('heroe_nuevo', { n: NH(hm.id) }) : T('heroe_frag', { f: 30, n: NH(hm.id) })); }
-        guardar(true);
-      });
+      premioAlCorreo(items, 'torneo', { p: p }); /* v12.67: el premio se cobra en el mismo correo */
     }).catch(function () { revisarTorneo.andando = false; });
   }
 
@@ -7830,7 +7825,7 @@
       if (p.templado) items.push({ ico: OBJETOS.piedra_templado.icono, n: p.templado, nom: N('piedra_templado') }); /* v9.46 */
       items = items.concat(itemsEspecial(p)); /* v10.52 */
       nuevoCorreo('sistema', cfg.ico + ' ' + L(cfg.es, cfg.en) + ': ' + L('puesto ', 'place ') + (pos > 100 ? '100+' : pos), L('Torneo', 'Tournament'), htmlInforme([[L('Tus puntos', 'Your points'), formatoNumero(hechos)], [L('Puesto', 'Place'), pos > 100 ? '100+' : '#' + pos]]));
-      mostrarRecompensas(cfg.ico + ' ' + L(cfg.es, cfg.en) + ' · ' + L('puesto ', 'place ') + (pos > 100 ? '100+' : pos), items, function () { darPremio(p); for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; guardar(true); });
+      premioAlCorreo(items, 'tx', { p: p }); /* v12.67 */
     }).catch(function () { revisarTX['a' + k] = false; });
   }
   setTimeout(function () { revisarTX('e'); revisarTX('p'); }, 7000);
@@ -7917,20 +7912,7 @@
       nuevoCorreo('sistema', '👑 ' + L('Temporada terminada: puesto ', 'Season over: place ') + pos, L('Torneo de Temporada', 'Season Tournament'),
         htmlInforme([[L('Tus puntos', 'Your points'), formatoNumero(pts)], [L('Liquidación', 'Kills'), formatoNumero(liq)], [L('Puesto', 'Place'), '#' + pos],
           [L('Mínimo para el Set', 'Set minimum'), cumple ? '✅ ' + L('Cumplido', 'Reached') : '❌ ' + L('No llegaste: solo premio de consuelo', 'Not reached: consolation prize only')]]));
-      mostrarRecompensas('👑 ' + L('Temporada · puesto ', 'Season · place ') + pos, items, function () {
-        if (cumple) {
-          if (pr.oro) sumarRecurso('oro', pr.oro);
-          if (pr.piezas) estado.mochila.cofre_dragon = (estado.mochila.cofre_dragon || 0) + pr.piezas; // v7.84: cofres de selección del Set Dragón Imperial
-          if (pr.fichas) estado.mochila.ficha_x1 = (estado.mochila.ficha_x1 || 0) + pr.fichas;
-          if (pr.cofres) estado.mochila.cofre_equipo = (estado.mochila.cofre_equipo || 0) + pr.cofres;
-          if (pr.amatista) sumarAmatista(pr.amatista);
-          if (pr.extra === 'titulo') estado.tituloTemporada = id;
-        } else {
-          sumarRecurso('oro', TT.CONFIG.consuelo.oro);
-          TT.CONFIG.consuelo.objetos.forEach(function (o) { estado.mochila[o[0]] = (estado.mochila[o[0]] || 0) + o[1]; });
-        }
-        guardar(true);
-      });
+      premioAlCorreo(items, 'temporada', { cumple: cumple, pr: pr, id: id }); /* v12.67 */
     }).catch(function () { revisarTemporada.andando = false; });
   }
   function cobrarHitoTemporada(i) {
@@ -12476,7 +12458,7 @@
       var vista = [], NR = { oro: T('r_oro'), madera: L('Madera', 'Wood'), piedra: L('Piedra', 'Stone'), hierro: L('Hierro', 'Iron') };
       ['oro', 'madera', 'piedra', 'hierro'].forEach(function (r) { if (pr[r]) vista.push({ ico: ICONO_RECURSO[r], n: pr[r], nom: NR[r] }); });
       vista.push({ ico: '🛡️', n: 1, nom: window.__tkCamp.nombreRareza(pr.pieza) }); pr.obj.forEach(function (o) { if (OBJETOS[o[0]]) vista.push({ ico: OBJETOS[o[0]].icono, n: o[1], nom: N(o[0]) }); });
-      mostrarRecompensas(['🥇', '🥈', '🥉'][pos - 1] + ' ' + L('Campaña semanal · puesto ', 'Weekly Campaign · place ') + pos, vista, function () { window.__tkCamp.darMision(pr, (estado.campEquipo || []).slice()); });
+      premioAlCorreo(vista, 'camp', { pr: pr }); /* v12.67 */
     }).catch(function () { revisarCampSemana.va = false; });
   }
   setTimeout(revisarCampSemana, 9000); setInterval(revisarCampSemana, 600000);
@@ -14338,6 +14320,40 @@ function abrirCompensar() {
     d.addEventListener('click', function () { d.remove(); sonar('click'); try { abrirCorreo(cat); } catch (e) {} });
     clearTimeout(avisoResultado.t); avisoResultado.t = setTimeout(function () { if (document.body.contains(d)) d.remove(); }, 5500);
   }
+  /* v12.67 (dueño: «lo que se gane tiene que ser cobrado en el mismo correo, así los jugadores no tienen malentendidos»):
+     los premios de los torneos (semana, Poder, Entrenamiento, Temporada) y de la Campaña semanal ya no saltan en una ventana:
+     se guardan en su correo de Sistema y se cobran con «Reclamar». El correo se guarda junto con la marca de «cobrada» (no se repite). */
+  var DAR_CORREO = {
+    torneo: function (d) { var p = d.p || {}; darPremio(p); for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe();
+      if (p.mitico) { var hm = darHeroeMitico(); consejoTemporal(hm.nuevo ? T('heroe_nuevo', { n: NH(hm.id) }) : T('heroe_frag', { f: 30, n: NH(hm.id) })); } },
+    tx: function (d) { var p = d.p || {}; darPremio(p); for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; },
+    temporada: function (d) { var pr = d.pr || {};
+      if (d.cumple) {
+        if (pr.oro) sumarRecurso('oro', pr.oro);
+        if (pr.piezas) estado.mochila.cofre_dragon = (estado.mochila.cofre_dragon || 0) + pr.piezas;
+        if (pr.fichas) estado.mochila.ficha_x1 = (estado.mochila.ficha_x1 || 0) + pr.fichas;
+        if (pr.cofres) estado.mochila.cofre_equipo = (estado.mochila.cofre_equipo || 0) + pr.cofres;
+        if (pr.amatista) sumarAmatista(pr.amatista);
+        if (pr.extra === 'titulo') estado.tituloTemporada = d.id;
+      } else {
+        sumarRecurso('oro', TT.CONFIG.consuelo.oro);
+        TT.CONFIG.consuelo.objetos.forEach(function (o) { estado.mochila[o[0]] = (estado.mochila[o[0]] || 0) + o[1]; });
+      } },
+    camp: function (d) { window.__tkCamp.darMision(d.pr, (estado.campEquipo || []).slice()); }
+  };
+  /* pone el premio en el último correo creado (el del resultado) y lo guarda ya */
+  function premioAlCorreo(items, dar, datos) {
+    var m = correoLista()[0]; if (!m) return;
+    m.premio = { correo: 1 }; m.reclamado = false; m.dar = dar; m.datos = datos; m.items = items;
+    m.cuerpo = (m.cuerpo || '') + '<p class="nota">🎁 ' + L('Tu premio está abajo: toca «Reclamar» para cobrarlo.', 'Your prize is below: tap «Claim» to collect it.') + '</p>';
+    actualizarBuzon(); guardar(true);
+    consejoTemporal('📜 ' + escaparHTML(m.titulo) + ' · ' + L('Cobra tu premio en el Correo › Sistema.', 'Collect your prize in Mail › System.'));
+  }
+  function htmlItemsCorreo(m, pend) {
+    return '<div class="co-items">' + (m.items || []).map(function (it) { return '<div class="co-it"><span>' + it.ico + '</span><b>+' + formatoNumero(it.n) + '</b><small>' + escaparHTML(it.nom) + '</small></div>'; }).join('') + '</div>' +
+      (pend ? '<button class="az-b verde" data-accion="co-reclamar" data-id="' + m.id + '">' + L('Reclamar', 'Claim') + '</button>' : '<p class="nota">✓ ' + L('Reclamado', 'Claimed') + '</p>');
+  }
+  function textoItemsCorreo(m) { return (m.items || []).map(function (it) { return '+' + formatoNumero(it.n) + ' ' + it.nom; }).join(' · '); }
   function nuevoCorreo(cat, titulo, de, cuerpo, premio, extra) {
     try { avisoResultado(cat, titulo); } catch (e) {}
     // v7.14: los informes de batalla llevan el detalle de las rondas (tropa por tropa, héroe y equipo, muertos y heridos)
@@ -14396,6 +14412,7 @@ function abrirCompensar() {
     if (!m.premio || m.reclamado) return false;
     if (m.ig && !m.igAbierto) return false; /* v11.70: primero «Seguir en Instagram» */
     if (m.vence && Date.now() > m.vence) { consejoTemporal(L('Esta recompensa ya caducó.', 'This reward has expired.')); sonar('error'); return false; } // v8.07
+    if (m.dar) { if (!DAR_CORREO[m.dar]) return false; m.reclamado = true; try { DAR_CORREO[m.dar](m.datos || {}); } catch (e) { m.reclamado = false; return false; } actualizarHUD(); return true; } /* v12.67 */
     var p = m.premio; m.reclamado = true;
     if (p.objetos) Object.keys(p.objetos).forEach(function (k) { if (OBJETOS[k]) estado.mochila[k] = (estado.mochila[k] || 0) + Math.max(0, Math.floor(+p.objetos[k] || 0)); });
     if (p.tropas) { var rv = reserva(); Object.keys(p.tropas).forEach(function (k) { if (TROPAS[k]) rv[k] = (rv[k] || 0) + Math.max(0, Math.floor(+p.tropas[k] || 0)); }); }
@@ -14434,7 +14451,7 @@ function abrirCompensar() {
     if (m) {
       var pend = m.premio && !m.reclamado;
       h += '<div class="co-leer"><button class="co-volver" data-accion="co-volver">‹ ' + L('Volver', 'Back') + '</button><h3>' + icoCorreo(m) + ' ' + escaparHTML(m.titulo) + '</h3><small>' + escaparHTML(m.de || '') + ' · ' + fechaCorta(m.fecha) + '</small><div class="co-cuerpo">' + m.cuerpo + '</div>' + (m.informe ? botonesInformeCorreo(m) : '') /* v10.38 */ +
-        (m.premio && m.comp ? htmlCompensacionCorreo(m, pend) : m.premio ? '<p class="mail-premio">🎁 ' + textoPremioCorreo(m.premio) + '</p>' + (pend ? '<button class="az-b verde" data-accion="co-reclamar" data-id="' + m.id + '">' + L('Reclamar', 'Claim') + '</button>' : '<p class="nota">✓ ' + L('Reclamado', 'Claimed') + '</p>') : '') + '</div>';
+        (m.premio && m.dar ? htmlItemsCorreo(m, pend) : m.premio && m.comp ? htmlCompensacionCorreo(m, pend) : m.premio ? '<p class="mail-premio">🎁 ' + textoPremioCorreo(m.premio) + '</p>' + (pend ? '<button class="az-b verde" data-accion="co-reclamar" data-id="' + m.id + '">' + L('Reclamar', 'Claim') + '</button>' : '<p class="nota">✓ ' + L('Reclamado', 'Claimed') + '</p>') : '') + '</div>';
     } else {
       h += '<div class="co-lista">' + (lista.length ? lista.map(function (x) {
         return '<div class="co-fila' + (x.leido ? '' : ' nuevo') + '" data-accion="co-abrir" data-id="' + x.id + '"><span class="co-ic">' + sobreCorreo(x) + '</span><div class="co-txt"><b>' + escaparHTML(x.titulo) + '</b><small>' + fechaCorta(x.fecha) + '</small></div>' +
@@ -14460,7 +14477,7 @@ function abrirCompensar() {
     if (a === 'co-volver') { sonar('click'); correoAbierto = null; abrirCorreo(); return; }
     if ((a === 'co-abrir' || a === 'mail-abrir') && m) { if (correoEditar) return; sonar('click'); correoAbierto = id; m.leido = true; if (m.ver) { estado.novedadesVistas = m.ver; try { localStorage.setItem('tinykingdom_novedades', m.ver); } catch (e) {} } guardar(); abrirCorreo(); return; }
     if (a === 'co-ig' && m && m.ig) { sonar('click'); m.igAbierto = 1; try { window.open('https://www.instagram.com/' + encodeURIComponent(m.ig) + '/', '_blank'); } catch (e) {} guardar(true); abrirCorreo(); return; } /* v11.70 */
-    if ((a === 'co-reclamar' || a === 'mail-reclamar') && m) { if (reclamarCorreo(m)) { sonar('gemas'); consejoTemporal(T('recibiste', { t: textoPremioCorreo(m.premio) })); } guardar(true); abrirCorreo(); return; }
+    if ((a === 'co-reclamar' || a === 'mail-reclamar') && m) { if (reclamarCorreo(m)) { sonar('gemas'); consejoTemporal(T('recibiste', { t: m.dar ? textoItemsCorreo(m) : textoPremioCorreo(m.premio) })); } guardar(true); abrirCorreo(); return; }
     if (a === 'co-inf-enviar' && m && m.inf) { sonar('click'); abrirPanelChat(); setTimeout(function () { var i = $('chat-texto'); if (i) { i.value = textoInformeChat(m); i.focus(); } }, 60); consejoTemporal(L('Elige el chat o el jugador y toca ➤ para enviarlo.', 'Pick the chat or player and tap ➤ to send it.')); return; }
     if (a === 'co-inf-publicar' && m && m.inf) { if (!hayCuenta() || !canalAlianza()) { sonar('error'); consejoTemporal(L('Necesitas una alianza para publicar.', 'You need an alliance to post.')); return; } if (m.publicado) { consejoTemporal(L('Ya lo publicaste en el chat de la alianza.', 'Already posted to the alliance chat.')); return; }
       Cuentas.enviarChat(canalAlianza(), { uid: Cuentas.usuario().uid, nombre: Cuentas.nombrePublico(), texto: textoInformeChat(m), fecha: Date.now() }).then(function () { m.publicado = true; guardar(); sonar('cuerno'); consejoTemporal(L('📣 Informe publicado en el chat de la alianza.', '📣 Report posted to the alliance chat.')); }).catch(function () { sonar('error'); consejoTemporal(L('No se pudo publicar. Prueba otra vez.', 'Could not post. Try again.')); }); return; }
