@@ -6194,8 +6194,12 @@
      v12.88 (dueño): la investigación «Construcción rápida» de la Academia da más constructores: nivel 3 → 2 obras a la vez; último nivel → 3 */
   function maxObras() { var n = (estado.invest && estado.invest.obras) || 0, mx = (INVESTIGACION.crecimiento.filter(function (x) { return x.id === 'obras'; })[0] || { max: 6 }).max;
     return n >= mx ? 3 : n >= 3 ? 2 : 1; }
+  /* v12.90 (jugadores: «no me deja subir los edificios»): el aviso dice QUÉ obra ocupa al constructor */
+  function nombresObras() { var l = slots.filter(function (s) { return s.obra; }).map(function (s) { return N(s.obra.tipo || (s.edificio && s.edificio.tipo)) + ' → ' + L('Nv ', 'Lv ') + (s.obra.nivel || 1); });
+    if (estado.obraCastillo) l.push(L('Castillo', 'Castle') + ' → ' + L('Nv ', 'Lv ') + estado.obraCastillo.nivel); if (obraMuralla) l.push(L('Muralla', 'Wall') + ' → ' + L('Nv ', 'Lv ') + obraMuralla.nivel); return l.slice(0, 3).join(', '); }
   function colaLlena() { if (estado.dueno || esCuentaDueno() || obrasEnMarcha() < maxObras()) return false;
-    consejoTemporal('🔨 ' + (maxObras() > 1 ? L('Tus ' + maxObras() + ' constructores están ocupados: espera a que termine una obra o acelérala.', 'All your ' + maxObras() + ' builders are busy: wait for a build to finish or speed it up.') : L('Ya hay una obra en marcha: espera a que termine o acelérala.', 'A build is already in progress: wait for it to finish or speed it up.'))); sonar('error'); return true; }
+    var nomO = nombresObras();
+    consejoTemporal('🔨 ' + (nomO ? L('En obra: ', 'Building: ') + nomO + '. ' : '') + (maxObras() > 1 ? L('Tus ' + maxObras() + ' constructores están ocupados: espera a que termine una obra o acelérala.', 'All your ' + maxObras() + ' builders are busy: wait for a build to finish or speed it up.') : L('Ya hay una obra en marcha: espera a que termine o acelérala.', 'A build is already in progress: wait for it to finish or speed it up.'))); sonar('error'); return true; }
   function faltanObreros() { if (estado.dueno || poblacionLibre() >= OBREROS_OBRA) return false; consejoTemporal(T('pob_obreros', { n: OBREROS_OBRA })); sonar('error'); return true; }
   function tropasOcupadas() { return tropasNormales() + totalHeridos() + (colaEntreno.length ? infoCola().tropas : 0); } /* v10.19: cada casilla de la cola puede llevar varias tropas */
   function tropasNormales() { return visiblesNormales() + totalReserva(); }
