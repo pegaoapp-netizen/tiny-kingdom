@@ -35,7 +35,7 @@ const Obras = require('./obras.js'); /* fase 3 */
 const Entreno = require('./entreno.js'); /* entrenamiento: las tropas que salen antes de tiempo no pelean */
 /* fase 2: lo que el servidor COBRA (relojes) y sus segundos y precio en gemas (igual que js/datos.js) */
 const ACEL = { acel_1m: [60, 1], acel_5m: [300, 2], acel_15m: [900, 5], acel_1h: [3600, 10], acel_2h5: [9000, 15], acel_8h: [28800, 30], acel_12h: [43200, 35], acel_15h: [54000, 40], acel_24h: [86400, 60] };
-const RE_OBJ = /^(acel_|inv_|acelerador$)/, GEMAS_HORA = 20, HORAS_CUBO = 6, PASA_HERIDOS = 0.6;
+const RE_OBJ = /^(acel_|inv_|obra_|acelerador$)/, /* v12.73: + aceleradores de obras (🔨) */ GEMAS_HORA = 20, HORAS_CUBO = 6, PASA_HERIDOS = 0.6;
 const REC_PARTIDA = { oro: 'monedas', comida: 'comida', madera: 'madera', piedra: 'piedra', hierro: 'hierro' };
 const RECS = ['monedas', 'comida', 'madera', 'piedra', 'hierro'];
 const MARCAS = ['dueno', 'oroInfinito', 'gemasInfinitas'];
@@ -386,7 +386,9 @@ async function puesto(db, uid, correo, datos, ahora) {
     if (!(res.puntos > 0)) return Object.assign(res, { sinPuntos: true });
     const tabla = PREMIO_ORO[pe.cat]; let cr = {};
     if (tabla) { const f = tabla.find(function (q) { return pos <= q[0]; }) || tabla[tabla.length - 1]; cr = { rec: { oro: f[1] }, obj: typeof f[2] === 'string' ? { [f[2]]: 1 } : Object.assign({}, f[2] || {}) };
-      if (pe.cat === 'Main' && pos <= 3 && res.puntos >= MIN_GEMAS_TORNEO) cr.gemas = GEMAS_PODIO[pos - 1]; }
+      if (pe.cat === 'Main' && pos <= 3 && res.puntos >= MIN_GEMAS_TORNEO) cr.gemas = GEMAS_PODIO[pos - 1];
+      if (pe.ev) { const m = pe.ev.mult || 1; cr.rec.oro = cr.rec.oro * m; Object.keys(cr.obj).forEach(function (q) { cr.obj[q] = cr.obj[q] * m; }); /* v12.73: el dueño eligió el tamaño (sin gemas) */
+        if (pos === 1 && pe.ev.extra === 'acel24') cr.obj.acel_24h = (cr.obj.acel_24h || 0) + 10; delete cr.gemas; } }
     sumarCredito(L, cr, 'premio ' + col + ' ' + id + ' #' + pos, ahora);
     L.premios[k] = { pos: pos, t: ahora }; Object.keys(L.premios).forEach(function (q) { if (ahora - (L.premios[q].t || 0) > 60 * DIA_MS) delete L.premios[q]; });
     t.set(refL, L); return res;

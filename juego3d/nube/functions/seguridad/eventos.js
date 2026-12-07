@@ -11,7 +11,7 @@ function valido(e) { return !!e && ID.test(String(e.id)) && String(e.id).slice(2
 async function lista(db, ahora) {
   const c = caches.get(db); if (c && ahora - c.t < 60000) return c.l;
   const d = await db.collection('config').doc('eventos').get();
-  const l = d.exists && Array.isArray(d.data().lista) ? d.data().lista.filter(valido).map(function (e) { return { id: String(e.id), tipo: e.tipo, ini: +e.ini, fin: +e.fin }; }) : [];
+  const l = d.exists && Array.isArray(d.data().lista) ? d.data().lista.filter(valido).map(function (e) { return { id: String(e.id), tipo: e.tipo, ini: +e.ini, fin: +e.fin, mult: [1, 2, 3, 5].indexOf(+e.mult) >= 0 ? +e.mult : 1, extra: String(e.extra || '') }; /* v12.73: premios que elige el dueño */ }) : [];
   caches.set(db, { t: ahora, l: l }); return l;
 }
 const CAT = { liq: 'Liq', ent: 'E', ali: 'Ali' };

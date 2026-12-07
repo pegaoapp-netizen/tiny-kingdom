@@ -12,6 +12,7 @@
 'use strict';
 const T = require('./tablas.json');
 const SEG_OBJ = { acel_1m: 60, acel_5m: 300, acel_15m: 900, acel_1h: 3600, acel_2h5: 9000, acel_8h: 28800, acel_12h: 43200, acel_15h: 54000, acel_24h: 86400,
+  obra_15m: 900, obra_1h: 3600, obra_3h: 10800, /* v12.73: aceleradores solo de obras (v12.58) */
   inv_1m: 60, inv_15m: 900, inv_1h: 3600, inv_2h5: 9000, inv_8h: 28800, inv_15h: 54000, inv_24h: 86400, inv_3d: 259200 };
 const SEG_GEMA = 180, ACELERADOR_TODO = 3600, MAX_DIAS_CUBO = 7;
 const BONO_OBRAS_MAX = 0.6, BONO_INV_MAX = 0.5; /* lo más que pueden acortar los bonos (investigación, cargos): por debajo, trampa */
