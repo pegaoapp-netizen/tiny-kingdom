@@ -8381,6 +8381,10 @@
     }
     if (v.activa >= v.lista.length) v.activa = 0;
     (estado.envios || []).forEach(function (x) { if (x.a !== undefined && x.a >= v.lista.length) x.a = 0; }); /* lo que iba a la villa quitada llega a la Principal */
+    /* v12.65 (dueño: «se repiten los premios» y «entrenas, sales y lo entrenado no está»): al quitar la villa, el reino tenía menos villas que la copia
+       de la nube y el seguro de v10.59 («no guardar encima si la nube tiene más villas») frenaba TODOS los guardados; al volver a entrar se cargaba
+       la nube vieja. Como la villa se quita a propósito, la cuenta de villas de referencia baja también y se guarda normal. */
+    try { var uidQ = Cuentas.usuario() && Cuentas.usuario().uid, refQ = uidQ && (window.__tkNubeRef || {})[uidQ]; if (refQ) refQ.villas = Math.min(refQ.villas, v.lista.length); guardar.avisoFreno2 = false; } catch (er) {}
     guardar(true); try { pintarSelectorVillas(); } catch (er) {} try { if (M3 && M3.ultimaLista) ponerCosasMundo(M3.ultimaLista, M3.ultimoYo); } catch (er) {}
     consejoTemporal('🏘️ ' + L('Las villas que aún no han salido se cerraron.', 'Villages not released yet were closed.') + (vuelven ? ' ' + L('Tus tropas volvieron a la Villa Principal.', 'Your troops returned to the Main Village.') : ''));
   }
