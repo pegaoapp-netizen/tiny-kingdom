@@ -12221,6 +12221,8 @@
             if (!estado.heroes[hid]) { estado.heroes[hid] = { nivel: 1, estrellas: 1, frag: 0 }; if (estado.medH) delete estado.medH[hid]; try { cargarModelosHeroes(); } catch (e) {} partes.push('🦸 ' + L('Héroe ', 'Hero ') + NH(hid)); }
             else { estado.heroes[hid].frag = (estado.heroes[hid].frag || 0) + 30; partes.push('🦸 ' + NH(hid) + ' ' + L('(ya lo tenías: +30 fragmentos)', '(already owned: +30 fragments)')); } } }
           var de = g.deNombre || 'MaikelR';
+          /* v13.00 (dueño: «mandé tropas de MaikelR a maikelramirez55 como regalo» y no las vio): las tropas regaladas van a la Villa Principal; si estás en otra villa, se dice */
+          if (nt > 0 && estado.villas && estado.villas.activa) partes.push('📍 ' + L('Las tropas llegaron a tu Villa Principal: cámbiate a ella para verlas.', 'The troops arrived at your Main Village: switch to it to see them.'));
           sonar('magia'); chispas(new V3(0, 6, 0), 0xffd24a, 30, 5);
           consejoTemporal('🎁 ' + L('¡Regalo del dueño ', 'Gift from the owner ') + escaparHTML(de) + '!');
           nuevoCorreo('sistema', '🎁 ' + L('Regalo de ', 'Gift from ') + de + ' 👑', de, '<p>' + (g.nota ? '“' + escaparHTML(g.nota) + '”</p><p>' : '') + escaparHTML(partes.join(' · ') || '—') + '</p>');
