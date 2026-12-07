@@ -2798,3 +2798,6 @@ html body #panel#panel.rul-panel .rul-centro small { display: inline-flex !impor
 /* v12.70: resultado final de la semana pasada debajo de los torneos */
 .tq-pasada { margin-top: 14px; }
 .tq-pasada h3 { margin: 0 0 6px; font-size: 16px; }
+/* v12.89 (dueño: «no deja construir, no pasa nada al tocar»): las ventanas (#panel, z 70) tapaban los avisos (#consejo, z 48):
+   «Ya hay una obra en marcha», «Te falta…», «Sube el Castillo…» no se veían. El aviso va por encima de la ventana (no se puede tocar, se quita solo). */
+#consejo { z-index: 71 !important; } /* justo encima de las ventanas (70), debajo de las confirmaciones (75+) */
