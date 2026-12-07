@@ -273,7 +273,7 @@ async function enviar(db, uid, correo, datos, ahora) {
 }
 
 /* ===== FASE 4: CLASIFICACIONES, TORNEOS Y ALIANZAS ===== */
-const Eventos = require('./eventos.js'); /* v12.62 */
+const Eventos = require('./eventos.js'); /* v12.72 */
 function poderMaximo(L, A) { let p = 0; Object.keys(L.ej || {}).forEach(function (k) { p += (L.ej[k] || 0) * (Obras.PODER[k] != null ? Obras.PODER[k] : 600); });
   return Math.round((p + Obras.poderObras(L.ob)) * 1.1 + A.poderExtra); }
 const DIA_MS = 86400000;
@@ -281,7 +281,8 @@ const DIA_MS = 86400000;
 function periodo(col, id, ahora) {
   if (col === 'temporadas') return { cat: 'Temp', ini: (+id * 14 - 3) * DIA_MS, fin: (+id * 14 + 11) * DIA_MS };
   const m = /^([ep]?)([0-9]{4,6})$/.exec(id); if (!m) return null;
-  if (/^91[0-9]{4}$/.test(id)) { const sem = Math.floor((ahora / DIA_MS + 3) / 7); return { cat: 'Camp', ini: (sem * 7 - 3) * DIA_MS, fin: (sem * 7 + 4) * DIA_MS }; }
+  /* v12.71: la semana sale del número ('91' + semana % 10000): antes siempre era la semana en curso y el puesto final de la Campaña semanal no se podía pedir */
+  if (/^91[0-9]{4}$/.test(id)) { const hoy = Math.floor((ahora / DIA_MS + 3) / 7), x = +id.slice(2), sem = hoy - (((hoy - x) % 10000) + 10000) % 10000; return { cat: 'Camp', ini: (sem * 7 - 3) * DIA_MS, fin: (sem * 7 + 4) * DIA_MS }; }
   if (id === '900000') return { cat: 'Camp', ini: null, fin: Infinity };
   const sem = +m[2]; return { cat: m[1] === 'e' ? 'E' : m[1] === 'p' ? 'P' : 'Main', ini: (sem * 7 - 3) * DIA_MS, fin: (sem * 7 + 4) * DIA_MS };
 }
@@ -296,7 +297,7 @@ async function puntos(db, uid, correo, datos, ahora) {
   const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = libre(A, uid, correo);
   const col = String(datos.col || ''), id = String(datos.id || ''), x = datos.datos || {};
   if (col !== 'torneos' && col !== 'temporadas') no('invalid-argument', 'Clasificación no válida.');
-  const esEv = col === 'torneos' && Eventos.ID.test(id); /* v12.62: torneos que saca el dueño */
+  const esEv = col === 'torneos' && Eventos.ID.test(id); /* v12.72: torneos que saca el dueño */
   if (!esEv && (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id))) no('invalid-argument', 'Clasificación no válida.');
   const pe = esEv ? await Eventos.periodo(db, id, ahora) : periodo(col, id, ahora); if (!pe || (pe.fin < ahora - (esEv ? 600000 : DIA_MS))) no('failed-precondition', 'Esa clasificación ya terminó.');
   if (esEv && pe.ini > ahora) no('failed-precondition', 'Ese torneo todavía no empieza.');
@@ -358,13 +359,15 @@ const PREMIO_ORO = {
   E: [[1, 200000, { acel_15m: 1, acel_1h: 12, acel_8h: 3, acel_24h: 1 }], [2, 130000, { acel_1h: 10, acel_8h: 2 }], [3, 100000, { acel_1h: 8, acel_8h: 2 }], [5, 70000, { acel_1h: 6, acel_8h: 1 }],
     [10, 50000, { acel_1h: 5 }], [20, 30000, { acel_1h: 4 }], [50, 15000, { acel_1h: 3 }], [100, 8000, { acel_1h: 2 }], [1e9, 3000, { acel_15m: 2 }]] };
 PREMIO_ORO.P = PREMIO_ORO.E;
-PREMIO_ORO.Liq = PREMIO_ORO.E; /* v12.62: torneos del dueño, sin gemas. Ali: por el puesto de tu ALIANZA (cada miembro que sumó) */
+/* v12.71: podio de la Campaña semanal (el mismo oro que PREMIOS_CAMP del juego; sin gemas) */
+PREMIO_ORO.Camp = [[1, 150000, { acel_24h: 1 }], [2, 100000, { acel_8h: 2 }], [3, 70000, { acel_8h: 1 }], [1e9, 0, {}]];
+PREMIO_ORO.Liq = PREMIO_ORO.E; /* v12.72: torneos del dueño, sin gemas. Ali: por el puesto de tu ALIANZA (cada miembro que sumó) */
 PREMIO_ORO.Ali = [[1, 150000, { acel_1h: 10, acel_8h: 2 }], [2, 100000, { acel_1h: 8, acel_8h: 1 }], [3, 80000, { acel_1h: 6, acel_8h: 1 }], [5, 50000, { acel_1h: 4 }], [10, 30000, { acel_1h: 3 }], [1e9, 3000, { acel_15m: 2 }]];
 const GEMAS_PODIO = [2000, 1200, 800], MIN_GEMAS_TORNEO = 30000;
 async function puesto(db, uid, correo, datos, ahora) {
   const col = String(datos.col || ''), id = String(datos.id || '');
   if (col !== 'torneos' && col !== 'temporadas') no('invalid-argument', 'Clasificación no válida.');
-  const esEv = col === 'torneos' && Eventos.ID.test(id); /* v12.62 */
+  const esEv = col === 'torneos' && Eventos.ID.test(id); /* v12.72 */
   if (!esEv && (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id))) no('invalid-argument', 'Clasificación no válida.');
   const pe = esEv ? await Eventos.periodo(db, id, ahora) : periodo(col, id, ahora); if (!pe || !(pe.fin <= ahora)) no('failed-precondition', 'Esa clasificación todavía no ha terminado.');
   const refL = db.collection('seguridad').doc(uid), puntosCol = db.collection(col).doc(id).collection('puntos');
@@ -374,7 +377,7 @@ async function puesto(db, uid, correo, datos, ahora) {
     const L = Object.assign(libroNuevo(), dL.exists ? dL.data() : {}); L.premios = L.premios || {};
     const k = col.slice(0, 1) + id, lista = top.docs.map(function (d) { const x = d.data(); return { uid: d.id, nombre: x.nombre, puntos: x.puntos || 0, alianza: x.alianza || null }; }).filter(function (x) { return x.uid === uid || !eq.has(x.uid) || require('./equipo.js').esNormal(x.nombre); });
     const i = lista.findIndex(function (x) { return x.uid === uid; }), yo = dYo.exists ? dYo.data() : {}; let pos = i >= 0 ? i + 1 : 101, top3 = lista.slice(0, 3);
-    if (pe.cat === 'Ali') { /* v12.62: puesto de tu alianza por la suma de sus miembros */
+    if (pe.cat === 'Ali') { /* v12.72: puesto de tu alianza por la suma de sus miembros */
       const por = {}; lista.forEach(function (x) { if (x.alianza && x.puntos > 0) por[x.alianza] = (por[x.alianza] || 0) + x.puntos; });
       const als = Object.keys(por).map(function (k) { return { nombre: k, puntos: por[k] }; }).sort(function (a, b) { return b.puntos - a.puntos; });
       const j = yo.alianza ? als.findIndex(function (a) { return a.nombre === yo.alianza; }) : -1; pos = j >= 0 ? j + 1 : 101; top3 = als.slice(0, 3); }

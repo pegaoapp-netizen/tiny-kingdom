@@ -48,14 +48,20 @@
   }
   function aplicarFix(fix) { if (fix && window.__tkSeg && __tkSeg.aplicar) try { __tkSeg.aplicar(fix); } catch (e) {} }
   /* devuelve 'servidor' (guardado por el guardián) o 'directo' (el guardián aún no está: que cuentas.js guarde como antes) */
+  /* v12.64 (dueño: «los caballeros 255 vuelven a nivel bajo al cerrar y abrir»): al usar muchos objetos seguidos (Escudos, Códices…) se pasaba de
+     30 guardados por minuto, el servidor contestaba «despacio» y se daba por guardado: al cerrar, la nube tenía la partida vieja.
+     Ahora lo último que no se pudo guardar queda pendiente y se manda solo al empezar el minuto siguiente (y al salir del juego). */
+  var seq = 0, pend = null, pendSeq = 0, tPend = null, okSeq = 0;
+  function reintentarPend(ms) { if (tPend) return; tPend = setTimeout(function () { tPend = null; var d = pend; if (!d) return; pend = null; guardar(d).catch(function () {}); }, ms); }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && pend) { if (tPend) { clearTimeout(tPend); tPend = null; } reintentarPend(0); } });
   function guardar(doc) {
-    var op = opId(), intentos = 0;
+    var op = opId(), intentos = 0, miSeq = ++seq;
     function uno() {
       intentos++;
       return llamar({ accion: 'guardar', partida: doc.partida, usuario: doc.usuario, op: op, v: v }).then(function (r) {
-        if (r.ok) { v = r.v; aplicarFix(r.fix); return 'servidor'; }
+        if (r.ok) { v = r.v; if (miSeq > okSeq) okSeq = miSeq; if (pend && pendSeq <= miSeq) pend = null; aplicarFix(r.fix); return 'servidor'; }
         if (r.codigo === 'conflicto' && intentos < 3) { v = r.v; return uno(); } /* otro aparato guardó antes: se guarda encima (como antes), las gemas siguen cuadradas */
-        if (r.codigo === 'despacio') return 'servidor'; /* se guardará en el siguiente */
+        if (r.codigo === 'despacio') { if (miSeq > okSeq && miSeq >= pendSeq) { pend = doc; pendSeq = miSeq; } reintentarPend(61000 - (Date.now() % 60000)); return 'servidor'; } /* v12.64: queda pendiente y se manda en el minuto siguiente */
         if (r.codigo === 'appcheck') avisoActualizar(); /* fase 5: app vieja o modificada */
         throw new Error(r.codigo || 'no guardado');
       }, function (e) {

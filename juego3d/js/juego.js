@@ -1148,7 +1148,7 @@
     var tabla = que === 'castillo' ? TRABAJOS_CASTILLO : TRABAJOS_EDIFICIO, lista = [];
     for (var k in tabla) {
       var need = tabla[k][L] || 0; if (!need) continue;
-      var have = k === 'oleadas' ? Math.max(0, (estado.oleada || 1) - 1) : logro(k);
+      var have = k === 'oleadas' ? oleadasGanadas() : logro(k);
       lista.push({ k: k, need: need, have: Math.min(have, need), ok: have >= need });
     }
     return lista;
@@ -1159,11 +1159,13 @@
     var l = trabajosPara(que, L); if (!l.length) return '';
     return '<div class="trabajos"><b>📋 ' + T('tr_titulo') + '</b>' + l.map(function (x) {
       var ok = x.ok || estado.dueno;
-      return '<div class="tr-fila ' + (ok ? 'si' : 'no') + '"><span>' + (ok ? '✅' : '⬜') + ' ' + T('tr_' + x.k, { n: x.need }) + '</span><b>' + x.have + '/' + x.need + '</b></div>';
+      return '<div class="tr-fila ' + (ok ? 'si' : 'no') + '"><span>' + (ok ? '✅' : '⬜') + ' ' + trTxt(x.k, x.need) + '</span><b>' + x.have + '/' + x.need + '</b></div>';
     }).join('') + '</div>';
   }
-  function botonBloqueadoTrabajos(pend) { return '<button class="comprar bloqueado-tr" disabled>' + T('tr_falta', { t: T('tr_' + pend[0].k, { n: pend[0].need }) }) + '</button>'; }
-  function avisoTrabajos(pend) { consejoTemporal(T('tr_falta', { t: T('tr_' + pend[0].k, { n: pend[0].need }) })); sonar('error'); }
+  /* v12.62 (dueño: «no sabemos qué es una oleada»): las «oleadas» de los trabajos son las misiones ganadas en la Campaña; si aún está cerrada, se dice en qué nivel se abre */
+  function trTxt(k, n) { var t = T('tr_' + k, { n: n }); if (k === 'oleadas' && !cuentaDelEquipo() && bloqueo('campana')) t += ' (' + L('la Campaña se abre en el nivel ', 'the Campaign opens at level ') + DESBLOQUEO.campana.jugador + ')'; return t; }
+  function botonBloqueadoTrabajos(pend) { return '<button class="comprar bloqueado-tr" disabled>' + T('tr_falta', { t: trTxt(pend[0].k, pend[0].need) }) + '</button>'; }
+  function avisoTrabajos(pend) { consejoTemporal(T('tr_falta', { t: trTxt(pend[0].k, pend[0].need) })); sonar('error'); }
   function mejorarCastillo() {
     var n = estado.castillo || 1;
     if (estado.obraCastillo || n >= CASTILLO_MAX) return;
@@ -1216,7 +1218,7 @@
     { es: 'Construye una Cantera', en: 'Build a Quarry', ok: function () { return hayEdif('cantera'); }, p: { oro: 200, piedra: 300 } },
     { es: 'Construye un Cuartel', en: 'Build a Barracks', ok: function () { return hayEdif('cuartel'); }, p: { oro: 300, comida: 300 } },
     { es: 'Entrena 10 tropas', en: 'Train 10 troops', ok: function () { return logro('tropas') >= 10; }, p: { comida: 500 } },
-    { es: 'Gana la oleada 1', en: 'Win wave 1', ok: function () { return (estado.oleada || 1) > 1; }, p: { oro: 400 } },
+    { es: 'Gana 1 misión de la Campaña', en: 'Win 1 Campaign mission', ok: function () { return oleadasGanadas() > 0; }, p: { oro: 400 } },
     { es: 'Construye una Mina de oro', en: 'Build a Gold mine', ok: function () { return hayEdif('mina'); }, p: { oro: 400 } },
     { es: 'Recolecta tus campos 5 veces', en: 'Collect your fields 5 times', ok: function () { return logro('recolectas') >= 5; }, p: { madera: 500, piedra: 500 } },
     { es: 'Sube el Castillo a nivel 2', en: 'Upgrade the Castle to level 2', ok: function () { return (estado.castillo || 1) >= 2; }, p: { oro: 600 } },
@@ -1231,7 +1233,9 @@
   var pestMis = 'misiones';
   function sumaInvest() { var n = 0, iv = estado.invest || {}; for (var k in iv) n += iv[k] || 0; return n; }
   function nEdificios() { return slots.filter(function (s) { return s.edificio; }).length; }
-  function oleadasGanadas() { return Math.max(0, (estado.oleada || 1) - 1); }
+  /* v12.63 (dueño: «ya se hizo campaña y sigue saliendo»): las misiones del mapa de Campaña no subían estado.oleada. Ahora cuentan todas las victorias de Campaña */
+  function victoriasCampana() { var m = estado.campMapa && estado.campMapa.m, t = 0; if (m && typeof m === 'object') for (var k in m) t += Math.max(0, +(m[k] && m[k].n) || 0); return t; }
+  function oleadasGanadas() { return Math.max(0, (estado.oleada || 1) - 1, victoriasCampana()); }
   function nEd(t) { return function () { return edificiosDe(t).length; }; }
   function nvEd(t) { return function () { return nivelMayor(t); }; }
   function lg(k) { return function () { return logro(k); }; }
@@ -1250,7 +1254,7 @@
     { id: 'ejercito', ico: '⚔️', es: 'Haz más poderoso tu ejército', en: 'Make your army stronger', t: [
       tm('e_cuartel', 'Construye un Cuartel', 'Build a Barracks', nEd('cuartel'), 1, { oro: 400, comida: 400 }),
       tm('e_trop10', 'Entrena 10 tropas', 'Train 10 troops', lg('tropas'), 10, { comida: 600, objeto: 'acel_5m' }),
-      tm('e_ole1', 'Gana la oleada 1', 'Win wave 1', oleadasGanadas, 1, { oro: 500 }),
+      tm('e_ole1', 'Gana 1 misión de la Campaña', 'Win 1 Campaign mission', oleadasGanadas, 1, { oro: 500 }),
       tm('e_trop50', 'Entrena 50 tropas', 'Train 50 troops', lg('tropas'), 50, { comida: 2000, oro: 1000 }),
       tm('e_inv1', 'Investiga un nivel en la Academia', 'Research one level at the Academy', sumaInvest, 1, { oro: 800, piedra: 400 }),
       tm('e_camp', 'Vence un campamento en el Mundo', 'Beat a camp in the World', lg('campamentos'), 1, { oro: 1000, objeto: 'acel_15m' }),
@@ -1279,7 +1283,7 @@
   var MIS_DIA = [
     tm('d_rec', 'Recolecta tus campos 3 veces', 'Collect your fields 3 times', deHoy('recolectas'), 3, { madera: 600, piedra: 600 }),
     tm('d_trop', 'Entrena 10 tropas', 'Train 10 troops', deHoy('tropas'), 10, { comida: 800 }),
-    tm('d_ole', 'Gana 1 oleada', 'Win 1 wave', deHoy('oleadas'), 1, { oro: 800 }),
+    tm('d_ole', 'Gana 1 misión de la Campaña', 'Win 1 Campaign mission', deHoy('oleadas'), 1, { oro: 800 }),
     tm('d_acel', 'Usa 1 acelerador', 'Use 1 speed-up', deHoy('acel'), 1, { oro: 500 }),
     tm('d_todo', 'Completa las 4 misiones del día', 'Finish the 4 daily quests', function () { var h = misDia().hechas; return ['d_rec', 'd_trop', 'd_ole', 'd_acel'].filter(function (id) { return h[id]; }).length; }, 4, { gemas: 15, objeto: 'acel_15m' })
   ];
@@ -2967,7 +2971,7 @@
     [['btn-misiones', '📜', L('Misiones', 'Quests'), 'badge-misiones'], ['btn-buzon', '📬', L('Correo', 'Mail'), 'badge-buzon'],
       ['mg-entrenar', '⚔️', L('Cuartel', 'Barracks')], ['mg-reunion', '🚩', L('Punto de reunión', 'Rally point')], /* v9.59 */
       ['mg-azar', '🎲', L('Azar', 'Lucky')], ['mg-reliquia', '🏺', L('Reliquia', 'Relic')],
-      ['mg-investigar', '📚', L('Investigación', 'Research')], ['btn-ranking', '🏆', L('Clasificación', 'Ranking')], ['btn-ajustes', '⚙️', L('Ajustes', 'Settings')], ['mg-publicar', '📣', L('Publicar', 'Share')], ['mg-equipo', '🛡️', L('Equipo', 'Gear')], ['mg-soporte', '🛟', L('Soporte', 'Support')]].concat(esCuentaDueno() ? [['mg-compensar', '📨', L('Compensación', 'Compensation')], ['mg-eventos', '🏆', L('Sacar torneo', 'Release tournament')] /* v12.62 */, ['mg-lanzar', '🏘️', L('Lanzar villas, héroes y armaduras', 'Release villages, heroes & armor')]] : (esCuentaSocio() || esEquipoSoporte()) ? [['mg-compensar', '📨', L('Compensación', 'Compensation')]] : []) /* v9.63: los socios fundadores también compensan */
+      ['mg-investigar', '📚', L('Investigación', 'Research')], ['btn-ranking', '🏆', L('Clasificación', 'Ranking')], ['btn-ajustes', '⚙️', L('Ajustes', 'Settings')], ['mg-publicar', '📣', L('Publicar', 'Share')], ['mg-equipo', '🛡️', L('Equipo', 'Gear')], ['mg-soporte', '🛟', L('Soporte', 'Support')]].concat(esCuentaDueno() ? [['mg-compensar', '📨', L('Compensación', 'Compensation')], ['mg-eventos', '🏆', L('Sacar torneo', 'Release tournament')] /* v12.72 */, ['mg-lanzar', '🏘️', L('Lanzar villas, héroes y armaduras', 'Release villages, heroes & armor')]] : (esCuentaSocio() || esEquipoSoporte()) ? [['mg-compensar', '📨', L('Compensación', 'Compensation')]] : []) /* v9.63: los socios fundadores también compensan */
       .forEach(function (q) { var bd = q[3] ? $(q[3]) : null, io = MENU_IMG[q[0]] ? '<img class="mg-img" src="iconos/ui/' + MENU_IMG[q[0]] + '.webp" alt="">' : (window.ICONOS_ORO && ICONOS_ORO[ICONO_MENU[q[0]]]); items.push({ id: q[0], ico: io ? io : q[1].indexOf('img:') === 0 ? '<img class="mg-img" src="iconos/ui/' + q[1].slice(4) + '.webp" alt="">' : '<span class="mg-emoji">' + q[1] + '</span>', txt: q[2], n: bd ? bd.textContent : '' }); });
     m.innerHTML = '<div class="mg-cab"><b>' + L('Menú', 'Menu') + '</b><button id="mg-cerrar" aria-label="Cerrar">▼</button></div><div class="mg-rejilla">' + items.map(function (it) {
       return '<button class="mg-item" data-mg="' + it.id + '"><span class="mg-ico">' + it.ico + (it.n ? '<span class="mg-n">' + escaparHTML(it.n) + '</span>' : '') /* v9.62: el número va pegado arriba de su botón */ + '</span><span class="mg-txt">' + escaparHTML(it.txt) + '</span></button>';
@@ -6713,7 +6717,7 @@
       try { var salH = salariosHora(), gSal = salH * COMIDA_TROPA.cada / 3600 + (estado.salarioResto || 0), sEnt = Math.floor(gSal); estado.salarioResto = gSal - sEnt; if (sEnt && !estado.oroInfinito) { var kO = claveRecurso('oro'); estado[kO] = Math.max(0, (estado[kO] || 0) - sEnt); } } catch (e) {} /* v10.63: salario de los caballeros */
       hambre = mantH > 0 && estado.comida <= 0 && !estado.oroInfinito;
       $('aviso-hambre').textContent = T('sin_comida');
-      $('aviso-hambre').classList.toggle('oculto', !hambre);
+      $('aviso-hambre').classList.add('oculto'); /* v12.66 (dueño): el cartel rojo ya no sale en la ciudad; el aviso está en la ficha de Comida (panel de recursos) */
       actualizarHUD();
     }
     // ---- barricadas: barra de vida mirando a la cámara ----
@@ -7719,7 +7723,7 @@
   var timerTorneo = null;
   function sumarTorneo(n) {
     if (!n) return;
-    if (window.TkEventos) TkEventos.sumar('ali', n); /* v12.62: Torneo de Alianza que saca el dueño */
+    if (window.TkEventos) TkEventos.sumar('ali', n); /* v12.72: Torneo de Alianza que saca el dueño */
     var t = torneo();
     if (t.semana !== semanaActual()) { if (t.puntos > 0 && t.cobrada !== t.semana) return revisarTorneo(); t.semana = semanaActual(); t.puntos = 0; }
     t.puntos += n;
@@ -7758,12 +7762,7 @@
       for (var ip = 0; ip < (p.piezas || 0); ip++) items.push({ ico: '🛡️', n: 1, nom: L('Pieza de armadura de héroe', 'Hero armor piece') });
       if (p.mitico) items.push({ ico: '🦸', n: 1, nom: L('Héroe mítico', 'Mythic hero') });
       items = items.concat(itemsEspecial(p)); /* v10.52 */
-      mostrarRecompensas('🏆 ' + L('Torneo · puesto ', 'Tournament · place ') + (pos > 100 ? '100+' : pos), items, function () {
-        darPremio(p);
-        for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe();
-        if (p.mitico) { var hm = darHeroeMitico(); consejoTemporal(hm.nuevo ? T('heroe_nuevo', { n: NH(hm.id) }) : T('heroe_frag', { f: 30, n: NH(hm.id) })); }
-        guardar(true);
-      });
+      premioAlCorreo(items, 'torneo', { p: p }); /* v12.67: el premio se cobra en el mismo correo */
     }).catch(function () { revisarTorneo.andando = false; });
   }
 
@@ -7810,7 +7809,7 @@
     if (k === 'p') { var pw = Math.round(calcularPoder()); if (t.base === null || t.base === undefined) t.base = pw; t.puntos = Math.max(t.puntos || 0, pw - t.base); }
     return Math.round(t.puntos || 0);
   }
-  function sumarTX(k, n) { if (!(n > 0)) return; if (k === 'e' && window.TkEventos) TkEventos.sumar('ent', n); /* v12.62 */ puntosTX(k); var t = torneoX(k); if (t.semana !== semanaActual()) return; t.puntos = (t.puntos || 0) + n; programarTX(); }
+  function sumarTX(k, n) { if (!(n > 0)) return; if (k === 'e' && window.TkEventos) TkEventos.sumar('ent', n); /* v12.72 */ puntosTX(k); var t = torneoX(k); if (t.semana !== semanaActual()) return; t.puntos = (t.puntos || 0) + n; programarTX(); }
   function programarTX() { if (!programarTX.t) programarTX.t = setTimeout(function () { programarTX.t = null; publicarTX('e'); publicarTX('p'); }, 20000); }
   function publicarTX(k) { if (!hayCuenta() || !Cuentas.puntosTorneo) return; var p = puntosTX(k); if (!(p > 0)) return; Cuentas.puntosTorneo(k + semanaActual(), { nombre: Cuentas.nombrePublico(), puntos: Math.min(1000000000000000, p) /* v10.44 (dueño): sin el tope de 100 millones */, alianza: estado.alianza || null, actualizado: Date.now() }).catch(function () {}); }
   function revisarTX(k) {
@@ -7827,7 +7826,7 @@
       if (p.templado) items.push({ ico: OBJETOS.piedra_templado.icono, n: p.templado, nom: N('piedra_templado') }); /* v9.46 */
       items = items.concat(itemsEspecial(p)); /* v10.52 */
       nuevoCorreo('sistema', cfg.ico + ' ' + L(cfg.es, cfg.en) + ': ' + L('puesto ', 'place ') + (pos > 100 ? '100+' : pos), L('Torneo', 'Tournament'), htmlInforme([[L('Tus puntos', 'Your points'), formatoNumero(hechos)], [L('Puesto', 'Place'), pos > 100 ? '100+' : '#' + pos]]));
-      mostrarRecompensas(cfg.ico + ' ' + L(cfg.es, cfg.en) + ' · ' + L('puesto ', 'place ') + (pos > 100 ? '100+' : pos), items, function () { darPremio(p); for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; guardar(true); });
+      premioAlCorreo(items, 'tx', { p: p }); /* v12.67 */
     }).catch(function () { revisarTX['a' + k] = false; });
   }
   setTimeout(function () { revisarTX('e'); revisarTX('p'); }, 7000);
@@ -7914,20 +7913,7 @@
       nuevoCorreo('sistema', '👑 ' + L('Temporada terminada: puesto ', 'Season over: place ') + pos, L('Torneo de Temporada', 'Season Tournament'),
         htmlInforme([[L('Tus puntos', 'Your points'), formatoNumero(pts)], [L('Liquidación', 'Kills'), formatoNumero(liq)], [L('Puesto', 'Place'), '#' + pos],
           [L('Mínimo para el Set', 'Set minimum'), cumple ? '✅ ' + L('Cumplido', 'Reached') : '❌ ' + L('No llegaste: solo premio de consuelo', 'Not reached: consolation prize only')]]));
-      mostrarRecompensas('👑 ' + L('Temporada · puesto ', 'Season · place ') + pos, items, function () {
-        if (cumple) {
-          if (pr.oro) sumarRecurso('oro', pr.oro);
-          if (pr.piezas) estado.mochila.cofre_dragon = (estado.mochila.cofre_dragon || 0) + pr.piezas; // v7.84: cofres de selección del Set Dragón Imperial
-          if (pr.fichas) estado.mochila.ficha_x1 = (estado.mochila.ficha_x1 || 0) + pr.fichas;
-          if (pr.cofres) estado.mochila.cofre_equipo = (estado.mochila.cofre_equipo || 0) + pr.cofres;
-          if (pr.amatista) sumarAmatista(pr.amatista);
-          if (pr.extra === 'titulo') estado.tituloTemporada = id;
-        } else {
-          sumarRecurso('oro', TT.CONFIG.consuelo.oro);
-          TT.CONFIG.consuelo.objetos.forEach(function (o) { estado.mochila[o[0]] = (estado.mochila[o[0]] || 0) + o[1]; });
-        }
-        guardar(true);
-      });
+      premioAlCorreo(items, 'temporada', { cumple: cumple, pr: pr, id: id }); /* v12.67 */
     }).catch(function () { revisarTemporada.andando = false; });
   }
   function cobrarHitoTemporada(i) {
@@ -7984,13 +7970,30 @@
     if (n === undefined && hayCuenta()) { NOMBRES_AL[tag] = null; Cuentas.alianza(tag).then(function (d) { NOMBRES_AL[tag] = (d && d.nombre) ? String(d.nombre) : ''; if (!NOMBRES_AL[tag]) return; document.querySelectorAll('small.tq-al').forEach(function (e) { if (e.getAttribute('data-al') === tag) e.textContent = NOMBRES_AL[tag] + ' [' + tag + ']'; }); }).catch(function () { NOMBRES_AL[tag] = ''; }); }
     return '<small class="tq-al" data-al="' + escaparHTML(tag) + '">' + escaparHTML(n ? n + ' [' + tag + ']' : '[' + tag + ']') + '</small>';
   }
+  /* v12.70: «Así quedó la semana pasada» debajo de la tabla de los torneos semanales (los 20 primeros y tu puesto) */
+  var cacheSemPasada = {};
+  function anexarSemanaPasada(idP, tab, yo) {
+    if (!hayCuenta() || !Cuentas.topTorneo) return;
+    var pinta = function (lista) {
+      var c = $('rk-cuerpo'); if (!c || !panelActual || panelActual.tipo !== 'ranking' || abrirPanelRanking.tab !== tab || c.querySelector('.tq-pasada')) return;
+      lista = (lista || []).filter(function (a) { return (a.puntos || 0) > 0; }); if (!lista.length) return;
+      var i = lista.map(function (x) { return x.uid; }).indexOf(yo), fila = function (a, n) { return '<div class="ev-tr' + (a.uid === yo ? ' yo' : '') + (n % 2 ? '' : ' par') + '"><span>' + (['🥇', '🥈', '🥉'][n - 1] || n) + '</span><span><b>' + escaparHTML(a.nombre || '?') + '</b>' + (a.alianza ? htmlNombreAl(a.alianza) : '') + '</span><span>' + formatoNumero(Math.round(a.puntos || 0)) + '</span></div>'; };
+      var d = document.createElement('div'); d.className = 'tq-pasada';
+      d.innerHTML = '<h3>🏁 ' + L('Así quedó la semana pasada', 'Last week\'s final standings') + '</h3><div class="ev-tabla"><div class="ev-th"><span>' + L('Puesto', 'Place') + '</span><span>' + L('Nombre', 'Name') + '</span><span>' + L('Puntos', 'Points') + '</span></div>' +
+        lista.slice(0, 20).map(function (a, k) { return fila(a, k + 1); }).join('') + (i >= 20 ? fila(lista[i], i + 1) : '') + '</div>' +
+        '<p class="nota">' + L('Los premios llegan a Correo › Correo y se cobran con «Reclamar».', 'Prizes arrive in Mail › Mail and are collected with «Claim».') + '</p>';
+      c.appendChild(d);
+    };
+    if (cacheSemPasada[idP]) { pinta(cacheSemPasada[idP]); return; }
+    Cuentas.topTorneo(idP, 100).then(function (l) { cacheSemPasada[idP] = l || []; pinta(l); }).catch(function () {});
+  }
   function filaRanking(pos, nombre, al, extra, yo, attr) {
     return '<div class="fila-miembro rk-fila' + (yo ? ' yo' : '') + '"' + (attr ? ' ' + attr : '') + '><b class="rk-pos">' + (['🥇', '🥈', '🥉'][pos - 1] || '#' + pos) + '</b>' +
       (al ? '<span class="etiqueta-al">' + escaparHTML(al) + '</span>' : '') + '<b class="rk-nom">' + escaparHTML(nombre || '?') + (yo ? ' · ' + L('Tú', 'You') : '') + '</b>' + extra + '</div>';
   }
   function abrirPanelRanking(tab) {
     tab = tab || abrirPanelRanking.tab || 'lista'; abrirPanelRanking.tab = tab; /* v11.45 (dueño): empieza en la LISTA de torneos */
-    if (window.TkEventos && TkEventos.esEvento(tab)) { TkEventos.abrir(tab); return; } /* v12.62: torneos que saca el dueño */
+    if (window.TkEventos && TkEventos.esEvento(tab)) { TkEventos.abrir(tab); return; } /* v12.72: torneos que saca el dueño */
     var NOM_RK = { poder: '💪 ' + L('Poder', 'Power'), temporada: '👑 ' + L('Temporada', 'Season'), torneo: '🏆 ' + L('Torneo semanal', 'Weekly tournament'), 'tx-e': '🛡️ ' + L('Entrenamiento', 'Training'), 'tx-p': '📈 ' + L('Subir poder', 'Power up'), liquidacion: '⚔️ ' + L('Liquidación', 'Kills'), alianzas: '🛡️ ' + L('Alianzas', 'Alliances'), campana: '🗺️ ' + L('Campaña', 'Campaign') };
     if (window.TkTorneos) {
       if (tab === 'lista') {
@@ -8005,7 +8008,7 @@
           { id: 'liquidacion', nom: L('Liquidación', 'Kills'), ico: '⚔️', c1: '#7a2a2a', c2: '#3a0e0e' },
           { id: 'alianzas', nom: L('Alianzas', 'Alliances'), img: 'iconos/ui/m_alianza.webp', c1: '#2a5a7a', c2: '#0e2a3a' },
           { id: 'campana', nom: L('Campaña', 'Campaign'), img: 'iconos/ui/m_campana.webp', c1: '#5a6a2a', c2: '#26300e' }] }];
-        var gEv = window.TkEventos ? TkEventos.grupo() : null; if (gEv) gruposT.unshift(gEv); /* v12.62: los del dueño, arriba */
+        var gEv = window.TkEventos ? TkEventos.grupo() : null; if (gEv) gruposT.unshift(gEv); /* v12.72: los del dueño, arriba */
         abrirPanel('🏆 ' + L('Torneos', 'Tournaments'), '<p class="nota">' + L('Toca un torneo para ver su clasificación. En la tabla, toca el nombre de un jugador para ver los premios de su puesto.', 'Tap a tournament to see its standings. In the table, tap a player name to see that place\'s prizes.') + '</p>' +
           TkTorneos.lista(gruposT, { termina: L('Termina en', 'Ends in'), siempre: L('Siempre abierta', 'Always open') }), { tipo: 'ranking' });
         return;
@@ -8023,7 +8026,9 @@
     abrirPanel('🏆 ' + L('Ranking', 'Ranking'), tabs + '<div id="rk-cuerpo"><p class="nota">' + L('Cargando…', 'Loading…') + '</p></div>', { tipo: 'ranking' });
     if (!hayCuenta()) { $('rk-cuerpo').innerHTML = '<div class="carta"><p>' + L('Crea una cuenta para aparecer en el ranking y jugar el torneo.', 'Create an account to show up in the ranking and play the tournament.') + '</p><button class="comprar" data-accion="ir-cuenta">' + T('entrar_o_crear') + '</button></div>'; return; }
     var yo = Cuentas.usuario().uid;
-    function listo(html) { if (panelActual && panelActual.tipo === 'ranking' && abrirPanelRanking.tab === tab && $('rk-cuerpo')) $('rk-cuerpo').innerHTML = html; }
+    function listo(html) { if (panelActual && panelActual.tipo === 'ranking' && abrirPanelRanking.tab === tab && $('rk-cuerpo')) { $('rk-cuerpo').innerHTML = html;
+      /* v12.70 (dueño: «no veo el puesto de los demás jugadores»): al empezar la semana la tabla queda vacía; debajo se sigue viendo cómo quedó la semana pasada */
+      var semP = semanaActual() - 1, idP = tab === 'torneo' ? semP : (tab === 'tx-e' || tab === 'tx-p') ? tab.slice(3) + semP : null; if (idP != null) anexarSemanaPasada(idP, tab, yo); } }
     function error() { listo('<p class="nota aviso-rojo">' + T('mundo_error') + '</p>'); }
     // v7.21: alianzas ordenadas por el poder y la liquidación de sus miembros (de los 100 más fuertes y los 100 que más matan)
     if (tab === 'alianzas') {
@@ -8174,7 +8179,7 @@
   }
   // v7.27: los trabajos que faltan traen su botón «Ir» (al campamento más cercano, a los campos o a entrenar)
   var IR_TRABAJO = { campamentos: 'tr-ir-camp', recolectas: 'tr-ir-campos', tropas: 'tr-ir-tropas' };
-  function filasTrabajos(que, L2) { return trabajosPara(que, L2).map(function (x) { var ok = x.ok || estado.dueno; return { nombre: '📋 ' + T('tr_' + x.k, { n: x.need }) + (!ok && IR_TRABAJO[x.k] ? ' <button class="comprar mini naranja tr-ir" data-accion="' + IR_TRABAJO[x.k] + '">' + L('Ir ›', 'Go ›') + '</button>' : ''), pide: x.need, tiene: x.have, ok: ok }; }); }
+  function filasTrabajos(que, L2) { return trabajosPara(que, L2).map(function (x) { var ok = x.ok || estado.dueno; return { nombre: '📋 ' + trTxt(x.k, x.need) + (!ok && IR_TRABAJO[x.k] ? ' <button class="comprar mini naranja tr-ir" data-accion="' + IR_TRABAJO[x.k] + '">' + L('Ir ›', 'Go ›') + '</button>' : ''), pide: x.need, tiene: x.have, ok: ok }; }); }
   // dos botones como en los juegos de reino: Construir (azul) y Construcción instantánea (verde, con gemas)
   function faltanRecursos(costo) { var f = {}, n = 0; ['oro', 'comida', 'madera', 'piedra', 'hierro'].forEach(function (r) { var q = Math.max(0, (costo[r] || 0) - (estado.oroInfinito ? Infinity : cantidad(r))); if (q > 0) { f[r] = Math.ceil(q); n += q; } }); return n > 0 ? { f: f, n: n } : null; }
   function gemasRecursos(fr) { return fr ? Math.max(1, Math.ceil(fr.n / 400)) : 0; }
@@ -8380,6 +8385,10 @@
     }
     if (v.activa >= v.lista.length) v.activa = 0;
     (estado.envios || []).forEach(function (x) { if (x.a !== undefined && x.a >= v.lista.length) x.a = 0; }); /* lo que iba a la villa quitada llega a la Principal */
+    /* v12.65 (dueño: «se repiten los premios» y «entrenas, sales y lo entrenado no está»): al quitar la villa, el reino tenía menos villas que la copia
+       de la nube y el seguro de v10.59 («no guardar encima si la nube tiene más villas») frenaba TODOS los guardados; al volver a entrar se cargaba
+       la nube vieja. Como la villa se quita a propósito, la cuenta de villas de referencia baja también y se guarda normal. */
+    try { var uidQ = Cuentas.usuario() && Cuentas.usuario().uid, refQ = uidQ && (window.__tkNubeRef || {})[uidQ]; if (refQ) refQ.villas = Math.min(refQ.villas, v.lista.length); guardar.avisoFreno2 = false; } catch (er) {}
     guardar(true); try { pintarSelectorVillas(); } catch (er) {} try { if (M3 && M3.ultimaLista) ponerCosasMundo(M3.ultimaLista, M3.ultimoYo); } catch (er) {}
     consejoTemporal('🏘️ ' + L('Las villas que aún no han salido se cerraron.', 'Villages not released yet were closed.') + (vuelven ? ' ' + L('Tus tropas volvieron a la Villa Principal.', 'Your troops returned to the Main Village.') : ''));
   }
@@ -11955,7 +11964,7 @@
 
   // ---------- logros con medallas (bronce, plata, oro), cada medalla da su premio una vez ----------
   var LOGROS = [
-    { id: 'oleadas', ico: '⚔️', es: 'Defensor', en: 'Defender', txt: ['Gana oleadas', 'Win waves'], v: function () { return oleadasGanadas(); }, n: [5, 25, 100] },
+    { id: 'oleadas', ico: '⚔️', es: 'Defensor', en: 'Defender', txt: ['Gana misiones de la Campaña', 'Win Campaign missions'], v: function () { return oleadasGanadas(); }, n: [5, 25, 100] },
     { id: 'tropas', ico: '🛡️', es: 'General', en: 'General', txt: ['Entrena tropas', 'Train troops'], v: function () { return logro('tropas'); }, n: [50, 500, 5000] },
     { id: 'recolectas', ico: '🌾', es: 'Granjero', en: 'Farmer', txt: ['Recolecta tus campos', 'Collect your fields'], v: function () { return logro('recolectas'); }, n: [20, 200, 1000] },
     { id: 'campamentos', ico: '👹', es: 'Cazador', en: 'Hunter', txt: ['Vence campamentos', 'Beat camps'], v: function () { return logro('campamentos'); }, n: [1, 20, 100] },
@@ -12460,10 +12469,11 @@
     var w = [dc.semAnt, dc.sem].filter(function (x) { return x && x.s !== sem && x.p > 0 && !x.cobrada; })[0];
     if (!w) return;
     revisarCampSemana.va = true;
-    Cuentas.topTorneo(idRankCamp('semana', w.s), 100).then(function (lista) {
+    /* v12.71 (dueño: «que lo calcule el servidor»): el puesto final lo dice el servidor (una sola vez, sin las cuentas del equipo), como en los demás torneos */
+    puestoServidor('torneos', idRankCamp('semana', w.s), function () { return Cuentas.topTorneo(idRankCamp('semana', w.s), 100).then(function (l) { return l.filter(function (a) { return (a.puntos || 0) > 0; }); }); }).then(function (q) {
       revisarCampSemana.va = false; if (w.cobrada) return;
-      lista = lista.filter(function (a) { return (a.puntos || 0) > 0; });
-      var yo = Cuentas.usuario().uid, i = lista.map(function (x) { return x.uid; }).indexOf(yo), pos = i >= 0 ? i + 1 : 0, pr = PREMIOS_CAMP.filter(function (q) { return q.pos === pos; })[0], hechos = w.p;
+      if (q.ya) { w.cobrada = true; if (dc.sem === w) dc.sem = { s: sem, p: 0 }; if (dc.semAnt === w) dc.semAnt = null; guardar(true); return; } /* ya se cobró en otro aparato */
+      var pos = q.pos && q.pos <= 100 ? q.pos : 0, pr = PREMIOS_CAMP.filter(function (x) { return x.pos === pos; })[0], hechos = q.puntos != null ? q.puntos : w.p;
       w.cobrada = true; if (dc.sem === w) dc.sem = { s: sem, p: 0 }; if (dc.semAnt === w) dc.semAnt = null; guardar(true);
       var tit = '🗺️ ' + L('Campaña semanal: ', 'Weekly Campaign: ') + (pos ? L('puesto ', 'place ') + pos : L('sin puesto', 'no place'));
       nuevoCorreo('sistema', tit, L('Campaña', 'Campaign'), htmlInforme([[L('Tus puntos', 'Your points'), formatoNumero(hechos)], [L('Puesto', 'Place'), pos ? '#' + pos : '100+']]));
@@ -12471,7 +12481,7 @@
       var vista = [], NR = { oro: T('r_oro'), madera: L('Madera', 'Wood'), piedra: L('Piedra', 'Stone'), hierro: L('Hierro', 'Iron') };
       ['oro', 'madera', 'piedra', 'hierro'].forEach(function (r) { if (pr[r]) vista.push({ ico: ICONO_RECURSO[r], n: pr[r], nom: NR[r] }); });
       vista.push({ ico: '🛡️', n: 1, nom: window.__tkCamp.nombreRareza(pr.pieza) }); pr.obj.forEach(function (o) { if (OBJETOS[o[0]]) vista.push({ ico: OBJETOS[o[0]].icono, n: o[1], nom: N(o[0]) }); });
-      mostrarRecompensas(['🥇', '🥈', '🥉'][pos - 1] + ' ' + L('Campaña semanal · puesto ', 'Weekly Campaign · place ') + pos, vista, function () { window.__tkCamp.darMision(pr, (estado.campEquipo || []).slice()); });
+      premioAlCorreo(vista, 'camp', { pr: pr }); /* v12.67 */
     }).catch(function () { revisarCampSemana.va = false; });
   }
   setTimeout(revisarCampSemana, 9000); setInterval(revisarCampSemana, 600000);
@@ -12488,7 +12498,7 @@
     nuevoCorreo('sistema', '🧪 ' + L('Botellas de campaña', 'Campaign flasks') + ' +' + n, L('Campaña', 'Campaign'), '<p>' + escaparHTML(txt.join(' · ')) + '</p><p>' + L('Úsalas para jugar las misiones del mapa de Campaña.', 'Use them to play the Campaign map missions.') + '</p>');
   }
   setTimeout(regaloBotellas, 12000); setInterval(regaloBotellas, 600000);
-  // v12.62: puente de los TORNEOS QUE SACA EL DUEÑO (js/tk-eventos.js). Nunca da gemas.
+  // v12.72: puente de los TORNEOS QUE SACA EL DUEÑO (js/tk-eventos.js). Nunca da gemas.
   window.__tkEv = {
     L: L, sonar: sonar, consejo: consejoTemporal, num: formatoNumero, fmtLargo: fmtLargo, nombreAl: htmlNombreAl, informe: htmlInforme,
     listo: function () { return !enMenu && !!(estado && estado.mochila); },
@@ -14230,7 +14240,7 @@ function abrirCompensar() {
     }
     function ln(t, v, rojo) { return '<span>' + t + ': <i' + (rojo ? ' class="rojo"' : '') + '>' + v + '</i></span>'; }
     var mant = comidaTropasHora();
-    h += fila('comida', ICONO_RECURSO.comida, [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe('comida')) + '/h'), ln(L('Mantenimiento', 'Upkeep'), formatoNumero(mant) + '/h', mant > produccionHoraDe('comida')), ln(L('Tienes', 'You have'), formatoNumero(Math.floor(cantidad('comida')))), ln(L('Capacidad', 'Capacity'), formatoNumero(capacidadDe('comida')))]);
+    h += fila('comida', ICONO_RECURSO.comida, [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe('comida')) + '/h'), ln(L('Mantenimiento', 'Upkeep'), formatoNumero(mant) + '/h', mant > produccionHoraDe('comida')), ln(L('Tienes', 'You have'), formatoNumero(Math.floor(cantidad('comida')))), ln(L('Capacidad', 'Capacity'), formatoNumero(capacidadDe('comida')))].concat(hambre ? ['<span class="rc-hambre">' + escaparHTML(T('sin_comida')) + '</span>'] : [])); /* v12.66: el aviso de comida en 0 va aquí */
     ['madera', 'piedra'].forEach(function (r) { h += fila(r, ICONO_RECURSO[r], [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe(r)) + '/h'), ln(L('Tienes', 'You have'), formatoNumero(Math.floor(cantidad(r)))), ln(L('Capacidad', 'Capacity'), formatoNumero(capacidadDe(r)))]); });
     h += fila('oro', ICONO_RECURSO.oro, [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe('oro') + oroImpuestoHora()) + '/h'), ln(L('Impuestos', 'Taxes'), formatoNumero(oroImpuestoHora()) + '/h')].concat(salariosHora() ? [ln(L('Salario caballeros', 'Knight salaries'), '-' + formatoNumero(salariosHora()) + '/h', true)] : []).concat([ln(L('Tienes', 'You have'), estado.oroInfinito ? '∞' : formatoNumero(Math.floor(cantidad('oro'))))]));
     h += '</div></div>';
@@ -14350,6 +14360,40 @@ function abrirCompensar() {
     d.addEventListener('click', function () { d.remove(); sonar('click'); try { abrirCorreo(cat); } catch (e) {} });
     clearTimeout(avisoResultado.t); avisoResultado.t = setTimeout(function () { if (document.body.contains(d)) d.remove(); }, 5500);
   }
+  /* v12.67 (dueño: «lo que se gane tiene que ser cobrado en el mismo correo, así los jugadores no tienen malentendidos»):
+     los premios de los torneos (semana, Poder, Entrenamiento, Temporada) y de la Campaña semanal ya no saltan en una ventana:
+     se guardan en su correo de Sistema y se cobran con «Reclamar». El correo se guarda junto con la marca de «cobrada» (no se repite). */
+  var DAR_CORREO = {
+    torneo: function (d) { var p = d.p || {}; darPremio(p); for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe();
+      if (p.mitico) { var hm = darHeroeMitico(); consejoTemporal(hm.nuevo ? T('heroe_nuevo', { n: NH(hm.id) }) : T('heroe_frag', { f: 30, n: NH(hm.id) })); } },
+    tx: function (d) { var p = d.p || {}; darPremio(p); for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; },
+    temporada: function (d) { var pr = d.pr || {};
+      if (d.cumple) {
+        if (pr.oro) sumarRecurso('oro', pr.oro);
+        if (pr.piezas) estado.mochila.cofre_dragon = (estado.mochila.cofre_dragon || 0) + pr.piezas;
+        if (pr.fichas) estado.mochila.ficha_x1 = (estado.mochila.ficha_x1 || 0) + pr.fichas;
+        if (pr.cofres) estado.mochila.cofre_equipo = (estado.mochila.cofre_equipo || 0) + pr.cofres;
+        if (pr.amatista) sumarAmatista(pr.amatista);
+        if (pr.extra === 'titulo') estado.tituloTemporada = d.id;
+      } else {
+        sumarRecurso('oro', TT.CONFIG.consuelo.oro);
+        TT.CONFIG.consuelo.objetos.forEach(function (o) { estado.mochila[o[0]] = (estado.mochila[o[0]] || 0) + o[1]; });
+      } },
+    camp: function (d) { window.__tkCamp.darMision(d.pr, (estado.campEquipo || []).slice()); }
+  };
+  /* pone el premio en el último correo creado (el del resultado) y lo guarda ya */
+  function premioAlCorreo(items, dar, datos) {
+    var m = correoLista()[0]; if (!m) return;
+    m.premio = { correo: 1 }; m.reclamado = false; m.dar = dar; m.datos = datos; m.items = items;
+    m.cuerpo = (m.cuerpo || '') + '<p class="nota">🎁 ' + L('Tu premio está abajo: toca «Reclamar» para cobrarlo.', 'Your prize is below: tap «Claim» to collect it.') + '</p>';
+    actualizarBuzon(); guardar(true);
+    consejoTemporal('📜 ' + escaparHTML(m.titulo) + ' · ' + L('Cobra tu premio en Correo › Correo.', 'Collect your prize in Mail › Mail.'));
+  }
+  function htmlItemsCorreo(m, pend) {
+    return '<div class="co-items">' + (m.items || []).map(function (it) { return '<div class="co-it"><span>' + it.ico + '</span><b>+' + formatoNumero(it.n) + '</b><small>' + escaparHTML(it.nom) + '</small></div>'; }).join('') + '</div>' +
+      (pend ? '<button class="az-b verde" data-accion="co-reclamar" data-id="' + m.id + '">' + L('Reclamar', 'Claim') + '</button>' : '<p class="nota">✓ ' + L('Reclamado', 'Claimed') + '</p>');
+  }
+  function textoItemsCorreo(m) { return (m.items || []).map(function (it) { return '+' + formatoNumero(it.n) + ' ' + it.nom; }).join(' · '); }
   function nuevoCorreo(cat, titulo, de, cuerpo, premio, extra) {
     try { avisoResultado(cat, titulo); } catch (e) {}
     // v7.14: los informes de batalla llevan el detalle de las rondas (tropa por tropa, héroe y equipo, muertos y heridos)
@@ -14408,6 +14452,7 @@ function abrirCompensar() {
     if (!m.premio || m.reclamado) return false;
     if (m.ig && !m.igAbierto) return false; /* v11.70: primero «Seguir en Instagram» */
     if (m.vence && Date.now() > m.vence) { consejoTemporal(L('Esta recompensa ya caducó.', 'This reward has expired.')); sonar('error'); return false; } // v8.07
+    if (m.dar) { if (!DAR_CORREO[m.dar]) return false; m.reclamado = true; try { DAR_CORREO[m.dar](m.datos || {}); } catch (e) { m.reclamado = false; return false; } actualizarHUD(); return true; } /* v12.67 */
     var p = m.premio; m.reclamado = true;
     if (p.objetos) Object.keys(p.objetos).forEach(function (k) { if (OBJETOS[k]) estado.mochila[k] = (estado.mochila[k] || 0) + Math.max(0, Math.floor(+p.objetos[k] || 0)); });
     if (p.tropas) { var rv = reserva(); Object.keys(p.tropas).forEach(function (k) { if (TROPAS[k]) rv[k] = (rv[k] || 0) + Math.max(0, Math.floor(+p.tropas[k] || 0)); }); }
@@ -14426,7 +14471,8 @@ function abrirCompensar() {
   // ================= v6.88: CORREO que sube desde abajo: Sistema / Correo / Informe / Enviados =================
   var TABS_CORREO = [['sistema', 'Sistema', 'System'], ['correo', 'Correo', 'Mail'], ['informe', 'Informe', 'Report'], ['enviados', 'Enviados', 'Sent']];
   var correoEditar = false;
-  function tabDe(m) { return m.cat === 'sistema' ? 'sistema' : (m.cat === 'guerras' || m.cat === 'informes') ? 'informe' : m.cat === 'enviados' ? 'enviados' : 'correo'; }
+  /* v12.68 (dueño): las compensaciones y los correos con premio (torneos, Campaña semanal…) van a la pestaña Correo, no a Sistema */
+  function tabDe(m) { return m.cat === 'sistema' && (m.comp || m.dar) ? 'correo' : m.cat === 'sistema' ? 'sistema' : (m.cat === 'guerras' || m.cat === 'informes') ? 'informe' : m.cat === 'enviados' ? 'enviados' : 'correo'; }
   function delTab(t) { return correoLista().filter(function (m) { return tabDe(m) === t; }).sort(function (a, b) { return (b.fecha || 0) - (a.fecha || 0); }); }
   /* v9.75 (dueño): carta CERRADA (con su sello) si no la has leído; carta ABIERTA si ya la leíste. El dibujito de la categoría va en la esquina */
   var SOBRE_CERRADO = '<svg viewBox="0 0 48 40" class="co-sobre" aria-hidden="true"><rect x="3" y="7" width="42" height="28" rx="3" fill="#f6e7c1" stroke="#7a5320" stroke-width="2"/><path d="M4 9l20 15 20-15" fill="none" stroke="#7a5320" stroke-width="2" stroke-linejoin="round"/><path d="M4 34l15-12M44 34L29 22" stroke="#b8925a" stroke-width="1.5"/><circle cx="24" cy="23" r="5.5" fill="#c62f22" stroke="#7a1410" stroke-width="1.5"/><path d="M21.5 23h5M24 20.5v5" stroke="#ffd2c8" stroke-width="1.3"/></svg>';
@@ -14446,7 +14492,7 @@ function abrirCompensar() {
     if (m) {
       var pend = m.premio && !m.reclamado;
       h += '<div class="co-leer"><button class="co-volver" data-accion="co-volver">‹ ' + L('Volver', 'Back') + '</button><h3>' + icoCorreo(m) + ' ' + escaparHTML(m.titulo) + '</h3><small>' + escaparHTML(m.de || '') + ' · ' + fechaCorta(m.fecha) + '</small><div class="co-cuerpo">' + m.cuerpo + '</div>' + (m.informe ? botonesInformeCorreo(m) : '') /* v10.38 */ +
-        (m.premio && m.comp ? htmlCompensacionCorreo(m, pend) : m.premio ? '<p class="mail-premio">🎁 ' + textoPremioCorreo(m.premio) + '</p>' + (pend ? '<button class="az-b verde" data-accion="co-reclamar" data-id="' + m.id + '">' + L('Reclamar', 'Claim') + '</button>' : '<p class="nota">✓ ' + L('Reclamado', 'Claimed') + '</p>') : '') + '</div>';
+        (m.premio && m.dar ? htmlItemsCorreo(m, pend) : m.premio && m.comp ? htmlCompensacionCorreo(m, pend) : m.premio ? '<p class="mail-premio">🎁 ' + textoPremioCorreo(m.premio) + '</p>' + (pend ? '<button class="az-b verde" data-accion="co-reclamar" data-id="' + m.id + '">' + L('Reclamar', 'Claim') + '</button>' : '<p class="nota">✓ ' + L('Reclamado', 'Claimed') + '</p>') : '') + '</div>';
     } else {
       h += '<div class="co-lista">' + (lista.length ? lista.map(function (x) {
         return '<div class="co-fila' + (x.leido ? '' : ' nuevo') + '" data-accion="co-abrir" data-id="' + x.id + '"><span class="co-ic">' + sobreCorreo(x) + '</span><div class="co-txt"><b>' + escaparHTML(x.titulo) + '</b><small>' + fechaCorta(x.fecha) + '</small></div>' +
@@ -14472,7 +14518,7 @@ function abrirCompensar() {
     if (a === 'co-volver') { sonar('click'); correoAbierto = null; abrirCorreo(); return; }
     if ((a === 'co-abrir' || a === 'mail-abrir') && m) { if (correoEditar) return; sonar('click'); correoAbierto = id; m.leido = true; if (m.ver) { estado.novedadesVistas = m.ver; try { localStorage.setItem('tinykingdom_novedades', m.ver); } catch (e) {} } guardar(); abrirCorreo(); return; }
     if (a === 'co-ig' && m && m.ig) { sonar('click'); m.igAbierto = 1; try { window.open('https://www.instagram.com/' + encodeURIComponent(m.ig) + '/', '_blank'); } catch (e) {} guardar(true); abrirCorreo(); return; } /* v11.70 */
-    if ((a === 'co-reclamar' || a === 'mail-reclamar') && m) { if (reclamarCorreo(m)) { sonar('gemas'); consejoTemporal(T('recibiste', { t: textoPremioCorreo(m.premio) })); } guardar(true); abrirCorreo(); return; }
+    if ((a === 'co-reclamar' || a === 'mail-reclamar') && m) { if (reclamarCorreo(m)) { sonar('gemas'); consejoTemporal(T('recibiste', { t: m.dar ? textoItemsCorreo(m) : textoPremioCorreo(m.premio) })); } guardar(true); abrirCorreo(); return; }
     if (a === 'co-inf-enviar' && m && m.inf) { sonar('click'); abrirPanelChat(); setTimeout(function () { var i = $('chat-texto'); if (i) { i.value = textoInformeChat(m); i.focus(); } }, 60); consejoTemporal(L('Elige el chat o el jugador y toca ➤ para enviarlo.', 'Pick the chat or player and tap ➤ to send it.')); return; }
     if (a === 'co-inf-publicar' && m && m.inf) { if (!hayCuenta() || !canalAlianza()) { sonar('error'); consejoTemporal(L('Necesitas una alianza para publicar.', 'You need an alliance to post.')); return; } if (m.publicado) { consejoTemporal(L('Ya lo publicaste en el chat de la alianza.', 'Already posted to the alliance chat.')); return; }
       Cuentas.enviarChat(canalAlianza(), { uid: Cuentas.usuario().uid, nombre: Cuentas.nombrePublico(), texto: textoInformeChat(m), fecha: Date.now() }).then(function () { m.publicado = true; guardar(); sonar('cuerno'); consejoTemporal(L('📣 Informe publicado en el chat de la alianza.', '📣 Report posted to the alliance chat.')); }).catch(function () { sonar('error'); consejoTemporal(L('No se pudo publicar. Prueba otra vez.', 'Could not post. Try again.')); }); return; }
@@ -14499,7 +14545,7 @@ function abrirCompensar() {
     actualizarBuzon(); guardar();
   }
   function mostrarNovedades() { actualizarBuzon(); }
-  $('btn-buzon').addEventListener('click', function () { if (enMenu) return; sonar('click'); if (panelActual && panelActual.tipo === 'buzon') { cerrarPanel(); return; } var t = CATS_CORREO.filter(function (c) { return c !== 'marcados' && sinLeer(c); })[0]; abrirCorreo(t || pestanaCorreo); });
+  $('btn-buzon').addEventListener('click', function () { if (enMenu) return; sonar('click'); if (panelActual && panelActual.tipo === 'buzon') { cerrarPanel(); return; } var t = TABS_CORREO.map(function (x) { return x[0]; }).filter(function (tb) { return tb !== 'enviados' && delTab(tb).some(function (m) { return !m.leido; }); })[0]; abrirCorreo(t || pestanaCorreo); }); /* v12.68: abre la pestaña que tiene correos sin leer */
 
   /* v11.11 (dueño: «la veo muy vacía, muy larga; algo más centrado y profesional»): AJUSTES EN UNA COLUMNA,
      por grupos (Juego, Sonido, Gráficos, Cuenta, Ayuda), cada opción en una fila con su control a la derecha. Estilos en css/tk-ajustes.css */
@@ -15151,7 +15197,7 @@ function abrirCompensar() {
     var b = ev.target.closest('[data-mg]'); if (!b) return; var id = b.getAttribute('data-mg'); cerrarMenuGrande();
     if (id === 'mg-azar') { sonar('click'); abrirAzar('normal'); return; }
     if (id === 'mg-compensar') { sonar('click'); abrirCompensar(); return; }
-    if (id === 'mg-eventos') { sonar('click'); if (window.TkEventos && esCuentaDueno()) TkEventos.panelDueno(); return; } /* v12.62 */
+    if (id === 'mg-eventos') { sonar('click'); if (window.TkEventos && esCuentaDueno()) TkEventos.panelDueno(); return; } /* v12.72 */
     if (id === 'mg-lanzar') { sonar('click'); abrirLanzarHeroes(); return; } // v8.40
     if (id === 'mg-soporte') { sonar('click'); abrirSoporte('escribir'); return; }
     if (id === 'mg-reliquia') { sonar('click'); abrirTiendaGemas(); return; }
@@ -16765,7 +16811,7 @@ function abrirCompensar() {
      en un momento tranquilo: al volver a la app, o tras 20 s sin tocar nada, sin ventana abierta, sin batalla y sin escribir. Nunca a mitad de algo. */
   function momentoTranquilo() {
     var foco = document.activeElement, escribiendo = foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName);
-    return !escribiendo && !oleadaActiva && !enBatallaVista() && !panelActual && !document.getElementById('marcha') && !document.getElementById('confirmar-juego') && Date.now() - ultimoToque > 20000;
+    return !escribiendo && !oleadaActiva && !enBatallaVista() && !panelActual && !document.getElementById('marcha') && !document.getElementById('confirmar-juego') && !document.getElementById('recompensas') /* v12.69: nunca con una ventana de premios abierta (se perdía el premio) */ && Date.now() - ultimoToque > 20000;
   }
   function recargarYa() {
     if (actualizando) return; actualizando = true;

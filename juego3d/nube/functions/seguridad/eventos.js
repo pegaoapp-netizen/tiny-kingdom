@@ -1,4 +1,4 @@
-/* v12.62 (dueño: «un botón en la cuenta de dueño para sacar torneos … el día que yo quiera, para tener la gente contenta»):
+/* v12.72 (dueño: «un botón en la cuenta de dueño para sacar torneos … el día que yo quiera, para tener la gente contenta»):
    TORNEOS QUE SACA EL DUEÑO. La lista vive en config/eventos (solo el dueño la escribe, lo dice firestore.rules):
    { lista: [{ id: 'evliq29412345', tipo: 'liq'|'ent'|'ali', ini: ms, fin: ms }], fecha }
    - liq (Liquidación): los puntos los suma SOLO el juez de batallas (combate/resolver.js), como el ranking de Liquidación.

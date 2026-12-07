@@ -1,4 +1,4 @@
-/* v12.62 (dueño: «un botón en la cuenta de dueño para sacar torneos — liquidación de tropas, entrenamiento, alianza —
+/* v12.72 (dueño: «un botón en la cuenta de dueño para sacar torneos — liquidación de tropas, entrenamiento, alianza —
    que yo lo pueda seleccionar el día que yo quiera sacarlo, para tener la gente contenta»).
    TORNEOS QUE SACA EL DUEÑO:
    - Panel del dueño (Menú ▲ › 🏆 Sacar torneo): tipo, día y hora de inicio, cuántos días dura; cancelar antes de que empiece.

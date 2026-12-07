@@ -596,7 +596,7 @@ service cloud.firestore {
         && request.resource.data.uids is list && request.resource.data.uids.size() <= 10
         && request.resource.data.nombres is list && request.resource.data.nombres.size() <= 10 && request.resource.data.fecha is int
         );
-      allow write: if acceso() && (esDueno() && id == 'eventos' && request.resource.data.keys().hasOnly(['lista', 'fecha']) // v12.62: torneos que saca el dueño
+      allow write: if acceso() && (esDueno() && id == 'eventos' && request.resource.data.keys().hasOnly(['lista', 'fecha']) // v12.72: torneos que saca el dueño
         && request.resource.data.lista is list && request.resource.data.lista.size() <= 20 && request.resource.data.fecha is int
         );
       allow write: if acceso() && (esDueno() && id != 'socios' && id != 'servidor' && id != 'soporte' && id != 'eventos' && request.resource.data.keys().hasOnly(['lanzados', 'armaduras', 'tropas', 'villas', 'cab', 'fecha'])

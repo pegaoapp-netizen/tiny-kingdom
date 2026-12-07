@@ -514,7 +514,7 @@ service cloud.firestore {
       allow write: if esDueno() && id == 'soporte' && request.resource.data.keys().hasOnly(['uids', 'nombres', 'fecha']) // v11.86: equipo de soporte
         && request.resource.data.uids is list && request.resource.data.uids.size() <= 10
         && request.resource.data.nombres is list && request.resource.data.nombres.size() <= 10 && request.resource.data.fecha is int;
-      allow write: if esDueno() && id == 'eventos' && request.resource.data.keys().hasOnly(['lista', 'fecha']) // v12.62: torneos que saca el dueño
+      allow write: if esDueno() && id == 'eventos' && request.resource.data.keys().hasOnly(['lista', 'fecha']) // v12.72: torneos que saca el dueño
         && request.resource.data.lista is list && request.resource.data.lista.size() <= 20 && request.resource.data.fecha is int;
       allow write: if esDueno() && id != 'socios' && id != 'servidor' && id != 'soporte' && id != 'eventos' && request.resource.data.keys().hasOnly(['lanzados', 'armaduras', 'tropas', 'villas', 'cab', 'fecha'])
         && (!('cab' in request.resource.data) || (request.resource.data.cab is map && request.resource.data.cab.size() <= 80)) // v10.66: fecha de salida de cada objeto de caballero
