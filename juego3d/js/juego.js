@@ -14334,6 +14334,8 @@ function abrirCompensar() {
   function cmpVer(a, b) { var x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; }
   function mandarNovedadesVer() {
     if (!window.NOVEDADES_VER || !NOVEDADES_VER.length) return;
+    /* v12.80 (dueño: «los jugadores están viendo todos los cambios»): los correos de actualización solo los ve la gente interna (cuenta del dueño). A los demás se les quitan los que ya tenían. */
+    if (!esCuentaDueno()) { var lb0 = correoLista(), sinVer = lb0.filter(function (m) { return !m.ver; }); estado.novMail = NOVEDADES_VER[0][0]; if (sinVer.length !== lb0.length) { estado.buzon = sinVer; guardar(); } return; }
     var hD = new Date(), hoy = hD.getFullYear() + '-' + String(hD.getMonth() + 1).padStart(2, '0') + '-' + String(hD.getDate()).padStart(2, '0'), ult = estado.novMail, lista = correoLista();
     var nuevas = NOVEDADES_VER.filter(function (n) { return ult ? cmpVer(n[0], ult) > 0 : n[1] === hoy; }).filter(function (n) { return !lista.some(function (m) { return m.ver === n[0]; }); }).slice(0, 10).reverse();
     nuevas.forEach(function (n) { nuevoCorreo('sistema', '📜 ' + L('Actualización ', 'Update ') + 'v' + n[0], 'Brother Kingdom', '<p>' + escaparHTML(L(n[2], n[3])) + '</p><p class="nota">' + n[1] + '</p>', null, { ver: n[0] }); });
