@@ -40,7 +40,7 @@
     if (buffers[k]) { listo(buffers[k]); return; }
     if (cargando[k]) { cargando[k].push(listo); return; }
     cargando[k] = [listo];
-    var p = PISTAS[k], url = p.archivo + (p.archivo.indexOf('?') < 0 ? '?v=' + (window.VERSION_JUEGO || '') : '');
+    var p = PISTAS[k], url = p.archivo + (p.archivo.indexOf('?') < 0 ? '?v=' + (window.VERSION_MODELOS || window.VERSION_JUEGO || '') : '');
     fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(function (ab) {
       // Safari viejo solo acepta la forma con funciones
       return new Promise(function (ok, no) { var pr = ctx.decodeAudioData(ab, ok, no); if (pr && pr.then) pr.then(ok, no); });

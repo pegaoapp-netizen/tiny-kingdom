@@ -21,7 +21,7 @@
   var cache = {}, cola = [], trabajando = false, rend = null;
 
   function ruta(clave) {
-    if (clave.indexOf('h:') === 0) { var id = clave.slice(2); return HEROE[id] ? { url: 'modelos/' + id + '.glb?v=' + (window.VERSION_JUEGO || 1), giro: -0.8 } /* v9.41: mirando por donde avanzan (arriba a la derecha, siguiendo el camino) */ : null; }
+    if (clave.indexOf('h:') === 0) { var id = clave.slice(2); return HEROE[id] ? { url: 'modelos/' + id + '.glb?v=' + (window.VERSION_MODELOS || window.VERSION_JUEGO || 1), giro: -0.8 } /* v9.41: mirando por donde avanzan (arriba a la derecha, siguiendo el camino) */ : null; }
     var n = ENEMIGO[clave]; return n ? { url: 'modelos/campana/' + n + '.glb?v=1', giro: -0.8 } /* v9.41: mirando hacia tus héroes (abajo a la izquierda, siguiendo el camino) */ : null;
   }
   function renderer() {

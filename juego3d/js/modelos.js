@@ -627,7 +627,7 @@ var M = (function () {
     if (e.escena) return e.escena;
     if (!e.cargando) {
       e.cargando = true;
-      var v = typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '';
+      var v = typeof VERSION_MODELOS !== 'undefined' ? '?v=' + VERSION_MODELOS : typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '' /* v12.91 */;
       new THREE.GLTFLoader().load('modelos/' + archivo + v, function (gl) {
         gl.scene.traverse(function (o) { if (o.isMesh && o.material) { var mp = o.material.map; if (mp) { mp.encoding = THREE.LinearEncoding; mp.anisotropy = 4; mp.needsUpdate = true; } o.material = new THREE.MeshLambertMaterial({ map: mp || null, color: mp ? 0xffffff : o.material.color, emissive: mp ? (PROTO3D ? 0x2c2c2c : 0x4a4a4a) : 0x000000, emissiveMap: mp || null }); o.castShadow = true; o.receiveShadow = true; } });
         var tipoT = tinte || String(archivo).split('_tripo')[0]; /* v11.01: un modelo puede llevar el color de otro edificio */
@@ -651,7 +651,7 @@ var M = (function () {
     var e = TEX_2D[nombre];
     if (!e) {
       e = TEX_2D[nombre] = { tex: null, falla: false };
-      var v = typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '';
+      var v = typeof VERSION_MODELOS !== 'undefined' ? '?v=' + VERSION_MODELOS : typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '' /* v12.91 */;
       new THREE.TextureLoader().load('modelos/2d/' + nombre + '.png' + v, function (t) { t.anisotropy = 4; e.tex = t; window.dispatchEvent(new Event('tripo-glb')); }, undefined, function () { e.falla = true; window.dispatchEvent(new Event('tripo-glb')); });
     }
     return e;
@@ -1194,7 +1194,7 @@ var M = (function () {
     }
     if (!CAST_GLB_CARGANDO) {
       CAST_GLB_CARGANDO = true;
-      var v = typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '';
+      var v = typeof VERSION_MODELOS !== 'undefined' ? '?v=' + VERSION_MODELOS : typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '' /* v12.91 */;
       new THREE.GLTFLoader().load('modelos/castillo_tripo.glb' + v, function (gl) {
         // mismos colores y luz que el resto del juego
         gl.scene.traverse(function (o) { if (o.isMesh && o.material) { var mp = o.material.map; if (mp) { mp.encoding = THREE.LinearEncoding; mp.anisotropy = 4; mp.needsUpdate = true; } o.material = new THREE.MeshLambertMaterial({ map: mp || null, color: mp ? 0xffffff : o.material.color, emissive: mp ? (PROTO3D ? 0x2c2c2c : 0x4a4a4a) : 0x000000, emissiveMap: mp || null }); } });
@@ -2996,7 +2996,7 @@ var M = (function () {
   }
   function cargarFiguras(alListo) {
     if (figPedidas || !THREE.GLTFLoader) return; figPedidas = true;
-    var cargador = new THREE.GLTFLoader(), v = typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '';
+    var cargador = new THREE.GLTFLoader(), v = typeof VERSION_MODELOS !== 'undefined' ? '?v=' + VERSION_MODELOS : typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '' /* v12.91 */;
     Object.keys(FIGURAS).forEach(function (id) {
       cargador.load(rutaGLB('modelos/' + (FIGURAS[id].archivo || id) + '.glb', v), function (gl) {
         var esc = gl.scene, anim = gl.animations && gl.animations.length && THREE.SkeletonUtils;
@@ -3117,7 +3117,7 @@ var M = (function () {
   function cargarHeroesGLB(ids, alListo) {
     if (!THREE.GLTFLoader || !THREE.SkeletonUtils) return;
     var cargador = new THREE.GLTFLoader();
-    var v = typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '';
+    var v = typeof VERSION_MODELOS !== 'undefined' ? '?v=' + VERSION_MODELOS : typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '' /* v12.91 */;
     ids.forEach(function (id) {
       if (!GLB_HEROES[id] || glbPedidos[id]) return;
       glbPedidos[id] = true;
