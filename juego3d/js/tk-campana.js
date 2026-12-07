@@ -543,7 +543,10 @@
       /* v9.35 (dueño): también las tropas: hasta 4 tipos, primero espadachines, arqueros, caballería y guardianes, cada uno con el máximo del capítulo */
       var PREF = ['espadachin', 'arquero', 'caballeria', 'guardian'], cap = topeTropa(); selT = {};
       tropasD.slice().sort(function (x, y) { var px = PREF.indexOf(x.k), py = PREF.indexOf(y.k); px = px < 0 ? 99 : px; py = py < 0 ? 99 : py; return px - py || (y.vida + y.dano * 6) - (x.vida + x.dano * 6); }).slice(0, MAX_TIPOS).forEach(function (t) { selT[t.k] = Math.min(t.n, cap); });
-      pantallaFormacion(); }
+      pantallaFormacion();
+      /* v12.84 (dueño: «cuando le di a rápido se quedó trabado»): Rápido solo elegía el equipo y parecía que no pasaba nada; ahora elige y empieza la batalla */
+      if (!sel.length && !Object.keys(selT).some(function (k) { return selT[k] > 0; })) { G && G.consejo(L('No tienes héroes ni tropas para luchar.', 'You have no heroes or troops to fight.')); return; }
+      if (mis && mis.alEmpezar && !mis.alEmpezar()) return; tPelea = 0; pantallaPelea(); }
     else if (c === 'luchar') { if (!sel.length && !Object.keys(selT).some(function (k) { return selT[k] > 0; })) { G && G.consejo(L('Elige al menos un héroe o una tropa.', 'Choose at least one hero or troop.')); return; } if (mis && mis.alEmpezar && !mis.alEmpezar()) return; tPelea = 0; pantallaPelea(); } /* v9.05: las misiones gastan botellas al empezar */
     else if (c === 'tropa') { var tk = b.getAttribute('data-k'), fr = +b.getAttribute('data-f'), tt = tropasD.filter(function (x) { return x.k === tk; })[0]; if (!tt) return; var ya = Object.keys(selT).filter(function (k) { return selT[k] > 0 && k !== tk; }).length; if (fr > 0 && ya >= MAX_TIPOS) { G && G.consejo(L('Máximo ' + MAX_TIPOS + ' tipos de tropa: quita uno.', 'Max ' + MAX_TIPOS + ' troop types: remove one.')); return; } selT[tk] = Math.floor(Math.min(tt.n, topeTropa()) * fr); pantallaFormacion(); }
     else if (c === 'hab') { var u = lado.az[+b.getAttribute('data-i')]; if (u) lanzar(u); }
