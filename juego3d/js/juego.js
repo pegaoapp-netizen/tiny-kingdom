@@ -1191,7 +1191,7 @@
     setTimeout(function () { var nc = camposAbiertos(o.nivel) - camposAbiertos(o.nivel - 1); consejoTemporal('🌾 +' + nc + L(' parcelas en los campos', ' field plots')); }, 2500);
     chispas(new V3(0, 6, 0), 0xffe14a, 30, 5);
     sonar('listo'); sonar('victoria');
-    consejoTemporal(T('castillo_listo', { n: o.nivel })); sumarXP(40 * o.nivel + 80); // v7.79: +10% del poder ganado
+    consejoTemporal(T('castillo_listo', { n: o.nivel })); sumarXP(10 * (10 * o.nivel + 45)); // v12.87 (dueño): el castillo da 10 veces la EXP de un edificio normal (antes 40·nivel+80)
     actualizarHUD();
     guardar(true); publicarAldea(true);
     if (panelActual && panelActual.tipo === 'castillo') reabrirPanel();
@@ -1490,7 +1490,7 @@
     murallaRebote = 0;
     var fc = formaMuralla(); [0, 1.6, 3.1, 4.7].forEach(function (ta) { chispas(new V3(fc.cx + formaX(ta) * fc.rx, 1.5, fc.cz + formaZ(ta) * fc.rz), 0xd8c49a, 12, 4); });
     sonar('listo');
-    consejoTemporal(T('muralla_lista', { n: o.nivel })); sumarXP(25 * o.nivel + 60);
+    consejoTemporal(T('muralla_lista', { n: o.nivel })); sumarXP(5 * (10 * o.nivel + 45)); /* v12.87 (dueño): la muralla da 5 veces la EXP de un edificio normal (antes 25·nivel+60) */
     actualizarHUD();
     guardar();
   }
