@@ -10962,7 +10962,7 @@
     if (esProtegidoUid(a.uid) || (a.espia && a.espia.oculto)) { consejoTemporal(MSG_EQUIPO); sonar('error'); return; } /* v9.64 */
     if ((a.escudo || 0) > Date.now()) { consejoTemporal(MSG_PROT); sonar('error'); return; } /* v8.41: con burbuja no se espía */
     var exp = cuentaTipo('explorador');
-    var sociosP = (window.firebase && firebase.firestore) ? firebase.firestore().collection('config').doc('socios').get().then(function (d) { var x = d.exists ? d.data() : {}; SOCIOS = { uids: Array.isArray(x.uids) ? x.uids.map(String) : [], nombres: Array.isArray(x.nombres) ? x.nombres.map(String) : [], duenos: Array.isArray(x.duenos) ? x.duenos.map(String) : [] }; }).catch(function () {}) : Promise.resolve(); /* v9.65: la lista del equipo se lee AL ESPIAR (siempre al día) */
+    var sociosP = (window.firebase && firebase.firestore) ? firebase.firestore().collection('config').doc('socios').get().then(function (d) { var x = d.exists ? d.data() : {}; SOCIOS = { uids: Array.isArray(x.uids) ? x.uids.map(String) : [], nombres: Array.isArray(x.nombres) ? x.nombres.map(String) : [], duenos: Array.isArray(x.duenos) ? x.duenos.map(String) : [], listo: true }; if (novPend) { try { mandarNovedadesVer(); } catch (e) {} } /* v12.81: ya se sabe quién es del equipo */ }).catch(function () {}) : Promise.resolve(); /* v9.65: la lista del equipo se lee AL ESPIAR (siempre al día) */
     var frescoP = sociosP.then(function () { return window.TKSinEquipo ? TKSinEquipo.cargar() : null; }).then(function () { /* v12.34 */ return Cuentas.leerAldea ? Cuentas.leerAldea(a.uid).catch(function () { return null; }) : null; });
     if (b) b.disabled = true;
     frescoP.then(function (al0) {
@@ -14256,7 +14256,7 @@ function abrirCompensar() {
   /* v9.63 (dueño): SOCIOS FUNDADORES. La lista (uids y nombres) está en la nube, en config/socios; solo el dueño la cambia.
      Los socios llevan la insignia 👑 Socio fundador y pueden mandar compensaciones (la regla de la nube también lo comprueba). */
   var SOCIOS = { uids: [], nombres: [], duenos: [] };
-  function cargarSocios(hecho) { try { if (!window.firebase || !firebase.firestore || !hayCuenta()) return; var ref = firebase.firestore().collection('config').doc('socios'); ref.get().then(function (d) { var x = d.exists ? d.data() : {}; SOCIOS = { uids: Array.isArray(x.uids) ? x.uids.map(String) : [], nombres: Array.isArray(x.nombres) ? x.nombres.map(String) : [], duenos: Array.isArray(x.duenos) ? x.duenos.map(String) : [] };
+  function cargarSocios(hecho) { try { if (!window.firebase || !firebase.firestore || !hayCuenta()) return; var ref = firebase.firestore().collection('config').doc('socios'); ref.get().then(function (d) { var x = d.exists ? d.data() : {}; SOCIOS = { uids: Array.isArray(x.uids) ? x.uids.map(String) : [], nombres: Array.isArray(x.nombres) ? x.nombres.map(String) : [], duenos: Array.isArray(x.duenos) ? x.duenos.map(String) : [], listo: true }; if (novPend) { try { mandarNovedadesVer(); } catch (e) {} } /* v12.81: ya se sabe quién es del equipo */
       /* v9.64: la cuenta del dueño se apunta sola en la lista de protegidos (nadie la puede espiar) */
       var yo = Cuentas.usuario() && Cuentas.usuario().uid; if (yo && esCuentaDueno() && SOCIOS.duenos.indexOf(yo) < 0) { SOCIOS.duenos = SOCIOS.duenos.concat([yo]).slice(-5); ref.set({ uids: SOCIOS.uids, nombres: SOCIOS.nombres, duenos: SOCIOS.duenos, fecha: Date.now() }).catch(function () {}); } if (cuentaDelEquipo()) publicarAldea(true); /* v9.64: en cuanto se sabe que es del equipo, se tapa lo que ven los espías */ if (hecho) hecho(); }).catch(function () {}); } catch (e) {} }
   /* v9.64 (dueño): las cuentas del equipo (dueño y socios fundadores) NUNCA se pueden espiar */
@@ -14332,10 +14332,14 @@ function abrirCompensar() {
   // ---------- BUZÓN: las novedades llegan aquí (ya no tapan el reino al entrar) ----------
   /* v8.70: un correo por versión, solo con lo nuevo de esa versión. La primera vez solo las de hoy (máx. 10). */
   function cmpVer(a, b) { var x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; }
+  var novPend = false;
   function mandarNovedadesVer() {
     if (!window.NOVEDADES_VER || !NOVEDADES_VER.length) return;
-    /* v12.80 (dueño: «los jugadores están viendo todos los cambios»): los correos de actualización solo los ve la gente interna (cuenta del dueño). A los demás se les quitan los que ya tenían. */
-    if (!esCuentaDueno()) { var lb0 = correoLista(), sinVer = lb0.filter(function (m) { return !m.ver; }); estado.novMail = NOVEDADES_VER[0][0]; if (sinVer.length !== lb0.length) { estado.buzon = sinVer; guardar(); } return; }
+    /* v12.80 (dueño: «los jugadores están viendo todos los cambios»): los correos de actualización solo los ve la gente interna. A los demás se les quitan los que ya tenían.
+       v12.81 (dueño: «que seamos los tres del equipo nada más»): el dueño y sus socios fundadores (config/socios). Se espera a saber la lista de socios. */
+    novPend = true;
+    if (!esCuentaDueno() && !SOCIOS.listo) return;
+    if (!cuentaDelEquipo()) { var lb0 = correoLista(), sinVer = lb0.filter(function (m) { return !m.ver; }); estado.novMail = NOVEDADES_VER[0][0]; if (sinVer.length !== lb0.length) { estado.buzon = sinVer; guardar(); } return; }
     var hD = new Date(), hoy = hD.getFullYear() + '-' + String(hD.getMonth() + 1).padStart(2, '0') + '-' + String(hD.getDate()).padStart(2, '0'), ult = estado.novMail, lista = correoLista();
     var nuevas = NOVEDADES_VER.filter(function (n) { return ult ? cmpVer(n[0], ult) > 0 : n[1] === hoy; }).filter(function (n) { return !lista.some(function (m) { return m.ver === n[0]; }); }).slice(0, 10).reverse();
     nuevas.forEach(function (n) { nuevoCorreo('sistema', '📜 ' + L('Actualización ', 'Update ') + 'v' + n[0], 'Brother Kingdom', '<p>' + escaparHTML(L(n[2], n[3])) + '</p><p class="nota">' + n[1] + '</p>', null, { ver: n[0] }); });
