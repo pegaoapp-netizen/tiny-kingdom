@@ -249,7 +249,7 @@
       '<button class="comprar naranja tkev-sacar" data-tkev="sacar">🏆 ' + L('Sacar torneo', 'Release tournament') + '</button></div>' +
       '<div class="carta"><b>' + L('Torneos sacados', 'Released tournaments') + '</b>' + (evs.length ? evs.slice().sort(function (a, b) { return b.ini - a.ini; }).map(function (e) { var st = estadoDe(e, ahora);
         return '<div class="tkev-item"><span>' + TIPOS[e.tipo].ico + ' <b>' + esc(nombre(e)) + '</b><small>' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small><small>' + esc(txtPremios(e)) + '</small><small>' + (st === 'prox' ? '⏳ ' + L('Próximo', 'Upcoming') : st === 'ya' ? '🟢 ' + L('En marcha', 'Running') : '✔️ ' + L('Terminado', 'Finished')) + '</small></span>' +
-          (st === 'prox' ? '<button data-tkev="cancelar" data-id="' + esc(e.id) + '">✖ ' + L('Cancelar', 'Cancel') + '</button>' : '') + '</div>'; }).join('') : '<p class="nota">' + L('Todavía no has sacado ninguno.', 'None released yet.') + '</p>') + '</div></div>';
+          (st !== 'fin' ? '<button data-tkev="cancelar" data-id="' + esc(e.id) + '">✖ ' + (st === 'ya' ? L('Quitar', 'Remove') : L('Cancelar', 'Cancel')) + '</button>' : '') /* v12.92: también los que están en marcha */ + '</div>'; }).join('') : '<p class="nota">' + L('Todavía no has sacado ninguno.', 'None released yet.') + '</p>') + '</div></div>';
     J().abrirPanelDueno('🏆 ' + L('Sacar torneo', 'Release tournament'), h);
   }
   function guardarLista(cambiar) {
@@ -261,23 +261,30 @@
       return ref.set({ lista: l.slice(-20), fecha: Date.now() }).then(function () { evs = l.slice(-20); leido = Date.now(); return l; });
     });
   }
+  var sacando = false;
   function sacar() {
+    if (sacando) return; /* v12.92: un doble toque ya no saca dos */
     var v = (document.getElementById('tkev-ini') || {}).value, ini = v ? new Date(v).getTime() : Date.now();
     if (!(ini > 0)) { J().consejo(L('Elige el día y la hora.', 'Pick the day and time.')); return; }
     if (ini < Date.now() - 300000) { J().consejo(L('Esa hora ya pasó. Toca «Ahora» o elige otra.', 'That time has passed. Tap «Now» or pick another.')); return; }
     ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.dias * DIA, mult: form.mult, extra: form.extra, gemas: form.tipo === 'cof' ? 0 : form.gemas };
     var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n' + txtPremios(e) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
     if (!window.confirm(txt)) return;
+    sacando = true;
     guardarLista(function (l) { if (l.some(function (x) { return x.id === e.id; })) { J().consejo(L('Ya hay uno igual a esa hora.', 'There is already one at that time.')); return null; }
+      /* v12.92 (dueño: salieron dos Liquidación a la vez por tocar dos veces): no se puede sacar uno del mismo tipo que coincida en fechas */
+      var choca = l.filter(function (x) { return x.tipo === e.tipo && x.ini < e.fin && e.ini < x.fin; })[0];
+      if (choca) { J().consejo('⚠️ ' + L('Ya hay un ' + nombre(choca) + ' en esas fechas (' + fecha(choca.ini) + ' → ' + fecha(choca.fin) + '). Quítalo primero o elige otras fechas.', 'There is already a ' + nombre(choca) + ' on those dates. Remove it first or pick other dates.')); return null; }
       if (l.length >= 20) { J().consejo(L('Hay 20 torneos en la lista. Espera a que terminen.', 'There are 20 tournaments listed. Wait for them to finish.')); return null; } return l.concat([e]); })
-      .then(function (l) { if (!l) return; J().sonar('listo'); J().consejo('🏆 ' + L('¡Torneo sacado!', 'Tournament released!')); avisar(); pintarDueno(); })
-      .catch(function (x) { J().consejo('⚠️ ' + L('No se pudo guardar: ', 'Could not save: ') + (x && x.message || x)); });
+      .then(function (l) { sacando = false; if (!l) return; J().sonar('listo'); J().consejo('🏆 ' + L('¡Torneo sacado!', 'Tournament released!')); avisar(); pintarDueno(); })
+      .catch(function (x) { sacando = false; J().consejo('⚠️ ' + L('No se pudo guardar: ', 'Could not save: ') + (x && x.message || x)); });
   }
   function cancelar(id) {
     var e = evs.filter(function (x) { return x.id === id; })[0]; if (!e) return;
-    if (!window.confirm(L('¿Cancelar ', 'Cancel ') + nombre(e) + ' (' + fecha(e.ini) + ')?')) return;
-    guardarLista(function (l) { var x = l.filter(function (q) { return q.id === id; })[0]; if (x && x.ini <= Date.now()) { J().consejo(L('Ya empezó: no se puede cancelar.', 'Already started: it cannot be cancelled.')); return null; } return l.filter(function (q) { return q.id !== id; }); })
-      .then(function (l) { if (l) { J().consejo(L('Cancelado.', 'Cancelled.')); pintarDueno(); } })
+    var yaEmpezo = e.ini <= Date.now(); /* v12.92: también se puede quitar uno en marcha (avisando) */
+    if (!window.confirm(L('¿Quitar ', 'Remove ') + nombre(e) + ' (' + fecha(e.ini) + ')?' + (yaEmpezo ? L('\n\nYa empezó: desaparece de Clasificación, los puntos que lleven no cuentan y no habrá premios de este torneo.', '\n\nIt already started: it disappears from Ranking, points do not count and there will be no prizes.') : ''))) return;
+    guardarLista(function (l) { return l.filter(function (q) { return q.id !== id; }); })
+      .then(function (l) { if (l) { J().consejo(L('Quitado.', 'Removed.')); pintarDueno(); } })
       .catch(function (x) { J().consejo('⚠️ ' + (x && x.message || x)); });
   }
 
