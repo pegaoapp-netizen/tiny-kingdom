@@ -66,7 +66,7 @@
     if (!forzar && Date.now() - leido < 300000) return Promise.resolve(evs);
     leido = Date.now();
     cargando = db().collection('config').doc('eventos').get().then(function (d) {
-      cargando = null; evs = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido); avisar(); return evs;
+      cargando = null; evs = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido); listaLeida = true; try { aplicarPendientes(); } catch (x) {} avisar(); return evs;
     }, function () { cargando = null; return evs; });
     return cargando;
   }
@@ -91,11 +91,18 @@
   }
 
   // ---------- puntos (Entrenamiento y Alianza; Liquidación la suma el servidor) ----------
-  var tPub = null;
+  var tPub = null, listaLeida = false, pendientes = [];
+  function aplicarPendientes() { var l = pendientes; pendientes = []; var hay = false;
+    l.forEach(function (x) { evs.forEach(function (e) { if (e.tipo === x[0] && e.ini <= x[2] && x[2] < e.fin) { mio(e.id).p = (mio(e.id).p || 0) + x[1]; hay = true; } }); });
+    if (hay && J()) { J().guardar(); if (!tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 5000); } }
   function sumar(tipo, n) {
     if (!(n > 0) || !J()) return; var ahora = Date.now(), hay = false;
     /* solo cuenta desde que el servidor te apuntó (así sus cuentas y las tuyas son las mismas y nadie sale como tramposo) */
-    evs.forEach(function (e) { if (e.tipo === tipo && estadoDe(e, ahora) === 'ya' && mio(e.id).reg) { mio(e.id).p = (mio(e.id).p || 0) + n; hay = true; } });
+    /* v13.01 (dueño: «la alianza que va en segundo puesto no le cuenta el entrenamiento»): antes solo contaba después de que el servidor
+       te apuntara (el primer envío, hasta 1 min después de abrir) y lo hecho antes de leer la lista de torneos se perdía. Ahora todo cuenta:
+       lo de antes de leer la lista espera aquí y el servidor sigue poniendo el tope (su ritmo desde que empezó el torneo). */
+    if (!listaLeida) { pendientes.push([tipo, n, ahora]); if (pendientes.length > 500) pendientes.shift(); return; }
+    evs.forEach(function (e) { if (e.tipo === tipo && estadoDe(e, ahora) === 'ya') { mio(e.id).p = (mio(e.id).p || 0) + n; hay = true; } });
     if (hay && !tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 20000);
   }
   function publicar() {
