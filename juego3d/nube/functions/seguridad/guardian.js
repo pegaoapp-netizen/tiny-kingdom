@@ -388,7 +388,8 @@ async function puesto(db, uid, correo, datos, ahora) {
     if (tabla) { const f = tabla.find(function (q) { return pos <= q[0]; }) || tabla[tabla.length - 1]; cr = { rec: { oro: f[1] }, obj: typeof f[2] === 'string' ? { [f[2]]: 1 } : Object.assign({}, f[2] || {}) };
       if (pe.cat === 'Main' && pos <= 3 && res.puntos >= MIN_GEMAS_TORNEO) cr.gemas = GEMAS_PODIO[pos - 1];
       if (pe.ev) { const m = pe.ev.mult || 1; cr.rec.oro = cr.rec.oro * m; Object.keys(cr.obj).forEach(function (q) { cr.obj[q] = cr.obj[q] * m; }); /* v12.73: el dueño eligió el tamaño (sin gemas) */
-        if (pos === 1 && pe.ev.extra === 'acel24') cr.obj.acel_24h = (cr.obj.acel_24h || 0) + 10; delete cr.gemas; } }
+        if (pos === 1 && pe.ev.extra === 'acel24') cr.obj.acel_24h = (cr.obj.acel_24h || 0) + 10; delete cr.gemas;
+        if (pe.ev.gemas > 0 && pos <= 3) cr.gemas = Math.round(pe.ev.gemas * [1, 0.6, 0.4][pos - 1]); /* v12.75 (dueño cambió la regla): gemas del podio que él eligió */ } }
     sumarCredito(L, cr, 'premio ' + col + ' ' + id + ' #' + pos, ahora);
     L.premios[k] = { pos: pos, t: ahora }; Object.keys(L.premios).forEach(function (q) { if (ahora - (L.premios[q].t || 0) > 60 * DIA_MS) delete L.premios[q]; });
     t.set(refL, L); return res;
