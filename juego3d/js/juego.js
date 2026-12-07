@@ -12466,10 +12466,11 @@
     var w = [dc.semAnt, dc.sem].filter(function (x) { return x && x.s !== sem && x.p > 0 && !x.cobrada; })[0];
     if (!w) return;
     revisarCampSemana.va = true;
-    Cuentas.topTorneo(idRankCamp('semana', w.s), 100).then(function (lista) {
+    /* v12.71 (dueño: «que lo calcule el servidor»): el puesto final lo dice el servidor (una sola vez, sin las cuentas del equipo), como en los demás torneos */
+    puestoServidor('torneos', idRankCamp('semana', w.s), function () { return Cuentas.topTorneo(idRankCamp('semana', w.s), 100).then(function (l) { return l.filter(function (a) { return (a.puntos || 0) > 0; }); }); }).then(function (q) {
       revisarCampSemana.va = false; if (w.cobrada) return;
-      lista = lista.filter(function (a) { return (a.puntos || 0) > 0; });
-      var yo = Cuentas.usuario().uid, i = lista.map(function (x) { return x.uid; }).indexOf(yo), pos = i >= 0 ? i + 1 : 0, pr = PREMIOS_CAMP.filter(function (q) { return q.pos === pos; })[0], hechos = w.p;
+      if (q.ya) { w.cobrada = true; if (dc.sem === w) dc.sem = { s: sem, p: 0 }; if (dc.semAnt === w) dc.semAnt = null; guardar(true); return; } /* ya se cobró en otro aparato */
+      var pos = q.pos && q.pos <= 100 ? q.pos : 0, pr = PREMIOS_CAMP.filter(function (x) { return x.pos === pos; })[0], hechos = q.puntos != null ? q.puntos : w.p;
       w.cobrada = true; if (dc.sem === w) dc.sem = { s: sem, p: 0 }; if (dc.semAnt === w) dc.semAnt = null; guardar(true);
       var tit = '🗺️ ' + L('Campaña semanal: ', 'Weekly Campaign: ') + (pos ? L('puesto ', 'place ') + pos : L('sin puesto', 'no place'));
       nuevoCorreo('sistema', tit, L('Campaña', 'Campaign'), htmlInforme([[L('Tus puntos', 'Your points'), formatoNumero(hechos)], [L('Puesto', 'Place'), pos ? '#' + pos : '100+']]));

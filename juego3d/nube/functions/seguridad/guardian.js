@@ -280,7 +280,8 @@ const DIA_MS = 86400000;
 function periodo(col, id, ahora) {
   if (col === 'temporadas') return { cat: 'Temp', ini: (+id * 14 - 3) * DIA_MS, fin: (+id * 14 + 11) * DIA_MS };
   const m = /^([ep]?)([0-9]{4,6})$/.exec(id); if (!m) return null;
-  if (/^91[0-9]{4}$/.test(id)) { const sem = Math.floor((ahora / DIA_MS + 3) / 7); return { cat: 'Camp', ini: (sem * 7 - 3) * DIA_MS, fin: (sem * 7 + 4) * DIA_MS }; }
+  /* v12.71: la semana sale del número ('91' + semana % 10000): antes siempre era la semana en curso y el puesto final de la Campaña semanal no se podía pedir */
+  if (/^91[0-9]{4}$/.test(id)) { const hoy = Math.floor((ahora / DIA_MS + 3) / 7), x = +id.slice(2), sem = hoy - (((hoy - x) % 10000) + 10000) % 10000; return { cat: 'Camp', ini: (sem * 7 - 3) * DIA_MS, fin: (sem * 7 + 4) * DIA_MS }; }
   if (id === '900000') return { cat: 'Camp', ini: null, fin: Infinity };
   const sem = +m[2]; return { cat: m[1] === 'e' ? 'E' : m[1] === 'p' ? 'P' : 'Main', ini: (sem * 7 - 3) * DIA_MS, fin: (sem * 7 + 4) * DIA_MS };
 }
@@ -353,6 +354,8 @@ const PREMIO_ORO = {
   E: [[1, 200000, { acel_15m: 1, acel_1h: 12, acel_8h: 3, acel_24h: 1 }], [2, 130000, { acel_1h: 10, acel_8h: 2 }], [3, 100000, { acel_1h: 8, acel_8h: 2 }], [5, 70000, { acel_1h: 6, acel_8h: 1 }],
     [10, 50000, { acel_1h: 5 }], [20, 30000, { acel_1h: 4 }], [50, 15000, { acel_1h: 3 }], [100, 8000, { acel_1h: 2 }], [1e9, 3000, { acel_15m: 2 }]] };
 PREMIO_ORO.P = PREMIO_ORO.E;
+/* v12.71: podio de la Campaña semanal (el mismo oro que PREMIOS_CAMP del juego; sin gemas) */
+PREMIO_ORO.Camp = [[1, 150000, { acel_24h: 1 }], [2, 100000, { acel_8h: 2 }], [3, 70000, { acel_8h: 1 }], [1e9, 0, {}]];
 const GEMAS_PODIO = [2000, 1200, 800], MIN_GEMAS_TORNEO = 30000;
 async function puesto(db, uid, correo, datos, ahora) {
   const col = String(datos.col || ''), id = String(datos.id || '');
