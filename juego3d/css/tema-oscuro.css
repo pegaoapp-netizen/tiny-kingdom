@@ -375,6 +375,12 @@ body.tema-oscuro #panel.cafe table.ve-tabla th { background: linear-gradient(#4a
 body.tema-oscuro #panel.cafe table.ve-tabla th:last-child { border-right: 0; }
 body.tema-oscuro #panel.cafe table.ve-tabla td { color: #f3e6c8; font-size: 15px; padding: 8px 8px; border-top: 1px solid rgba(90,60,30,.35); white-space: nowrap; }
 body.tema-oscuro #panel.cafe table.ve-tabla tr.no td { color: #ff8a6a; }
+/* v12.77 (dueño: la Cabaña se salía de la pantalla): un requisito largo («Gana 2 misiones de la Campaña») baja de línea en vez de empujar la tabla */
+body.tema-oscuro #panel.cafe table.ve-tabla { table-layout: fixed; }
+body.tema-oscuro #panel.cafe table.ve-tabla td:first-child { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+body.tema-oscuro #panel.cafe table.ve-tabla th:first-child { width: 40%; }
+body.tema-oscuro #panel.cafe table.ve-tabla th:nth-child(2) { width: 24%; }
+body.tema-oscuro #panel.cafe table.ve-tabla td:last-child { overflow: hidden; text-overflow: ellipsis; }
 body.tema-oscuro #panel.cafe .ve-r { width: 22px; height: 22px; vertical-align: middle; margin-right: 6px; object-fit: contain; }
 body.tema-oscuro #panel.cafe .ve-ok { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; margin-right: 6px; font-size: 13px; font-weight: 900; color: #fff; vertical-align: middle; }
 body.tema-oscuro #panel.cafe .ve-ok.si { background: radial-gradient(circle at 35% 30%, #c8f27a, #5aa81e 60%, #2e6a0c); box-shadow: 0 0 0 1px #1a3a06; }
