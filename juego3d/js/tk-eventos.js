@@ -93,10 +93,12 @@
   // ---------- puntos (Entrenamiento y Alianza; Liquidación la suma el servidor) ----------
   var tPub = null;
   function sumar(tipo, n) {
-    if (!(n > 0) || !J()) return; var ahora = Date.now(), hay = false;
-    /* solo cuenta desde que el servidor te apuntó (así sus cuentas y las tuyas son las mismas y nadie sale como tramposo) */
-    evs.forEach(function (e) { if (e.tipo === tipo && estadoDe(e, ahora) === 'ya' && mio(e.id).reg) { mio(e.id).p = (mio(e.id).p || 0) + n; hay = true; } });
-    if (hay && !tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 20000);
+    if (!(n > 0) || !J()) return; var ahora = Date.now(), hay = false, pronto = false;
+    /* v12.92 (dueño: «no está sumando puntos en torneos de alianzas a unos jugadores»): antes, lo que hacías antes de que el servidor
+       te apuntara se TIRABA (y si el servidor no te apuntaba, nunca sumabas nada). Ahora todo lo que hagas mientras dura cuenta y se
+       manda enseguida para que te apunte; el servidor ya da por bueno el ritmo desde que empezó el torneo. */
+    evs.forEach(function (e) { if (e.tipo === tipo && estadoDe(e, ahora) === 'ya') { var m = mio(e.id); m.p = (m.p || 0) + n; hay = true; if (!m.reg) pronto = true; } });
+    if (hay && !tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, pronto ? 3000 : 20000);
   }
   function publicar() {
     if (!uid() || !window.TkSeguridad || !TkSeguridad.puntos) return; var ahora = Date.now(), s = J().estado();
