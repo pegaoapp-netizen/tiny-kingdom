@@ -6188,9 +6188,9 @@
   }
   function pobRecuperaMin() { return Math.round(poblacionMax() * POB_RECUPERA_MIN); }
   /* v12.85 (dueño: «una sola construcción a la vez … que no se aburran y que no terminen rápido»): solo UNA obra a la vez (edificios, cabañas, castillo y muralla).
-     El VIP 8 sigue dando el 2.º constructor (2 a la vez). El dueño no tiene límite. Terminar ya con gemas no cuenta (no se queda en obra). */
+     Para todos (v12.86: también VIP 8). El dueño no tiene límite. Terminar ya con gemas no cuenta (no se queda en obra). */
   function obrasEnMarcha() { return slots.filter(function (s) { return s.obra; }).length + (estado.obraCastillo ? 1 : 0) + (obraMuralla ? 1 : 0); }
-  function maxObras() { return vipNivel() >= 8 ? 2 : 1; }
+  function maxObras() { return 1; } /* v12.86 (dueño: «solo nada más deja que sea una construcción a la vez»): también con VIP 8 */
   function colaLlena() { if (estado.dueno || esCuentaDueno() || obrasEnMarcha() < maxObras()) return false;
     consejoTemporal('🔨 ' + (maxObras() > 1 ? L('Tus 2 constructores están ocupados: espera a que termine una obra o acelérala.', 'Both your builders are busy: wait for a build to finish or speed it up.') : L('Ya hay una obra en marcha: espera a que termine o acelérala.', 'A build is already in progress: wait for it to finish or speed it up.'))); sonar('error'); return true; }
   function faltanObreros() { if (estado.dueno || poblacionLibre() >= OBREROS_OBRA) return false; consejoTemporal(T('pob_obreros', { n: OBREROS_OBRA })); sonar('error'); return true; }
@@ -11935,7 +11935,7 @@
   function vipLista(n) {
     var l = ['🆓 ' + L('Obras gratis en sus últimos ', 'Builds free in their last ') + vipMinGratis(n) + ' min', '📈 +' + Math.round(vipProd(n) * 100) + '% ' + L('producción, obras e investigación', 'production, building and research')];
     if (vipCombate(n) > 0) l.push('⚔️ +' + Math.round(vipCombate(n) * 100) + '% ' + L('ataque y vida de tropas', 'troop attack and HP'));
-    if (n >= 8) l.push('👷 ' + L('2.º constructor permanente (2 obras a la vez)', 'Permanent 2nd builder (2 builds at once)'));
+    if (n >= 8) l.push('👷 ' + L('2.º constructor permanente (una obra sin gastar obreros)', 'Permanent 2nd builder (one build uses no workers)'));
     return l;
   }
   function vip() { if (!estado.vip) estado.vip = { pts: 0, ultimo: '', racha: 0 }; return estado.vip; }
