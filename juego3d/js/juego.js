@@ -14347,7 +14347,7 @@ function abrirCompensar() {
     m.premio = { correo: 1 }; m.reclamado = false; m.dar = dar; m.datos = datos; m.items = items;
     m.cuerpo = (m.cuerpo || '') + '<p class="nota">🎁 ' + L('Tu premio está abajo: toca «Reclamar» para cobrarlo.', 'Your prize is below: tap «Claim» to collect it.') + '</p>';
     actualizarBuzon(); guardar(true);
-    consejoTemporal('📜 ' + escaparHTML(m.titulo) + ' · ' + L('Cobra tu premio en el Correo › Sistema.', 'Collect your prize in Mail › System.'));
+    consejoTemporal('📜 ' + escaparHTML(m.titulo) + ' · ' + L('Cobra tu premio en Correo › Correo.', 'Collect your prize in Mail › Mail.'));
   }
   function htmlItemsCorreo(m, pend) {
     return '<div class="co-items">' + (m.items || []).map(function (it) { return '<div class="co-it"><span>' + it.ico + '</span><b>+' + formatoNumero(it.n) + '</b><small>' + escaparHTML(it.nom) + '</small></div>'; }).join('') + '</div>' +
@@ -14431,7 +14431,8 @@ function abrirCompensar() {
   // ================= v6.88: CORREO que sube desde abajo: Sistema / Correo / Informe / Enviados =================
   var TABS_CORREO = [['sistema', 'Sistema', 'System'], ['correo', 'Correo', 'Mail'], ['informe', 'Informe', 'Report'], ['enviados', 'Enviados', 'Sent']];
   var correoEditar = false;
-  function tabDe(m) { return m.cat === 'sistema' ? 'sistema' : (m.cat === 'guerras' || m.cat === 'informes') ? 'informe' : m.cat === 'enviados' ? 'enviados' : 'correo'; }
+  /* v12.68 (dueño): las compensaciones y los correos con premio (torneos, Campaña semanal…) van a la pestaña Correo, no a Sistema */
+  function tabDe(m) { return m.cat === 'sistema' && (m.comp || m.dar) ? 'correo' : m.cat === 'sistema' ? 'sistema' : (m.cat === 'guerras' || m.cat === 'informes') ? 'informe' : m.cat === 'enviados' ? 'enviados' : 'correo'; }
   function delTab(t) { return correoLista().filter(function (m) { return tabDe(m) === t; }).sort(function (a, b) { return (b.fecha || 0) - (a.fecha || 0); }); }
   /* v9.75 (dueño): carta CERRADA (con su sello) si no la has leído; carta ABIERTA si ya la leíste. El dibujito de la categoría va en la esquina */
   var SOBRE_CERRADO = '<svg viewBox="0 0 48 40" class="co-sobre" aria-hidden="true"><rect x="3" y="7" width="42" height="28" rx="3" fill="#f6e7c1" stroke="#7a5320" stroke-width="2"/><path d="M4 9l20 15 20-15" fill="none" stroke="#7a5320" stroke-width="2" stroke-linejoin="round"/><path d="M4 34l15-12M44 34L29 22" stroke="#b8925a" stroke-width="1.5"/><circle cx="24" cy="23" r="5.5" fill="#c62f22" stroke="#7a1410" stroke-width="1.5"/><path d="M21.5 23h5M24 20.5v5" stroke="#ffd2c8" stroke-width="1.3"/></svg>';
@@ -14504,7 +14505,7 @@ function abrirCompensar() {
     actualizarBuzon(); guardar();
   }
   function mostrarNovedades() { actualizarBuzon(); }
-  $('btn-buzon').addEventListener('click', function () { if (enMenu) return; sonar('click'); if (panelActual && panelActual.tipo === 'buzon') { cerrarPanel(); return; } var t = CATS_CORREO.filter(function (c) { return c !== 'marcados' && sinLeer(c); })[0]; abrirCorreo(t || pestanaCorreo); });
+  $('btn-buzon').addEventListener('click', function () { if (enMenu) return; sonar('click'); if (panelActual && panelActual.tipo === 'buzon') { cerrarPanel(); return; } var t = TABS_CORREO.map(function (x) { return x[0]; }).filter(function (tb) { return tb !== 'enviados' && delTab(tb).some(function (m) { return !m.leido; }); })[0]; abrirCorreo(t || pestanaCorreo); }); /* v12.68: abre la pestaña que tiene correos sin leer */
 
   /* v11.11 (dueño: «la veo muy vacía, muy larga; algo más centrado y profesional»): AJUSTES EN UNA COLUMNA,
      por grupos (Juego, Sonido, Gráficos, Cuenta, Ayuda), cada opción en una fila con su control a la derecha. Estilos en css/tk-ajustes.css */
