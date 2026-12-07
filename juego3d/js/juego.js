@@ -1171,6 +1171,7 @@
     if (estado.obraCastillo || n >= CASTILLO_MAX) return;
     var fc = faltaObra('castillo', n + 1); if (fc) { consejoTemporal('🔒 ' + fc); sonar('error'); return; }
     var pendC = trabajosPendientes('castillo', n + 1); if (pendC.length) { avisoTrabajos(pendC); return; }
+    if (colaLlena()) return; /* v12.85 */
     if (!pagar(costoCastillo(n + 1))) return;
     gastarEspecial('castillo', n + 1);
     estado.obraCastillo = { nivel: n + 1, t: 0, total: tiempoCastillo(n + 1) };
@@ -1456,6 +1457,7 @@
     if (obraMuralla || estado.muralla >= NIVEL_MAX) return;
     var nivel = estado.muralla + 1;
     var fmu = faltaObra('muralla', nivel); if (fmu) { consejoTemporal('🔒 ' + fmu); sonar('error'); return; }
+    if (colaLlena()) return; /* v12.85 */
     if (!pagar(costoMuralla(nivel - 1))) return;
     gastarEspecial('muralla', nivel);
     iniciarObraMuralla(nivel, 0, MURALLA.tiempo[nivel - 1] * (1 - bono('obras')));
@@ -5122,6 +5124,7 @@
     }
     if (cerrada(s)) { consejoTemporal(T('parcela_cerrada', { n: nivelParaParcela(s) })); sonar('error'); return; }
     var fo = faltaObra(tipo, 1); if (fo) { consejoTemporal('🔒 ' + fo); sonar('error'); return; }
+    if (colaLlena()) return; /* v12.85 */
     if (tipo !== 'cabana' && faltanObreros()) return;
     var d = EDIFICIOS[tipo];
     if (!pagar(costoEdif(tipo, 0))) return;
@@ -5138,6 +5141,7 @@
     if (n >= NIVEL_MAX) return;
     var fm = faltaObra(s.edificio.tipo, n + 1); if (fm) { consejoTemporal('🔒 ' + fm); sonar('error'); return; }
     var pendE = trabajosPendientes('edificio', n + 1); if (pendE.length) { avisoTrabajos(pendE); return; }
+    if (colaLlena()) return; /* v12.85 */
     if (s.edificio.tipo !== 'cabana' && faltanObreros()) return;
     if (!pagar(costoEdif(s.edificio.tipo, n))) return;
     gastarEspecial(s.edificio.tipo, n + 1);
@@ -6183,6 +6187,12 @@
     var cs = $('cj-si'); if (cs) { cs.classList.remove('rojo'); cs.classList.add('verde'); }
   }
   function pobRecuperaMin() { return Math.round(poblacionMax() * POB_RECUPERA_MIN); }
+  /* v12.85 (dueño: «una sola construcción a la vez … que no se aburran y que no terminen rápido»): solo UNA obra a la vez (edificios, cabañas, castillo y muralla).
+     El VIP 8 sigue dando el 2.º constructor (2 a la vez). El dueño no tiene límite. Terminar ya con gemas no cuenta (no se queda en obra). */
+  function obrasEnMarcha() { return slots.filter(function (s) { return s.obra; }).length + (estado.obraCastillo ? 1 : 0) + (obraMuralla ? 1 : 0); }
+  function maxObras() { return vipNivel() >= 8 ? 2 : 1; }
+  function colaLlena() { if (estado.dueno || esCuentaDueno() || obrasEnMarcha() < maxObras()) return false;
+    consejoTemporal('🔨 ' + (maxObras() > 1 ? L('Tus 2 constructores están ocupados: espera a que termine una obra o acelérala.', 'Both your builders are busy: wait for a build to finish or speed it up.') : L('Ya hay una obra en marcha: espera a que termine o acelérala.', 'A build is already in progress: wait for it to finish or speed it up.'))); sonar('error'); return true; }
   function faltanObreros() { if (estado.dueno || poblacionLibre() >= OBREROS_OBRA) return false; consejoTemporal(T('pob_obreros', { n: OBREROS_OBRA })); sonar('error'); return true; }
   function tropasOcupadas() { return tropasNormales() + totalHeridos() + (colaEntreno.length ? infoCola().tropas : 0); } /* v10.19: cada casilla de la cola puede llevar varias tropas */
   function tropasNormales() { return visiblesNormales() + totalReserva(); }
@@ -9341,7 +9351,7 @@
     var tipo = 'cabana', nivel = s.edificio ? s.edificio.nivel : s.obra.nivel, max = poblacionMax(), usada = max - poblacionLibre(), libre = max - usada, gast = Math.ceil(estado.pobGastada || 0);
     var cab = edificiosDe('cabana');
     var h = '<div class="carta"><div class="cafe-det"><div class="cafe-foto">' + fotoHTML(tipo, '🛖') + '</div><div class="cafe-lado">' +
-      '<p class="cafe-desc">' + L('Tu gente vive en las cabañas y trabaja en las obras: cada obra en marcha usa ' + OBREROS_OBRA + ' obreros. Más cabañas, más obras a la vez.', 'Your people live in the cottages and work on builds: each build in progress uses ' + OBREROS_OBRA + ' workers. More cottages, more builds at once.') + '</p>' +
+      '<p class="cafe-desc">' + L('Tu gente vive en las cabañas y trabaja en las obras: cada obra en marcha usa ' + OBREROS_OBRA + ' obreros. Las obras van de una en una.', 'Your people live in the cottages and work on builds: each build in progress uses ' + OBREROS_OBRA + ' workers. Builds go one at a time.') + '</p>' +
       '<div class="cafe-sig">👥 ' + L('Población: ', 'Population: ') + formatoNumero(usada) + ' / ' + formatoNumero(max) + '</div>' +
       (libre < OBREROS_OBRA ? '<div class="cafe-mejorando">⚠️ ' + L('¡Población llena!', 'Population full!') + '</div>' : '<div class="cafe-reloj">✅ ' + L('Libres: ', 'Free: ') + formatoNumero(libre) + '</div>') + '</div></div>';
     h += htmlObjetosPob(); /* v10.14 (dueño): usar o comprar con gemas los objetos de población aquí mismo */
@@ -11925,7 +11935,7 @@
   function vipLista(n) {
     var l = ['🆓 ' + L('Obras gratis en sus últimos ', 'Builds free in their last ') + vipMinGratis(n) + ' min', '📈 +' + Math.round(vipProd(n) * 100) + '% ' + L('producción, obras e investigación', 'production, building and research')];
     if (vipCombate(n) > 0) l.push('⚔️ +' + Math.round(vipCombate(n) * 100) + '% ' + L('ataque y vida de tropas', 'troop attack and HP'));
-    if (n >= 8) l.push('👷 ' + L('2.º constructor permanente (una obra sin gastar obreros)', 'Permanent 2nd builder (one build uses no workers)'));
+    if (n >= 8) l.push('👷 ' + L('2.º constructor permanente (2 obras a la vez)', 'Permanent 2nd builder (2 builds at once)'));
     return l;
   }
   function vip() { if (!estado.vip) estado.vip = { pts: 0, ultimo: '', racha: 0 }; return estado.vip; }
