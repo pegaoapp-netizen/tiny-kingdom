@@ -1664,10 +1664,14 @@
   function unirExtra(lista) { var hay = {}; lista.forEach(function (a) { hay[a.uid] = 1; }); Object.keys(aldeasExtra).forEach(function (k) { if (!hay[k]) lista.push(aldeasExtra[k]); }); return conVillas(lista); }
   function hayCuenta() { return !!(window.Cuentas && Cuentas.disponible() && Cuentas.usuario()); }
   setInterval(function () { if (hayCuenta()) publicarAldea(); }, 120000); // v6.94: el reino se publica cada 2 min aunque no abras el Mundo
+  /* v12.98 (dueño: «pon que todas las tropas defiendan el castillo»): en su cuenta atacable (maikelramirez55) la Defensa va siempre en ON */
+  function defensaObligada() { try { return !!(window.TKSinEquipo && hayCuenta() && TKSinEquipo.atacable(Cuentas.nombrePublico())); } catch (e) { return false; } }
+  function avisoDefensaObligada() { sonar('error'); consejoTemporal('🛡️ ' + L('En esta cuenta todas las tropas defienden siempre el castillo.', 'On this account all troops always defend the castle.')); }
   function publicarAldea(forzar) {
     if (!hayCuenta()) return;
     // v8.16: aunque estés en otra villa se publica la PRINCIPAL con todas sus tropas (antes se dejaba de publicar y el que te atacaba peleaba contra datos viejos)
     var vp = villaActiva() ? (misVillas().lista[0] || {}).datos : null;
+    if (defensaObligada()) { if (vp) vp.tropasDefienden = true; else estado.tropasDefienden = true; } /* v12.98 */
     var ahora = Date.now();
     if (!forzar && ahora - ultimaPublicacion < 60000) return;
     ultimaPublicacion = ahora;
@@ -14715,6 +14719,7 @@ function abrirCompensar() {
     else if (a === 'arbol-lista') { sonar('click'); abrirPanelInvestigacion(ramaInv, true); }
     else if (a === 'hl-tab') { sonar('click'); hlTab = b.getAttribute('data-t'); abrirPanelHeroes(); }
     else if (a === 'cast-tab') { sonar('click'); castTab = b.getAttribute('data-t'); abrirPanelCastillo(); }
+    else if (a === 'cast-defensa' && defensaObligada()) avisoDefensaObligada(); /* v12.98 */
     else if (a === 'cast-defensa') { estado.tropasDefienden = estado.tropasDefienden === false; sonar('click'); actualizarBotonDefensa(); consejoTemporal(T(estado.tropasDefienden ? 'def_on_txt' : 'def_off_txt')); guardar(true); publicarAldea(true); if (panelActual && panelActual.tipo === 'castillo') abrirPanelCastillo(); else reabrirPanel(); }
     else if (a === 'cast-color') { sonar('click'); estado.colorBandera = b.getAttribute('data-c'); pintarBanderasCastillo(); guardar(true); abrirPanelCastillo(); }
     else if (a === 'cuartel-sub') { sonar('click'); subCuartel = b.getAttribute('data-s'); abrirPanelEdificio(slotElegido); }
@@ -16256,6 +16261,7 @@ function abrirCompensar() {
   }
   $('btn-defensa').addEventListener('click', function () {
     if (enMenu) return;
+    if (defensaObligada()) { estado.tropasDefienden = true; actualizarBotonDefensa(); avisoDefensaObligada(); return; } /* v12.98 */
     estado.tropasDefienden = estado.tropasDefienden === false;
     sonar('click'); actualizarBotonDefensa();
     consejoTemporal(T(estado.tropasDefienden ? 'def_on_txt' : 'def_off_txt'));
