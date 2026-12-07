@@ -12508,9 +12508,10 @@
     premiosTX: PREMIOS_TX, premiosHTML: premiosHTML, sortear: sortearInsignias, itemsEspecial: itemsEspecial,
     objeto: function (k) { return OBJETOS[k] ? { ico: OBJETOS[k].icono, n: 1, nom: N(k) } : null; },
     recompensas: function (t, items, cb) { mostrarRecompensas(t, items, cb); },
-    darPremio: function (p) { p = Object.assign({}, p); delete p.gemas; darPremio(p); if (p.mitico) { var hm = darHeroeMitico(); consejoTemporal(hm.nuevo ? T('heroe_nuevo', { n: NH(hm.id) }) : T('heroe_frag', { f: 30, n: NH(hm.id) })); } for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; },
+    darPremio: function (p) { p = Object.assign({}, p); p.gemas = Math.max(0, Math.min(5000, Math.floor(+p.gemas || 0))); /* v12.75: el dueño puede poner gemas en el podio; el servidor las abona igual */ darPremio(p); if (p.mitico) { var hm = darHeroeMitico(); consejoTemporal(hm.nuevo ? T('heroe_nuevo', { n: NH(hm.id) }) : T('heroe_frag', { f: 30, n: NH(hm.id) })); } for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; },
     ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || window.__tkCampanaAbierta); },
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'ranking' }); },
+    darCofreFichas: function (n) { var fp = OBJETOS.cofre_fichas3 && OBJETOS.cofre_fichas3.fichasPack; if (fp) for (var q = 0; q < n; q++) darFichasPack(fp); },
     abrirPanelDueno: function (t, h) { abrirPanel(t, h, { tipo: 'eventos' }); },
     panelAbierto: function () { return !!(panelActual && panelActual.tipo === 'ranking'); },
     volver: function (nom) { return window.TkTorneos ? TkTorneos.volver(nom, L('Torneos', 'Tournaments')) : ''; }
@@ -14013,6 +14014,7 @@ function abrirCompensar() {
     var ok; gemasOk = true; try { ok = pagar(0, it.gemas * n); } finally { gemasOk = false; }
     if (!ok) return;
     var fp = (OBJETOS[it.id] || {}).fichasPack; // v8.19
+    if (window.TkEventos) TkEventos.compro(it.id, n); /* v12.75: oferta 3 + 1 que saca el dueño */
     if (fp) { for (var q = 0; q < n; q++) darFichasPack(fp); sonar('moneda'); guardar(true); reabrirPanel(); /* v9.48 (dueño: «no me deja comprarlo»): las fichas van directo a Azar y Ruleta, así que ahora sale la ventana de premios para que se vea que llegaron */
       mostrarRecompensas(N(it.id) + (n > 1 ? ' ×' + n : ''), [fp.azar ? { ico: window.ICONO_FICHA || '🪙', n: fp.azar * n, nom: L('fichas de Azar', 'Lucky tokens') } : null, fp.ruleta ? { ico: '🎡', n: fp.ruleta * n, nom: L('fichas de Ruleta', 'Wheel tokens') } : null].filter(Boolean)); return; }
     estado.mochila[it.id] = (estado.mochila[it.id] || 0) + n;
