@@ -16831,7 +16831,7 @@ function abrirCompensar() {
      en un momento tranquilo: al volver a la app, o tras 20 s sin tocar nada, sin ventana abierta, sin batalla y sin escribir. Nunca a mitad de algo. */
   function momentoTranquilo() {
     var foco = document.activeElement, escribiendo = foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName);
-    return !escribiendo && !oleadaActiva && !enBatallaVista() && !panelActual && !document.getElementById('marcha') && !document.getElementById('confirmar-juego') && !document.getElementById('recompensas') /* v12.69: nunca con una ventana de premios abierta (se perdía el premio) */ && Date.now() - ultimoToque > 20000;
+    return !escribiendo && !oleadaActiva && !enBatallaVista() && !panelActual && !document.getElementById('marcha') && !document.getElementById('confirmar-juego') && !document.getElementById('recompensas') /* v12.69: nunca con una ventana de premios abierta (se perdía el premio) */ && !['tkc', 'tkm', 'tkf', 'tk-formaciones', 'tk-informe-batalla', 'tk-informe-completo', 'tk-historia'].some(function (id) { return document.getElementById(id); }) /* v12.83 (dueño: «estaba atacando en la campaña y se reinició»): nunca en la Campaña, su mapa, favoritos, formaciones, informes ni la historia */ && Date.now() - ultimoToque > 20000;
   }
   function recargarYa() {
     if (actualizando) return; actualizando = true;
