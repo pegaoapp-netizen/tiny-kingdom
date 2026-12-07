@@ -8265,6 +8265,11 @@
   function nombreVilla(i) { var v = misVillas().lista[i]; return (v && v.nombre) || (i === 0 ? L('Villa Principal', 'Main Village') : L('Villa ', 'Village ') + (i + 1)); }
   function castilloPrincipal() { var v = estado.villas; return v && v.activa ? ((v.lista[0] && v.lista[0].datos && v.lista[0].datos.castillo) || 1) : (estado.castillo || 1); }
   function maxVillas() { var m = 1 + Math.min(4, Math.floor(castilloPrincipal() / 5)); if (!lanzadosOk && hayCuenta() && !estado.dueno) m = Math.min(m, misVillas().lista.length); /* v12.49: sin leer aún qué villas salieron, no se funda */ if (villasLanzadas) { var n = 1; while (n < 5 && villasLanzadas.indexOf(n + 1) >= 0) n++; m = Math.min(m, n); } return m; } /* v10.52: y solo las villas que el dueño sacó */
+  /* v12.82 (dueño): ESCRITURAS DE VILLA. Para fundar la villa n hace falta la «Escritura de la n.ª villa» (Tienda › Varios).
+     Cada escritura sale en la Tienda solo cuando el dueño saca esa villa (Menú › Lanzar). El dueño no la necesita. */
+  function escrituraDe(n) { return 'escritura_v' + n; }
+  function pideEscritura() { return !estado.dueno && !esCuentaDueno() && !!OBJETOS[escrituraDe(misVillas().lista.length + 1)]; }
+  function tiendaOculta(it) { var o = it && OBJETOS[it.id]; return !!(o && o.escritura && !estado.dueno && !esCuentaDueno() && villasLanzadas.indexOf(o.escritura) < 0); }
   function lugarVilla(i) {
     var v = misVillas(); if (i === v.activa) return miLugar();
     var e = v.lista[i]; if (!e) return null;
@@ -8335,6 +8340,7 @@
     if (!lanzadosOk && hayCuenta() && !estado.dueno && v.lista.length < 5) { cargarLanzados(); return L('Cargando… prueba otra vez en unos segundos.', 'Loading… try again in a few seconds.'); } /* v12.49 */
     if (v.lista.length >= maxVillas()) return L('Sube tu Castillo Principal a nivel ' + (5 * v.lista.length) + ' para fundar otra villa.', 'Raise your Main Castle to level ' + (5 * v.lista.length) + ' to found another village.');
     if (estado.fundando) return L('Ya hay colonos en camino.', 'Settlers are already on the way.');
+    var kEs = escrituraDe(v.lista.length + 1); if (pideEscritura() && !((estado.mochila || {})[kEs] > 0)) return L('Necesitas la ' + N(kEs) + ' 📜 (Tienda › Varios).', 'You need the ' + N(kEs) + ' 📜 (Shop › Misc.).'); /* v12.82 */
     if (!estado.oroInfinito && ['oro', 'comida', 'madera', 'piedra'].some(function (r) { return cantidad(r) < VILLA_COSTO; })) return L('Necesitas 10.000 de cada recurso (oro, comida, madera y piedra).', 'You need 10,000 of each resource (gold, food, wood and stone).');
     return null;
   }
@@ -8351,6 +8357,7 @@
       if (puedeFundar()) return;
       if (!estado.oroInfinito) ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { estado[claveRecurso(r)] = cantidad(r) - VILLA_COSTO; });
       estado.fundando = { x: x, y: y, sale: Date.now() };
+      if (pideEscritura()) { var kE = escrituraDe(misVillas().lista.length + 1); estado.mochila[kE] = Math.max(0, (estado.mochila[kE] || 0) - 1); estado.fundando.esc = kE; } /* v12.82: se gasta la escritura */
       guardar(true); actualizarHUD();
       marcharA({ x: x, y: y }, '🏘️ ' + L('Colonos', 'Settlers'), function () { completarFundacion(); });
       var ul = marchasPVE[marchasPVE.length - 1]; if (ul && ul.txt.indexOf('🏘️') === 0) { ul.sinVuelta = true; estado.fundando.llega = ul.llega; }
@@ -8360,7 +8367,7 @@
     var f = estado.fundando; if (!f) return;
     estado.fundando = null;
     var v = misVillas();
-    if (v.lista.length >= 5 || villaEn(f.x, f.y) >= 0 || (lanzadosOk && !estado.dueno && !esCuentaDueno() && v.lista.length >= maxVillas())) { /* v12.52: tampoco si la villa aún no salió */ ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { sumarRecurso(r, VILLA_COSTO); }); if (window.TkSitios && villaEn(f.x, f.y) < 0) TkSitios.soltar(f.x, f.y); guardar(true); return; }
+    if (v.lista.length >= 5 || villaEn(f.x, f.y) >= 0 || (lanzadosOk && !estado.dueno && !esCuentaDueno() && v.lista.length >= maxVillas())) { /* v12.52: tampoco si la villa aún no salió */ ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { sumarRecurso(r, VILLA_COSTO); }); if (f.esc) estado.mochila[f.esc] = (estado.mochila[f.esc] || 0) + 1; /* v12.82: se devuelve la escritura */ if (window.TkSitios && villaEn(f.x, f.y) < 0) TkSitios.soltar(f.x, f.y); guardar(true); return; }
     v.lista.push({ nombre: '', x: f.x, y: f.y, datos: datosVillaNueva(f.x, f.y) });
     guardar(true);
     if (M3 && M3.ultimaLista) ponerCosasMundo(M3.ultimaLista, M3.ultimoYo);
@@ -12911,7 +12918,7 @@
     var filas = (subInv === 'combate' || subInv === 'potenciador') ? htmlBuffsActivos() : '';
     if (modoInv === 'tienda') {
       TIENDA.forEach(function (it, i) {
-        if (!OBJETOS[it.id] || subcatObjeto(it.id) !== subInv) return;
+        if (!OBJETOS[it.id] || subcatObjeto(it.id) !== subInv || tiendaOculta(it)) return; /* v12.82 */
         filas += filaInv(OBJETOS[it.id].icono, N(it.id), L('Tienes: ', 'Owned: ') + formatoNumero(estado.mochila[it.id] || 0), '<button class="iv-boton" data-accion="comprar" data-i="' + i + '"><span class="ico gema"></span>' + it.gemas + '</button>', D(it.id), it.id);
       });
       if (!filas) filas = '<p class="iv-vacio">' + (subInv === 'equipo' || subInv === 'heroe' ? L('El equipo y los libros se ganan jugando: oleadas, campamentos, bestias, torneos y cofres.', 'Gear and books are earned by playing: waves, camps, beasts, tournaments and chests.') : L('No hay nada para comprar aquí por ahora.', 'Nothing to buy here for now.')) + '</p>';
@@ -13881,7 +13888,7 @@ function abrirCompensar() {
     var cats = [['varios', L('Varios', 'Misc.')], ['acelerar', L('Acelerar', 'Speed up')], ['combate', L('Combate', 'Combat')], ['recursos', L('Recursos', 'Resources')], ['cofres', L('Cofres', 'Chests')]];
     var arriba = panelActual && panelActual.tipo === 'tienda' ? $('panel').scrollTop : 0;
     var html = tabsTienda('objetos') + barraGemasTienda() + '<div class="subtabs tienda-tabs">' + cats.map(function (c) { var oferta = c[0] === 'cofres' && TIENDA.some(function (it) { return it.antes; }); return '<button data-accion="tienda-pest" data-p="' + c[0] + '" class="' + (c[0] === pestTienda ? 'activo' : '') + '">' + c[1] + (oferta ? ' <span class="mail-n">%</span>' : '') + '</button>'; }).join('') + '</div><div class="tienda-lista">';
-    TIENDA.map(function (it, i) { return [it, i]; }).filter(function (x) { return (x[0].cat || 'varios') === pestTienda; }).sort(function (a, b) { if (pestTienda === 'acelerar') { var ga = /^inv_/.test(a[0].id) ? 1 : 0, gb = /^inv_/.test(b[0].id) ? 1 : 0; return ga - gb || a[0].gemas - b[0].gemas || a[1] - b[1]; } /* v9.54 (dueño): Acelerar en orden: primero los de todo, luego los Arcanos, cada grupo de menor a mayor */ return pestTienda === 'cofres' ? a[0].gemas - b[0].gemas || a[1] - b[1] : a[1] - b[1]; }).forEach(function (x) { /* v9.49 (dueño): los cofres de menor a mayor precio */
+    TIENDA.map(function (it, i) { return [it, i]; }).filter(function (x) { return (x[0].cat || 'varios') === pestTienda && !tiendaOculta(x[0]); /* v12.82 */ }).sort(function (a, b) { if (pestTienda === 'acelerar') { var ga = /^inv_/.test(a[0].id) ? 1 : 0, gb = /^inv_/.test(b[0].id) ? 1 : 0; return ga - gb || a[0].gemas - b[0].gemas || a[1] - b[1]; } /* v9.54 (dueño): Acelerar en orden: primero los de todo, luego los Arcanos, cada grupo de menor a mayor */ return pestTienda === 'cofres' ? a[0].gemas - b[0].gemas || a[1] - b[1] : a[1] - b[1]; }).forEach(function (x) { /* v9.49 (dueño): los cofres de menor a mayor precio */
       var it = x[0], i = x[1];
       var o = OBJETOS[it.id], tiene = (estado.mochila && estado.mochila[it.id]) || 0;
       html += '<div class="fila-tienda"><span class="ft-ico' + (o.soloInv ? ' arcano' : '') + '" data-accion="obj-info" data-k="' + it.id + '">' + o.icono + '<i class="ft-i">i</i></span><span class="ft-info"><b>' + N(it.id) + '</b><small class="ft-tienes">' + L('Tienes: ', 'Owned: ') + (o.fichasPack ? formatoNumero(Math.max(0, estado.fichas || 0)) + ' 🪙 · ' + formatoNumero(Math.max(0, estado.fichasRul || 0)) + ' 🎡' : tiene) /* v9.48: en los cofres de fichas se ven tus fichas */ + '</small><small>' + D(it.id) + '</small>' +
@@ -14010,7 +14017,7 @@ function abrirCompensar() {
   function darFichasN(fp, n) { var s = { azar: 0, ruleta: 0, max: 0 }; for (var q = 0; q < n; q++) { var d = darFichasPack(fp); s.azar += d.azar; s.ruleta += d.ruleta; s.max = Math.max(s.max, d.azar); } return s; }
   function textoFichasPack(fp) { return [fp.azar ? '🪙 +' + fp.azar + ' ' + L('fichas de Azar', 'Lucky tokens') : '', fp.ruleta ? '🎡 +' + fp.ruleta + ' ' + L('fichas de Ruleta', 'Wheel tokens') : ''].filter(Boolean).join(' · '); }
   function comprarTienda(i, n) {
-    var it = TIENDA[i]; if (!it) return;
+    var it = TIENDA[i]; if (!it || tiendaOculta(it)) return; /* v12.82 */
     if (TROPAS_CON_GEMAS.indexOf(it.id) >= 0 && tropasGemasBloq(true)) return; // v12.13
     if (n == null) { abrirUsoMasa(it.id, i); return; } /* v9.07: primero eliges cuántos */
     n = Math.max(1, Math.min(999, Math.floor(+n || 1)));
