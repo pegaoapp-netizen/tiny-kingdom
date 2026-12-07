@@ -6717,7 +6717,7 @@
       try { var salH = salariosHora(), gSal = salH * COMIDA_TROPA.cada / 3600 + (estado.salarioResto || 0), sEnt = Math.floor(gSal); estado.salarioResto = gSal - sEnt; if (sEnt && !estado.oroInfinito) { var kO = claveRecurso('oro'); estado[kO] = Math.max(0, (estado[kO] || 0) - sEnt); } } catch (e) {} /* v10.63: salario de los caballeros */
       hambre = mantH > 0 && estado.comida <= 0 && !estado.oroInfinito;
       $('aviso-hambre').textContent = T('sin_comida');
-      $('aviso-hambre').classList.toggle('oculto', !hambre);
+      $('aviso-hambre').classList.add('oculto'); /* v12.66 (dueño): el cartel rojo ya no sale en la ciudad; el aviso está en la ficha de Comida (panel de recursos) */
       actualizarHUD();
     }
     // ---- barricadas: barra de vida mirando a la cámara ----
@@ -14218,7 +14218,7 @@ function abrirCompensar() {
     }
     function ln(t, v, rojo) { return '<span>' + t + ': <i' + (rojo ? ' class="rojo"' : '') + '>' + v + '</i></span>'; }
     var mant = comidaTropasHora();
-    h += fila('comida', ICONO_RECURSO.comida, [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe('comida')) + '/h'), ln(L('Mantenimiento', 'Upkeep'), formatoNumero(mant) + '/h', mant > produccionHoraDe('comida')), ln(L('Tienes', 'You have'), formatoNumero(Math.floor(cantidad('comida')))), ln(L('Capacidad', 'Capacity'), formatoNumero(capacidadDe('comida')))]);
+    h += fila('comida', ICONO_RECURSO.comida, [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe('comida')) + '/h'), ln(L('Mantenimiento', 'Upkeep'), formatoNumero(mant) + '/h', mant > produccionHoraDe('comida')), ln(L('Tienes', 'You have'), formatoNumero(Math.floor(cantidad('comida')))), ln(L('Capacidad', 'Capacity'), formatoNumero(capacidadDe('comida')))].concat(hambre ? ['<span class="rc-hambre">' + escaparHTML(T('sin_comida')) + '</span>'] : [])); /* v12.66: el aviso de comida en 0 va aquí */
     ['madera', 'piedra'].forEach(function (r) { h += fila(r, ICONO_RECURSO[r], [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe(r)) + '/h'), ln(L('Tienes', 'You have'), formatoNumero(Math.floor(cantidad(r)))), ln(L('Capacidad', 'Capacity'), formatoNumero(capacidadDe(r)))]); });
     h += fila('oro', ICONO_RECURSO.oro, [ln(L('Producción', 'Production'), formatoNumero(produccionHoraDe('oro') + oroImpuestoHora()) + '/h'), ln(L('Impuestos', 'Taxes'), formatoNumero(oroImpuestoHora()) + '/h')].concat(salariosHora() ? [ln(L('Salario caballeros', 'Knight salaries'), '-' + formatoNumero(salariosHora()) + '/h', true)] : []).concat([ln(L('Tienes', 'You have'), estado.oroInfinito ? '∞' : formatoNumero(Math.floor(cantidad('oro'))))]));
     h += '</div></div>';
