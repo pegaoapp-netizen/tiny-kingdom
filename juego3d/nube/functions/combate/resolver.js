@@ -8,7 +8,8 @@ const EQ = require('../seguridad/equipo.js'); /* v12.34 */
 const M = require('./motor.js');
 const H2 = require('../heroes/servidor.js'), HD = require('../heroes/datos.js'); /* heroes-v2 */
 const CAB = require('../caballeros/servidor.js');
-const SEG = require('../seguridad/guardian.js'); /* mejora-seguridad fase 2: las tropas de cada lado no pueden pasar de su libro de confianza */ /* v11.06: los bonos de los caballeros los calcula el servidor con su registro */
+const SEG = require('../seguridad/guardian.js'); const EVS = require('../seguridad/eventos.js'); /* v12.62: torneos de Liquidación del dueño */
+let FVR = null; try { FVR = require('firebase-admin').firestore.FieldValue; } catch (e) { FVR = null; } /* mejora-seguridad fase 2: las tropas de cada lado no pueden pasar de su libro de confianza */ /* v11.06: los bonos de los caballeros los calcula el servidor con su registro */
 
 /* rama combate-v2: true = el servidor decide con el motor v2 (js/tk-combate2.js). false = motor v1, como en main. */
 const MOTOR_V2 = true;
@@ -143,6 +144,7 @@ function armarInforme(sim, ataque, esp, multA, multD) {
 
 /* Lo hace UNA vez: en una transacción, si nadie lo resolvió ya. Devuelve el ataque resuelto (o el que ya estaba). */
 async function resolverEnTransaccion(db, id, ahora, uid) {
+  const evLiq = await EVS.activos(db, ahora, 'liq').catch(function () { return []; }); /* v12.62 */
   const ref = db.collection('ataques').doc(id);
   return db.runTransaction(async function (t) {
     const d = await t.get(ref);
@@ -200,6 +202,8 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     /* PUNTOS DE LIQUIDACIÓN VERIFICADOS: solo el servidor los suma (liquidacion/{uid}); el ranking lee de aquí */
     const L0 = dl.exists ? dl.data() : {}, sem = semana(ahora), aA = daa.exists ? daa.data() : {};
     t.set(refL, { kp: (+L0.kp || 0) + r.res.liq, kpt: (L0.sem === sem ? (+L0.kpt || 0) : 0) + r.res.liq, sem: sem, nombre: String(a.atacanteNombre || aA.nombre || '?').slice(0, 30), alianza: aA.alianza || null, actualizado: ahora });
+    /* v12.62: si el dueño sacó un Torneo de Liquidación, los mismos puntos verificados suman allí */
+    if (FVR && r.res.liq > 0) evLiq.forEach(function (e) { t.set(db.collection('torneos').doc(e.id).collection('puntos').doc(String(a.atacante)), { nombre: String(a.atacanteNombre || aA.nombre || '?').slice(0, 30), puntos: FVR.increment(Math.round(r.res.liq)), alianza: aA.alianza || null, actualizado: ahora }, { merge: true }); });
     const V0 = dv.exists ? dv.data() : {}, valor = Math.round(valorEj(a.tropasA)), reciente = V0.t && ahora - V0.t < VENTANA;
     const maxPrev = reciente ? (+V0.max || 0) : 0;
     t.set(refV, { max: Math.max(maxPrev, valor), t: reciente ? V0.t : ahora, ultimo: valor });

@@ -273,6 +273,7 @@ async function enviar(db, uid, correo, datos, ahora) {
 }
 
 /* ===== FASE 4: CLASIFICACIONES, TORNEOS Y ALIANZAS ===== */
+const Eventos = require('./eventos.js'); /* v12.62 */
 function poderMaximo(L, A) { let p = 0; Object.keys(L.ej || {}).forEach(function (k) { p += (L.ej[k] || 0) * (Obras.PODER[k] != null ? Obras.PODER[k] : 600); });
   return Math.round((p + Obras.poderObras(L.ob)) * 1.1 + A.poderExtra); }
 const DIA_MS = 86400000;
@@ -295,23 +296,27 @@ async function puntos(db, uid, correo, datos, ahora) {
   const A = await leerAjustes(db, ahora), aplicar = A.modo === 'aplicar', dueno = libre(A, uid, correo);
   const col = String(datos.col || ''), id = String(datos.id || ''), x = datos.datos || {};
   if (col !== 'torneos' && col !== 'temporadas') no('invalid-argument', 'Clasificación no válida.');
-  if (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id)) no('invalid-argument', 'Clasificación no válida.');
-  const pe = periodo(col, id, ahora); if (!pe || (pe.fin < ahora - DIA_MS)) no('failed-precondition', 'Esa clasificación ya terminó.');
+  const esEv = col === 'torneos' && Eventos.ID.test(id); /* v12.62: torneos que saca el dueño */
+  if (!esEv && (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id))) no('invalid-argument', 'Clasificación no válida.');
+  const pe = esEv ? await Eventos.periodo(db, id, ahora) : periodo(col, id, ahora); if (!pe || (pe.fin < ahora - (esEv ? 600000 : DIA_MS))) no('failed-precondition', 'Esa clasificación ya terminó.');
+  if (esEv && pe.ini > ahora) no('failed-precondition', 'Ese torneo todavía no empieza.');
+  if (esEv && pe.cat === 'Liq') no('failed-precondition', 'Los puntos de Liquidación los suma el servidor.');
   const pide = Math.max(0, Math.min(1e15, Math.floor(+x.puntos || 0)));
   const refL = db.collection('seguridad').doc(uid), refP = db.collection(col).doc(id).collection('puntos').doc(uid);
   return db.runTransaction(async function (t) {
-    const [dL, dP] = await Promise.all([t.get(refL), t.get(refP)]);
+    const [dL, dP, dAl] = await Promise.all([t.get(refL), t.get(refP), pe.cat === 'Ali' ? t.get(db.collection('aldeas').doc(uid)) : Promise.resolve(null)]);
     const L = Object.assign(libroNuevo(), dL.exists ? dL.data() : {}); L.pt = L.pt || {}; L.ev = L.ev || {};
     const k = col.slice(0, 1) + id;
     /* la primera vez en este periodo: lo que ya tenía publicado vale hasta lo que da el ritmo desde que empezó */
     const ini = pe.ini != null ? Math.min(ahora, pe.ini) : (L.creado || ahora - 7 * DIA_MS);
     let pt = L.pt[k]; if (!pt) pt = { p: 0, ev: Object.assign({}, L.ev), pm: L.poderMax || 0, t: Math.max(ini, ahora - 14 * DIA_MS) };
-    const ritmo = A['pts' + pe.cat] || 0, permitido = pt.p + ptsDe(pe.cat, resta(L.ev, pt.ev), (L.poderMax || 0) - (pt.pm || 0)) + ritmo * Math.max(0, ahora - pt.t) / 3600000;
+    const ritmo = A['pts' + (pe.cat === 'Ali' ? 'Main' : pe.cat)] || 0, permitido = pt.p + ptsDe(pe.cat, resta(L.ev, pt.ev), (L.poderMax || 0) - (pt.pm || 0)) + ritmo * Math.max(0, ahora - pt.t) / 3600000;
     let vale = pide;
     if (!dueno && pide > permitido + 1) { incidencia(t, db, L, uid, x.nombre, ahora, 'puntos', col + ' ' + id + ': pidió ' + pide + ' puntos (lo posible: ' + Math.floor(permitido) + ')', pide > permitido * 2 + 1000);
       if (aplicar) vale = Math.floor(permitido); }
     const doc = { nombre: String(x.nombre || '?').slice(0, 30) || '?', puntos: vale, alianza: typeof x.alianza === 'string' ? x.alianza.slice(0, 4) : null, actualizado: ahora };
     if (col === 'temporadas') doc.liq = Math.max(0, Math.min(vale, Math.floor(+x.liq || 0)));
+    if (pe.cat === 'Ali') { const al = dAl && dAl.exists ? dAl.data().alianza : null; doc.alianza = typeof al === 'string' && /^[A-Z0-9]{2,4}$/.test(al) ? al : null; } /* la alianza la dice su aldea, no el teléfono */
     t.set(refP, doc);
     L.pt[k] = { p: dueno ? vale : Math.min(vale, Math.floor(permitido)), ev: Object.assign({}, L.ev), pm: L.poderMax || 0, t: ahora };
     Object.keys(L.pt).forEach(function (q) { if (ahora - (L.pt[q].t || 0) > 30 * DIA_MS) delete L.pt[q]; }); /* las viejas se olvidan */
@@ -353,20 +358,27 @@ const PREMIO_ORO = {
   E: [[1, 200000, { acel_15m: 1, acel_1h: 12, acel_8h: 3, acel_24h: 1 }], [2, 130000, { acel_1h: 10, acel_8h: 2 }], [3, 100000, { acel_1h: 8, acel_8h: 2 }], [5, 70000, { acel_1h: 6, acel_8h: 1 }],
     [10, 50000, { acel_1h: 5 }], [20, 30000, { acel_1h: 4 }], [50, 15000, { acel_1h: 3 }], [100, 8000, { acel_1h: 2 }], [1e9, 3000, { acel_15m: 2 }]] };
 PREMIO_ORO.P = PREMIO_ORO.E;
+PREMIO_ORO.Liq = PREMIO_ORO.E; /* v12.62: torneos del dueño, sin gemas. Ali: por el puesto de tu ALIANZA (cada miembro que sumó) */
+PREMIO_ORO.Ali = [[1, 150000, { acel_1h: 10, acel_8h: 2 }], [2, 100000, { acel_1h: 8, acel_8h: 1 }], [3, 80000, { acel_1h: 6, acel_8h: 1 }], [5, 50000, { acel_1h: 4 }], [10, 30000, { acel_1h: 3 }], [1e9, 3000, { acel_15m: 2 }]];
 const GEMAS_PODIO = [2000, 1200, 800], MIN_GEMAS_TORNEO = 30000;
 async function puesto(db, uid, correo, datos, ahora) {
   const col = String(datos.col || ''), id = String(datos.id || '');
   if (col !== 'torneos' && col !== 'temporadas') no('invalid-argument', 'Clasificación no válida.');
-  if (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id)) no('invalid-argument', 'Clasificación no válida.');
-  const pe = periodo(col, id, ahora); if (!pe || !(pe.fin <= ahora)) no('failed-precondition', 'Esa clasificación todavía no ha terminado.');
+  const esEv = col === 'torneos' && Eventos.ID.test(id); /* v12.62 */
+  if (!esEv && (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id))) no('invalid-argument', 'Clasificación no válida.');
+  const pe = esEv ? await Eventos.periodo(db, id, ahora) : periodo(col, id, ahora); if (!pe || !(pe.fin <= ahora)) no('failed-precondition', 'Esa clasificación todavía no ha terminado.');
   const refL = db.collection('seguridad').doc(uid), puntosCol = db.collection(col).doc(id).collection('puntos');
   const eq = await require('./equipo.js').equipo(db); /* v12.34 (dueño): el equipo no cuenta en los premios */
   return db.runTransaction(async function (t) {
-    const [dL, dYo, top] = await Promise.all([t.get(refL), t.get(puntosCol.doc(uid)), t.get(puntosCol.orderBy('puntos', 'desc').limit(100))]);
+    const [dL, dYo, top] = await Promise.all([t.get(refL), t.get(puntosCol.doc(uid)), t.get(puntosCol.orderBy('puntos', 'desc').limit(pe.cat === 'Ali' ? 500 : 100))]);
     const L = Object.assign(libroNuevo(), dL.exists ? dL.data() : {}); L.premios = L.premios || {};
-    const k = col.slice(0, 1) + id, lista = top.docs.map(function (d) { const x = d.data(); return { uid: d.id, nombre: x.nombre, puntos: x.puntos || 0 }; }).filter(function (x) { return x.uid === uid || !eq.has(x.uid) || require('./equipo.js').esNormal(x.nombre); });
-    const i = lista.findIndex(function (x) { return x.uid === uid; }), pos = i >= 0 ? i + 1 : 101, yo = dYo.exists ? dYo.data() : {};
-    const res = { ok: true, pos: pos, puntos: +yo.puntos || 0, liq: +yo.liq || 0, lista: lista.slice(0, 3) };
+    const k = col.slice(0, 1) + id, lista = top.docs.map(function (d) { const x = d.data(); return { uid: d.id, nombre: x.nombre, puntos: x.puntos || 0, alianza: x.alianza || null }; }).filter(function (x) { return x.uid === uid || !eq.has(x.uid) || require('./equipo.js').esNormal(x.nombre); });
+    const i = lista.findIndex(function (x) { return x.uid === uid; }), yo = dYo.exists ? dYo.data() : {}; let pos = i >= 0 ? i + 1 : 101, top3 = lista.slice(0, 3);
+    if (pe.cat === 'Ali') { /* v12.62: puesto de tu alianza por la suma de sus miembros */
+      const por = {}; lista.forEach(function (x) { if (x.alianza && x.puntos > 0) por[x.alianza] = (por[x.alianza] || 0) + x.puntos; });
+      const als = Object.keys(por).map(function (k) { return { nombre: k, puntos: por[k] }; }).sort(function (a, b) { return b.puntos - a.puntos; });
+      const j = yo.alianza ? als.findIndex(function (a) { return a.nombre === yo.alianza; }) : -1; pos = j >= 0 ? j + 1 : 101; top3 = als.slice(0, 3); }
+    const res = { ok: true, pos: pos, puntos: +yo.puntos || 0, liq: +yo.liq || 0, lista: top3 };
     if (L.premios[k]) return Object.assign(res, { repetida: true, pos: L.premios[k].pos }); /* ya lo cobró (en este o en otro aparato) */
     if (!(res.puntos > 0)) return Object.assign(res, { sinPuntos: true });
     const tabla = PREMIO_ORO[pe.cat]; let cr = {};
