@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '12.75';
+var VERSION_JUEGO = '12.76';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["12.75","2026-12-07","Torneos especiales: el dueño puede poner gemas para el podio y sacar la Oferta 3 + 1: por cada 3 Cofres de fichas grandes que compres (40 fichas de Azar y 15 de Ruleta cada uno) te regalamos 1. Los correos de torneos llegan a la pestaña Correo.","Special tournaments: the owner can add gems for the podium and release the 3 + 1 Deal: for every 3 Large token chests you buy (40 Lucky and 15 Wheel tokens each) you get 1 free. Tournament mails arrive in the Mail tab."],
+var NOVEDADES_VER = [["12.76","2026-12-07","El Cofre de fichas grande ahora sortea las fichas de Azar: nunca menos de 40 y con suerte 50, 60, 80, 100 o hasta 200 (más 15 de Ruleta). Las probabilidades salen en la ficha del cofre.","The Large token chest now rolls its Lucky tokens: never fewer than 40, and with luck 50, 60, 80, 100 or up to 200 (plus 15 Wheel tokens). The odds are shown on the chest info."],
+["12.75","2026-12-07","Torneos especiales: el dueño puede poner gemas para el podio y sacar la Oferta 3 + 1: por cada 3 Cofres de fichas grandes que compres (40 fichas de Azar y 15 de Ruleta cada uno) te regalamos 1. Los correos de torneos llegan a la pestaña Correo.","Special tournaments: the owner can add gems for the podium and release the 3 + 1 Deal: for every 3 Large token chests you buy (40 Lucky and 15 Wheel tokens each) you get 1 free. Tournament mails arrive in the Mail tab."],
 ["12.74","2026-12-07","Los regalos del dueño llegan a la pestaña Correo (antes caían en Sistema).","Gifts from the owner now arrive in the Mail tab (they used to land in System)."],
 ["12.73","2026-12-07","El juego ya no se reinicia tantas veces: el servidor tenía los tiempos de obra de antes y a veces devolvía el reino y recargaba; ahora están iguales. Además, jugando, las versiones nuevas se cargan como mucho una vez cada 45 minutos. Torneos especiales: el dueño también elige los premios (normal, ×2, ×3 o ×5, y un premio especial para el 1.º).","The game no longer restarts so often: the server had the old building times and sometimes reverted your kingdom and reloaded; now they match. Also, while playing, new versions load at most once every 45 minutes. Special tournaments: the owner also picks the prizes (normal, ×2, ×3 or ×5, plus a special prize for 1st)."],
 ["12.72","2026-12-07","Torneos especiales: el dueño puede sacar el día que quiera un Torneo de Liquidación (gana quien más tropas enemigas derrote atacando), de Entrenamiento (quien más tropas entrene) o de Alianza (la alianza que más sume entre todos). Te llega un correo cuando sale y lo ves en Clasificación › Torneos con su reloj. Premios para todos los que sumen, sin gemas.","Special tournaments: the owner can release a Kill Tournament (defeat the most enemy troops by attacking), a Training Tournament (train the most troops) or an Alliance Tournament (the alliance that scores the most) any day. You get a mail when it starts and see it in Ranking › Tournaments with its clock. Prizes for everyone who scores, no gems."],
@@ -607,7 +608,7 @@ var NOMBRES = {
   ficha_rul5: { es: '5 fichas de Ruleta', en: '5 Wheel tokens', des_es: '5 tiradas de la Ruleta (1 ficha por tirada). Se guardan para la próxima Ruleta.', des_en: '5 Wheel spins (1 token per spin). Kept for the next Wheel.' },
   cofre_fichas1: { es: 'Cofre de fichas pequeño', en: 'Small token chest', des_es: '5 fichas de Azar y 2 fichas de Ruleta.', des_en: '5 Lucky tokens and 2 Wheel tokens.' },
   cofre_fichas2: { es: 'Cofre de fichas mediano', en: 'Medium token chest', des_es: '15 fichas de Azar y 6 fichas de Ruleta.', des_en: '15 Lucky tokens and 6 Wheel tokens.' },
-  cofre_fichas3: { es: 'Cofre de fichas grande', en: 'Large token chest', des_es: '40 fichas de Azar y 15 fichas de Ruleta.', des_en: '40 Lucky tokens and 15 Wheel tokens.' },
+  cofre_fichas3: { es: 'Cofre de fichas grande', en: 'Large token chest', des_es: 'De 40 a 200 fichas de Azar (al azar, nunca menos de 40) y 15 fichas de Ruleta. Probabilidades: 40 (45 %), 50 (25 %), 60 (13 %), 80 (9 %), 100 (6 %), 200 (2 %).', des_en: '40 to 200 Lucky tokens (random, never fewer than 40) and 15 Wheel tokens. Odds: 40 (45%), 50 (25%), 60 (13%), 80 (9%), 100 (6%), 200 (2%).' },
   ficha_x5: { es: '5 fichas de la suerte', en: '5 luck tokens', des_es: '5 fichas para la Ruleta del Azar.', des_en: '5 tokens for the Luck wheel.' },
   carreta_sum: { es: 'Carreta Pesada', en: 'Heavy Wagon', des_es: '+1 Carreta de Suministro: lleva recursos entre tus villas y carga botín.', des_en: '+1 Supply Wagon: carries resources between your villages and hauls loot.' },
   carretas_x10: { es: '10 Carretas de Suministro', en: '10 Supply Wagons', des_es: '+10 Carretas de Suministro para caravanas grandes.', des_en: '+10 Supply Wagons for big caravans.' },
@@ -1035,7 +1036,9 @@ var OBJETOS = {
   ficha_rul5:      { icono: '🎡', inv: 'reliquia', fichasPack: { ruleta: 5 } },
   cofre_fichas1:   { icono: '🧰', inv: 'reliquia', fichasPack: { azar: 5, ruleta: 2 } },
   cofre_fichas2:   { icono: '🧰', inv: 'reliquia', fichasPack: { azar: 15, ruleta: 6 } },
-  cofre_fichas3:   { icono: '🧰', inv: 'reliquia', fichasPack: { azar: 40, ruleta: 15 } },
+  /* v12.76 (dueño: «a veces te dan 25, 30, 40, 50, 60, 100 … ponlo bien para que no se me quejen»): el grande sortea las fichas de Azar,
+     NUNCA menos de 40 (lo de antes). [cantidad, probabilidad en %]. De media sale ~55. */
+  cofre_fichas3:   { icono: '🧰', inv: 'reliquia', fichasPack: { azar: 40, ruleta: 15, sorteo: [[40, 45], [50, 25], [60, 13], [80, 9], [100, 6], [200, 2]] } },
   energia_heroe:   { icono: '⚡', inv: 'reliquia', efecto: 'expHeroe', n: 50 },
   carreta_sum:     { icono: '🐴', inv: 'tropas', efecto: 'carreta', n: 1 }, // v7.86
   carretas_x10:    { icono: '🐴', inv: 'tropas', efecto: 'carreta', n: 10 },
