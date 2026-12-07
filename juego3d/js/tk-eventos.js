@@ -20,7 +20,7 @@
       des: ['Gana quien más tropas entrene mientras dure.', 'Whoever trains the most troops while it lasts wins.'], unidad: ['tropas', 'troops'] },
     /* v12.75 (dueño: «un torneo de si compras … tres cofres … se les da uno … mientras más compren más ganarán»): oferta 3 + 1 del Cofre de fichas grande */
     cof: { ico: '🧰', es: 'Oferta 3 + 1 de cofres', en: '3 + 1 chest deal', c1: '#6a3a8a', c2: '#2c1240', sinTabla: true,
-      des: ['Por cada 3 Cofres de fichas grandes que compres, te regalamos 1 (cada uno trae de 40 a 100 fichas de Azar y 15 de Ruleta). ¡Cuantos más compres, más ganas!', 'For every 3 Large token chests you buy, you get 1 free (each has 40 to 100 Lucky tokens and 15 Wheel tokens). The more you buy, the more you win!'], unidad: ['cofres', 'chests'] },
+      des: ['Por cada 3 Cofres de fichas grandes que compres, te regalamos 1 (cada uno trae de 40 hasta 5.000 fichas de Azar y 15 de Ruleta). ¡Cuantos más compres, más ganas!', 'For every 3 Large token chests you buy, you get 1 free (each has 40 up to 5,000 Lucky tokens and 15 Wheel tokens). The more you buy, the more you win!'], unidad: ['cofres', 'chests'] },
     ali: { ico: '🤝', es: 'Torneo de Alianza', en: 'Alliance Tournament', c1: '#2a5a7a', c2: '#0e2a3a',
       des: ['Gana la alianza que más puntos sume entre todos sus miembros: entrenar, acelerar, construir y atacar.', 'The alliance whose members score the most wins: train, speed up, build and attack.'], unidad: ['puntos', 'points'] }
   };
@@ -216,7 +216,7 @@
       '<div class="ev-tuyo"><small>' + L('Has comprado: ', 'You bought: ') + n + ' · ' + L('regalados: ', 'free: ') + (m.gratis || 0) + '</small>' +
       (st === 'ya' ? '<p class="nota">' + L('Te faltan ', 'You need ') + falta + L(' para el siguiente gratis.', ' more for the next free one.') + '</p>' : '') +
       '<p class="nota">' + L('Cómpralos en la Tienda › Varios › Cofre de fichas grande (229 💎). Cuentan solo los que compres mientras dure la oferta.', 'Buy them in Shop › Misc › Large token chest (229 💎). Only those bought while the deal lasts count.') + '</p>' +
-      '<p class="nota">' + L('Cofres de fichas: pequeño 39 💎 = 5 de Azar + 2 de Ruleta · mediano 99 💎 = 15 + 6 · grande 229 💎 = de 40 a 100 + 15.', 'Token chests: small 39 💎 = 5 Lucky + 2 Wheel · medium 99 💎 = 15 + 6 · large 229 💎 = 40 to 100 + 15.') + '</p></div></div>');
+      '<p class="nota">' + L('Cofres de fichas: pequeño 39 💎 = 5 de Azar + 2 de Ruleta · mediano 99 💎 = 15 + 6 · grande 229 💎 = de 40 hasta 5.000 + 15.', 'Token chests: small 39 💎 = 5 Lucky + 2 Wheel · medium 99 💎 = 15 + 6 · large 229 💎 = 40 up to 5,000 + 15.') + '</p></div></div>');
   }
   /* la tienda avisa de cada compra; cada 3 Cofres de fichas grandes, 1 gratis (al momento) */
   function compro(id, n) {
