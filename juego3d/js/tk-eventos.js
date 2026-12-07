@@ -1,0 +1,258 @@
+/* v12.62 (dueño: «un botón en la cuenta de dueño para sacar torneos — liquidación de tropas, entrenamiento, alianza —
+   que yo lo pueda seleccionar el día que yo quiera sacarlo, para tener la gente contenta»).
+   TORNEOS QUE SACA EL DUEÑO:
+   - Panel del dueño (Menú ▲ › 🏆 Sacar torneo): tipo, día y hora de inicio, cuántos días dura; cancelar antes de que empiece.
+   - La lista vive en la nube en config/eventos del servidor (reino) en el que está el dueño. Solo el dueño la escribe (firestore.rules).
+   - Cada jugador lo ve en Clasificación › Torneos (tarjeta con su reloj) y le llega un correo cuando sale.
+   - Puntos: Liquidación los suma SOLO el juez de batallas (servidor); Entrenamiento y Alianza los apunta el servidor (guardián),
+     que recorta lo imposible. Premios al terminar, una sola vez, con el puesto que dice el servidor. NUNCA gemas.
+   Usa el puente window.__tkEv de juego.js. */
+(function () {
+  function J() { return window.__tkEv; }
+  function L(es, en) { return J() ? J().L(es, en) : es; }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(n) { return J() ? J().num(Math.round(n || 0)) : String(Math.round(n || 0)); }
+  var DIA = 86400000, ID = /^ev(liq|ent|ali)[0-9]{8}$/;
+  var TIPOS = {
+    liq: { ico: '⚔️', es: 'Torneo de Liquidación', en: 'Kill Tournament', c1: '#7a2a2a', c2: '#3a0e0e',
+      des: ['Gana quien más tropas enemigas derrote atacando. Lo cuenta el juez de batallas.', 'Whoever defeats the most enemy troops by attacking wins. The battle judge counts it.'], unidad: ['de liquidación', 'kill points'] },
+    ent: { ico: '🛡️', es: 'Torneo de Entrenamiento', en: 'Training Tournament', c1: '#2f7a3a', c2: '#123d1a',
+      des: ['Gana quien más tropas entrene mientras dure.', 'Whoever trains the most troops while it lasts wins.'], unidad: ['tropas', 'troops'] },
+    ali: { ico: '🤝', es: 'Torneo de Alianza', en: 'Alliance Tournament', c1: '#2a5a7a', c2: '#0e2a3a',
+      des: ['Gana la alianza que más puntos sume entre todos sus miembros: entrenar, acelerar, construir y atacar.', 'The alliance whose members score the most wins: train, speed up, build and attack.'], unidad: ['puntos', 'points'] }
+  };
+  /* premios por el puesto de tu ALIANZA (cada miembro que sumó). El oro y los relojes son los mismos que PREMIO_ORO.Ali de nube/functions/seguridad/guardian.js */
+  var PREMIOS_AL = [
+    { hasta: 1, oro: 150000, objs: { oro_500k: 5, comida_500k: 5, acel_1h: 10, acel_8h: 2 }, botellas: 30, reliquia: 1200 },
+    { hasta: 2, oro: 100000, objs: { oro_500k: 4, comida_500k: 4, acel_1h: 8, acel_8h: 1 }, botellas: 22, reliquia: 800 },
+    { hasta: 3, oro: 80000, objs: { oro_500k: 3, comida_500k: 3, acel_1h: 6, acel_8h: 1 }, botellas: 18, reliquia: 600 },
+    { hasta: 5, oro: 50000, objs: { oro_500k: 2, acel_1h: 4 }, botellas: 12, reliquia: 300 },
+    { hasta: 10, oro: 30000, objs: { oro_500k: 1, acel_1h: 3 }, botellas: 8, reliquia: 150 },
+    { hasta: 1e9, oro: 3000, objs: { acel_15m: 2 }, botellas: 3, reliquia: 50 }
+  ];
+  function tabla(tipo) { return tipo === 'ali' ? PREMIOS_AL : J().premiosTX; }
+  function premio(tipo, pos) { var t = tabla(tipo); for (var i = 0; i < t.length; i++) if (pos <= t[i].hasta) return t[i]; return t[t.length - 1]; }
+  function nombre(e) { var c = TIPOS[e.tipo]; return L(c.es, c.en); }
+
+  // ---------- la lista de la nube ----------
+  var evs = [], leido = 0, cargando = null;
+  function db() { try { return window.firebase && firebase.firestore ? firebase.firestore() : null; } catch (x) { return null; } }
+  function uid() { var u = window.Cuentas && Cuentas.usuario && Cuentas.usuario(); return u ? u.uid : null; }
+  function valido(e) { return !!e && ID.test(String(e.id)) && String(e.id).slice(2, 5) === e.tipo && +e.ini > 0 && +e.fin > +e.ini; }
+  function cargar(forzar) {
+    if (!db() || !uid()) return Promise.resolve(evs);
+    if (cargando) return cargando;
+    if (!forzar && Date.now() - leido < 300000) return Promise.resolve(evs);
+    leido = Date.now();
+    cargando = db().collection('config').doc('eventos').get().then(function (d) {
+      cargando = null; evs = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido); avisar(); return evs;
+    }, function () { cargando = null; return evs; });
+    return cargando;
+  }
+  function estadoDe(e, t) { t = t || Date.now(); return t < e.ini ? 'prox' : t < e.fin ? 'ya' : 'fin'; }
+  function datos() { var s = J().estado(); if (!s.evDueno || typeof s.evDueno !== 'object') s.evDueno = {}; return s.evDueno; }
+  function mio(id) { var d = datos(); return d[id] || (d[id] = { p: 0 }); }
+  function fecha(ms) { var d = new Date(ms); return d.toLocaleDateString(L('es', 'en'), { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+
+  // ---------- aviso en el Buzón (una vez por torneo) ----------
+  function avisar() {
+    if (!J() || !J().listo()) return;
+    var d = datos(), cambio = false, ahora = Date.now();
+    evs.forEach(function (e) {
+      if (estadoDe(e, ahora) === 'fin' || mio(e.id).visto) return;
+      mio(e.id).visto = 1; cambio = true; var c = TIPOS[e.tipo];
+      J().correo('sistema', c.ico + ' ' + L('¡Nuevo torneo! ', 'New tournament! ') + nombre(e), L('Torneos', 'Tournaments'),
+        '<p><b>' + esc(nombre(e)) + '</b></p><p>' + esc(L(c.des[0], c.des[1])) + '</p>' + J().informe([[L('Empieza', 'Starts'), esc(fecha(e.ini))], [L('Termina', 'Ends'), esc(fecha(e.fin))]]) +
+        '<p>' + L('Míralo en Clasificación › Torneos. ¡Premios para todos los que sumen!', 'See it in Ranking › Tournaments. Prizes for everyone who scores!') + '</p>');
+    });
+    Object.keys(d).forEach(function (k) { if (!evs.some(function (e) { return e.id === k; }) && d[k].cob) delete d[k]; }); /* lo viejo se olvida */
+    if (cambio) J().guardar();
+  }
+
+  // ---------- puntos (Entrenamiento y Alianza; Liquidación la suma el servidor) ----------
+  var tPub = null;
+  function sumar(tipo, n) {
+    if (!(n > 0) || !J()) return; var ahora = Date.now(), hay = false;
+    /* solo cuenta desde que el servidor te apuntó (así sus cuentas y las tuyas son las mismas y nadie sale como tramposo) */
+    evs.forEach(function (e) { if (e.tipo === tipo && estadoDe(e, ahora) === 'ya' && mio(e.id).reg) { mio(e.id).p = (mio(e.id).p || 0) + n; hay = true; } });
+    if (hay && !tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 20000);
+  }
+  function publicar() {
+    if (!uid() || !window.TkSeguridad || !TkSeguridad.puntos) return; var ahora = Date.now(), s = J().estado();
+    evs.forEach(function (e) {
+      if (e.tipo === 'liq' || estadoDe(e, ahora) !== 'ya') return; var m = mio(e.id);
+      if (m.reg && m.pub === Math.round(m.p || 0)) return;
+      var p = Math.round(m.p || 0);
+      TkSeguridad.puntos('torneos', e.id, { nombre: Cuentas.nombrePublico(), puntos: Math.min(1e15, p), alianza: s.alianza || null, actualizado: ahora })
+        .then(function (r) { if (r === 'servidor') { m.reg = 1; m.pub = p; } }).catch(function () {});
+    });
+  }
+
+  // ---------- premios al terminar ----------
+  var revisando = {};
+  function revisar() {
+    if (!J() || !J().listo() || !uid() || !window.TkSeguridad || !TkSeguridad.puesto) return; var ahora = Date.now();
+    evs.forEach(function (e) {
+      var m = mio(e.id); if (m.cob || estadoDe(e, ahora) !== 'fin' || revisando[e.id] || ahora - e.fin > 10 * DIA) return;
+      if (e.tipo !== 'liq' && !(m.p > 0)) { m.cob = 1; return; } /* no jugó: nada que cobrar */
+      if (J().ocupado()) return;
+      revisando[e.id] = 1;
+      TkSeguridad.puesto('torneos', e.id).then(function (r) {
+        revisando[e.id] = 0; if (!r || r === 'directo' || !r.ok || m.cob) return;
+        m.cob = 1;
+        if (r.repetida || r.sinPuntos || !(r.puntos > 0)) { J().guardar(); return; }
+        var c = TIPOS[e.tipo], pos = r.pos || 101, txtPos = pos > 100 ? '100+' : '#' + pos, p = J().sortear(premio(e.tipo, pos));
+        var items = [{ ico: '🪙', n: p.oro, nom: L('Oro', 'Gold') }]; if (p.objeto && J().objeto(p.objeto)) items.push(J().objeto(p.objeto)); if (p.botellas) items.push({ ico: '🧪', n: p.botellas, nom: L('Botellas de campaña', 'Campaign flasks') });
+        for (var ip = 0; ip < (p.piezas || 0); ip++) items.push({ ico: '🛡️', n: 1, nom: L('Pieza de armadura de héroe', 'Hero armor piece') });
+        if (p.templado) items.push({ ico: '💠', n: p.templado, nom: L('Piedra de Templado', 'Tempering stone') });
+        items = items.concat(J().itemsEspecial(p));
+        var gan = (r.lista || [])[0], filas = [[L('Tus puntos', 'Your points'), num(r.puntos)], [e.tipo === 'ali' ? L('Puesto de tu alianza', 'Your alliance place') : L('Puesto', 'Place'), txtPos]];
+        if (gan) filas.push([L('Ganador', 'Winner'), '🥇 ' + esc(gan.nombre || '?') + ' · ' + num(gan.puntos)]);
+        J().correo('sistema', c.ico + ' ' + nombre(e) + ': ' + L('puesto ', 'place ') + txtPos, L('Torneos', 'Tournaments'), J().informe(filas));
+        J().guardar();
+        J().recompensas(c.ico + ' ' + nombre(e) + ' · ' + L('puesto ', 'place ') + txtPos, items, function () { J().darPremio(p); J().guardar(); });
+      }).catch(function () { revisando[e.id] = 0; });
+    });
+  }
+
+  // ---------- tarjetas en Clasificación › Torneos ----------
+  function grupo() {
+    var ahora = Date.now(), l = evs.filter(function (e) { return ahora - e.fin < DIA; }).sort(function (a, b) { return a.ini - b.ini; });
+    if (!l.length) return null;
+    return { titulo: L('Torneos especiales', 'Special tournaments'), items: l.map(function (e) {
+      var c = TIPOS[e.tipo], st = estadoDe(e, ahora);
+      return { id: e.id, nom: nombre(e), ico: c.ico, c1: c.c1, c2: c.c2, punto: st === 'ya',
+        fin: st === 'ya' ? e.fin : 0, cerrado: st === 'prox' ? L('Empieza ', 'Starts ') + fecha(e.ini) : st === 'fin' ? L('Terminado', 'Finished') : '',
+        sub: L(c.des[0], c.des[1]) };
+    }) };
+  }
+
+  // ---------- la ventana de un torneo ----------
+  var vista = { id: null, lista: [], pag: 0, premios: false };
+  function abrir(id) {
+    var e = evs.filter(function (x) { return x.id === id; })[0];
+    if (!e) { J().abrirPanel('🏆 ' + L('Ranking', 'Ranking'), J().volver('') + '<p class="nota">' + L('Ese torneo ya no está.', 'That tournament is gone.') + '</p>'); return; }
+    if (vista.id !== id) { vista = { id: id, lista: [], pag: 0, premios: false, cargado: false }; }
+    pintar(e);
+    if (!uid()) return;
+    var col = db().collection('torneos').doc(id).collection('puntos');
+    col.orderBy('puntos', 'desc').limit(e.tipo === 'ali' ? 500 : 100).get().then(function (q) {
+      var l = q.docs.map(function (d) { var x = d.data(); return { uid: d.id, nombre: x.nombre || '?', alianza: x.alianza || null, puntos: +x.puntos || 0 }; }).filter(function (x) { return x.puntos > 0; });
+      if (e.tipo === 'ali') { var por = {}; l.forEach(function (x) { if (x.alianza) { var a = por[x.alianza] = por[x.alianza] || { uid: x.alianza, nombre: x.alianza, alianza: x.alianza, puntos: 0, n: 0 }; a.puntos += x.puntos; a.n++; } });
+        vista.mios = l.filter(function (x) { return x.uid === uid(); })[0]; l = Object.keys(por).map(function (k) { return por[k]; }).sort(function (a, b) { return b.puntos - a.puntos; }); }
+      else vista.mios = l.filter(function (x) { return x.uid === uid(); })[0];
+      vista.lista = l; vista.cargado = true; if (abierto(id)) pintar(e);
+    }).catch(function () { vista.cargado = true; if (abierto(id)) pintar(e); });
+  }
+  function abierto(id) { return J().panelAbierto() && vista.id === id && document.getElementById('tkev-vista'); }
+  function misPuntos(e) { var m = mio(e.id); return Math.max(e.tipo === 'liq' ? 0 : Math.round(m.p || 0), vista.mios ? vista.mios.puntos : 0); }
+  function pintar(e) {
+    var c = TIPOS[e.tipo], st = estadoDe(e), ahora = Date.now(), s = J().estado(), yoTag = s.alianza || '';
+    var reloj = st === 'prox' ? [L('Empieza en', 'Starts in'), J().fmtLargo((e.ini - ahora) / 1000)] : st === 'ya' ? [L('Termina en', 'Ends in'), J().fmtLargo((e.fin - ahora) / 1000)] : [L('Terminado', 'Finished'), fecha(e.fin)];
+    var l = vista.lista, POR = 8, pags = Math.max(1, Math.ceil(l.length / POR)); if (vista.pag >= pags) vista.pag = pags - 1;
+    var yoKey = e.tipo === 'ali' ? yoTag : uid(), i = l.map(function (x) { return x.uid; }).indexOf(yoKey), misP = misPuntos(e);
+    var miPr = (st !== 'prox' && misP > 0) ? premio(e.tipo, i >= 0 ? i + 1 : 101) : null;
+    var nota = e.tipo === 'liq' ? L('Ataca a otros jugadores en el Mundo: cada tropa enemiga que derrotas suma. Lo cuenta el servidor, así que tarda un poquito en salir.', 'Attack other players on the World map: every enemy troop you defeat scores. The server counts it, so it takes a moment to show.')
+      : e.tipo === 'ent' ? L('Entrena tropas en el Cuartel para sumar.', 'Train troops in the Barracks to score.')
+      : (yoTag ? L('Todo lo que hagas suma para tu alianza [', 'Everything you do scores for your alliance [') + esc(yoTag) + ']. ' + L('Cada miembro que sume se lleva el premio del puesto de la alianza.', 'Every member who scores gets the prize of the alliance place.')
+        : L('Únete a una alianza para que tus puntos cuenten.', 'Join an alliance so your points count.'));
+    var h = J().volver(c.ico + ' ' + nombre(e)) + '<div id="tkev-vista">' +
+      '<div class="ev-cab"><div class="ev-ico">' + c.ico + '</div><div class="ev-dat"><b>' + esc(nombre(e)) + '</b><small>' + esc(L(c.des[0], c.des[1])) + '</small><div class="ev-reloj"><span>' + reloj[0] + '</span><b>⏳ ' + esc(reloj[1]) + '</b></div></div></div>' +
+      '<button class="ev-ver" data-tkev="premios">🎁 ' + (vista.premios ? L('Ocultar premios', 'Hide prizes') : L('Ver premios', 'See prizes')) + '</button>' +
+      (vista.premios ? '<div class="tkev-premios">' + (window.TkPremios ? TkPremios.lista(tabla(e.tipo), J().premiosHTML, L) : '') + '<p class="nota">' + (e.tipo === 'ali' ? L('El puesto es el de tu alianza. Necesitas al menos 1 punto tuyo. ', 'The place is your alliance\'s. You need at least 1 point of your own. ') : L('Necesitas al menos 1 punto. ', 'You need at least 1 point. ')) + L('El premio llega solo cuando entras después de que termine. Sin gemas.', 'The prize arrives when you log in after it ends. No gems.') + '</p></div>' : '') +
+      '<div class="ev-tuyo"><small>' + L('Tus puntos: ', 'Your points: ') + num(misP) + ' ' + L(c.unidad[0], c.unidad[1]) + '</small>' + (miPr ? '<span class="chip">🪙 ' + num(miPr.oro) + (miPr.botellas ? ' · 🧪 ' + miPr.botellas : '') + '</span>' : '') + '<p class="nota">' + nota + '</p></div>';
+    if (st === 'prox') h += '<p class="nota">⏳ ' + L('Todavía no empieza: ', 'Not started yet: ') + esc(fecha(e.ini)) + '</p>';
+    else {
+      h += '<div class="ev-tabla"><div class="ev-th"><span>' + L('Puesto', 'Place') + '</span><span>' + (e.tipo === 'ali' ? L('Alianza', 'Alliance') : L('Nombre', 'Name')) + '</span><span>' + L('Puntos', 'Points') + '</span></div>' +
+        (l.length ? l.slice(vista.pag * POR, vista.pag * POR + POR).map(function (a, j) { var n = vista.pag * POR + j + 1;
+          return '<div class="ev-tr' + (a.uid === yoKey ? ' yo' : '') + (n % 2 ? '' : ' par') + '"><span>' + (['🥇', '🥈', '🥉'][n - 1] || n) + '</span><span>' + (e.tipo === 'ali' ? J().nombreAl(a.alianza) + '<small> · ' + a.n + ' ' + L('jugadores', 'players') + '</small>' : '<b>' + esc(a.nombre) + '</b>' + (a.alianza ? J().nombreAl(a.alianza) : '')) + '</span><span>' + num(a.puntos) + '</span></div>'; }).join('')
+          : '<p class="nota" style="padding:8px">' + (vista.cargado ? L('Todavía nadie suma. ¡Sé el primero!', 'Nobody has scored yet. Be the first!') : L('Cargando…', 'Loading…')) + '</p>') +
+        '<div class="ev-yo"><span>' + (i >= 0 ? i + 1 : (misP > 0 ? '100+' : '—')) + '</span><span><b>' + esc(e.tipo === 'ali' ? (yoTag ? '[' + yoTag + ']' : L('Sin alianza', 'No alliance')) : (Cuentas.nombrePublico ? Cuentas.nombrePublico() : L('Tú', 'You'))) + '</b></span><span>' + num(i >= 0 ? l[i].puntos : misP) + '</span></div></div>' +
+        (pags > 1 ? '<div class="ev-pag"><button data-tkev="pag" data-p="0">⏮</button><button data-tkev="pag" data-p="' + Math.max(0, vista.pag - 1) + '">◀</button><span>' + (vista.pag + 1) + ' / ' + pags + '</span><button data-tkev="pag" data-p="' + Math.min(pags - 1, vista.pag + 1) + '">▶</button><button data-tkev="pag" data-p="' + (pags - 1) + '">⏭</button></div>' : '');
+    }
+    h += '</div>';
+    J().abrirPanel('🏆 ' + L('Torneos', 'Tournaments'), h);
+  }
+
+  // ---------- panel del dueño ----------
+  var form = { tipo: 'liq', dias: 3 };
+  function aLocal(ms) { var d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
+  function panelDueno() {
+    if (!J() || !J().dueno()) return;
+    cargar(true).then(pintarDueno); pintarDueno();
+  }
+  function pintarDueno() {
+    var ahora = Date.now(), srv = window.TK_SRV && TK_SRV.nombre ? TK_SRV.nombre() : '';
+    var ini = form.ini || (Math.ceil(ahora / 3600000) * 3600000);
+    var h = '<div id="tkev-dueno"><p class="nota">' + L('Elige el torneo, el día y la hora en que empieza y cuántos días dura. Les llega un correo a todos y sale en Clasificación › Torneos. Los premios son sin gemas.', 'Pick the tournament, the day and time it starts and how many days it lasts. Everyone gets a mail and it shows in Ranking › Tournaments. Prizes have no gems.') +
+      (srv ? ' <b>' + L('Servidor: ', 'Server: ') + esc(srv) + '</b>' : '') + '</p>' +
+      '<div class="carta"><b>' + L('1. Tipo de torneo', '1. Tournament type') + '</b><div class="tkev-tipos">' + Object.keys(TIPOS).map(function (k) { var c = TIPOS[k];
+        return '<button data-tkev="tipo" data-t="' + k + '" class="' + (form.tipo === k ? 'activo' : '') + '"><i>' + c.ico + '</i><span>' + esc(L(c.es, c.en).replace(/^Torneo de /, '')) + '</span></button>'; }).join('') + '</div>' +
+      '<small class="nota">' + esc(L(TIPOS[form.tipo].des[0], TIPOS[form.tipo].des[1])) + '</small>' +
+      '<b>' + L('2. Empieza', '2. Starts') + '</b><div class="tkev-fila"><input type="datetime-local" id="tkev-ini" value="' + aLocal(ini) + '"><button data-tkev="ahora">' + L('Ahora', 'Now') + '</button></div>' +
+      '<b>' + L('3. Dura', '3. Lasts') + '</b><div class="tkev-tipos tkev-dias">' + [1, 2, 3, 7].map(function (d) { return '<button data-tkev="dias" data-d="' + d + '" class="' + (form.dias === d ? 'activo' : '') + '">' + d + ' ' + (d === 1 ? L('día', 'day') : L('días', 'days')) + '</button>'; }).join('') + '</div>' +
+      '<button class="comprar naranja tkev-sacar" data-tkev="sacar">🏆 ' + L('Sacar torneo', 'Release tournament') + '</button></div>' +
+      '<div class="carta"><b>' + L('Torneos sacados', 'Released tournaments') + '</b>' + (evs.length ? evs.slice().sort(function (a, b) { return b.ini - a.ini; }).map(function (e) { var st = estadoDe(e, ahora);
+        return '<div class="tkev-item"><span>' + TIPOS[e.tipo].ico + ' <b>' + esc(nombre(e)) + '</b><small>' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small><small>' + (st === 'prox' ? '⏳ ' + L('Próximo', 'Upcoming') : st === 'ya' ? '🟢 ' + L('En marcha', 'Running') : '✔️ ' + L('Terminado', 'Finished')) + '</small></span>' +
+          (st === 'prox' ? '<button data-tkev="cancelar" data-id="' + esc(e.id) + '">✖ ' + L('Cancelar', 'Cancel') + '</button>' : '') + '</div>'; }).join('') : '<p class="nota">' + L('Todavía no has sacado ninguno.', 'None released yet.') + '</p>') + '</div></div>';
+    J().abrirPanelDueno('🏆 ' + L('Sacar torneo', 'Release tournament'), h);
+  }
+  function guardarLista(cambiar) {
+    var ref = db().collection('config').doc('eventos');
+    return ref.get().then(function (d) {
+      var l = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido), ahora = Date.now();
+      l = l.filter(function (e) { return ahora - e.fin < 14 * DIA; }); /* los terminados hace más de 2 semanas se borran solos */
+      l = cambiar(l); if (!l) return null;
+      return ref.set({ lista: l.slice(-20), fecha: Date.now() }).then(function () { evs = l.slice(-20); leido = Date.now(); return l; });
+    });
+  }
+  function sacar() {
+    var v = (document.getElementById('tkev-ini') || {}).value, ini = v ? new Date(v).getTime() : Date.now();
+    if (!(ini > 0)) { J().consejo(L('Elige el día y la hora.', 'Pick the day and time.')); return; }
+    if (ini < Date.now() - 300000) { J().consejo(L('Esa hora ya pasó. Toca «Ahora» o elige otra.', 'That time has passed. Tap «Now» or pick another.')); return; }
+    ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.dias * DIA };
+    var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
+    if (!window.confirm(txt)) return;
+    guardarLista(function (l) { if (l.some(function (x) { return x.id === e.id; })) { J().consejo(L('Ya hay uno igual a esa hora.', 'There is already one at that time.')); return null; }
+      if (l.length >= 20) { J().consejo(L('Hay 20 torneos en la lista. Espera a que terminen.', 'There are 20 tournaments listed. Wait for them to finish.')); return null; } return l.concat([e]); })
+      .then(function (l) { if (!l) return; J().sonar('listo'); J().consejo('🏆 ' + L('¡Torneo sacado!', 'Tournament released!')); avisar(); pintarDueno(); })
+      .catch(function (x) { J().consejo('⚠️ ' + L('No se pudo guardar: ', 'Could not save: ') + (x && x.message || x)); });
+  }
+  function cancelar(id) {
+    var e = evs.filter(function (x) { return x.id === id; })[0]; if (!e) return;
+    if (!window.confirm(L('¿Cancelar ', 'Cancel ') + nombre(e) + ' (' + fecha(e.ini) + ')?')) return;
+    guardarLista(function (l) { var x = l.filter(function (q) { return q.id === id; })[0]; if (x && x.ini <= Date.now()) { J().consejo(L('Ya empezó: no se puede cancelar.', 'Already started: it cannot be cancelled.')); return null; } return l.filter(function (q) { return q.id !== id; }); })
+      .then(function (l) { if (l) { J().consejo(L('Cancelado.', 'Cancelled.')); pintarDueno(); } })
+      .catch(function (x) { J().consejo('⚠️ ' + (x && x.message || x)); });
+  }
+
+  // ---------- botones ----------
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-tkev]'); if (!b || !J()) return;
+    var a = b.getAttribute('data-tkev'); J().sonar('click');
+    if (a === 'premios') { vista.premios = !vista.premios; var e1 = evs.filter(function (x) { return x.id === vista.id; })[0]; if (e1) pintar(e1); }
+    else if (a === 'pag') { vista.pag = +b.getAttribute('data-p') || 0; var e2 = evs.filter(function (x) { return x.id === vista.id; })[0]; if (e2) pintar(e2); }
+    else if (a === 'tipo') { form.tipo = b.getAttribute('data-t'); guardarIni(); pintarDueno(); }
+    else if (a === 'dias') { form.dias = +b.getAttribute('data-d') || 3; guardarIni(); pintarDueno(); }
+    else if (a === 'ahora') { form.ini = Date.now(); pintarDueno(); }
+    else if (a === 'sacar') sacar();
+    else if (a === 'cancelar') cancelar(b.getAttribute('data-id'));
+  });
+  function guardarIni() { var v = (document.getElementById('tkev-ini') || {}).value; if (v) form.ini = new Date(v).getTime(); }
+
+  var CSS = '.tkev-tipos{display:flex;gap:6px;margin:6px 0 8px;flex-wrap:wrap}.tkev-tipos button{flex:1 1 0;min-width:84px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;border:2px solid #8a5a17;background:#3a2610;color:#f5e6c8;font:700 13px system-ui,sans-serif}' +
+    '.tkev-tipos button i{font-style:normal;font-size:22px}.tkev-tipos button.activo{background:linear-gradient(#ffe08a,#e2a93c);color:#3a2414}.tkev-dias button{min-height:40px}' +
+    '.tkev-fila{display:flex;gap:6px;margin:6px 0 8px}.tkev-fila input{flex:1;min-width:0;min-height:40px;border-radius:8px;border:2px solid #8a5a17;padding:4px 8px;font:600 15px system-ui,sans-serif}.tkev-fila button{min-height:40px;padding:0 14px;border-radius:8px;border:2px solid #8a5a17;background:#3a2610;color:#ffd86a;font-weight:800}' +
+    '.tkev-sacar{width:100%;min-height:48px;font-size:17px;margin-top:4px}' +
+    '.tkev-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(138,90,23,.35)}.tkev-item>span{flex:1;min-width:0;display:flex;flex-direction:column}.tkev-item small{opacity:.85}' +
+    '.tkev-item button{min-height:38px;padding:0 10px;border-radius:8px;border:2px solid #a33;background:#5a1414;color:#fff;font-weight:700}' +
+    '#tkev-dueno .carta>b{display:block;margin-top:6px}.tkev-premios{margin:6px 0}';
+  function css() { if (document.getElementById('tkev-css')) return; var s = document.createElement('style'); s.id = 'tkev-css'; s.textContent = CSS; document.head.appendChild(s); }
+  css();
+
+  // ---------- reloj: leer la lista, apuntar, cobrar ----------
+  function tic() { if (!J() || !J().listo() || !uid()) return; cargar(false).then(function () { publicar(); revisar(); }); }
+  setTimeout(tic, 9000); setInterval(tic, 60000);
+
+  window.TkEventos = { sumar: sumar, grupo: grupo, abrir: abrir, esEvento: function (id) { return ID.test(String(id || '')); }, panelDueno: panelDueno, cargar: cargar, _evs: function (l) { if (l) evs = l; return evs; } };
+})();
