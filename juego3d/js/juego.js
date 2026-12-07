@@ -13631,7 +13631,7 @@ function abrirCompensar() {
     var o = OBJETOS[k], premio = null;
     if (esCofre(k) && !confirmado) { abrirUsoMasa(k); return; }
     if (!confirmado && masaEfecto(k) && estado.mochila[k] > 1) { abrirUsoMasa(k); return; } /* v8.72 */
-    if (o.fichasPack) { estado.mochila[k]--; var dfp = darFichasPack(o.fichasPack); sonar('moneda'); consejoTemporal(o.icono + ' ' + textoFichasPack(dfp) + (o.fichasPack.sorteo && dfp.azar > o.fichasPack.azar ? ' 🍀' : '')); guardar(true); reabrirPanel(); return; } // v8.19: si te llegan por regalo, se usan desde el Inventario
+    if (o.fichasPack) { estado.mochila[k]--; var dfp = darFichasPack(o.fichasPack); sonar('moneda'); consejoTemporal(o.icono + ' ' + textoFichasPack(dfp) + ((o.fichasPack.sorteo || o.fichasPack.rango) && dfp.azar >= 80 ? ' 🍀' : '')); guardar(true); reabrirPanel(); return; } // v8.19: si te llegan por regalo, se usan desde el Inventario
     if (false) {
       confirmarJuego(o.icono + ' ' + L('¿Abrir ', 'Open ') + N(k) + '?', '<b>' + L('Qué trae:', 'What is inside:') + '</b>' + htmlContenido(k) + '<small>' + L('Tienes ', 'You have ') + estado.mochila[k] + '</small>', L('Abrir', 'Open'), function () { usarObjeto(k, true); });
       var cs = $('cj-si'); if (cs) { cs.classList.remove('rojo'); cs.classList.add('verde'); }
@@ -13768,7 +13768,7 @@ function abrirCompensar() {
     if (o.paquete) Object.keys(o.paquete).forEach(function (q) { l.push([OBJETOS[q].icono, N(q), '×' + o.paquete[q]]); });
     if (o.mejora) o.mejora.forEach(function (r) { l.push(['🧰', L('Pieza de equipo ', 'Equipment piece ') + T('eq_r_' + r), '×1']); });
     if (o.extra) Object.keys(o.extra).forEach(function (q) { l.push([OBJETOS[q].icono, N(q), '×' + o.extra[q]]); });
-    if (o.fichasPack) { if (o.fichasPack.azar) l.push([window.ICONO_FICHA || '🪙', L('Fichas de Azar', 'Lucky tokens'), o.fichasPack.sorteo ? '×' + o.fichasPack.azar + '–' + o.fichasPack.sorteo[o.fichasPack.sorteo.length - 1][0] : '×' + o.fichasPack.azar]); if (o.fichasPack.ruleta) l.push(['🎡', L('Fichas de Ruleta', 'Wheel tokens'), '×' + o.fichasPack.ruleta]); } /* v9.48: los cofres de fichas también dicen qué traen */
+    if (o.fichasPack) { if (o.fichasPack.azar) l.push([window.ICONO_FICHA || '🪙', L('Fichas de Azar', 'Lucky tokens'), o.fichasPack.rango ? '×' + o.fichasPack.rango[0] + '–' + o.fichasPack.rango[1] : o.fichasPack.sorteo ? '×' + o.fichasPack.azar + '–' + o.fichasPack.sorteo[o.fichasPack.sorteo.length - 1][0] : '×' + o.fichasPack.azar]); if (o.fichasPack.ruleta) l.push(['🎡', L('Fichas de Ruleta', 'Wheel tokens'), '×' + o.fichasPack.ruleta]); } /* v9.48: los cofres de fichas también dicen qué traen */
     if (o.equipo) l.push(['🧰', L('1 pieza de equipo rara (a veces legendaria) para tus caballeros', '1 rare gear piece (sometimes legendary) for your knights'), '×1']);
     if (k === 'cofre_plata') l.push(['⚔️', formatoNumero(cantPlataTropas()) + ' ' + L('tropas T1, T2 o T3', 'T1, T2 or T3 troops'), L('siempre (más con tu castillo)', 'always (more with your castle)')]); /* v11.66 */
     if (TROPAS_COFRE[k]) l.push(['⚔️', L('Tropas: ', 'Troops: ') + TROPAS_COFRE[k].map(function (x) { return x[1] + ' ' + N(x[0]); }).join(L(' o ', ' or ')), L('siempre una', 'always one')]);
@@ -14005,7 +14005,7 @@ function abrirCompensar() {
     });
   }
   /* v12.76: devuelve lo que dio de verdad; si el cofre tiene «sorteo», las fichas de Azar salen al azar (nunca menos que fp.azar) */
-  function sorteoFichas(fp) { if (!fp.sorteo) return fp.azar || 0; var t = 0, r; fp.sorteo.forEach(function (x) { t += x[1]; }); r = Math.random() * t; for (var i = 0; i < fp.sorteo.length; i++) { r -= fp.sorteo[i][1]; if (r < 0) return Math.max(fp.azar || 0, fp.sorteo[i][0]); } return fp.azar || 0; }
+  function sorteoFichas(fp) { if (fp.rango) return fp.rango[0] + Math.floor(Math.random() * (fp.rango[1] - fp.rango[0] + 1)); /* v12.78: cualquier número del rango */ if (!fp.sorteo) return fp.azar || 0; var t = 0, r; fp.sorteo.forEach(function (x) { t += x[1]; }); r = Math.random() * t; for (var i = 0; i < fp.sorteo.length; i++) { r -= fp.sorteo[i][1]; if (r < 0) return Math.max(fp.azar || 0, fp.sorteo[i][0]); } return fp.azar || 0; }
   function darFichasPack(fp) { var az = sorteoFichas(fp); if (az) estado.fichas = (estado.fichas || 0) + az; if (fp.ruleta) estado.fichasRul = (estado.fichasRul || 0) + fp.ruleta; return { azar: az, ruleta: fp.ruleta || 0 }; }
   function darFichasN(fp, n) { var s = { azar: 0, ruleta: 0, max: 0 }; for (var q = 0; q < n; q++) { var d = darFichasPack(fp); s.azar += d.azar; s.ruleta += d.ruleta; s.max = Math.max(s.max, d.azar); } return s; }
   function textoFichasPack(fp) { return [fp.azar ? '🪙 +' + fp.azar + ' ' + L('fichas de Azar', 'Lucky tokens') : '', fp.ruleta ? '🎡 +' + fp.ruleta + ' ' + L('fichas de Ruleta', 'Wheel tokens') : ''].filter(Boolean).join(' · '); }
@@ -14019,7 +14019,7 @@ function abrirCompensar() {
     var fp = (OBJETOS[it.id] || {}).fichasPack; // v8.19
     if (window.TkEventos) TkEventos.compro(it.id, n); /* v12.75: oferta 3 + 1 que saca el dueño */
     if (fp) { var sf = darFichasN(fp, n); sonar('moneda'); guardar(true); reabrirPanel(); /* v9.48 (dueño: «no me deja comprarlo»): las fichas van directo a Azar y Ruleta, así que ahora sale la ventana de premios para que se vea que llegaron */
-      mostrarRecompensas(N(it.id) + (n > 1 ? ' ×' + n : ''), [sf.azar ? { ico: window.ICONO_FICHA || '🪙', n: sf.azar, nom: L('fichas de Azar', 'Lucky tokens') + (fp.sorteo && sf.max > fp.azar ? ' 🍀' : '') } : null, sf.ruleta ? { ico: '🎡', n: sf.ruleta, nom: L('fichas de Ruleta', 'Wheel tokens') } : null].filter(Boolean)); return; }
+      mostrarRecompensas(N(it.id) + (n > 1 ? ' ×' + n : ''), [sf.azar ? { ico: window.ICONO_FICHA || '🪙', n: sf.azar, nom: L('fichas de Azar', 'Lucky tokens') + ((fp.sorteo || fp.rango) && sf.max >= 80 ? ' 🍀' : '') } : null, sf.ruleta ? { ico: '🎡', n: sf.ruleta, nom: L('fichas de Ruleta', 'Wheel tokens') } : null].filter(Boolean)); return; }
     estado.mochila[it.id] = (estado.mochila[it.id] || 0) + n;
     sonar('moneda');
     consejoTemporal(T('comprado', { n: N(it.id) + (n > 1 ? ' ×' + formatoNumero(n) : '') }));

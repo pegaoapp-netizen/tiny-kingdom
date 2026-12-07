@@ -4,10 +4,11 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '12.77';
+var VERSION_JUEGO = '12.78';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["12.77","2026-12-07","Arreglado: en la ficha de un edificio, un requisito largo (como «Gana 2 misiones de la Campaña») hacía que la tabla se saliera de la pantalla y no se veían las marcas. Ahora baja de línea y se ve todo.","Fixed: on a building card, a long requirement (like «Win 2 Campaign missions») pushed the table off screen and hid the marks. Now it wraps and everything shows."],
+var NOVEDADES_VER = [["12.78","2026-12-07","El Cofre de fichas grande da de 40 a 100 fichas de Azar: te puede tocar cualquier número entre 40 y 100 (40, 45, 60, 87…), también si lo compras en la Tienda. Más 15 fichas de Ruleta.","The Large token chest gives 40 to 100 Lucky tokens: you can get any number from 40 to 100 (40, 45, 60, 87…), also when bought in the Shop. Plus 15 Wheel tokens."],
+["12.77","2026-12-07","Arreglado: en la ficha de un edificio, un requisito largo (como «Gana 2 misiones de la Campaña») hacía que la tabla se saliera de la pantalla y no se veían las marcas. Ahora baja de línea y se ve todo.","Fixed: on a building card, a long requirement (like «Win 2 Campaign missions») pushed the table off screen and hid the marks. Now it wraps and everything shows."],
 ["12.76","2026-12-07","El Cofre de fichas grande ahora sortea las fichas de Azar: nunca menos de 40 y con suerte 50, 60, 80, 100 o hasta 200 (más 15 de Ruleta). Las probabilidades salen en la ficha del cofre.","The Large token chest now rolls its Lucky tokens: never fewer than 40, and with luck 50, 60, 80, 100 or up to 200 (plus 15 Wheel tokens). The odds are shown on the chest info."],
 ["12.75","2026-12-07","Torneos especiales: el dueño puede poner gemas para el podio y sacar la Oferta 3 + 1: por cada 3 Cofres de fichas grandes que compres (40 fichas de Azar y 15 de Ruleta cada uno) te regalamos 1. Los correos de torneos llegan a la pestaña Correo.","Special tournaments: the owner can add gems for the podium and release the 3 + 1 Deal: for every 3 Large token chests you buy (40 Lucky and 15 Wheel tokens each) you get 1 free. Tournament mails arrive in the Mail tab."],
 ["12.74","2026-12-07","Los regalos del dueño llegan a la pestaña Correo (antes caían en Sistema).","Gifts from the owner now arrive in the Mail tab (they used to land in System)."],
@@ -609,7 +610,7 @@ var NOMBRES = {
   ficha_rul5: { es: '5 fichas de Ruleta', en: '5 Wheel tokens', des_es: '5 tiradas de la Ruleta (1 ficha por tirada). Se guardan para la próxima Ruleta.', des_en: '5 Wheel spins (1 token per spin). Kept for the next Wheel.' },
   cofre_fichas1: { es: 'Cofre de fichas pequeño', en: 'Small token chest', des_es: '5 fichas de Azar y 2 fichas de Ruleta.', des_en: '5 Lucky tokens and 2 Wheel tokens.' },
   cofre_fichas2: { es: 'Cofre de fichas mediano', en: 'Medium token chest', des_es: '15 fichas de Azar y 6 fichas de Ruleta.', des_en: '15 Lucky tokens and 6 Wheel tokens.' },
-  cofre_fichas3: { es: 'Cofre de fichas grande', en: 'Large token chest', des_es: 'De 40 a 200 fichas de Azar (al azar, nunca menos de 40) y 15 fichas de Ruleta. Probabilidades: 40 (45 %), 50 (25 %), 60 (13 %), 80 (9 %), 100 (6 %), 200 (2 %).', des_en: '40 to 200 Lucky tokens (random, never fewer than 40) and 15 Wheel tokens. Odds: 40 (45%), 50 (25%), 60 (13%), 80 (9%), 100 (6%), 200 (2%).' },
+  cofre_fichas3: { es: 'Cofre de fichas grande', en: 'Large token chest', des_es: 'De 40 a 100 fichas de Azar: te puede tocar cualquier número entre 40 y 100 (40, 45, 60, 87…), todos con la misma probabilidad. Más 15 fichas de Ruleta.', des_en: '40 to 100 Lucky tokens: you can get any number from 40 to 100 (40, 45, 60, 87…), all equally likely. Plus 15 Wheel tokens.' },
   ficha_x5: { es: '5 fichas de la suerte', en: '5 luck tokens', des_es: '5 fichas para la Ruleta del Azar.', des_en: '5 tokens for the Luck wheel.' },
   carreta_sum: { es: 'Carreta Pesada', en: 'Heavy Wagon', des_es: '+1 Carreta de Suministro: lleva recursos entre tus villas y carga botín.', des_en: '+1 Supply Wagon: carries resources between your villages and hauls loot.' },
   carretas_x10: { es: '10 Carretas de Suministro', en: '10 Supply Wagons', des_es: '+10 Carretas de Suministro para caravanas grandes.', des_en: '+10 Supply Wagons for big caravans.' },
@@ -1039,7 +1040,7 @@ var OBJETOS = {
   cofre_fichas2:   { icono: '🧰', inv: 'reliquia', fichasPack: { azar: 15, ruleta: 6 } },
   /* v12.76 (dueño: «a veces te dan 25, 30, 40, 50, 60, 100 … ponlo bien para que no se me quejen»): el grande sortea las fichas de Azar,
      NUNCA menos de 40 (lo de antes). [cantidad, probabilidad en %]. De media sale ~55. */
-  cofre_fichas3:   { icono: '🧰', inv: 'reliquia', fichasPack: { azar: 40, ruleta: 15, sorteo: [[40, 45], [50, 25], [60, 13], [80, 9], [100, 6], [200, 2]] } },
+  cofre_fichas3:   { icono: '🧰', inv: 'reliquia', fichasPack: { azar: 40, ruleta: 15, rango: [40, 100] } }, /* v12.78 (dueño): cualquier número de 40 a 100 (45, 60, 87…), todos igual de probables; media 70 */
   energia_heroe:   { icono: '⚡', inv: 'reliquia', efecto: 'expHeroe', n: 50 },
   carreta_sum:     { icono: '🐴', inv: 'tropas', efecto: 'carreta', n: 1 }, // v7.86
   carretas_x10:    { icono: '🐴', inv: 'tropas', efecto: 'carreta', n: 10 },
