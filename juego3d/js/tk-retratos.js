@@ -65,7 +65,10 @@
   st.textContent = '.tkret{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 44px;border-radius:9px;overflow:visible;background:linear-gradient(#3a2a14,#1c140a);border:2px solid #d9a94a;box-shadow:0 2px 5px rgba(0,0,0,.45);vertical-align:top}' +
     '.tkret img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;border-radius:7px}.tkret i{font-style:normal;font-size:24px}' +
     '.tkret-vip{position:absolute;right:-6px;bottom:-6px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:linear-gradient(#ffdf6b,#c8871f);color:#4a1d00;font:900 12px/20px system-ui,sans-serif;text-align:center;border:1.5px solid #fff3c4;box-shadow:0 1px 3px rgba(0,0,0,.5)}' +
-    '.tkret-chat{float:left;margin:2px 8px 2px 0}.chat-m.mio .tkret-chat{float:right;margin:2px 0 2px 8px}.chat-m.con-ret{min-height:50px;max-width:92%}' +
+    /* v13.12: el globo nunca se encoge (antes min-height dejaba que la lista los aplastara y se montaban) y el retrato va a un lado */
+    'html body .chat-lista .chat-m.con-ret{position:relative;flex:0 0 auto !important;min-height:56px;max-width:92%;padding-left:62px !important;box-sizing:border-box}' +
+    'html body .chat-lista .chat-m.con-ret.mio{padding-left:10px !important;padding-right:62px !important}' +
+    '.tkret-chat{position:absolute !important;left:7px;top:6px}.chat-m.mio .tkret-chat{left:auto;right:7px}' +
     '.tkret-perfil{width:100%;height:100%;border:0;box-shadow:none;background:none;border-radius:inherit}.tkret-perfil i{font-size:32px}.pf-avatar{cursor:pointer;overflow:hidden}' +
     '.tkret-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:8px}' +
     '.tkret-op{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border-radius:12px;background:rgba(255,248,230,.9);border:2px solid #d8c08a;cursor:pointer;min-height:44px}' +
