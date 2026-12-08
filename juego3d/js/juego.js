@@ -13984,6 +13984,9 @@ function abrirCompensar() {
     var bu = $('oi-usar'); if (bu) bu.addEventListener('click', function () { d.remove(); usarObjeto(k); });
   }
   var pestTiendaArriba = 'tienda';
+  /* v13.30 (dueño, vídeo de referencia): categorías del Inventario en una fila que se desliza con flechas ‹ › */
+  function flechasCats(h) { var m = function (d) { return '<button class="inv-flecha" onclick="var c=this.parentNode.querySelector(\'.tienda-tabs\');if(c)c.scrollBy({left:' + d + ',behavior:\'smooth\'})">' + (d < 0 ? '‹' : '›') + '</button>'; }; return '<div class="inv-cats">' + m(-160) + h + m(160) + '</div>'; }
+  function centrarCat() { setTimeout(function () { var a = document.querySelector('#panel .inv-cats .tienda-tabs .activo'); if (a) a.parentNode.scrollLeft = a.offsetLeft - a.parentNode.offsetLeft - a.parentNode.clientWidth / 2 + a.offsetWidth / 2; }, 0); } /* la categoría elegida siempre se ve */
   function catTiendaDe(k) {
     var it = TIENDA.filter(function (x) { return x.id === k; })[0]; if (it) return it.cat || 'varios';
     /* v9.49 (dueño): lo que se gana y no está en la tienda va a su categoría: los cofres ganados a Cofres (al abrirlos, lo de dentro se reparte en la suya) */
@@ -14020,15 +14023,16 @@ function abrirCompensar() {
   }
   function abrirPanelTienda() {
     if (pestTiendaArriba === 'mios') return abrirMisObjetos();
+    centrarCat();
     var cats = [['varios', L('Varios', 'Misc.')], ['acelerar', L('Acelerar', 'Speed up')], ['combate', L('Combate', 'Combat')], ['recursos', L('Recursos', 'Resources')], ['cofres', L('Cofres', 'Chests')]];
     var arriba = panelActual && panelActual.tipo === 'tienda' ? $('panel').scrollTop : 0;
-    var html = tabsTienda('objetos') + barraGemasTienda() + '<div class="subtabs tienda-tabs">' + cats.map(function (c) { var oferta = c[0] === 'cofres' && TIENDA.some(function (it) { return it.antes; }); return '<button data-accion="tienda-pest" data-p="' + c[0] + '" class="' + (c[0] === pestTienda ? 'activo' : '') + '">' + c[1] + (oferta ? ' <span class="mail-n">%</span>' : '') + '</button>'; }).join('') + '</div><div class="tienda-lista">';
+    var html = tabsTienda('objetos') + barraGemasTienda() + flechasCats('<div class="subtabs tienda-tabs">' + cats.map(function (c) { var oferta = c[0] === 'cofres' && TIENDA.some(function (it) { return it.antes; }); return '<button data-accion="tienda-pest" data-p="' + c[0] + '" class="' + (c[0] === pestTienda ? 'activo' : '') + '">' + c[1] + (oferta ? ' <span class="mail-n">%</span>' : '') + '</button>'; }).join('') + '</div>') + '<div class="tienda-lista">';
     TIENDA.map(function (it, i) { return [it, i]; }).filter(function (x) { return (x[0].cat || 'varios') === pestTienda && !tiendaOculta(x[0]); /* v12.82 */ }).sort(function (a, b) { if (pestTienda === 'acelerar') { var ga = /^inv_/.test(a[0].id) ? 1 : 0, gb = /^inv_/.test(b[0].id) ? 1 : 0; return ga - gb || a[0].gemas - b[0].gemas || a[1] - b[1]; } /* v9.54 (dueño): Acelerar en orden: primero los de todo, luego los Arcanos, cada grupo de menor a mayor */ return pestTienda === 'cofres' ? a[0].gemas - b[0].gemas || a[1] - b[1] : a[1] - b[1]; }).forEach(function (x) { /* v9.49 (dueño): los cofres de menor a mayor precio */
       var it = x[0], i = x[1];
       var o = OBJETOS[it.id], tiene = (estado.mochila && estado.mochila[it.id]) || 0;
       html += '<div class="fila-tienda"><span class="ft-ico' + (o.soloInv ? ' arcano' : '') + '" data-accion="obj-info" data-k="' + it.id + '">' + o.icono + '<i class="ft-i">i</i></span><span class="ft-info"><b>' + N(it.id) + '</b><small class="ft-tienes">' + L('Tienes: ', 'Owned: ') + (o.fichasPack ? formatoNumero(Math.max(0, estado.fichas || 0)) + ' 🪙 · ' + formatoNumero(Math.max(0, estado.fichasRul || 0)) + ' 🎡' : tiene) /* v9.48: en los cofres de fichas se ven tus fichas */ + '</small><small>' + D(it.id) + '</small>' +
-        '<span class="ft-precio">' + (it.antes ? '<s>' + it.antes + '</s> ' : '') + '<span class="ico gema"></span>' + it.gemas + (it.antes ? ' <i class="oferta">⏳ ' + L('Oferta', 'Offer') + '</i>' : '') + '</span></span>' +
-        '<button class="comprar verde" data-accion="comprar" data-i="' + i + '" data-gemas="' + it.gemas + '">' + L('Comprar', 'Buy') + '</button></div>';
+        (it.antes ? '<span class="ft-precio"><i class="oferta">⏳ ' + L('Oferta', 'Offer') + '</i></span>' : '') + '</span>' +
+        '<button class="comprar verde inv-precio" data-accion="comprar" data-i="' + i + '" data-gemas="' + it.gemas + '" aria-label="' + L('Comprar', 'Buy') + '">' + (it.antes ? '<s>' + it.antes + '</s>' : '') + '<span class="ico gema"></span>' + it.gemas + '</button></div>'; /* v13.30: precio en el botón dorado, como la vista previa aprobada */
     });
     html += '</div>';
     if (pestTienda !== 'combate') { abrirPanel(T('p_tienda'), html, { tipo: 'tienda' }); $('panel').classList.add('iv-panel', 'tg-panel'); $('panel').scrollTop = arriba; return; }
@@ -14069,6 +14073,7 @@ function abrirCompensar() {
       .catch(function (er) { if (er && er.code === 'tk/nombre-usado') consejoTemporal('🚫 ' + L('Ese nombre ya lo usa otro jugador. Ponle algo distinto (un número o un símbolo, por ejemplo *).', 'Another player already uses that name. Make it different (add a number or a symbol like *).')); else consejoTemporal(L('No se pudo cambiar el nombre. Revisa tu internet.', 'Could not change the name.')); sonar('error'); }); /* v11.88: nombres únicos */
   }
   function abrirMisObjetos() {
+    centrarCat();
     var cats = CATS_TIENDA, mios = Object.keys(estado.mochila || {}).filter(function (k) { return OBJETOS[k] && estado.mochila[k] > 0; });
     if (!cats.some(function (c) { return c[0] === pestTienda; })) pestTienda = 'varios';
     var fichL = fichasInv();
@@ -14078,7 +14083,7 @@ function abrirCompensar() {
     /* v10.42 (dueño): abrir Inventario borra el número del menú de abajo (99+): todo lo que hay ya se vio */
     var vI = vistos(); vI.mochila = copiaMochila(); vI.eq = idsPiezas(); if (diarioDisponible()) vI.diario = hoyTexto(); ponerBadge('badge-mochila', '');
     var antesVisto = JSON.stringify(vc[pestTienda] || {}); vc[pestTienda] = cantidadesDe(pestTienda); if (JSON.stringify(vc[pestTienda]) !== antesVisto) guardar();
-    var html = barraGemasTienda() + '<div class="subtabs tienda-tabs">' + cats.map(function (c) { var ya = vc[c[0]] || {}, ahora = cantidadesDe(c[0]), n = Object.keys(ahora).filter(function (k) { return ahora[k] > (ya[k] || 0); }).length; return '<button data-accion="tienda-pest" data-p="' + c[0] + '" class="' + (c[0] === pestTienda ? 'activo' : '') + '">' + c[1] + (n ? ' <span class="mail-n">' + n + '</span>' : '') + '</button>'; }).join('') + '</div><div class="lista">';
+    var html = barraGemasTienda() + flechasCats('<div class="subtabs tienda-tabs">' + cats.map(function (c) { var ya = vc[c[0]] || {}, ahora = cantidadesDe(c[0]), n = Object.keys(ahora).filter(function (k) { return ahora[k] > (ya[k] || 0); }).length; return '<button data-accion="tienda-pest" data-p="' + c[0] + '" class="' + (c[0] === pestTienda ? 'activo' : '') + '">' + c[1] + (n ? ' <span class="mail-n">' + n + '</span>' : '') + '</button>'; }).join('') + '</div>') + '<div class="lista">';
     var de = mios.filter(function (k) { return catTiendaDe(k) === pestTienda; });
     if (pestTienda === 'varios') fichL.forEach(function (f) { html += '<div class="fila-tienda"><span class="ft-ico">' + f.ico + '</span><span class="ft-info"><b>' + f.nom + '</b><small class="ft-tienes">' + L('Tienes: ', 'Owned: ') + formatoNumero(f.n) + '</small><small>' + f.des + '</small></span><button class="comprar naranja" data-accion="' + f.acc + '">' + L('Usar', 'Use') + '</button></div>'; });
     if (!de.length && !(pestTienda === 'varios' && fichL.length)) html += '<p class="nota">' + L('No tienes objetos de esta categoría. Cómpralos en la Tienda o gánalos jugando.', 'You have no items in this category. Buy them in the Shop or win them playing.') + '</p>';
@@ -14087,7 +14092,7 @@ function abrirCompensar() {
       html += '<div class="fila-tienda"><span class="ft-ico" data-accion="obj-info" data-k="' + k + '">' + o.icono + '<i class="ft-i">i</i></span><span class="ft-info"><b>' + N(k) + '</b><small class="ft-tienes">' + L('Tienes: ', 'Owned: ') + cantObj(k, estado.mochila[k]) + '</small><small>' + D(k) + '</small></span>' +
         '<button class="comprar naranja" data-accion="usar" data-obj="' + k + '">' + L('Usar', 'Use') + '</button></div>';
     });
-    abrirPanel(T('p_tienda'), html + '</div>', { tipo: 'tienda' }); $('panel').classList.add('iv-panel', 'tg-panel', 'mo-panel'); // v7.86: una tarjeta por fila, como Tienda → Objetos
+    abrirPanel(L('Inventario', 'Inventory'), html + '</div>', { tipo: 'tienda' }); $('panel').classList.add('iv-panel', 'tg-panel', 'mo-panel'); /* v13.30: título «Inventario» */ // v7.86: una tarjeta por fila, como Tienda → Objetos
   }
   // ---------- tienda de gemas (paquetes propios; todavía no se cobra dinero real) ----------
   /* v9.47 (dueño: «estamos dando muchas gemas»): precios y gemas nuevos que pidió el dueño. El «extra» se cuenta sobre el paquete de US$ 4,99 */

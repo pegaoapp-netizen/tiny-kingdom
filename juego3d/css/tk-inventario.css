@@ -1,0 +1,67 @@
+/* v13.30 (dueño: «súbelo», vista previa aprobada del Inventario con los colores del juego):
+   Tienda › Objetos y Mis objetos con la organización del vídeo de referencia: categorías en fila con flechas ‹ ›,
+   una tarjeta por objeto (icono con la «i», nombre, «Tienes: X») y el botón a la derecha:
+   precio en píldora dorada con la gema (Tienda), «Usar» verde (Mis objetos). Solo estilo: no cambia ninguna regla del juego.
+   Solo afecta a #panel.tg-panel (Tienda/Inventario). Para volver atrás, quita su <link> en index.html. */
+
+/* ---- categorías con flechas ---- */
+html body #panel#panel#panel.tg-panel .inv-cats { display: flex; align-items: center; gap: 4px; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 2px solid #b8925a; }
+html body #panel#panel#panel.tg-panel .inv-flecha { flex: 0 0 30px; height: 36px; padding: 0; border-radius: 8px; border: 2px solid #6b4423; background: linear-gradient(#fdf6e6, #e8d3a6) !important;
+  font: 700 22px/1 'Fredoka', system-ui, sans-serif !important; color: #5a3416 !important; -webkit-text-fill-color: #5a3416 !important; cursor: pointer; box-shadow: 0 2px 0 rgba(90,52,22,.35); }
+html body #panel#panel#panel.tg-panel .inv-flecha:active { transform: translateY(2px); box-shadow: none; }
+html body #panel#panel#panel.tg-panel .inv-cats .tienda-tabs { flex: 1 1 auto; min-width: 0; display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; overflow-y: visible;
+  scrollbar-width: none; margin: 0 !important; padding: 10px 6px 4px !important; gap: 6px !important; }
+html body #panel#panel#panel.tg-panel .inv-cats .tienda-tabs::-webkit-scrollbar { display: none; }
+html body #panel#panel#panel.tg-panel .inv-cats .tienda-tabs button { position: relative; flex: 0 0 auto !important; min-width: 78px; padding: 6px 12px !important; font-size: 15px !important; white-space: nowrap; overflow: visible; }
+html body #panel#panel#panel.tg-panel .inv-cats .tienda-tabs .mail-n { position: absolute; top: -9px; right: -6px; min-width: 18px; height: 18px; line-height: 15px; padding: 0 4px; border-radius: 9px;
+  background: #c0392b !important; border: 2px solid #fff3d6; color: #fff !important; -webkit-text-fill-color: #fff !important; font-size: 11px !important; font-weight: 700 !important; }
+
+/* ---- gemas y «Más»: píldora dorada ---- */
+html body #panel#panel#panel.tg-panel .tienda-saldo { background: linear-gradient(180deg, #fff3b8 0%, #f6cf55 45%, #dca22a 100%) !important; border: 2px solid #8a5a12 !important; border-radius: 999px !important;
+  padding: 3px 4px 3px 12px !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 2px 0 rgba(90,52,22,.4) !important; }
+html body #panel#panel#panel.tg-panel .tienda-saldo b { color: #3b1d0a !important; font-size: 16px; }
+
+/* ---- tarjeta de cada objeto ---- */
+html body #panel#panel#panel.tg-panel .fila-tienda { display: flex !important; flex-direction: row !important; align-items: center !important; gap: 10px !important; text-align: left !important;
+  width: auto !important; padding: 9px 10px !important; margin: 0 0 10px !important; }
+html body #panel#panel#panel.tg-panel .ft-ico { flex: 0 0 58px !important; width: 58px; height: 58px !important; font-size: 32px; border-radius: 10px !important;
+  background: radial-gradient(circle at 50% 40%, #fff6dc, #e2c690) !important; border: 2px solid #a0703c !important; overflow: visible; }
+html body #panel#panel#panel.tg-panel .ft-ico.arcano { background: radial-gradient(circle at 50% 40%, #f1e6ff, #c9b0ec) !important; border-color: #6a3fb0 !important; }
+html body #panel#panel#panel.tg-panel .ft-ico img.ico-obj { width: 50px; height: 50px; }
+html body #panel#panel#panel.tg-panel .ft-i { left: -7px !important; top: -7px !important; right: auto !important; bottom: auto !important; width: 20px !important; height: 20px !important;
+  border: 2px solid #fff3d6; background: linear-gradient(#5aa2ff, #2a64c8) !important; color: #fff !important; -webkit-text-fill-color: #fff !important; font: 700 12px/16px Georgia, serif !important; }
+html body #panel#panel#panel.tg-panel .ft-info { flex: 1 1 auto; min-width: 0; gap: 2px !important; }
+html body #panel#panel#panel.tg-panel .ft-info b { font-size: 16px !important; color: #2a1505 !important; line-height: 1.15; white-space: normal; }
+html body #panel#panel#panel.tg-panel .ft-info .ft-tienes { font-size: 13px !important; font-weight: 500 !important; color: #6a4e2c !important; }
+/* la explicación larga se ve tocando la «i» */
+html body #panel#panel#panel.tg-panel .ft-info small:not(.ft-tienes) { display: none !important; }
+html body #panel#panel#panel.tg-panel .ft-precio { margin-top: 2px; }
+html body #panel#panel#panel.tg-panel .ft-precio .oferta { display: inline-block; margin: 0 !important; padding: 1px 7px !important; border-radius: 3px !important; background: #ec8f8f !important;
+  border: 1px solid rgba(0,0,0,.25); font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: .05em; text-transform: uppercase; color: #2d1a0b !important; -webkit-text-fill-color: #2d1a0b !important; }
+
+/* ---- botones ---- */
+html body #panel#panel#panel.tg-panel .fila-tienda .comprar { flex: 0 0 auto !important; min-width: 96px; margin: 0 0 0 auto !important; padding: 7px 12px !important; border-radius: 999px !important;
+  font: 600 16px 'Fredoka', system-ui, sans-serif !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+html body #panel#panel#panel.tg-panel .fila-tienda .comprar.inv-precio { background: linear-gradient(180deg, #fff3b8 0%, #f6cf55 45%, #dca22a 100%) !important; border: 2px solid #8a5a12 !important;
+  color: #3b1d0a !important; -webkit-text-fill-color: #3b1d0a !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 2px 0 rgba(90,52,22,.4) !important; }
+html body #panel#panel#panel.tg-panel .fila-tienda .comprar.inv-precio * { color: #3b1d0a !important; -webkit-text-fill-color: #3b1d0a !important; }
+html body #panel#panel#panel.tg-panel .fila-tienda .comprar.inv-precio s { font-size: 12px; color: #7a2a1a !important; -webkit-text-fill-color: #7a2a1a !important; margin-right: 2px; }
+html body #panel#panel#panel.tg-panel .fila-tienda .comprar.inv-precio .ico.gema { width: 1.2em; height: 1.2em; }
+html body #panel#panel#panel.mo-panel .fila-tienda .comprar { background: linear-gradient(#5fd35a, #2c9a2a) !important; border: 2px solid #1c661a !important; color: #fff !important; -webkit-text-fill-color: #fff !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.4) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 2px 0 rgba(28,102,26,.6) !important; }
+html body #panel#panel#panel.tg-panel .fila-tienda .comprar:active { transform: translateY(2px); }
+
+@media (max-width: 380px) {
+  html body #panel#panel#panel.tg-panel .ft-ico { flex-basis: 50px !important; width: 50px; height: 50px !important; }
+  html body #panel#panel#panel.tg-panel .ft-info b { font-size: 14.5px !important; }
+  html body #panel#panel#panel.tg-panel .fila-tienda .comprar { min-width: 80px; font-size: 14.5px !important; padding: 6px 9px !important; }
+}
+
+/* ajustes tras probar en el juego (390×844) */
+html body #panel#panel#panel.tg-panel .inv-cats { width: 100%; max-width: 100%; box-sizing: border-box; }
+html body #panel#panel#panel.tg-panel .inv-cats .tienda-tabs { flex: 1 1 0 !important; width: 0 !important; max-width: none !important; }
+html body #panel#panel#panel.mo-panel .lista { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html body #panel#panel#panel.mo-panel .fila-tienda button.comprar:not(.rojo):not(:disabled) { background: linear-gradient(#5fd35a, #2c9a2a) !important; border: 2px solid #1c661a !important; border-radius: 999px !important;
+  color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 1px rgba(0,0,0,.4) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 2px 0 rgba(28,102,26,.6) !important; }
+html body #panel#panel#panel.tg-panel .inv-cats .tienda-tabs { overflow-x: auto !important; overflow-y: hidden !important; }
+html body #panel#panel#panel.tg-panel .inv-flecha { position: relative; z-index: 2; }
