@@ -20,7 +20,7 @@
       des: ['Gana quien más tropas entrene mientras dure.', 'Whoever trains the most troops while it lasts wins.'], unidad: ['tropas', 'troops'] },
     /* v12.75 (dueño: «un torneo de si compras … tres cofres … se les da uno … mientras más compren más ganarán»): oferta 3 + 1 del Cofre de fichas grande */
     cof: { ico: '🧰', es: 'Oferta 3 + 1 de cofres', en: '3 + 1 chest deal', c1: '#6a3a8a', c2: '#2c1240', sinTabla: true,
-      des: ['Por cada 3 Cofres de fichas grandes que compres, te regalamos 1 (cada uno trae de 40 a 500 fichas de Azar y 15 de Ruleta). ¡Cuantos más compres, más ganas!', 'For every 3 Large token chests you buy, you get 1 free (each has 40 to 500 Lucky tokens and 15 Wheel tokens). The more you buy, the more you win!'], unidad: ['cofres', 'chests'] },
+      des: ['Por cada 3 Cofres de fichas grandes que compres, te regalamos 1 al terminar la oferta (cada uno trae de 40 a 500 fichas de Azar y 15 de Ruleta). ¡Cuantos más compres, más ganas!', 'For every 3 Large token chests you buy, you get 1 free when the deal ends (each has 40 to 500 Lucky tokens and 15 Wheel tokens). The more you buy, the more you win!'], unidad: ['cofres', 'chests'] },
     /* v13.07 (dueño: «un botón para la ruleta y uno para el azar y que yo escoja igual los premios y el tiempo»): el dueño abre la Ruleta y el Azar Premium cuando quiera */
     rul: { ico: '🎡', es: 'Ruleta', en: 'Wheel', c1: '#8a6a1a', c2: '#3d2a08', sinTabla: true, juego: 'ruleta',
       des: ['¡La Ruleta está abierta! Gira y gana cofres, aceleradores y llaves del Galeón.', 'The Wheel is open! Spin to win chests, speed-ups and Galleon keys.'], unidad: ['tiradas', 'spins'] },
@@ -127,6 +127,7 @@
     if (!J() || !J().listo() || !uid() || !window.TkSeguridad || !TkSeguridad.puesto) return; var ahora = Date.now();
     evs.forEach(function (e) {
       var m = mio(e.id); if (m.cob || estadoDe(e, ahora) !== 'fin' || revisando[e.id] || ahora - e.fin > 10 * DIA) return;
+      if (e.tipo === 'cof') { pagarCof(e, m); return; } /* v13.08: los cofres de regalo de la oferta 3 + 1 se dan al terminar */
       if (TIPOS[e.tipo].sinTabla || (e.tipo !== 'liq' && !(m.p > 0))) { m.cob = 1; return; } /* no jugó: nada que cobrar */
       if (J().ocupado()) return;
       revisando[e.id] = 1;
@@ -218,7 +219,7 @@
   function txtDura(h) { return h < 24 ? h + ' h' : (h / 24) + ' ' + (h === 24 ? L('día', 'day') : L('días', 'days')); }
   function seccionPremios() {
     if (TIPOS[form.tipo].juego) return '<b>' + L('4. Premios', '4. Prizes') + '</b><small class="nota">' + L('Cuánto da cada premio mientras esté abierto (Normal = lo de siempre). Sin gemas.', 'How much each prize gives while it is open (Normal = as usual). No gems.') + '</small><div class="tkev-tipos tkev-dias">' + MULTS.map(function (m) { return '<button data-tkev="mult" data-m="' + m + '" class="' + (form.mult === m ? 'activo' : '') + '">' + (m === 1 ? L('Normal', 'Normal') : '×' + m) + '</button>'; }).join('') + '</div>';
-    if (form.tipo === 'cof') return '<p class="nota">🧰 ' + L('Aquí no hay tabla: cada jugador que compre 3 Cofres de fichas grandes (229 💎 cada uno) recibe 1 gratis al momento, y así cada 3.', 'No standings here: every player who buys 3 Large token chests (229 💎 each) gets 1 free right away, and so on every 3.') + '</p>';
+    if (form.tipo === 'cof') return '<p class="nota">🧰 ' + L('Aquí no hay tabla: cada jugador que compre 3 Cofres de fichas grandes (229 💎 cada uno) recibe 1 gratis cuando termina la oferta, y así cada 3.', 'No standings here: every player who buys 3 Large token chests (229 💎 each) gets 1 free right away, and so on every 3.') + '</p>';
     return '<b>' + L('4. Premios', '4. Prizes') + '</b><small class="nota">' + L('Tamaño (oro, aceleradores, cofres, botellas…).', 'Size (gold, speed-ups, chests, flasks…).') + '</small><div class="tkev-tipos tkev-dias">' + MULTS.map(function (m) { return '<button data-tkev="mult" data-m="' + m + '" class="' + (form.mult === m ? 'activo' : '') + '">' + (m === 1 ? L('Normal', 'Normal') : '×' + m) + '</button>'; }).join('') + '</div>' +
       '<small class="nota">💎 ' + L('Gemas para el podio (el 2.º lleva el 60 % y el 3.º el 40 %)', 'Gems for the podium (2nd gets 60 %, 3rd 40 %)') + (form.tipo === 'ali' ? L(' · en Alianza, cada miembro de esas alianzas', ' · in Alliance, every member of those alliances') : '') + '</small><div class="tkev-tipos tkev-dias">' + GEMAS.map(function (g) { return '<button data-tkev="gemas" data-g="' + g + '" class="' + (form.gemas === g ? 'activo' : '') + '">' + (g ? '💎 ' + g : L('Sin gemas', 'No gems')) + '</button>'; }).join('') + '</div>' +
       '<small class="nota">' + L('Premio especial para el 1.º', 'Special prize for 1st place') + (form.tipo === 'ali' ? L(' (cada miembro de la alianza ganadora)', ' (every member of the winning alliance)') : '') + '</small><div class="tkev-tipos tkev-extras">' + Object.keys(EXTRAS).map(function (k) { return '<button data-tkev="extra" data-x="' + k + '" class="' + (form.extra === k ? 'activo' : '') + '"><i>' + EXTRAS[k][2] + '</i><span>' + esc(L(EXTRAS[k][0], EXTRAS[k][1])) + '</span></button>'; }).join('') + '</div>' +
@@ -242,22 +243,31 @@
     var reloj = st === 'prox' ? [L('Empieza en', 'Starts in'), J().fmtLargo((e.ini - ahora) / 1000)] : st === 'ya' ? [L('Termina en', 'Ends in'), J().fmtLargo((e.fin - ahora) / 1000)] : [L('Terminado', 'Finished'), fecha(e.fin)];
     J().abrirPanel('🏆 ' + L('Torneos', 'Tournaments'), J().volver(c.ico + ' ' + nombre(e)) + '<div id="tkev-vista">' +
       '<div class="ev-cab"><div class="ev-ico">' + c.ico + '</div><div class="ev-dat"><b>' + esc(nombre(e)) + '</b><small>' + esc(L(c.des[0], c.des[1])) + '</small><div class="ev-reloj"><span>' + reloj[0] + '</span><b>⏳ ' + esc(reloj[1]) + '</b></div></div></div>' +
-      '<div class="ev-tuyo"><small>' + L('Has comprado: ', 'You bought: ') + n + ' · ' + L('regalados: ', 'free: ') + (m.gratis || 0) + '</small>' +
-      (st === 'ya' ? '<p class="nota">' + L('Te faltan ', 'You need ') + falta + L(' para el siguiente gratis.', ' more for the next free one.') + '</p>' : '') +
+      '<div class="ev-tuyo"><small>' + L('Has comprado: ', 'You bought: ') + n + ' · ' + (st === 'fin' ? L('regalados: ', 'free: ') + (m.gratis || 0) : L('regalos al terminar: ', 'free at the end: ') + Math.max(0, Math.floor(n / 3) - (m.gratis || 0))) + '</small>' +
+      (st === 'ya' ? '<p class="nota">' + L('Te faltan ', 'You need ') + falta + L(' para el siguiente gratis. Los cofres de regalo te llegan cuando termina la oferta.', ' more for the next free one. Free chests arrive when the deal ends.') + '</p>' : '') +
       '<p class="nota">' + L('Cómpralos en la Tienda › Varios › Cofre de fichas grande (229 💎). Cuentan solo los que compres mientras dure la oferta.', 'Buy them in Shop › Misc › Large token chest (229 💎). Only those bought while the deal lasts count.') + '</p>' +
       '<p class="nota">' + L('Cofres de fichas: pequeño 39 💎 = 5 de Azar + 2 de Ruleta · mediano 99 💎 = 15 + 6 · grande 229 💎 = de 40 a 500 + 15.', 'Token chests: small 39 💎 = 5 Lucky + 2 Wheel · medium 99 💎 = 15 + 6 · large 229 💎 = 40 to 500 + 15.') + '</p></div></div>');
   }
-  /* la tienda avisa de cada compra; cada 3 Cofres de fichas grandes, 1 gratis (al momento) */
+  /* la tienda avisa de cada compra. v13.08 (dueño: «ese cofre lo tiene que dar el torneo cuando termina, no cuando lo compran»):
+     mientras dura la oferta solo se cuentan las compras; al terminar, cada 3 Cofres de fichas grandes comprados = 1 de regalo */
   function compro(id, n) {
-    if (id !== 'cofre_fichas3' || !(n > 0) || !J()) return; var ahora = Date.now();
+    if (id !== 'cofre_fichas3' || !(n > 0) || !J()) return; var ahora = Date.now(), hay = false;
     evs.forEach(function (e) {
       if (e.tipo !== 'cof' || estadoDe(e, ahora) !== 'ya') return; var m = mio(e.id);
-      m.compras = (m.compras || 0) + n; var toca = Math.floor(m.compras / 3) - (m.gratis || 0); if (!(toca > 0)) return;
-      m.gratis = (m.gratis || 0) + toca; J().darCofreFichas(toca); J().guardar();
-      J().correo('correo', '🧰 ' + L('¡Cofre de regalo! ', 'Free chest! ') + toca + ' × ' + L('Cofre de fichas grande', 'Large token chest'), L('Torneos', 'Tournaments'),
-        '<p>' + L('Por la oferta 3 + 1: llevas ', 'From the 3 + 1 deal: you bought ') + m.compras + L(' comprados y ', ' and got ') + m.gratis + L(' gratis.', ' free.') + '</p><p>' + L('Las fichas ya están en Azar y Ruleta.', 'The tokens are already in Lucky and Wheel.') + '</p>');
-      setTimeout(function () { J().consejo('🧰 ' + L('¡Oferta 3 + 1! Te regalamos ', '3 + 1 deal! You got ') + toca + ' ' + L('Cofre de fichas grande', 'Large token chest') + ' 🎁'); }, 1500);
+      m.compras = (m.compras || 0) + n; hay = true; var falta = 3 - (m.compras % 3);
+      setTimeout(function () { J().consejo('🧰 ' + L('Oferta 3 + 1: llevas ', '3 + 1 deal: you bought ') + m.compras + ' · ' + L('regalos al terminar: ', 'free at the end: ') + Math.floor(m.compras / 3) + (falta < 3 ? ' · ' + L('te faltan ', 'need ') + falta + L(' para el siguiente', ' for the next') : '')); }, 1500);
     });
+    if (hay) J().guardar();
+  }
+  var pagandoCof = {};
+  function pagarCof(e, m) {
+    var toca = Math.floor((m.compras || 0) / 3) - (m.gratis || 0);
+    if (!(toca > 0)) { m.cob = 1; return; }
+    if (J().ocupado() || pagandoCof[e.id]) return; pagandoCof[e.id] = 1;
+    m.gratis = (m.gratis || 0) + toca; m.cob = 1; J().darCofreFichas(toca); J().guardar(); /* primero se apunta y se guarda: nunca se da dos veces */
+    J().correo('correo', '🧰 ' + L('¡Cofres de regalo! ', 'Free chests! ') + toca + ' × ' + L('Cofre de fichas grande', 'Large token chest'), L('Torneos', 'Tournaments'),
+      '<p>' + L('Terminó la oferta 3 + 1: compraste ', 'The 3 + 1 deal ended: you bought ') + m.compras + L(' y te regalamos ', ' and you get ') + toca + '.</p><p>' + L('Las fichas ya están en Azar y Ruleta.', 'The tokens are already in Lucky and Wheel.') + '</p>');
+    J().recompensas('🧰 ' + L('Oferta 3 + 1 terminada', '3 + 1 deal ended'), [{ ico: '🧰', n: toca, nom: L('Cofre de fichas grande', 'Large token chest') }], function () {});
   }
   function aLocal(ms) { var d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
   function panelDueno() {
