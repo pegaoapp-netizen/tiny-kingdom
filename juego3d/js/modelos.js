@@ -910,6 +910,9 @@ var M = (function () {
       x.beginPath(); x.moveTo(10, 8); x.lineTo(54, 8); x.lineTo(54, 30); x.quadraticCurveTo(54, 50, 32, 60); x.quadraticCurveTo(10, 50, 10, 30); x.closePath();
       var g = x.createLinearGradient(0, 8, 0, 60); g.addColorStop(0, '#5a3a1c'); g.addColorStop(1, '#25160a'); x.fillStyle = g; x.fill();
       x.lineWidth = 4; x.strokeStyle = '#f2c45a'; x.stroke();
+      /* v13.13 (dueño): después del 30 son estrellas: ★1 … ★15 (no «31 … 45») */
+      var nn = typeof NIVEL_NUM === 'number' && n > NIVEL_NUM ? n - NIVEL_NUM : 0;
+      if (nn) { x.fillStyle = '#ffd75e'; x.font = '900 17px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('★', 32, 19); x.fillStyle = '#ffe9a6'; x.font = '900 22px system-ui, sans-serif'; x.fillText(String(nn), 32, 38); return; }
       x.fillStyle = '#ffe9a6'; x.font = '900 ' + (n >= 100 ? 20 : 26) + 'px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 32, 31);
     }
   function insigniaNivel(n) {

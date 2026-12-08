@@ -17,7 +17,7 @@
     liq: { ico: '⚔️', es: 'Torneo de Liquidación', en: 'Kill Tournament', c1: '#7a2a2a', c2: '#3a0e0e',
       des: ['Gana quien más tropas enemigas derrote atacando. Lo cuenta el juez de batallas.', 'Whoever defeats the most enemy troops by attacking wins. The battle judge counts it.'], unidad: ['de liquidación', 'kill points'] },
     ent: { ico: '🛡️', es: 'Torneo de Entrenamiento', en: 'Training Tournament', c1: '#2f7a3a', c2: '#123d1a',
-      des: ['Gana quien más tropas entrene mientras dure.', 'Whoever trains the most troops while it lasts wins.'], unidad: ['tropas', 'troops'] },
+      des: ['Gana quien más tropas entrene mientras dure. Solo cuentan las tropas entrenadas (acelerar no suma aquí).', 'Whoever trains the most troops while it lasts wins. Only trained troops count (speed-ups do not score here).'], unidad: ['tropas', 'troops'] },
     /* v12.75 (dueño: «un torneo de si compras … tres cofres … se les da uno … mientras más compren más ganarán»): oferta 3 + 1 del Cofre de fichas grande */
     cof: { ico: '🧰', es: 'Oferta 3 + 1 de cofres', en: '3 + 1 chest deal', c1: '#6a3a8a', c2: '#2c1240', sinTabla: true,
       des: ['Por cada 3 Cofres de fichas grandes que compres, te regalamos 1 al terminar la oferta (cada uno trae de 40 a 500 fichas de Azar y 15 de Ruleta). ¡Cuantos más compres, más ganas!', 'For every 3 Large token chests you buy, you get 1 free when the deal ends (each has 40 to 500 Lucky tokens and 15 Wheel tokens). The more you buy, the more you win!'], unidad: ['cofres', 'chests'] },
@@ -27,7 +27,7 @@
     aza: { ico: '🎲', es: 'Azar Premium', en: 'Premium Lucky', c1: '#5a2a7a', c2: '#220e33', sinTabla: true, juego: 'premium',
       des: ['¡El Azar Premium está abierto! Abre cofres con tus fichas de Azar y gana premios mejores.', 'Premium Lucky is open! Open chests with your Lucky tokens and win better prizes.'], unidad: ['cofres', 'chests'] },
     ali: { ico: '🤝', es: 'Torneo de Alianza', en: 'Alliance Tournament', c1: '#2a5a7a', c2: '#0e2a3a',
-      des: ['Gana la alianza que más puntos sume entre todos sus miembros: entrenar, acelerar, construir y atacar.', 'The alliance whose members score the most wins: train, speed up, build and attack.'], unidad: ['puntos', 'points'] }
+      des: ['Gana la alianza que más puntos sume entre todos sus miembros: entrenar (2 por tropa), acelerar (5 cada vez), construir (25 por obra) y atacar (120 por ataque).', 'The alliance whose members score the most wins: train (2 per troop), speed up (5 each time), build (25 per build) and attack (120 per attack).'], unidad: ['puntos', 'points'] }
   };
   /* premios por el puesto de tu ALIANZA (cada miembro que sumó). El oro y los relojes son los mismos que PREMIO_ORO.Ali de nube/functions/seguridad/guardian.js */
   var PREMIOS_AL = [
