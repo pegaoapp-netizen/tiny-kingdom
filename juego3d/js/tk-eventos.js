@@ -12,7 +12,7 @@
   function L(es, en) { return J() ? J().L(es, en) : es; }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n) { return J() ? J().num(Math.round(n || 0)) : String(Math.round(n || 0)); }
-  var DIA = 86400000, ID = /^ev(liq|ent|ali|cof)[0-9]{8}$/;
+  var DIA = 86400000, ID = /^ev(liq|ent|ali|cof|rul|aza)[0-9]{8}$/;
   var TIPOS = {
     liq: { ico: '⚔️', es: 'Torneo de Liquidación', en: 'Kill Tournament', c1: '#7a2a2a', c2: '#3a0e0e',
       des: ['Gana quien más tropas enemigas derrote atacando. Lo cuenta el juez de batallas.', 'Whoever defeats the most enemy troops by attacking wins. The battle judge counts it.'], unidad: ['de liquidación', 'kill points'] },
@@ -21,6 +21,11 @@
     /* v12.75 (dueño: «un torneo de si compras … tres cofres … se les da uno … mientras más compren más ganarán»): oferta 3 + 1 del Cofre de fichas grande */
     cof: { ico: '🧰', es: 'Oferta 3 + 1 de cofres', en: '3 + 1 chest deal', c1: '#6a3a8a', c2: '#2c1240', sinTabla: true,
       des: ['Por cada 3 Cofres de fichas grandes que compres, te regalamos 1 (cada uno trae de 40 a 500 fichas de Azar y 15 de Ruleta). ¡Cuantos más compres, más ganas!', 'For every 3 Large token chests you buy, you get 1 free (each has 40 to 500 Lucky tokens and 15 Wheel tokens). The more you buy, the more you win!'], unidad: ['cofres', 'chests'] },
+    /* v13.07 (dueño: «un botón para la ruleta y uno para el azar y que yo escoja igual los premios y el tiempo»): el dueño abre la Ruleta y el Azar Premium cuando quiera */
+    rul: { ico: '🎡', es: 'Ruleta', en: 'Wheel', c1: '#8a6a1a', c2: '#3d2a08', sinTabla: true, juego: 'ruleta',
+      des: ['¡La Ruleta está abierta! Gira y gana cofres, aceleradores y llaves del Galeón.', 'The Wheel is open! Spin to win chests, speed-ups and Galleon keys.'], unidad: ['tiradas', 'spins'] },
+    aza: { ico: '🎲', es: 'Azar Premium', en: 'Premium Lucky', c1: '#5a2a7a', c2: '#220e33', sinTabla: true, juego: 'premium',
+      des: ['¡El Azar Premium está abierto! Abre cofres con tus fichas de Azar y gana premios mejores.', 'Premium Lucky is open! Open chests with your Lucky tokens and win better prizes.'], unidad: ['cofres', 'chests'] },
     ali: { ico: '🤝', es: 'Torneo de Alianza', en: 'Alliance Tournament', c1: '#2a5a7a', c2: '#0e2a3a',
       des: ['Gana la alianza que más puntos sume entre todos sus miembros: entrenar, acelerar, construir y atacar.', 'The alliance whose members score the most wins: train, speed up, build and attack.'], unidad: ['puntos', 'points'] }
   };
@@ -52,7 +57,7 @@
   }
   function tablaDe(e) { return tabla(e.tipo).map(function (p, i) { return ajustar(p, e, i === 0); }); }
   function premio(tipo, pos, e) { var t = tabla(tipo), i = 0; while (i < t.length - 1 && pos > t[i].hasta) i++; return ajustar(t[i], e, i === 0); }
-  function txtPremios(e) { if (e.tipo === 'cof') return '🧰 3 + 1'; var m = multDe(e), x = extraDe(e), g = gemasDe(e); return '🎁 ' + L('Premios ×', 'Prizes ×') + m + (g ? ' · 💎 ' + g + L(' al 1.º', ' for 1st') : '') + (x ? ' · ' + EXTRAS[x][2] + ' ' + L(EXTRAS[x][0], EXTRAS[x][1]) + L(' al 1.º', ' for 1st') : ''); }
+  function txtPremios(e) { if (e.tipo === 'cof') return '🧰 3 + 1'; if (TIPOS[e.tipo].juego) return '🎁 ' + L('Premios ×', 'Prizes ×') + multDe(e); var m = multDe(e), x = extraDe(e), g = gemasDe(e); return '🎁 ' + L('Premios ×', 'Prizes ×') + m + (g ? ' · 💎 ' + g + L(' al 1.º', ' for 1st') : '') + (x ? ' · ' + EXTRAS[x][2] + ' ' + L(EXTRAS[x][0], EXTRAS[x][1]) + L(' al 1.º', ' for 1st') : ''); }
   function nombre(e) { var c = TIPOS[e.tipo]; return L(c.es, c.en); }
 
   // ---------- la lista de la nube ----------
@@ -84,7 +89,7 @@
       mio(e.id).visto = 1; cambio = true; var c = TIPOS[e.tipo];
       J().correo('correo', c.ico + ' ' + L('¡Nuevo torneo! ', 'New tournament! ') + nombre(e), L('Torneos', 'Tournaments'),
         '<p><b>' + esc(nombre(e)) + '</b></p><p>' + esc(L(c.des[0], c.des[1])) + '</p>' + J().informe([[L('Empieza', 'Starts'), esc(fecha(e.ini))], [L('Termina', 'Ends'), esc(fecha(e.fin))]]) +
-        '<p>' + L('Míralo en Clasificación › Torneos. ¡Premios para todos los que sumen!', 'See it in Ranking › Tournaments. Prizes for everyone who scores!') + '</p>');
+        '<p>' + (c.juego ? L('Ábrelo desde Clasificación › Torneos o desde su botón en la pantalla.', 'Open it from Ranking › Tournaments or from its button on screen.') + (multDe(e) > 1 ? ' ' + L('¡Premios ×', 'Prizes ×') + multDe(e) + '!' : '') : L('Míralo en Clasificación › Torneos. ¡Premios para todos los que sumen!', 'See it in Ranking › Tournaments. Prizes for everyone who scores!')) + '</p>');
     });
     Object.keys(d).forEach(function (k) { if (!evs.some(function (e) { return e.id === k; }) && d[k].cob) delete d[k]; }); /* lo viejo se olvida */
     if (cambio) J().guardar();
@@ -108,7 +113,7 @@
   function publicar() {
     if (!uid() || !window.TkSeguridad || !TkSeguridad.puntos) return; var ahora = Date.now(), s = J().estado();
     evs.forEach(function (e) {
-      if (e.tipo === 'liq' || e.tipo === 'cof' || estadoDe(e, ahora) !== 'ya') return; var m = mio(e.id);
+      if (e.tipo === 'liq' || TIPOS[e.tipo].sinTabla || estadoDe(e, ahora) !== 'ya') return; var m = mio(e.id);
       if (m.reg && m.pub === Math.round(m.p || 0)) return;
       var p = Math.round(m.p || 0);
       TkSeguridad.puntos('torneos', e.id, { nombre: Cuentas.nombrePublico(), puntos: Math.min(1e15, p), alianza: s.alianza || null, actualizado: ahora })
@@ -122,7 +127,7 @@
     if (!J() || !J().listo() || !uid() || !window.TkSeguridad || !TkSeguridad.puesto) return; var ahora = Date.now();
     evs.forEach(function (e) {
       var m = mio(e.id); if (m.cob || estadoDe(e, ahora) !== 'fin' || revisando[e.id] || ahora - e.fin > 10 * DIA) return;
-      if (e.tipo === 'cof' || (e.tipo !== 'liq' && !(m.p > 0))) { m.cob = 1; return; } /* no jugó: nada que cobrar */
+      if (TIPOS[e.tipo].sinTabla || (e.tipo !== 'liq' && !(m.p > 0))) { m.cob = 1; return; } /* no jugó: nada que cobrar */
       if (J().ocupado()) return;
       revisando[e.id] = 1;
       TkSeguridad.puesto('torneos', e.id).then(function (r) {
@@ -162,6 +167,7 @@
   function abrir(id) {
     var e = evs.filter(function (x) { return x.id === id; })[0];
     if (e && e.tipo === 'cof') { pintarCof(e); return; }
+    if (e && TIPOS[e.tipo].juego) { if (estadoDe(e) === 'ya' && J().abrirJuegoEv) { J().abrirJuegoEv(TIPOS[e.tipo].juego); return; } pintarJuego(e); return; }
     if (!e) { J().abrirPanel('🏆 ' + L('Ranking', 'Ranking'), J().volver('') + '<p class="nota">' + L('Ese torneo ya no está.', 'That tournament is gone.') + '</p>'); return; }
     if (vista.id !== id) { vista = { id: id, lista: [], pag: 0, premios: false, cargado: false }; }
     pintar(e);
@@ -211,11 +217,24 @@
   var DURAS = [2, 6, 12, 24, 48, 72, 168];
   function txtDura(h) { return h < 24 ? h + ' h' : (h / 24) + ' ' + (h === 24 ? L('día', 'day') : L('días', 'days')); }
   function seccionPremios() {
+    if (TIPOS[form.tipo].juego) return '<b>' + L('4. Premios', '4. Prizes') + '</b><small class="nota">' + L('Cuánto da cada premio mientras esté abierto (Normal = lo de siempre). Sin gemas.', 'How much each prize gives while it is open (Normal = as usual). No gems.') + '</small><div class="tkev-tipos tkev-dias">' + MULTS.map(function (m) { return '<button data-tkev="mult" data-m="' + m + '" class="' + (form.mult === m ? 'activo' : '') + '">' + (m === 1 ? L('Normal', 'Normal') : '×' + m) + '</button>'; }).join('') + '</div>';
     if (form.tipo === 'cof') return '<p class="nota">🧰 ' + L('Aquí no hay tabla: cada jugador que compre 3 Cofres de fichas grandes (229 💎 cada uno) recibe 1 gratis al momento, y así cada 3.', 'No standings here: every player who buys 3 Large token chests (229 💎 each) gets 1 free right away, and so on every 3.') + '</p>';
     return '<b>' + L('4. Premios', '4. Prizes') + '</b><small class="nota">' + L('Tamaño (oro, aceleradores, cofres, botellas…).', 'Size (gold, speed-ups, chests, flasks…).') + '</small><div class="tkev-tipos tkev-dias">' + MULTS.map(function (m) { return '<button data-tkev="mult" data-m="' + m + '" class="' + (form.mult === m ? 'activo' : '') + '">' + (m === 1 ? L('Normal', 'Normal') : '×' + m) + '</button>'; }).join('') + '</div>' +
       '<small class="nota">💎 ' + L('Gemas para el podio (el 2.º lleva el 60 % y el 3.º el 40 %)', 'Gems for the podium (2nd gets 60 %, 3rd 40 %)') + (form.tipo === 'ali' ? L(' · en Alianza, cada miembro de esas alianzas', ' · in Alliance, every member of those alliances') : '') + '</small><div class="tkev-tipos tkev-dias">' + GEMAS.map(function (g) { return '<button data-tkev="gemas" data-g="' + g + '" class="' + (form.gemas === g ? 'activo' : '') + '">' + (g ? '💎 ' + g : L('Sin gemas', 'No gems')) + '</button>'; }).join('') + '</div>' +
       '<small class="nota">' + L('Premio especial para el 1.º', 'Special prize for 1st place') + (form.tipo === 'ali' ? L(' (cada miembro de la alianza ganadora)', ' (every member of the winning alliance)') : '') + '</small><div class="tkev-tipos tkev-extras">' + Object.keys(EXTRAS).map(function (k) { return '<button data-tkev="extra" data-x="' + k + '" class="' + (form.extra === k ? 'activo' : '') + '"><i>' + EXTRAS[k][2] + '</i><span>' + esc(L(EXTRAS[k][0], EXTRAS[k][1])) + '</span></button>'; }).join('') + '</div>' +
       '<p class="nota">' + L('El 1.º gana: ', '1st place wins: ') + esc(resumen(premio(form.tipo, 1, form))) + '</p>';
+  }
+  /* v13.07: ventana de la Ruleta / Azar Premium cuando todavía no empieza o ya terminó */
+  function pintarJuego(e) {
+    var c = TIPOS[e.tipo], st = estadoDe(e), ahora = Date.now();
+    var reloj = st === 'prox' ? [L('Empieza en', 'Starts in'), J().fmtLargo((e.ini - ahora) / 1000)] : [L('Terminado', 'Finished'), fecha(e.fin)];
+    J().abrirPanel('🏆 ' + L('Torneos', 'Tournaments'), J().volver(c.ico + ' ' + nombre(e)) + '<div id="tkev-vista"><div class="ev-cab"><div class="ev-ico">' + c.ico + '</div><div class="ev-dat"><b>' + esc(nombre(e)) + '</b><small>' + esc(L(c.des[0], c.des[1])) + '</small><div class="ev-reloj"><span>' + reloj[0] + '</span><b>⏳ ' + esc(reloj[1]) + '</b></div></div></div>' +
+      (multDe(e) > 1 ? '<p class="nota">🎁 ' + L('Cada premio sale ×', 'Every prize comes ×') + multDe(e) + '</p>' : '') + '</div>');
+  }
+  /* v13.07: para juego.js: ¿hay una Ruleta / Azar Premium del dueño abierta ahora? */
+  function activo(juego) {
+    var ahora = Date.now(), e = evs.filter(function (x) { return TIPOS[x.tipo] && TIPOS[x.tipo].juego === juego && estadoDe(x, ahora) === 'ya'; }).sort(function (a, b) { return b.fin - a.fin; })[0];
+    return e ? { fin: e.fin, id: juego + '_' + e.id, mult: multDe(e) } : null;
   }
   /* la ventana de la oferta 3 + 1 */
   function pintarCof(e) {
@@ -277,7 +296,7 @@
     var v = (document.getElementById('tkev-ini') || {}).value, ini = v ? new Date(v).getTime() : Date.now();
     if (!(ini > 0)) { J().consejo(L('Elige el día y la hora.', 'Pick the day and time.')); return; }
     if (ini < Date.now() - 300000) { J().consejo(L('Esa hora ya pasó. Toca «Ahora» o elige otra.', 'That time has passed. Tap «Now» or pick another.')); return; }
-    ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.horas * 3600000, mult: form.mult, extra: form.extra, gemas: form.tipo === 'cof' ? 0 : form.gemas };
+    ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.horas * 3600000, mult: form.mult, extra: TIPOS[form.tipo].sinTabla ? '' : form.extra, gemas: TIPOS[form.tipo].sinTabla ? 0 : form.gemas };
     var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n' + txtPremios(e) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
     if (!window.confirm(txt)) return;
     sacando = true; J().consejo('⏳ ' + L('Sacando el torneo… espera un momento.', 'Releasing the tournament… please wait.')); /* v12.93 (dueño: «se tardó y no reaccionó y le volví a dar»): se ve que está trabajando */
@@ -331,5 +350,5 @@
   function tic() { if (!J() || !J().listo() || !uid()) return; cargar(false).then(function () { publicar(); revisar(); }); }
   setTimeout(tic, 9000); setInterval(tic, 60000);
 
-  window.TkEventos = { compro: compro, sumar: sumar, grupo: grupo, abrir: abrir, esEvento: function (id) { return ID.test(String(id || '')); }, panelDueno: panelDueno, cargar: cargar, _evs: function (l) { if (l) evs = l; return evs; } };
+  window.TkEventos = { activo: activo, compro: compro, sumar: sumar, grupo: grupo, abrir: abrir, esEvento: function (id) { return ID.test(String(id || '')); }, panelDueno: panelDueno, cargar: cargar, _evs: function (l) { if (l) evs = l; return evs; } };
 })();

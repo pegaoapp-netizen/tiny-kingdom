@@ -12598,6 +12598,7 @@
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'ranking' }); },
     darCofreFichas: function (n) { var fp = OBJETOS.cofre_fichas3 && OBJETOS.cofre_fichas3.fichasPack; return fp ? darFichasN(fp, n) : null; },
     abrirPanelDueno: function (t, h) { abrirPanel(t, h, { tipo: 'eventos' }); },
+    abrirJuegoEv: function (k) { if (k === 'ruleta') abrirRuleta(); else abrirAzar('premium'); }, /* v13.07 */
     panelAbierto: function () { return !!(panelActual && panelActual.tipo === 'ranking'); },
     volver: function (nom) { return window.TkTorneos ? TkTorneos.volver(nom, L('Torneos', 'Tournaments')) : ''; }
   };
@@ -13131,7 +13132,7 @@
     if (fichasAzar() < costo) { consejoTemporal(L('No tienes fichas suficientes.', 'Not enough tokens.')); sonar('error'); return; }
     gastarFichasAzar(costo); // v8.19: primero se gastan las gratis de hoy
     var libres = cerrados, ganado = {};
-    libres.forEach(function (c) { var k = sortearAzar(prem ? azarPremLista() : PREMIOS_AZAR); azarGrid[c] = k; var qk = (prem ? CANT_AZAR_PREM : CANT_AZAR)[k] || 1; estado.mochila[k] = (estado.mochila[k] || 0) + qk; ganado[k] = (ganado[k] || 0) + qk; });
+    libres.forEach(function (c) { var k = sortearAzar(prem ? azarPremLista() : PREMIOS_AZAR); azarGrid[c] = k; var qk = ((prem ? CANT_AZAR_PREM : CANT_AZAR)[k] || 1) * (prem ? multEvento('premium') : 1); estado.mochila[k] = (estado.mochila[k] || 0) + qk; ganado[k] = (ganado[k] || 0) + qk; });
     var uno = libres.length === 1; if (uno) azarGanaC = libres[0];
     sonar('magia'); guardar(true); abrirAzar();
     /* v9.90: con un solo cofre, los demás se destapan después (en gris) con lo que podías haber ganado. Es solo para mirar: no se guarda nada */
@@ -13171,7 +13172,7 @@
       if (!azarGrid || azarGrid.every(function (x) { return x; })) { azarGrid = [null, null, null, null, null, null, null, null, null]; nuevos = []; }
       var cerr = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(function (c) { return !azarGrid[c]; }), c = cerr[Math.floor(Math.random() * cerr.length)];
       var k = sortearAzar(prem ? azarPremLista() : PREMIOS_AZAR); azarGrid[c] = k; nuevos.push(c);
-      var qk = (prem ? CANT_AZAR_PREM : CANT_AZAR)[k] || 1; estado.mochila[k] = (estado.mochila[k] || 0) + qk; ganado[k] = (ganado[k] || 0) + qk;
+      var qk = ((prem ? CANT_AZAR_PREM : CANT_AZAR)[k] || 1) * (prem ? multEvento('premium') : 1); estado.mochila[k] = (estado.mochila[k] || 0) + qk; ganado[k] = (ganado[k] || 0) + qk;
     }
     sonar('magia'); guardar(true); abrirAzar();
     document.querySelectorAll('.az-celda.abierta').forEach(function (el) { if (nuevos.indexOf(+el.getAttribute('data-c')) < 0) el.style.animation = 'none'; });
@@ -13217,9 +13218,11 @@
       if (ahora >= ini && ahora < fin) return { fin: fin, id: k + '_' + f.getUTCFullYear() + '_' + (f.getUTCMonth() + 1) + '_' + f.getUTCDate() };
     }
     for (var x = 0; x < EVENTOS_EXTRA.length; x++) { var e2 = EVENTOS_EXTRA[x]; if (e2.k === k && ahora >= e2.ini && ahora < e2.fin) return { fin: e2.fin, id: k + '_extra' + x }; }
+    if (window.TkEventos && TkEventos.activo) { var oe = TkEventos.activo(k); if (oe) return oe; } /* v13.07: el dueño la abrió desde «Sacar torneo» */
     if (forzarEventos()) return { fin: ahora + 3600000, id: k + '_prueba' };
     return null;
   }
+  function multEvento(k) { var a = eventoActivo(k); return a && a.mult > 1 ? a.mult : 1; } /* v13.07: premios ×2, ×3… que eligió el dueño */
   function proximoEvento(k) {
     var ev = EVENTOS[k], ahora = Date.now();
     for (var d = 0; d < 40; d++) { var f = new Date(ahora + d * 86400000); if (ev.dias.indexOf(f.getUTCDate()) < 0) continue; var ini = Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), EV_INICIO_UTC); if (ini > ahora) return ini; }
@@ -13496,7 +13499,7 @@ function abrirCompensar() {
           Object.keys(RUL_PREMIO_TABLERO).forEach(function (k) { estado.mochila[k] = (estado.mochila[k] || 0) + RUL_PREMIO_TABLERO[k]; ganados.push({ ico: OBJETOS[k].icono, nom: N(k), cat: subcatObjeto(k), gordo: true, extra: true }); });
         }
       }
-      if (s.k !== 'llave') { estado.mochila[s.k] = (estado.mochila[s.k] || 0) + 1; ganados.push({ ico: OBJETOS[s.k].icono, nom: N(s.k), cat: subcatObjeto(s.k) }); }
+      if (s.k !== 'llave') { var mRul = a.mult > 1 ? a.mult : 1; estado.mochila[s.k] = (estado.mochila[s.k] || 0) + mRul; ganados.push({ ico: OBJETOS[s.k].icono, nom: N(s.k), cat: subcatObjeto(s.k), n: mRul }); }
       if (RUL_EXTRAS && s.k !== 'llave') { // v8.09: si cae en la llave, solo da la llave (sin premios extra) · v11.57: apagado, cada tirada da un solo premio
       if (Math.random() < 0.12) { estado.mochila.vip_100 = (estado.mochila.vip_100 || 0) + 1; ganados.push({ ico: OBJETOS.vip_100.icono, nom: N('vip_100'), cat: 'reliquia', extra: true }); } // v7.79
       if (Math.random() < 0.1) { estado.mochila.carreta_sum = (estado.mochila.carreta_sum || 0) + 1; ganados.push({ ico: OBJETOS.carreta_sum.icono, nom: N('carreta_sum'), cat: 'tropas', extra: true }); } // v7.86
