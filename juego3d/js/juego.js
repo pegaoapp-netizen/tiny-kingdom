@@ -6083,7 +6083,14 @@
     return d.produce[s.edificio.nivel - 1] * (1 + bono({ comida: 'cosecha', madera: 'lenadores', piedra: 'canteros' }[d.recurso] || '') + bonoCasillas(d.recurso) + (buffActivo('prod_' + d.recurso) ? 0.25 : 0)) * factorFelicidad() / d.cada;
   }
   function capacidadCampo(s) { return s.edificio && esCampo(s.edificio.tipo) ? ritmoCampo(s) * HORAS_ALMACEN * 3600 : 0; }
-  function recolectarCampo(s) {
+  /* v13.06 (jugador lur): tocar un campo con su burbuja recoge TODOS los campos que tengan algo guardado */
+  function recolectarTodos(s0) {
+    var n = 0; slots.forEach(function (s) { if (s && s.edificio && !s.obra && esCampo(s.edificio.tipo) && (s.guardado || 0) >= 1) { recolectarCampo(s, true); n++; } });
+    if (!n && s0) recolectarCampo(s0);
+    if (n) { sonar('moneda'); guardar(); }
+    return n;
+  }
+  function recolectarCampo(s, callado) {
     if (!s || !s.edificio) return;
     var n = Math.floor(s.guardado || 0), r = EDIFICIOS[s.edificio.tipo].recurso;
     if (n < 1) return;
@@ -6092,6 +6099,7 @@
     sumarRecurso(r, n, s.pos.clone().setY(3.5));
     // v6.48: las minas también sacan hierro (la mitad de lo que dan de oro)
     if (s.edificio.tipo === 'mina') { var nh = Math.max(1, Math.floor(n / 2)); estado.hierro = (estado.hierro || 0) + nh; pulso('pill-hierro'); actualizarHUD(); }
+    if (callado) return;
     sonar('moneda');
     guardar();
   }
@@ -7491,9 +7499,9 @@
     if (s.edificio && !s.obra && esCampo(s.edificio.tipo) && (s.guardado || 0) >= Math.max(1, capacidadCampo(s) * 0.1)) {
       if (menuEdif.slot !== null || menuEdif.castillo) cerrarMenuEdif();
       if (panelActual) cerrarPanel();
-      recolectarCampo(s);
+      var nTodos = recolectarTodos(s);
       estado.avisoCosecha = (estado.avisoCosecha || 0) + 1;
-      if (estado.avisoCosecha <= 3) consejoTemporal(L('Recolectado. Toca otra vez el edificio para entrar.', 'Collected. Tap the building again to open it.'));
+      if (estado.avisoCosecha <= 3) consejoTemporal(nTodos > 1 ? L('Recogiste ' + nTodos + ' campos de golpe. Toca otra vez el edificio para entrar.', 'You collected ' + nTodos + ' fields at once. Tap the building again to open it.') : L('Recolectado. Toca otra vez el edificio para entrar.', 'Collected. Tap the building again to open it.'));
       return;
     }
     enfocar(s.pos);
