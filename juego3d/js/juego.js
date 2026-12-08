@@ -8032,10 +8032,10 @@
   /* v12.22 (dueño: «el nombre de la alianza que salga completo» en el ranking del torneo): se muestra el nombre entero
      (lo lee una vez de la nube y lo recuerda); mientras llega, o si no se puede leer, queda la sigla [TAG] como antes */
   var NOMBRES_AL = {};
-  function htmlNombreAl(tag) {
+  function htmlNombreAl(tag, solo) { /* v13.15: solo = solo el nombre completo, sin la sigla (torneo de alianza) */
     tag = String(tag || ''); var n = NOMBRES_AL[tag];
-    if (n === undefined && hayCuenta()) { NOMBRES_AL[tag] = null; Cuentas.alianza(tag).then(function (d) { NOMBRES_AL[tag] = (d && d.nombre) ? String(d.nombre) : ''; if (!NOMBRES_AL[tag]) return; document.querySelectorAll('small.tq-al').forEach(function (e) { if (e.getAttribute('data-al') === tag) e.textContent = NOMBRES_AL[tag] + ' [' + tag + ']'; }); }).catch(function () { NOMBRES_AL[tag] = ''; }); }
-    return '<small class="tq-al" data-al="' + escaparHTML(tag) + '">' + escaparHTML(n ? n + ' [' + tag + ']' : '[' + tag + ']') + '</small>';
+    if (n === undefined && hayCuenta()) { NOMBRES_AL[tag] = null; Cuentas.alianza(tag).then(function (d) { NOMBRES_AL[tag] = (d && d.nombre) ? String(d.nombre) : ''; if (!NOMBRES_AL[tag]) return; document.querySelectorAll('small.tq-al').forEach(function (e) { if (e.getAttribute('data-al') === tag) e.textContent = e.getAttribute('data-solo') ? NOMBRES_AL[tag] : NOMBRES_AL[tag] + ' [' + tag + ']'; }); }).catch(function () { NOMBRES_AL[tag] = ''; }); }
+    return '<small class="tq-al" data-al="' + escaparHTML(tag) + '"' + (solo ? ' data-solo="1"' : '') + '>' + escaparHTML(n ? (solo ? n : n + ' [' + tag + ']') : '[' + tag + ']') + '</small>';
   }
   /* v12.70: «Así quedó la semana pasada» debajo de la tabla de los torneos semanales (los 20 primeros y tu puesto) */
   var cacheSemPasada = {};
