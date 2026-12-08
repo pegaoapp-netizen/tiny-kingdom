@@ -5,6 +5,9 @@
 (function () {
   var CSS = '.tkt-lista{display:flex;flex-direction:column;gap:10px;margin-top:4px}' +
     '.tkt-sec{margin:10px 2px 0;font:800 13px system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#8a5a17}' +
+    /* v13.20 (dueño): un espacio y una raya clara entre los torneos vigentes y los terminados; los terminados se ven más apagados */
+    '.tkt-sec.tkt-sec-fin{margin:26px 2px 4px;padding-top:14px;border-top:3px dashed rgba(138,90,23,.55);font-size:16px;text-align:center;color:#7a4a12}' +
+    '.tkt-card.tkt-viejo{opacity:.62;filter:grayscale(.55)}' +
     '.tkt-card{display:flex;align-items:stretch;width:100%;padding:0;border:2px solid #8a5a17;border-radius:12px;overflow:hidden;background:linear-gradient(#3a2610,#24160a);color:#f5e6c8;cursor:pointer;text-align:left;box-shadow:0 3px 8px rgba(0,0,0,.35);font:inherit}' +
     '.tkt-card:active{transform:scale(.98)}' +
     '.tkt-ban{flex:0 0 78px;display:grid;place-items:center;background:linear-gradient(160deg,var(--tkt-a,#2d4f8a),var(--tkt-b,#152846));border-right:2px solid #c99a3e;position:relative}' +
@@ -27,7 +30,7 @@
   function tic() { var l = document.querySelectorAll('[data-tkt-fin]'); if (!l.length) { clearInterval(iv); iv = null; return; } var a = Date.now(); l.forEach(function (e) { e.textContent = reloj(+e.getAttribute('data-tkt-fin') - a); }); }
   function arrancar() { if (!iv) iv = setInterval(tic, 1000); }
   function tarjeta(t, txtTermina, txtSiempre) {
-    return '<button type="button" class="tkt-card" data-accion="rk-tab" data-t="' + esc(t.id) + '" style="--tkt-a:' + (t.c1 || '#2d4f8a') + ';--tkt-b:' + (t.c2 || '#152846') + '">' +
+    return '<button type="button" class="tkt-card' + (t.viejo ? ' tkt-viejo' : '') + '" data-accion="rk-tab" data-t="' + esc(t.id) + '" style="--tkt-a:' + (t.c1 || '#2d4f8a') + ';--tkt-b:' + (t.c2 || '#152846') + '">' +
       '<span class="tkt-ban">' + (t.img ? '<img src="' + esc(t.img) + '" alt="">' : '<i>' + t.ico + '</i>') + (t.punto ? '<span class="tkt-punto"></span>' : '') + '</span>' +
       '<span class="tkt-dat"><span class="tkt-nom">' + esc(t.nom) + '</span><span class="tkt-fila">' + (t.fin ? txtTermina + ' <span class="tkt-reloj">⏱ <span data-tkt-fin="' + t.fin + '">' + reloj(t.fin - Date.now()) + '</span></span>' : t.cerrado ? '<span class="tkt-reloj">🔒 ' + esc(t.cerrado) + '</span>' : '<span class="tkt-reloj">♾️ ' + txtSiempre + '</span>') + '</span>' +
       (t.sub ? '<span class="tkt-fila">' + esc(t.sub) + '</span>' : '') + '</span><span class="tkt-flecha">›</span></button>';
@@ -36,7 +39,7 @@
     /* grupos: [{ titulo, items: [{ id, nom, ico, img, fin, sub, c1, c2, punto }] }] */
     lista: function (grupos, txt) {
       css(); setTimeout(arrancar, 0);
-      return '<div class="tkt-lista">' + grupos.map(function (g) { return (g.titulo ? '<div class="tkt-sec">' + esc(g.titulo) + '</div>' : '') + g.items.map(function (t) { return tarjeta(t, txt.termina, txt.siempre); }).join(''); }).join('') + '</div>';
+      return '<div class="tkt-lista">' + grupos.map(function (g) { return (g.titulo ? '<div class="tkt-sec' + (g.fin ? ' tkt-sec-fin' : '') + '">' + esc(g.titulo) + '</div>' : '') + g.items.map(function (t) { return tarjeta(t, txt.termina, txt.siempre); }).join(''); }).join('') + '</div>';
     },
     volver: function (titulo, txtVolver) { css(); return '<div class="tkt-volver"><button type="button" data-accion="rk-tab" data-t="lista">◀ ' + esc(txtVolver) + '</button><b>' + esc(titulo) + '</b></div>'; },
     /* la ventanita con los premios de un puesto */

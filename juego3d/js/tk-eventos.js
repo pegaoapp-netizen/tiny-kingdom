@@ -160,9 +160,9 @@
     var ahora = Date.now(), l = evs.filter(function (e) { return ahora - e.fin < DIA && (estadoDe(e, ahora) === 'fin') === !!terminados; })
       .sort(function (a, b) { var ya = (estadoDe(b, ahora) === 'ya') - (estadoDe(a, ahora) === 'ya'); return ya || (terminados ? b.fin - a.fin : a.ini - b.ini); });
     if (!l.length) return null;
-    return { titulo: terminados ? L('Terminados', 'Finished') : L('Torneos especiales', 'Special tournaments'), items: l.map(function (e) {
+    return { fin: !!terminados, titulo: terminados ? '🔒 ' + L('Torneos terminados', 'Finished tournaments') : L('Torneos especiales', 'Special tournaments'), items: l.map(function (e) {
       var c = TIPOS[e.tipo], st = estadoDe(e, ahora);
-      return { id: e.id, nom: nombre(e), ico: c.ico, c1: c.c1, c2: c.c2, punto: st === 'ya',
+      return { id: e.id, nom: nombre(e), ico: c.ico, c1: c.c1, c2: c.c2, punto: st === 'ya', viejo: st === 'fin',
         fin: st === 'ya' ? e.fin : 0, cerrado: st === 'prox' ? L('Empieza ', 'Starts ') + fecha(e.ini) : st === 'fin' ? L('Terminado', 'Finished') : '',
         sub: (multDe(e) > 1 || extraDe(e) ? txtPremios(e) + ' · ' : '') + L(c.des[0], c.des[1]) };
     }) };
