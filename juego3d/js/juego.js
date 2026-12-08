@@ -6110,6 +6110,15 @@
   /* v13.02 (dueño): cuantos más cuarteles, más rápido se entrena (+10 % por cada cuartel extra, hasta +100 %) y una cola activa por cuartel */
   var BONO_CUARTEL = 0.10, BONO_CUARTEL_MAX = 1;
   function bonoCuarteles() { return Math.min(BONO_CUARTEL_MAX, Math.max(0, cuartelesListos().length - 1) * BONO_CUARTEL); }
+  /* v13.02 (dueño): las colas activas arrancan escalonadas: cada una ESCALON_COLA s después de que arrancó la anterior */
+  var ESCALON_COLA = 10;
+  function colaEnMarcha(c) { return !!(c && (c.go || c.t > 0)); }
+  function colaArrancada(act, j, dt) {
+    var c = act[j].c0; if (colaEnMarcha(c)) return true;
+    if (j > 0 && !colaEnMarcha(act[j - 1].c0)) return false;
+    if (j > 0) { c.esp = (c.esp || 0) + (dt || 0); if (c.esp < ESCALON_COLA) return false; }
+    c.go = 1; return true;
+  }
   function colasActivas() { return Math.max(1, Math.min(MAX_ORDENES, cuartelesListos().length)); }
   // v6.94: HOSPITAL (Enfermería) como los juegos clásicos de castillos: camas ocupadas, cada tropa herida en su fila con su foto,
   // y curar ya (por tipo o todas) pagando el 40 % de lo que cuesta entrenarlas. Si no, se curan solas al acabar la oleada.
@@ -6826,6 +6835,7 @@
       for (var ae = actE.length - 1; ae >= 0; ae--) {
         var c = actE[ae].c0, ic = actE[ae].i0;
         if (colaEntreno[ic] !== c) continue;
+        if (!colaArrancada(actE, ae, dt)) continue; /* v13.02 (dueño): escalonadas, la 1, después la 2, después la 3… */
         c.t += rE;
         if (c.t >= c.total) {
           colaEntreno.splice(ic, 1);
@@ -9097,7 +9107,7 @@
     return '<div class="carta cola-ordenes"><p class="nota co-cuenta">' + L('Colas en uso: ', 'Queues in use: ') + '<b>' + l.length + '/' + MAX_ORDENES + '</b> · ' + L('Activas a la vez: ', 'Active at once: ') + '<b>' + kc + '</b> (' + L('1 por cuartel', '1 per barracks') + ')' + (bonoCuarteles() ? ' · ⚡ +' + Math.round(bonoCuarteles() * 100) + '% ' + L('rapidez', 'speed') : '') + '</p>' + l.map(function (q, i) {
       var pct = q.frente ? Math.round(Math.min(1, (q.tot - q.rest - (q.c0.total - q.c0.t)) / q.tot) * 100) : Math.round(Math.max(0, 1 - q.rest / q.tot) * 100);
       return '<div class="co-orden' + (q.frente ? ' activa' : '') + '" data-orden="' + q.o + '"><span class="co-num">' + (i + 1) + '/' + MAX_ORDENES + '</span><span class="foto mini">' + fotoHTML(q.tipo, TROPAS[q.tipo] ? TROPAS[q.tipo].icono : '⚔️') + '</span>' +
-        '<div class="co-od"><b>' + N(q.tipo) + ' <span class="chip">×' + formatoNumero(q.n) + '</span></b><div class="ped-barra"><div style="width:' + Math.max(2, pct) + '%"></div><span class="co-reloj">' + (q.frente ? '⚔️ ' : '⏸ ' + L('En espera · ', 'Waiting · ')) + fmtTiempo(Math.ceil(faltaOrden(q.o, true))) + '</span></div></div>' +
+        '<div class="co-od"><b>' + N(q.tipo) + ' <span class="chip">×' + formatoNumero(q.n) + '</span></b><div class="ped-barra"><div style="width:' + Math.max(2, pct) + '%"></div><span class="co-reloj">' + (q.frente ? (colaEnMarcha(q.c0) ? '⚔️ ' : '⏳ ' + L('Empieza enseguida · ', 'Starting soon · ')) : '⏸ ' + L('En espera · ', 'Waiting · ')) + fmtTiempo(Math.ceil(faltaOrden(q.o, true))) + '</span></div></div>' +
         '<span class="co-btns"><button class="comprar mini naranja" data-accion="acelerar-orden" data-o="' + q.o + '">⚡ ' + T('mb_acelerar') + '</button>' +
         (esDoble(q.o) ? '<span class="chip co-x2">×2 ✓</span>' : '<button class="comprar mini verde co-x2" data-accion="doble-orden" data-o="' + q.o + '" title="' + N('tropa_x2') + '">⚔️ ×2' + (estado.mochila.tropa_x2 > 0 ? ' (' + estado.mochila.tropa_x2 + ')' : '') + '</button>') + '</span></div>';
     }).join('') + '</div>';
