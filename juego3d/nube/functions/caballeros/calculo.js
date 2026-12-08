@@ -30,7 +30,10 @@ var HEROES = [
     look: { ropa: 0x1f3a6a, ropa2: 0xe0b040, pelo: 0xf0eee8, peinado: 'trenza', arma: 'arco', ojos: 0x3a8ad8, capa: 0xe0b040 } },
   // v11.49 (dueño): SIR NIEVE, héroe mítico de ataque del invierno. Un 20 % más fuerte que el más fuerte de antes (León Dorado). Sale cuando el dueño lo lance
   { id: 'sirnieve', rareza: 'mitico', clase: 'infanteria', hab: 'golpe', vida: 2200, dano: 90, alcance: 1.8,
-    look: { ropa: 0x8fb4e0, ropa2: 0xdfe8f4, pelo: 0x3a2a20, peinado: 'corto', sombrero: 'casco', arma: 'espada', ojos: 0x5a9ae8, capa: 0xeaf2ff } }
+    look: { ropa: 0x8fb4e0, ropa2: 0xdfe8f4, pelo: 0x3a2a20, peinado: 'corto', sombrero: 'casco', arma: 'espada', ojos: 0x5a9ae8, capa: 0xeaf2ff } },
+  // v13.24 (dueño, con su retrato): REY NOEL, héroe mítico de ataque de la Navidad. Un 20 % más fuerte que Sir Nieve (el más fuerte de antes; dueño: «ponle 20 % más fuerte»). Va con el Juego del Rey Noel. Sale cuando el dueño lo lance
+  { id: 'reynoel', rareza: 'mitico', clase: 'infanteria', hab: 'golpe', vida: 2640, dano: 108, alcance: 1.8,
+    look: { ropa: 0xb01e22, ropa2: 0xe0b040, pelo: 0xeeeeee, peinado: 'trenza', barba: 0xf4f4f4, sombrero: 'casco', arma: 'espada', ojos: 0x3a8ad8, escudo: 0xe0b040, capa: 0xb01e22 } }
 ];
 var HEROE = {}; HEROES.forEach(function (h) { HEROE[h.id] = h; });
 var EQ_KOC = { comun: { pct: 20, foe: 0 }, raro: { pct: 60, foe: 0 }, legendario: { pct: 120, foe: 3 }, mitico: { pct: 300, foe: 6 } };
@@ -40,7 +43,7 @@ var PROG_EQ = {
   colecciones: { activo: false, lista: { /* ejemplo: hierro_negro: { es: 'Hierro Negro', en: 'Black Iron', mult: 1.15 } */ } }
 };
 var ESTELAR_MAX = 125;
-  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', sirnieve: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
+  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', sirnieve: 'ataque', reynoel: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
   var BONO_ROL = { ataque: 3, defensa: 3 * 1.15 };
   function rolSet(set) { return SET_ROL[set] || (set ? 'ataque' : ''); }
   var SET_DRAGON = { id: 'dragon', emo: '🐉', es: 'Set Dragón Imperial', en: 'Imperial Dragon Set', temporada: 1, piezas: {
