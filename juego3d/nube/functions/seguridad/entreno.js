@@ -42,7 +42,7 @@ function revisar(L, e, ej, ahora, moAntes, moAhora, inicio) {
     if (b) { if (b.tipo !== x.tipo) { x.tipo = b.tipo; x.n0 = 0; x.t0 = ahora; x.paga = 0; } x.n0 = Math.max(x.n0, b.n); x.x2 = x.x2 || b.x2; }
     x.paga += pagado; /* un reloj vale para cualquier orden (generoso con el honrado) */
     const falta = b ? b.n : 0, salieron = x.n0 - falta, tmin = tiempoMin(x.tipo, x.n0, x.x2);
-    const hecho = tmin > 0 ? Math.min(1, ((ahora - x.t0) / 1000 + x.paga) / tmin) : 1, puede = Math.ceil(x.n0 * hecho), bl = Math.max(0, salieron - puede);
+    const hecho = tmin > 0 ? Math.min(1, ((ahora - x.t0) / 1000 + x.paga) / tmin) : 1, puede = Math.ceil(x.n0 * hecho), bl = 0; void salieron; void puede; /* v13.05 (dueño: «quítalo completo»): entrenar ya no tiene ningún tope; las tropas nunca se bloquean por tiempo */
     if (bl > 0) { bloq[x.tipo] = (bloq[x.tipo] || 0) + bl; lista.push({ tipo: x.tipo, n: bl }); }
     if (b || bl > 0) nuevo[k] = x; /* la orden se recuerda mientras siga en cola o tenga tropas bloqueadas */
     if (!b && bl === 0) return;

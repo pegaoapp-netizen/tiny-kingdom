@@ -28,7 +28,7 @@ function libre(A, uid, correo) { return esDueno(correo) || ((A && A.socios) || [
 function esDueno(correo) { const c = String(correo || '').toLowerCase(); return !!c && (CORREOS_DUENO.indexOf(c) >= 0 || HUELLAS_DUENO.indexOf(huella(c)) >= 0); }
 
 const TOPE_PARTIDA = 900000, MAX_MIN = 30, MAX_INC_DIA = 20, RELOJ_ADELANTADO = 120000, MAX_NUM = 1e15;
-const AJUSTES = { modo: 'observar', topeGemasDia: 600, recHora: 5e7, tropasHora: 1e6, /* v13.04 (dueño): antes 2e5; con varios cuarteles se entrenan millones y no subían en el Torneo de Entrenamiento */ objHora: 60, obrasVel: 5, invVel: 3, vipMin: 30,
+const AJUSTES = { modo: 'observar', topeGemasDia: 600, recHora: 5e7, tropasHora: 1e13, /* v13.05 (dueño): SIN tope de tropas nuevas por hora (antes 2e5 y 1e6); se sigue mirando que cada tropa espere su tiempo de cuartel */ objHora: 60, obrasVel: 5, invVel: 3, vipMin: 30,
   /* fase 4: puntos por hora que se dan por buenos en cada clasificación (además de lo que el servidor ve: tropas, obras, relojes, gemas, ataques) y poder extra (equipo, caballeros…) */
   ptsMain: 20000, ptsE: 0, ptsP: 20000, ptsCamp: 5000, ptsTemp: 20000, poderExtra: 3e6 };
 const Obras = require('./obras.js'); /* fase 3 */
@@ -47,7 +47,7 @@ function num(v) { v = +v; return isFinite(v) ? v : NaN; }
 function aj(x) { const o = Object.assign({}, AJUSTES); x = x || {}; if (x.modo === 'aplicar' || x.modo === 'observar') o.modo = x.modo;
   ['ptsE'].forEach(function (k) { if (+x[k] === 0) o[k] = 0; });
   o.exigirAppCheck = x.exigirAppCheck === true; /* fase 5: sin App Check válido no se guarda (el dueño lo enciende cuando las apps lo tengan) */
-  ['topeGemasDia', 'recHora', 'tropasHora', 'objHora', 'obrasVel', 'invVel', 'vipMin', 'ptsMain', 'ptsE', 'ptsP', 'ptsCamp', 'ptsTemp', 'poderExtra'].forEach(function (k) { const n = Math.floor(+x[k]); if (n > 0 && n < MAX_NUM && !(k === 'tropasHora' && n === 200000)) o[k] = n; }); return o; } /* v13.04: el 200.000 guardado era el tope viejo: vale el nuevo */
+  ['topeGemasDia', 'recHora', 'tropasHora', 'objHora', 'obrasVel', 'invVel', 'vipMin', 'ptsMain', 'ptsE', 'ptsP', 'ptsCamp', 'ptsTemp', 'poderExtra'].forEach(function (k) { const n = Math.floor(+x[k]); if (n > 0 && n < MAX_NUM && k !== 'tropasHora') o[k] = n; }); return o; } /* v13.05: el tope de tropas por hora ya no se puede volver a poner desde el panel */
 
 /* config/seguridad se lee como mucho una vez por minuto por servidor (ahorra una lectura en cada guardado) */
 let cache = null;
