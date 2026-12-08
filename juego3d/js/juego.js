@@ -10862,7 +10862,7 @@
     return fin;
   }
   // v10.13 (dueño, como en su vídeo): la Leva real duplica las tropas de una orden; cada tropa tarda la mitad, así la orden acaba a la misma hora
-  var LEVA_MAX = 50;
+  var LEVA_MAX = Infinity; /* v13.26 (dueño): la Leva real vuelve a duplicar la orden entera */
   function doblarOrden(o) {
     var i0 = -1, n = 0;
     for (var i = 0; i < colaEntreno.length; i++) { if (colaEntreno[i].o === o) { if (i0 < 0) i0 = i; n++; } else if (i0 >= 0) break; }
