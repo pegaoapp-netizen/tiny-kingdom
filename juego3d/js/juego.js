@@ -4697,7 +4697,7 @@
   // ------------------------------------------------------------------
   var tropas = [], enemigos = [], flechas = [], muriendo = [], particulas = [];
   var colaEntreno = [];
-  var colaVer = 0, sigOrden = 1, MAX_ORDENES = 10; // v7.96: hasta 10 órdenes (colas) de entrenamiento, cada una con su reloj y su Acelerar
+  var colaVer = 0, sigOrden = 1, MAX_ORDENES_V = 10; // v7.96: hasta 10 órdenes (colas) de entrenamiento, cada una con su reloj y su Acelerar
   var oleadaActiva = false, colaSpawn = [], spawnCd = 0, oleadaActual = 0; var firmaOleada = '', quietaOleada = 0;
   var tiempo = 0, velocidad = 1, enMenu = true;
 
@@ -5408,7 +5408,7 @@
       if (estado.obraCastillo) l.push({ que: 'castillo', ico: '🏰', nom: T('castillo') + ' (' + L('Nv ', 'Lv ') + estado.obraCastillo.nivel + ')' });
       if (obraMuralla) l.push({ que: 'muralla', ico: '🧱', nom: L('Muralla', 'Wall') + ' (' + L('Nv ', 'Lv ') + obraMuralla.nivel + ')' });
       slots.forEach(function (s) { if (s.obra) l.push({ que: 'obra:' + s.i, ico: EDIFICIOS[s.obra.tipo].icono, nom: N(s.obra.tipo) + ' (' + L('Nv ', 'Lv ') + s.obra.nivel + ')' }); });
-      if (!soloObra) infoCola().ordenes.forEach(function (q, i) { l.push({ que: 'entreno:' + q.o, ico: TROPAS[q.tipo] ? TROPAS[q.tipo].icono : '⚔️', nom: L('Cola ', 'Queue ') + (i + 1) + '/' + MAX_ORDENES + ': ' + N(q.tipo) + ' ×' + formatoNumero(q.n) }); });
+      if (!soloObra) infoCola().ordenes.forEach(function (q, i) { l.push({ que: 'entreno:' + q.o, ico: TROPAS[q.tipo] ? TROPAS[q.tipo].icono : '⚔️', nom: L('Cola ', 'Queue ') + (i + 1) + '/' + maxOrdenes() + ': ' + N(q.tipo) + ' ×' + formatoNumero(q.n) }); });
     }
     if (estado.investigando && !soloObra) l.push({ que: 'invest', ico: '📚', nom: L('Investigación', 'Research') });
     return l.filter(function (c) { return faltaDe(c.que) > 0; });
@@ -5471,7 +5471,7 @@
     if (que === 'invest') return L('Investigación', 'Research');
     if (que === 'entreno') return L('Entrenamiento', 'Training');
     if (esHer(que)) { var hid = que.slice(6); return '💤 ' + (HEROE[hid] ? NH(hid) : hid) + ' · ' + L('Descansando', 'Resting'); }
-    if (esEnt(que)) { var lo = infoCola().ordenes, o = +que.split(':')[1]; for (var j = 0; j < lo.length; j++) if (lo[j].o === o) return L('Cola ', 'Queue ') + (j + 1) + '/' + MAX_ORDENES + ': ' + N(lo[j].tipo) + ' ×' + formatoNumero(lo[j].n); return ''; }
+    if (esEnt(que)) { var lo = infoCola().ordenes, o = +que.split(':')[1]; for (var j = 0; j < lo.length; j++) if (lo[j].o === o) return L('Cola ', 'Queue ') + (j + 1) + '/' + maxOrdenes() + ': ' + N(lo[j].tipo) + ' ×' + formatoNumero(lo[j].n); return ''; }
     var s = slots[+String(que).split(':')[1]];
     return s && s.obra ? N(s.obra.tipo) + ' (' + L('Nv ', 'Lv ') + s.obra.nivel + ')' : '';
   }
@@ -6119,7 +6119,8 @@
     if (j > 0) { c.esp = (c.esp || 0) + (dt || 0); if (c.esp < ESCALON_COLA) return false; }
     c.go = 1; return true;
   }
-  function colasActivas() { return Math.max(1, Math.min(MAX_ORDENES, cuartelesListos().length)); }
+  function colasActivas() { return 1; } /* v13.03 (dueño): solo avanza la primera cola; las demás esperan a que termine */
+  function maxOrdenes() { return Math.max(1, cuartelesListos().length); } /* v13.03 (dueño): tantas colas como cuarteles (1 cuartel = 1 cola) */
   // v6.94: HOSPITAL (Enfermería) como los juegos clásicos de castillos: camas ocupadas, cada tropa herida en su fila con su foto,
   // y curar ya (por tipo o todas) pagando el 40 % de lo que cuesta entrenarlas. Si no, se curan solas al acabar la oleada.
   function costoCurar(tipo, n) { var c = costoTropa(tipo); return { oro: Math.ceil((c.oro || 0) * 0.4 * n), comida: Math.ceil((c.comida || 0) * 0.4 * n) }; }
@@ -6521,7 +6522,7 @@
   function entrenar(tipo, cuantas) {
     if (!puedeEntrenarTipo(tipo)) { consejoTemporal(avisoEdificioTropa(tipo)); sonar('error'); return; }
     if (tropasOcupadas() >= capacidad()) { consejoTemporal(T('sin_espacio')); sonar('error'); return; }
-    if (infoCola().ordenes.length >= MAX_ORDENES) { consejoTemporal(L('Tienes las ' + MAX_ORDENES + ' colas ocupadas (' + MAX_ORDENES + '/' + MAX_ORDENES + '). Espera a que termine una o acelérala.', 'All ' + MAX_ORDENES + ' queues are busy. Wait for one to finish or speed it up.')); sonar('error'); return; }
+    if (infoCola().ordenes.length >= maxOrdenes()) { consejoTemporal(L('Tienes las ' + maxOrdenes() + ' colas ocupadas (' + maxOrdenes() + '/' + maxOrdenes() + '). Espera a que termine una o acelérala. Cada cuartel nuevo te da 1 cola más.', 'All ' + maxOrdenes() + ' queues are busy. Wait for one to finish or speed it up. Each new barracks gives you 1 more queue.')); sonar('error'); return; }
     if (colaEntreno.length >= TOPE_COLA) { consejoTemporal(L('La cola está llena (' + formatoNumero(TOPE_COLA) + '). Espera a que salgan tropas.', 'The queue is full. Wait for troops to finish.')); sonar('error'); return; }
     if (pobLibreReclutas() < pobTropa(tipo)) { avisoSinPoblacion(tipo); return; } /* v10.14 · v10.15 */
     var n = Math.min(cuantas === 'max' ? maxEntrenar(tipo) : Math.max(1, cuantas || 1), TOPE_ORDEN);
@@ -6539,7 +6540,7 @@
     gastarPoblacion(n * pobTropa(tipo)); // v10.15: según la tropa · v7.96: los reclutas salen de la población libre y luego se recupera poco a poco
     var hechas = n;
     sumarLogro('tropas', hechas); sumarTemporada('entrenar', hechas, (TT && TT.NIVEL_TROPA[tipo]) || 1);
-    consejoTemporal(T('entrenando_n', { n: hechas }) + ' · ' + L('Cola ', 'Queue ') + infoCola().ordenes.length + '/' + MAX_ORDENES);
+    consejoTemporal(T('entrenando_n', { n: hechas }) + ' · ' + L('Cola ', 'Queue ') + infoCola().ordenes.length + '/' + maxOrdenes());
     actualizarHUD(); // v7.96: sin sonido al entrenar (los jugadores lo pedían)
     if (panelActual && panelActual.tipo === 'tropas') { vistaTropa.n = 1; abrirPanelTropas(); } else actualizarPanel();
   }
@@ -9017,7 +9018,7 @@
   function htmlPestanasCuartel() {
     var n = colaEntreno.length ? infoCola().ordenes.length : 0; /* v9.97: colas ocupadas (antes las tropas que faltaban, que bajaban sin parar) */
     var h = '<div class="cafe-tabs ve-tabs">' + [['detalles', L('Detalles', 'Details')], ['entrenar', L('Entrenar tropas', 'Train troops')], ['cola', L('Entrenando', 'Training')]].map(function (q) {
-      return '<button data-accion="cuartel-pest" data-p="' + q[0] + '" class="' + (pestCuartel === q[0] ? 'activo' : '') + '">' + q[1] + (q[0] === 'cola' && n ? ' <span class="mail-n">' + n + '/' + MAX_ORDENES + '</span>' : '') + '</button>';
+      return '<button data-accion="cuartel-pest" data-p="' + q[0] + '" class="' + (pestCuartel === q[0] ? 'activo' : '') + '">' + q[1] + (q[0] === 'cola' && n ? ' <span class="mail-n">' + n + '/' + maxOrdenes() + '</span>' : '') + '</button>';
     }).join('') + '</div>';
     if (pestCuartel === 'entrenar' && !tropaDetalle) h += '<div class="al-sub cq2-sub"><button data-accion="cuartel-sub" data-s="basicas" class="' + (subCuartel === 'basicas' ? 'activo' : '') + '">' + L('Unidades básicas', 'Basic units') + '</button><button data-accion="cuartel-sub" data-s="avanzadas" class="' + (subCuartel === 'avanzadas' ? 'activo' : '') + '">' + L('Unidades avanzadas', 'Advanced units') + '</button></div>';
     return h;
@@ -9104,9 +9105,9 @@
   function htmlColaCuartel() {
     if (!colaEntreno.length) return '<div class="carta"><p class="nota">' + L('No hay tropas entrenando. Ve a Entrenar tropas.', 'No troops in training. Go to Train troops.') + '</p></div>';
     var l = infoCola().ordenes, kc = colasActivas();
-    return '<div class="carta cola-ordenes"><p class="nota co-cuenta">' + L('Colas en uso: ', 'Queues in use: ') + '<b>' + l.length + '/' + MAX_ORDENES + '</b> · ' + L('Activas a la vez: ', 'Active at once: ') + '<b>' + kc + '</b> (' + L('1 por cuartel', '1 per barracks') + ')' + (bonoCuarteles() ? ' · ⚡ +' + Math.round(bonoCuarteles() * 100) + '% ' + L('rapidez', 'speed') : '') + '</p>' + l.map(function (q, i) {
+    return '<div class="carta cola-ordenes"><p class="nota co-cuenta">' + L('Colas en uso: ', 'Queues in use: ') + '<b>' + l.length + '/' + maxOrdenes() + '</b> · ' + L('1 cola por cuartel · avanzan una detrás de otra', '1 queue per barracks · they run one after another') + (bonoCuarteles() ? ' · ⚡ +' + Math.round(bonoCuarteles() * 100) + '% ' + L('rapidez', 'speed') : '') + '</p>' + l.map(function (q, i) {
       var pct = q.frente ? Math.round(Math.min(1, (q.tot - q.rest - (q.c0.total - q.c0.t)) / q.tot) * 100) : Math.round(Math.max(0, 1 - q.rest / q.tot) * 100);
-      return '<div class="co-orden' + (q.frente ? ' activa' : '') + '" data-orden="' + q.o + '"><span class="co-num">' + (i + 1) + '/' + MAX_ORDENES + '</span><span class="foto mini">' + fotoHTML(q.tipo, TROPAS[q.tipo] ? TROPAS[q.tipo].icono : '⚔️') + '</span>' +
+      return '<div class="co-orden' + (q.frente ? ' activa' : '') + '" data-orden="' + q.o + '"><span class="co-num">' + (i + 1) + '/' + maxOrdenes() + '</span><span class="foto mini">' + fotoHTML(q.tipo, TROPAS[q.tipo] ? TROPAS[q.tipo].icono : '⚔️') + '</span>' +
         '<div class="co-od"><b>' + N(q.tipo) + ' <span class="chip">×' + formatoNumero(q.n) + '</span></b><div class="ped-barra"><div style="width:' + Math.max(2, pct) + '%"></div><span class="co-reloj">' + (q.frente ? (colaEnMarcha(q.c0) ? '⚔️ ' : '⏳ ' + L('Empieza enseguida · ', 'Starting soon · ')) : '⏸ ' + L('En espera · ', 'Waiting · ')) + fmtTiempo(Math.ceil(faltaOrden(q.o, true))) + '</span></div></div>' +
         '<span class="co-btns"><button class="comprar mini naranja" data-accion="acelerar-orden" data-o="' + q.o + '">⚡ ' + T('mb_acelerar') + '</button>' +
         (esDoble(q.o) ? '<span class="chip co-x2">×2 ✓</span>' : '<button class="comprar mini verde co-x2" data-accion="doble-orden" data-o="' + q.o + '" title="' + N('tropa_x2') + '">⚔️ ×2' + (estado.mochila.tropa_x2 > 0 ? ' (' + estado.mochila.tropa_x2 + ')' : '') + '</button>') + '</span></div>';
@@ -9332,7 +9333,7 @@
   }
   function pestanasVentana(i, tipo) {
     var t = [['cafe-det', L('Detalles', 'Details'), true]];
-    if (tipo === 'cuartel') { t.push(['cuartel-pest" data-p="entrenar', L('Entrenar tropas', 'Train troops')]); t.push(['cuartel-pest" data-p="cola', L('Entrenando', 'Training') + (colaEntreno.length ? ' <span class="mail-n">' + infoCola().ordenes.length + '/' + MAX_ORDENES + '</span>' : '')]); }
+    if (tipo === 'cuartel') { t.push(['cuartel-pest" data-p="entrenar', L('Entrenar tropas', 'Train troops')]); t.push(['cuartel-pest" data-p="cola', L('Entrenando', 'Training') + (colaEntreno.length ? ' <span class="mail-n">' + infoCola().ordenes.length + '/' + maxOrdenes() + '</span>' : '')]); }
     else if (tipo === 'cabana') t.push(['cafe-pob', L('Población', 'Population')]);
     else if (tipo === 'academia') t.push(['investigacion', L('Investigación', 'Research')]);
     else if (tipo === 'mercado') { t.push(['abrir-mercado', T('mb_comerciar')]); if (estado.villas && estado.villas.lista && estado.villas.lista.length > 1) t.push(['villas-enviar', '🐴 ' + L('Enviar Recursos', 'Send Resources')]); }
