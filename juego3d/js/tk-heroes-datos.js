@@ -61,6 +61,8 @@
       pas: [[10, 'Altura', 'Height', { 'dist.vida': 4 }], [25, 'Picado', 'Dive', { 'dist.atk': 5 }], [45, 'Reina del cielo', 'Queen of the sky', { 'todo.atk': 3 }]] },
     sirnieve: { esp: 'ataque', rz: 'mitico', hab: 'golpe', a: { 'todo.atk': 0.3, 'inf.atk': 0.06 }, d: { 'todo.atk': 0.06 }, menos: { 'todo.vida': -5 }, /* v11.49: un 20 % más que Fénix */
       pas: [[10, 'Escarcha', 'Frost', { 'inf.atk': 5 }], [25, 'Ventisca', 'Blizzard', { 'todo.atk': 5 }], [45, 'Invierno eterno', 'Eternal winter', { 'todo.vida': 5 }]] },
+    reynoel: { esp: 'ataque', rz: 'mitico', hab: 'golpe', a: { 'todo.atk': 0.35, 'inf.atk': 0.07 }, d: { 'todo.atk': 0.07 }, menos: { 'todo.vida': -5 }, /* v13.24: un 15 % más que Sir Nieve */
+      pas: [[10, 'Estrella de Navidad', 'Christmas star', { 'inf.atk': 6 }], [25, 'Trineo de guerra', 'War sleigh', { 'todo.atk': 6 }], [45, 'Corona de acebo', 'Holly crown', { 'todo.vida': 6 }]] },
     ancla:  { esp: 'asedio', rz: 'legendario', hab: 'canon', a: { 'asedio.atk': 0.4, muro: 0.5 }, d: { 'asedio.atk': 0.2, 'asedio.vida': 0.2 }, menos: { 'inf.atk': -3 },
       pas: [[10, 'Pólvora', 'Gunpowder', { 'asedio.atk': 5 }], [25, 'Abordaje', 'Boarding', { muro: 10 }], [45, 'Andanada', 'Broadside', { 'asedio.vida': 6 }]] },
     luna:   { esp: 'exploracion', rz: 'legendario', hab: 'rayo', a: { 'todo.atk': 0.03 }, d: { 'todo.vida': 0.03 }, menos: {}, exp: { premio: 0.8, tiempo: 0.3 },
