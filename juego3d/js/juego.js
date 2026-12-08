@@ -12175,6 +12175,8 @@
       '<label class="rg-celda"><span>' + L('Cantidad', 'Amount') + '</span><input class="campo" id="rg-eq-n" type="number" min="0" max="30" inputmode="numeric" placeholder="0"></label>' +
       '<label class="rg-celda"><span>' + L('Juego de héroe', 'Hero set') + '</span><select class="campo" id="rg-eq-s"><option value="">' + L('Ninguno (pieza normal)', 'None (normal piece)') + '</option>' + Object.keys(ARMADURA_HEROE).map(function (k) { return '<option value="' + k + '">' + NH(k) + ' · ' + ARMADURA_HEROE[k][en ? 'en' : 'es'] + '</option>'; }).join('') + '</select></label></div>' +
       '<h4>🦸 ' + L('Héroe', 'Hero') + '</h4><div class="rg-rejilla"><label class="rg-celda"><span>' + L('Héroe para regalar', 'Hero to gift') + '</span><select class="campo" id="rg-heroe"><option value="">' + L('Ninguno', 'None') + '</option>' + HEROES.map(function (h) { return '<option value="' + h.id + '">' + NH(h.id) + ' · ' + T('rareza_' + h.rareza) + '</option>'; }).join('') + '</select></label></div>' + /* v12.43 (dueño): regalar un héroe */
+      /* v13.23 (dueño: «ponme para mandar retrato en los regalos para poderle mandar a mis dos socios») */
+      '<h4>🖼️ ' + L('Retrato de perfil', 'Profile portrait') + '</h4><div class="rg-rejilla"><label class="rg-celda"><span>' + L('Retrato para regalar', 'Portrait to gift') + '</span><select class="campo" id="rg-ret"><option value="">' + L('Ninguno', 'None') + '</option>' + (typeof RETRATOS_FAMOSOS !== 'undefined' ? RETRATOS_FAMOSOS : []).map(function (id) { return '<option value="' + id + '">' + escaparHTML(N('ret_' + id)) + '</option>'; }).join('') + '</select></label></div>' +
       '<button class="comprar morado" data-accion="rg-set-completo">👑 ' + L('Regalar el juego completo (6 piezas) del héroe elegido', 'Gift the full 6-piece set of the chosen hero') + '</button>' +
       '<h4>💰 ' + L('Gemas y recursos', 'Gems and resources') + '</h4><div class="rg-rejilla">' +
       ['gemas', 'oro', 'comida', 'madera', 'piedra', 'hierro'].map(function (r) { return '<label class="rg-celda"><span>' + ICONO_RECURSO[r] + ' ' + (r === 'gemas' ? L('Gemas', 'Gems') : r === 'hierro' ? L('Mineral (hierro)', 'Ore (iron)') : T('r_' + r) || r) + '</span><input class="campo rg-r" data-r="' + r + '" type="number" min="0" max="1000000000000" inputmode="numeric" placeholder="0"></label>'; }).join('') + '</div>' +
@@ -12252,7 +12254,8 @@
     for (var k = 0; k < ne; k++) { var pq = { t: $('rg-eq-t').value || TIPOS_EQ[Math.floor(Math.random() * TIPOS_EQ.length)], r: sj ? 'mitico' : ($('rg-eq-r').value || 'comun') }; if (sj) pq.s = sj; pz.push(pq); }
     var maxR = rgMaximo; rgMaximo = false;
     var hR = $('rg-heroe') && HEROE[$('rg-heroe').value] ? $('rg-heroe').value : ''; /* v12.43: va en la nota como [HEROE:id] (las reglas de la nube no cambian) */
-    if (!maxR && !hR && !nt && !gemas && !pz.length && !Object.keys(rec).length) { consejoTemporal(L('Elige al menos una cosa para regalar.', 'Choose at least one thing to give.')); sonar('error'); return; }
+    var retR = $('rg-ret') && OBJETOS['ret_' + $('rg-ret').value] ? $('rg-ret').value : ''; /* v13.23: va en la nota como [RET:id] (las reglas de la nube no cambian) */
+    if (!maxR && !hR && !retR && !nt && !gemas && !pz.length && !Object.keys(rec).length) { consejoTemporal(L('Elige al menos una cosa para regalar.', 'Choose at least one thing to give.')); sonar('error'); return; }
     var b = document.querySelector('#panel .rg-enviar'); if (b) b.disabled = true;
     var est = $('rg-estado'); if (!est && b) { est = document.createElement('p'); est.id = 'rg-estado'; est.className = 'nota'; b.parentNode.insertBefore(est, b.nextSibling); }
     function aviso(t, ok) { if (est) { est.textContent = t; est.style.color = ok ? '#7fe07a' : '#ff8a7a'; est.style.fontWeight = '700'; } consejoTemporal(t); }
@@ -12261,7 +12264,7 @@
     var listoR = false, tR = setTimeout(function () { if (listoR) return; listoR = true; if (b) b.disabled = false; rgSetCompleto = false; aviso(L('La nube no respondió. Revisa el internet y vuelve a tocar Enviar.', 'The cloud did not answer. Check the internet and tap Send again.'), false); sonar('error'); }, 15000);
     var nomDest = rgElegido.nombre;
     Cuentas.enviarRegalo({ de: Cuentas.usuario().uid, deNombre: String(Cuentas.nombrePublico()).slice(0, 30), para: rgElegido.uid, paraNombre: String(rgElegido.nombre).slice(0, 30),
-      tropas: tropasR, piezas: pz, gemas: gemas, recursos: rec, nota: ((maxR ? '[MAXIMO] ' : '') + (hR ? '[HEROE:' + hR + '] ' : '') + String(($('rg-nota') && $('rg-nota').value) || '')).slice(0, 120), fecha: Date.now() })
+      tropas: tropasR, piezas: pz, gemas: gemas, recursos: rec, nota: ((maxR ? '[MAXIMO] ' : '') + (hR ? '[HEROE:' + hR + '] ' : '') + (retR ? '[RET:' + retR + '] ' : '') + String(($('rg-nota') && $('rg-nota').value) || '')).slice(0, 120), fecha: Date.now() })
       .then(function () { if (listoR) return; listoR = true; clearTimeout(tR); sonar('magia'); abrirRegalar(); aviso('🎁 ' + L('¡Regalo enviado a ', 'Gift sent to ') + nomDest + '! ' + L('Le llega en menos de un minuto.', 'It arrives within a minute.'), true); })
       .catch(function (er) { if (listoR) return; listoR = true; clearTimeout(tR); if (b) b.disabled = false; rgSetCompleto = false; sonar('error');
         if (er && er.code === 'permission-denied') aviso(L('La nube dijo «sin permiso»: hay que publicar las reglas nuevas (firebase deploy --only firestore:rules en la carpeta nube) y entrar con la cuenta del dueño.', 'Cloud said permission denied: publish the new rules and sign in with the owner account.'), false);
@@ -12294,6 +12297,8 @@
           if (mh) { g.nota = String(g.nota).slice(mh[0].length); var hid = mh[1]; if (HEROE[hid]) { estado.heroes = estado.heroes || {};
             if (!estado.heroes[hid]) { estado.heroes[hid] = { nivel: 1, estrellas: 1, frag: 0 }; if (estado.medH) delete estado.medH[hid]; try { cargarModelosHeroes(); } catch (e) {} partes.push('🦸 ' + L('Héroe ', 'Hero ') + NH(hid)); }
             else { estado.heroes[hid].frag = (estado.heroes[hid].frag || 0) + 30; partes.push('🦸 ' + NH(hid) + ' ' + L('(ya lo tenías: +30 fragmentos)', '(already owned: +30 fragments)')); } } }
+          var mr = /^\[RET:([a-z0-9_]{1,20})\]\s*/.exec(String(g.nota || '')); /* v13.23: retrato de perfil regalado por el dueño (tk-retratos.js lo pasa a tus retratos) */
+          if (mr) { g.nota = String(g.nota).slice(mr[0].length); if (OBJETOS['ret_' + mr[1]]) { estado.mochila = estado.mochila || {}; estado.mochila['ret_' + mr[1]] = (estado.mochila['ret_' + mr[1]] || 0) + 1; partes.push('🖼️ ' + N('ret_' + mr[1])); if (window.TkRetratos) setTimeout(function () { try { TkRetratos.revisar(); } catch (e) {} }, 500); } }
           var de = g.deNombre || 'MaikelR';
           /* v13.00 (dueño: «mandé tropas de MaikelR a maikelramirez55 como regalo» y no las vio): las tropas regaladas van a la Villa Principal; si estás en otra villa, se dice */
           if (nt > 0 && estado.villas && estado.villas.activa) partes.push('📍 ' + L('Las tropas llegaron a tu Villa Principal: cámbiate a ella para verlas.', 'The troops arrived at your Main Village: switch to it to see them.'));
