@@ -6105,8 +6105,12 @@
     return c ? Infinity : 0; // v7.75: de verdad sin tope (con 1e8 los que tienen recursos infinitos se quedaban sin poder entrenar)
   }
   function rapidezEntreno() {
-    return cuartelesListos().reduce(function (a, s) { return Math.max(a, EDIFICIOS.cuartel.rapidez[edifDe(s).nivel - 1]); }, 1) * (1 + bono('entreno'));
+    return cuartelesListos().reduce(function (a, s) { return Math.max(a, EDIFICIOS.cuartel.rapidez[edifDe(s).nivel - 1]); }, 1) * (1 + bono('entreno')) * (1 + bonoCuarteles());
   }
+  /* v13.02 (dueño): cuantos más cuarteles, más rápido se entrena (+10 % por cada cuartel extra, hasta +100 %) y una cola activa por cuartel */
+  var BONO_CUARTEL = 0.10, BONO_CUARTEL_MAX = 1;
+  function bonoCuarteles() { return Math.min(BONO_CUARTEL_MAX, Math.max(0, cuartelesListos().length - 1) * BONO_CUARTEL); }
+  function colasActivas() { return Math.max(1, Math.min(MAX_ORDENES, cuartelesListos().length)); }
   // v6.94: HOSPITAL (Enfermería) como los juegos clásicos de castillos: camas ocupadas, cada tropa herida en su fila con su foto,
   // y curar ya (por tipo o todas) pagando el 40 % de lo que cuesta entrenarlas. Si no, se curan solas al acabar la oleada.
   function costoCurar(tipo, n) { var c = costoTropa(tipo); return { oro: Math.ceil((c.oro || 0) * 0.4 * n), comida: Math.ceil((c.comida || 0) * 0.4 * n) }; }
@@ -6238,11 +6242,23 @@
   function totalReserva() { var r = reserva(), n = 0; for (var k in r) n += r[k] || 0; return n; }
   // v6.41: avanza la cola de entrenamiento de golpe (acelerador o tiempo con el juego cerrado) sin trabar el juego
   function avanzarCola(seg, lugar) {
-    var i = 0;
-    while (i < colaEntreno.length && seg > 0) { var c = colaEntreno[i], f = c.total - c.t; if (seg >= f) { seg -= f; i++; } else { c.t += seg; seg = 0; } }
+    /* v13.02: las colas activas (una por cuartel) avanzan a la vez; cuando una acaba, la que espera sigue en ese cuartel */
+    if (!(seg > 0) || !colaEntreno.length) { colaVer++; return; }
+    var grupos = [], g = null;
+    for (var i = 0; i < colaEntreno.length; i++) { if (!g || g.o !== colaEntreno[i].o) { g = { o: colaEntreno[i].o, l: [] }; grupos.push(g); } g.l.push(colaEntreno[i]); }
+    var k = colasActivas(), libres = [], hechas = [], quedan = [];
+    for (var j = 0; j < grupos.length; j++) {
+      var b;
+      if (j < k) b = seg; else { libres.sort(function (a, c2) { return c2 - a; }); b = libres.length ? libres.shift() : 0; }
+      var gl = grupos[j].l, n = 0;
+      while (n < gl.length && b > 0) { var c = gl[n], f = c.total - c.t; if (b >= f) { b -= f; n++; } else { c.t += b; b = 0; } }
+      for (var h = 0; h < gl.length; h++) (h < n ? hechas : quedan).push(gl[h]);
+      if (n === gl.length && b > 0) libres.push(b);
+    }
     colaVer++;
-    if (!i) return;
-    salirTropas(colaEntreno.splice(0, i), lugar);
+    if (!hechas.length) return;
+    colaEntreno.length = 0; for (var q2 = 0; q2 < quedan.length; q2++) colaEntreno.push(quedan[q2]);
+    salirTropas(hechas, lugar);
   }
   // v7.96: acelera solo una orden (su tiempo propio); las tropas que terminan salen ya
   function avanzarOrden(o, seg, lugar) {
@@ -6806,12 +6822,19 @@
     recuperarPoblacion(dt); // v7.96
     // ---- entrenamiento ----
     if (colaEntreno.length && (cuartelesListos().length || edificiosDe('establo').length || edificiosDe('galeria').length)) {
-      var c = colaEntreno[0];
-      c.t += dt * rapidezEntreno();
-      if (c.t >= c.total) {
-        colaEntreno.shift();
-        var u = sumarTropa(c.tipo, puertaCuartel()); for (var mm = 1; mm < (c.m || 1); mm++) sumarTropa(c.tipo, puertaCuartel()); /* v10.14: Leva real · v10.19: varias por casilla */
-        if (u) chispas(u.pos.clone().setY(1), 0x9fd0ff, 8, 2);
+      var actE = infoCola().ordenes.filter(function (q) { return q.frente; }), sacoE = false, rE = dt * rapidezEntreno(); /* v13.02: una cola activa por cuartel, todas a la vez */
+      for (var ae = actE.length - 1; ae >= 0; ae--) {
+        var c = actE[ae].c0, ic = actE[ae].i0;
+        if (colaEntreno[ic] !== c) continue;
+        c.t += rE;
+        if (c.t >= c.total) {
+          colaEntreno.splice(ic, 1);
+          var u = sumarTropa(c.tipo, puertaCuartel()); for (var mm = 1; mm < (c.m || 1); mm++) sumarTropa(c.tipo, puertaCuartel()); /* v10.14: Leva real · v10.19: varias por casilla */
+          if (u) chispas(u.pos.clone().setY(1), 0x9fd0ff, 8, 2);
+          sacoE = true;
+        }
+      }
+      if (sacoE) {
         colaVer++;
         actualizarHUD();
         guardar();
@@ -9070,9 +9093,9 @@
   }
   function htmlColaCuartel() {
     if (!colaEntreno.length) return '<div class="carta"><p class="nota">' + L('No hay tropas entrenando. Ve a Entrenar tropas.', 'No troops in training. Go to Train troops.') + '</p></div>';
-    var l = infoCola().ordenes, c0 = colaEntreno[0];
-    return '<div class="carta cola-ordenes"><p class="nota co-cuenta">' + L('Colas en uso: ', 'Queues in use: ') + '<b>' + l.length + '/' + MAX_ORDENES + '</b></p>' + l.map(function (q, i) {
-      var pct = q.frente ? Math.round(Math.min(1, (q.tot - q.rest - (c0.total - c0.t)) / q.tot) * 100) : Math.round(Math.max(0, 1 - q.rest / q.tot) * 100);
+    var l = infoCola().ordenes, kc = colasActivas();
+    return '<div class="carta cola-ordenes"><p class="nota co-cuenta">' + L('Colas en uso: ', 'Queues in use: ') + '<b>' + l.length + '/' + MAX_ORDENES + '</b> · ' + L('Activas a la vez: ', 'Active at once: ') + '<b>' + kc + '</b> (' + L('1 por cuartel', '1 per barracks') + ')' + (bonoCuarteles() ? ' · ⚡ +' + Math.round(bonoCuarteles() * 100) + '% ' + L('rapidez', 'speed') : '') + '</p>' + l.map(function (q, i) {
+      var pct = q.frente ? Math.round(Math.min(1, (q.tot - q.rest - (q.c0.total - q.c0.t)) / q.tot) * 100) : Math.round(Math.max(0, 1 - q.rest / q.tot) * 100);
       return '<div class="co-orden' + (q.frente ? ' activa' : '') + '" data-orden="' + q.o + '"><span class="co-num">' + (i + 1) + '/' + MAX_ORDENES + '</span><span class="foto mini">' + fotoHTML(q.tipo, TROPAS[q.tipo] ? TROPAS[q.tipo].icono : '⚔️') + '</span>' +
         '<div class="co-od"><b>' + N(q.tipo) + ' <span class="chip">×' + formatoNumero(q.n) + '</span></b><div class="ped-barra"><div style="width:' + Math.max(2, pct) + '%"></div><span class="co-reloj">' + (q.frente ? '⚔️ ' : '⏸ ' + L('En espera · ', 'Waiting · ')) + fmtTiempo(Math.ceil(faltaOrden(q.o, true))) + '</span></div></div>' +
         '<span class="co-btns"><button class="comprar mini naranja" data-accion="acelerar-orden" data-o="' + q.o + '">⚡ ' + T('mb_acelerar') + '</button>' +
@@ -10785,23 +10808,35 @@
   // v6.40: la cola puede tener miles de tropas; el resumen se calcula una vez y se reusa mientras no cambie
   var resumenCola = { n: -1, p: null, v: -1, resto: 0, cuenta: {}, ordenes: [] };
   function infoCola() {
-    if (resumenCola.n !== colaEntreno.length || resumenCola.p !== colaEntreno[0] || resumenCola.v !== colaVer) {
+    var kA = colasActivas(); /* v13.02: una cola activa por cuartel */
+    if (resumenCola.n !== colaEntreno.length || resumenCola.p !== colaEntreno[0] || resumenCola.v !== colaVer || resumenCola.k !== kA) {
       var resto = 0, cuenta = {}, ordenes = [], ult = null;
       for (var i = 0; i < colaEntreno.length; i++) {
-        var c = colaEntreno[i], r = i ? c.total - c.t : 0; resto += r; cuenta[c.tipo] = (cuenta[c.tipo] || 0) + (c.m || 1);
-        if (!ult || ult.o !== c.o) { ult = { o: c.o, tipo: c.tipo, n: 0, rest: 0, frente: i === 0, tot: 0 }; ordenes.push(ult); }
+        var c = colaEntreno[i], nueva = !ult || ult.o !== c.o, fr = nueva ? ordenes.length < kA : false;
+        if (nueva) { ult = { o: c.o, tipo: c.tipo, n: 0, rest: 0, frente: fr, tot: 0, i0: i, c0: c }; ordenes.push(ult); }
+        var r = nueva && ult.frente ? 0 : c.total - c.t; resto += r; cuenta[c.tipo] = (cuenta[c.tipo] || 0) + (c.m || 1);
         ult.n += c.m || 1; ult.rest += r; ult.tot += c.total;
       }
-      resumenCola = { n: colaEntreno.length, p: colaEntreno[0], v: colaVer, resto: resto, cuenta: cuenta, ordenes: ordenes, tropas: ordenes.reduce(function (a, q) { return a + q.n; }, 0) };
+      resumenCola = { n: colaEntreno.length, p: colaEntreno[0], v: colaVer, k: kA, resto: resto, cuenta: cuenta, ordenes: ordenes, tropas: ordenes.reduce(function (a, q) { return a + q.n; }, 0) };
     }
     return resumenCola;
   }
   // v7.96: segundos reales hasta que termina la orden o (las órdenes salen una tras otra)
   function faltaOrden(o, propio) {
     if (!colaEntreno.length) return 0;
-    var r = rapidezEntreno() * velReal(), c0 = colaEntreno[0], acc = 0, l = infoCola().ordenes;
-    for (var i = 0; i < l.length; i++) { var q = l[i], mio = q.rest + (q.frente ? c0.total - c0.t : 0); if (q.o === o) return ((propio ? 0 : acc) + mio) / r; acc += mio; }
+    var r = rapidezEntreno() * velReal(), l = infoCola().ordenes, fin = finesOrdenes(l);
+    for (var i = 0; i < l.length; i++) { var q = l[i]; if (q.o === o) return (propio ? restoOrden(q) : fin[i]) / r; }
     return 0;
+  }
+  /* v13.02: lo que le falta a una orden (sin contar la rapidez) y cuándo acaba cada una con una cola por cuartel */
+  function restoOrden(q) { return q.rest + (q.frente ? q.c0.total - q.c0.t : 0); }
+  function finesOrdenes(l) {
+    var k = colasActivas(), libres = [], fin = [];
+    for (var i = 0; i < l.length; i++) {
+      if (i < k) { fin.push(restoOrden(l[i])); libres.push(fin[i]); continue; }
+      libres.sort(function (a, b) { return a - b; }); var t0 = libres.shift() || 0; fin.push(t0 + restoOrden(l[i])); libres.push(fin[i]);
+    }
+    return fin;
   }
   // v10.13 (dueño, como en su vídeo): la Leva real duplica las tropas de una orden; cada tropa tarda la mitad, así la orden acaba a la misma hora
   var LEVA_MAX = 50;
@@ -10833,15 +10868,15 @@
     guardar(true); actualizarHUD(); reabrirPanel();
     return true;
   }
-  function ordenEnEspera(que) { if (!/^entreno:/.test(String(que))) return false; var l = infoCola().ordenes; return !!(l.length && l[0].o !== +String(que).split(':')[1]); } // v12.10: cola parada esperando su turno
+  function ordenEnEspera(que) { if (!/^entreno:/.test(String(que))) return false; var l = infoCola().ordenes, o = +String(que).split(':')[1]; for (var i = 0; i < l.length; i++) if (l[i].o === o) return !l[i].frente; return false; } // v12.10: cola parada esperando su turno
   function esEnt(que) { return que === 'entreno' || String(que).indexOf('entreno:') === 0; }
   function esHer(que) { return String(que).indexOf('heroe:') === 0; } /* v11.30: descanso de un héroe de la Fortaleza */
   /* v12.26 (dueño: «siempre dice 11h aunque sea poca tropa»): solo corre la primera cola, así que los relojes muestran esa cola y sus tropas (antes sumaban también las colas en espera) */
   function colaActivaVista() { var l = infoCola().ordenes; return l.length ? { t: faltaOrden(l[0].o, true), n: l[0].n } : { t: 0, n: 0 }; }
   function faltaEntreno() {
     if (!colaEntreno.length) return 0;
-    var r = rapidezEntreno() * velReal(), c0 = colaEntreno[0];
-    return (c0.total - c0.t + infoCola().resto) / r;
+    var r = rapidezEntreno() * velReal(), f = finesOrdenes(infoCola().ordenes); /* v13.02: varias colas a la vez */
+    return Math.max.apply(null, f.concat([0])) / r;
   }
   function faltaInvestigacion() {
     var ii = estado.investigando, ia = academiaLista();
