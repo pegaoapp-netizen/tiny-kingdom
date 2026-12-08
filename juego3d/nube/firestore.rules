@@ -379,10 +379,12 @@ service cloud.firestore {
     match /canales/{canal}/mensajes/{id} {
       allow read: if request.auth != null && enCanal(canal);
       allow create: if request.auth != null && enCanal(canal)
-        && request.resource.data.keys().hasOnly(['uid', 'nombre', 'texto', 'fecha'])
+        && request.resource.data.keys().hasOnly(['uid', 'nombre', 'texto', 'fecha', 'ret', 'vip']) // v13.11: retrato de perfil y VIP (opcionales)
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nombre is string && request.resource.data.nombre.size() >= 1 && request.resource.data.nombre.size() <= 30
         && request.resource.data.texto is string && request.resource.data.texto.size() >= 1 && request.resource.data.texto.size() <= 200
+        && (!('ret' in request.resource.data) || (request.resource.data.ret is string && request.resource.data.ret.matches('^[a-z0-9_]{1,20}$')))
+        && (!('vip' in request.resource.data) || (request.resource.data.vip is int && request.resource.data.vip >= 0 && request.resource.data.vip <= 30))
         && request.resource.data.fecha is int
         && request.resource.data.fecha > request.time.toMillis() - 60000 && request.resource.data.fecha < request.time.toMillis() + 60000;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;

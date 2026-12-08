@@ -42,6 +42,8 @@
   /* v12.73 (dueño: «que yo escoja … lo que van a ganar»): tamaño de los premios (×1, ×2, ×3, ×5) y un premio especial para el 1.º. Nunca gemas. */
   var MULTS = [1, 2, 3, 5];
   var EXTRAS = { '': ['Ninguno', 'None', '—'], mitico: ['Héroe mítico (30 medallas)', 'Mythic hero (30 medals)', '🦸'], piezas: ['3 piezas de armadura mítica', '3 mythic armor pieces', '🛡️'], acel24: ['10 aceleradores de 24 h', '10 × 24 h speed-ups', '⏩'], cofres: ['5 cofres de fichas grandes', '5 big token chests', '🎁'] };
+  /* v13.11 (dueño): el 1.º puede ganar el retrato de un héroe famoso para su foto de perfil (js/tk-retratos.js) */
+  (window.RETRATOS_FAMOSOS || []).forEach(function (id) { var n = (window.NOMBRES_HEROES || {})[id] || { es: id, en: id }; EXTRAS['ret_' + id] = ['Retrato de ' + n.es, n.en + ' portrait', '🖼️']; });
   var GEMAS = [0, 100, 300, 500, 1000, 2000], GEMAS_PARTE = [1, 0.6, 0.4];
   function gemasDe(e) { return e && GEMAS.indexOf(+e.gemas) >= 0 ? +e.gemas : 0; }
   function multDe(e) { return e && MULTS.indexOf(+e.mult) >= 0 ? +e.mult : 1; }
@@ -52,7 +54,8 @@
     if (m > 1) { ['oro', 'botellas', 'reliquia', 'insignias', 'templado'].forEach(function (k) { if (q[k]) q[k] = q[k] * m; }); Object.keys(q.objs || {}).forEach(function (k) { q.objs[k] = q.objs[k] * m; }); }
     if (primero && x) { q.objs = q.objs || {};
       if (x === 'mitico') q.mitico = true; else if (x === 'piezas') q.piezas = (q.piezas || 0) + 3;
-      else if (x === 'acel24') q.objs.acel_24h = (q.objs.acel_24h || 0) + 10; else if (x === 'cofres') q.objs.cofre_fichas3 = (q.objs.cofre_fichas3 || 0) + 5; }
+      else if (x === 'acel24') q.objs.acel_24h = (q.objs.acel_24h || 0) + 10; else if (x === 'cofres') q.objs.cofre_fichas3 = (q.objs.cofre_fichas3 || 0) + 5;
+      else if (x.indexOf('ret_') === 0 && window.OBJETOS && OBJETOS[x]) q.objs[x] = 1; /* v13.11: retrato (no se multiplica) */ }
     return q;
   }
   function tablaDe(e) { return tabla(e.tipo).map(function (p, i) { return ajustar(p, e, i === 0); }); }
@@ -144,9 +147,8 @@
         items = items.concat(J().itemsEspecial(p));
         var gan = (r.lista || [])[0], filas = [[L('Tus puntos', 'Your points'), num(r.puntos)], [e.tipo === 'ali' ? L('Puesto de tu alianza', 'Your alliance place') : L('Puesto', 'Place'), txtPos]];
         if (gan) filas.push([L('Ganador', 'Winner'), '🥇 ' + esc(gan.nombre || '?') + ' · ' + num(gan.puntos)]);
-        J().correo('correo', c.ico + ' ' + nombre(e) + ': ' + L('puesto ', 'place ') + txtPos, L('Torneos', 'Tournaments'), J().informe(filas));
-        J().guardar();
-        J().recompensas(c.ico + ' ' + nombre(e) + ' · ' + L('puesto ', 'place ') + txtPos, items, function () { J().darPremio(p); J().guardar(); });
+        /* v13.11 (dueño): todo premio llega primero al Correo; al tocar «Reclamar» pasa al inventario */
+        J().premioCorreo(c.ico + ' ' + nombre(e) + ': ' + L('puesto ', 'place ') + txtPos, L('Torneos', 'Tournaments'), J().informe(filas), items, 'ev', { p: p });
       }).catch(function () { revisando[e.id] = 0; });
     });
   }
@@ -264,10 +266,10 @@
     var toca = Math.floor((m.compras || 0) / 3) - (m.gratis || 0);
     if (!(toca > 0)) { m.cob = 1; return; }
     if (J().ocupado() || pagandoCof[e.id]) return; pagandoCof[e.id] = 1;
-    m.gratis = (m.gratis || 0) + toca; m.cob = 1; J().darCofreFichas(toca); J().guardar(); /* primero se apunta y se guarda: nunca se da dos veces */
-    J().correo('correo', '🧰 ' + L('¡Cofres de regalo! ', 'Free chests! ') + toca + ' × ' + L('Cofre de fichas grande', 'Large token chest'), L('Torneos', 'Tournaments'),
-      '<p>' + L('Terminó la oferta 3 + 1: compraste ', 'The 3 + 1 deal ended: you bought ') + m.compras + L(' y te regalamos ', ' and you get ') + toca + '.</p><p>' + L('Las fichas ya están en Azar y Ruleta.', 'The tokens are already in Lucky and Wheel.') + '</p>');
-    J().recompensas('🧰 ' + L('Oferta 3 + 1 terminada', '3 + 1 deal ended'), [{ ico: '🧰', n: toca, nom: L('Cofre de fichas grande', 'Large token chest') }], function () {});
+    m.gratis = (m.gratis || 0) + toca; m.cob = 1; /* primero se apunta: nunca se da dos veces. v13.11: llega al Correo y se cobra con «Reclamar» */
+    J().premioCorreo('🧰 ' + L('¡Cofres de regalo! ', 'Free chests! ') + toca + ' × ' + L('Cofre de fichas grande', 'Large token chest'), L('Torneos', 'Tournaments'),
+      '<p>' + L('Terminó la oferta 3 + 1: compraste ', 'The 3 + 1 deal ended: you bought ') + m.compras + L(' y te regalamos ', ' and you get ') + toca + '.</p><p>' + L('Toca «Reclamar» y las fichas pasan a Azar y Ruleta.', 'Tap «Claim» and the tokens go to Lucky and Wheel.') + '</p>',
+      [{ ico: '🧰', n: toca, nom: L('Cofre de fichas grande', 'Large token chest') }], 'evcof', { n: toca });
   }
   function aLocal(ms) { var d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
   function panelDueno() {

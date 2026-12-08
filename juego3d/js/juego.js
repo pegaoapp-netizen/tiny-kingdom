@@ -12009,6 +12009,9 @@
   }
   function vip() { if (!estado.vip) estado.vip = { pts: 0, ultimo: '', racha: 0 }; return estado.vip; }
   function vipNivel() { var p = vip().pts, n = 0; for (var i = 0; i < VIP_PUNTOS.length; i++) if (p >= VIP_PUNTOS[i]) n = i + 1; return n; }
+  /* v13.11: puente para js/tk-retratos.js (foto de perfil con los héroes más fuertes y el VIP en el chat) */
+  window.__tkRet = { L: L, sonar: sonar, consejo: consejoTemporal, vip: function () { return vipNivel(); }, estado: function () { return estado; }, guardar: function () { guardar(true); },
+    listo: function () { return !enMenu && !!(estado && estado.mochila); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'retratos' }); } };
   function vipDia() {
     var v = vip(), hoy = hoyTexto(); if (v.ultimo === hoy) return;
     var ayer = new Date(); ayer.setDate(ayer.getDate() - 1); var ayerT = ayer.getFullYear() + '-' + (ayer.getMonth() + 1) + '-' + ayer.getDate();
@@ -12114,7 +12117,7 @@
       }).join('') + '</div>';
     }
     var html = '<div class="pf"><div class="pf-arriba"><button class="pf-boton" data-accion="pf-ajustes" title="' + L('Ajustes', 'Settings') + '">⚙️</button></div>' +
-      '<div class="pf-cabeza"><div class="pf-avatar">👑<i class="pf-vip">VIP ' + vn + '</i></div><div class="pf-nombre"><b>' + escaparHTML(nom) + '</b>' + (uid ? '<span class="pf-uid"><span class="pf-uid-t">UID: <code>' + escaparHTML(uid) + '</code></span><button type="button" class="pf-uid-copiar" data-uid="' + escaparHTML(uid) + '">📋 ' + L('Copiar', 'Copy') + '</button></span>' : '<small>' + L('Invitado', 'Guest') + '</small>') + '</div></div>' +
+      '<div class="pf-cabeza"><div class="pf-avatar" data-accion="ret-elegir">' + (window.TkRetratos ? TkRetratos.perfil() : '👑') + '<i class="pf-vip">VIP ' + vn + '</i></div><div class="pf-nombre"><b>' + escaparHTML(nom) + '</b>' + (uid ? '<span class="pf-uid"><span class="pf-uid-t">UID: <code>' + escaparHTML(uid) + '</code></span><button type="button" class="pf-uid-copiar" data-uid="' + escaparHTML(uid) + '">📋 ' + L('Copiar', 'Copy') + '</button></span>' : '<small>' + L('Invitado', 'Guest') + '</small>') + '</div></div>' +
       tabs + cuerpo +
       '<div class="pf-abajo">' + (!(window.Cuentas && Cuentas.disponible()) ? '' : conCuenta ? '<button class="comprar rojo" data-accion="cerrar-sesion">⏻ ' + T('cerrar_sesion') + '</button>' : '<button class="comprar naranja" data-accion="ir-cuenta">👤 ' + T('entrar_o_crear') + '</button>') +
       '<button class="comprar azul" data-accion="pf-ajustes">⚙️ ' + L('Ajustes', 'Settings') + '</button></div></div>';
@@ -12593,6 +12596,7 @@
     estado: function () { return estado; }, guardar: function () { guardar(true); },
     dueno: function () { return esCuentaDueno(); },
     correo: function (cat, t, de, cuerpo) { nuevoCorreo(cat, t, de, cuerpo); },
+    premioCorreo: function (t, de, cuerpo, items, dar, datos) { nuevoCorreo('correo', t, de, cuerpo); premioAlCorreo(items, dar, datos); }, /* v13.11 */
     premiosTX: PREMIOS_TX, premiosHTML: premiosHTML, sortear: sortearInsignias, itemsEspecial: itemsEspecial,
     objeto: function (k) { return OBJETOS[k] ? { ico: OBJETOS[k].icono, n: 1, nom: N(k) } : null; },
     recompensas: function (t, items, cb) { mostrarRecompensas(t, items, cb); },
@@ -14487,7 +14491,9 @@ function abrirCompensar() {
         sumarRecurso('oro', TT.CONFIG.consuelo.oro);
         TT.CONFIG.consuelo.objetos.forEach(function (o) { estado.mochila[o[0]] = (estado.mochila[o[0]] || 0) + o[1]; });
       } },
-    camp: function (d) { window.__tkCamp.darMision(d.pr, (estado.campEquipo || []).slice()); }
+    camp: function (d) { window.__tkCamp.darMision(d.pr, (estado.campEquipo || []).slice()); },
+    ev: function (d) { window.__tkEv.darPremio(d.p || {}); }, /* v13.11: torneos que saca el dueño */
+    evcof: function (d) { var n = Math.max(0, Math.min(100, Math.floor(+d.n || 0))); if (n) window.__tkEv.darCofreFichas(n); } /* v13.11: oferta 3 + 1 */
   };
   /* pone el premio en el último correo creado (el del resultado) y lo guarda ya */
   function premioAlCorreo(items, dar, datos) {
@@ -14940,6 +14946,7 @@ function abrirCompensar() {
     else if (a === 'tal-sumar') sumarTalento(b.getAttribute('data-r'), +b.getAttribute('data-n') || 1);
     else if (a === 'tal-reset') resetTalentos();
     else if (a === 'pf-ajustes') { sonar('click'); abrirPanelAjustes(); }
+    else if (a === 'ret-elegir') { sonar('click'); if (window.TkRetratos) TkRetratos.abrir(); } /* v13.11 */
     else if (a === 'eq-fundir-dup') { sonar('click'); fundirDuplicadas(b.getAttribute('data-id')); } /* v9.46 */
     else if (a === 'ajustes-nombre') { sonar('click'); if (cuentaDelEquipo()) cambiarNombreLibre(); else if ((estado.mochila.cambio_nombre || 0) > 0) usarObjeto('cambio_nombre'); else { consejoTemporal('✒️ ' + L('Necesitas un «Cambio de nombre»: está en Tienda › Objetos › Varios.', 'You need a «Name change»: Shop › Items › Misc.')); sonar('error'); } } /* v9.82 */
     else if (a === 'limpiar-cache') { sonar('click'); b.disabled = true; b.textContent = '🧹 ' + L('Limpiando…', 'Clearing…'); try { guardar(true); } catch (e) {} /* v9.42: primero se guarda en la nube */
@@ -16584,7 +16591,7 @@ function abrirCompensar() {
       var mi = /^📜\[INF:([A-Za-z0-9_]+)\]\s?([\s\S]*)$/.exec(String(m.texto || '')); if (mi) return '<div class="chat-m' + (mio ? ' mio' : '') + '"><div class="chat-inf"><b>' + (mio ? T('chat_tu') : escaparHTML(m.nombre)) + ' · ' + hh + '</b><p>📜 ' + escaparHTML(mi[2] || L('Informe de batalla', 'Battle report')) + '</p><button class="az-b azul" data-accion="chat-inf" data-id="' + mi[1] + '">' + L('Ver informe', 'View report') + '</button></div></div>'; /* v10.38 */
       var mm = /^⚔️\[MAR:(\d+),(\d+),([a-z]+)\]\s?([\s\S]*)$/.exec(String(m.texto || '')); if (mm) return '<div class="chat-m' + (mio ? ' mio' : '') + '">' + htmlTarjetaMarcha(mm, m) + '</div>';
       if (m.uid === 'ia-reino') return '<div class="chat-m chat-ia"><b class="chat-quien-ia">🧙 ' + L('Sabio del Reino', 'Kingdom Sage') + '</b><span class="chat-hora">' + hh + '</span><div class="chat-t">' + escaparHTML(m.texto) + '</div></div>'; /* v12.19: respuesta de la IA (no se puede bloquear ni susurrar) */
-      return '<div class="chat-m' + (mio ? ' mio' : '') + (String(m.texto || '').indexOf('📣') === 0 ? ' megafono' : '') + '"><button class="chat-quien" data-accion="chat-quien" data-uid="' + m.uid + '" data-id="' + m.id + '" data-n="' + escaparHTML(m.nombre) + '">' + (mio ? T('chat_tu') : escaparHTML(m.nombre)) + '</button>' + chipSocio(m.uid) /* v9.63 */ + '<span class="chat-hora">' + hh + '</span><div class="chat-t">' + escaparHTML(filtrarTexto(m.texto)) + '</div></div>';
+      return '<div class="chat-m' + (mio ? ' mio' : '') + (window.TkRetratos ? ' con-ret' : '') + (String(m.texto || '').indexOf('📣') === 0 ? ' megafono' : '') + '">' + (window.TkRetratos ? TkRetratos.chat(m) : '') /* v13.11: retrato y VIP */ + '<button class="chat-quien" data-accion="chat-quien" data-uid="' + m.uid + '" data-id="' + m.id + '" data-n="' + escaparHTML(m.nombre) + '">' + (mio ? T('chat_tu') : escaparHTML(m.nombre)) + '</button>' + chipSocio(m.uid) /* v9.63 */ + '<span class="chat-hora">' + hh + '</span><div class="chat-t">' + escaparHTML(filtrarTexto(m.texto)) + '</div></div>';
     }).join('') : '<p class="nota chat-vacio">' + T('chat_vacio') + '</p>';
     if (!nuevo || abajo) box.scrollTop = box.scrollHeight;
     marcarVistoChat(c);
