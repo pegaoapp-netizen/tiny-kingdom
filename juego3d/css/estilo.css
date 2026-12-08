@@ -2373,6 +2373,7 @@ body.en-batalla #villa-volver { display: none !important; }
 /* v10.13: Acelerar y ×2 (Leva real) uno encima del otro para que se lea el nombre de la tropa */
 .cola-ordenes .co-btns { flex: none; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
 .cola-ordenes .co-btns .chip.co-x2 { text-align: center; }
+.cola-ordenes .co-btns .co-cancel { background: #2f5d9a; color: #fff; } /* v13.29: Cancelar orden */
 /* v10.20 (dueño): botones Volver en la ficha de tropa y en Acelerar (no te sacan del cuartel) */
 #acelerar-elegir #ac-cerrar { display: inline-flex !important; }
 #acelerar-elegir .ac-cab { gap: 8px; }

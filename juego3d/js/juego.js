@@ -9123,7 +9123,7 @@
       var pct = q.frente ? Math.round(Math.min(1, (q.tot - q.rest - (q.c0.total - q.c0.t)) / q.tot) * 100) : Math.round(Math.max(0, 1 - q.rest / q.tot) * 100);
       return '<div class="co-orden' + (q.frente ? ' activa' : '') + '" data-orden="' + q.o + '"><span class="co-num">' + (i + 1) + '/' + maxOrdenes() + '</span><span class="foto mini">' + fotoHTML(q.tipo, TROPAS[q.tipo] ? TROPAS[q.tipo].icono : '⚔️') + '</span>' +
         '<div class="co-od"><b>' + N(q.tipo) + ' <span class="chip">×' + formatoNumero(q.n) + '</span></b><div class="ped-barra"><div style="width:' + Math.max(2, pct) + '%"></div><span class="co-reloj">' + (q.frente ? (colaEnMarcha(q.c0) ? '⚔️ ' : '⏳ ' + L('Empieza enseguida · ', 'Starting soon · ')) : '⏸ ' + L('En espera · ', 'Waiting · ')) + fmtTiempo(Math.ceil(faltaOrden(q.o, true))) + '</span></div></div>' +
-        '<span class="co-btns"><button class="comprar mini naranja" data-accion="acelerar-orden" data-o="' + q.o + '">⚡ ' + T('mb_acelerar') + '</button>' +
+        '<span class="co-btns"><button class="comprar mini naranja" data-accion="acelerar-orden" data-o="' + q.o + '">⚡ ' + T('mb_acelerar') + '</button>' + '<button class="comprar mini co-cancel" data-accion="cancelar-orden" data-o="' + q.o + '">✖ ' + L('Cancelar', 'Cancel') + '</button>' + /* v13.29 (dueño) */
         (esDoble(q.o) ? '<span class="chip co-x2">×2 ✓</span>' : '<button class="comprar mini verde co-x2" data-accion="doble-orden" data-o="' + q.o + '" title="' + N('tropa_x2') + '">⚔️ ×2' + (estado.mochila.tropa_x2 > 0 ? ' (' + estado.mochila.tropa_x2 + ')' : '') + '</button>') + '</span></div>';
     }).join('') + '</div>';
   }
@@ -10876,6 +10876,26 @@
     colaVer++;
     /* v13.28: los puntos de la Leva se suman cuando salen las tropas (c.m) */
     return tot;
+  }
+  /* v13.29 (dueño, vídeo de referencia): cancelar una orden de entrenamiento. Las tropas que aún no salieron se pierden;
+     se devuelve la MITAD de los recursos y de la población que costaron (las tropas extra de la Leva real eran gratis y no devuelven nada). */
+  function cancelarOrden(o) {
+    var idx = []; for (var i = 0; i < colaEntreno.length; i++) if (colaEntreno[i].o === o) idx.push(i);
+    if (!idx.length) return;
+    var tipo = colaEntreno[idx[0]].tipo, n = 0, pagadas = 0;
+    idx.forEach(function (i) { var c = colaEntreno[i], m = c.m || 1; n += m; pagadas += c.x2 ? Math.ceil(m / 2) : m; });
+    var c = costoTropas(tipo, pagadas), dev = {};
+    ['oro', 'comida', 'madera', 'piedra', 'hierro'].forEach(function (r) { if (c[r]) dev[r] = Math.floor(c[r] / 2); });
+    var pob = Math.floor(pobTropa(tipo) * pagadas / 2);
+    var txt = Object.keys(dev).map(function (r) { return formatoNumero(dev[r]) + ' ' + NOMBRE_R[r][estado.idioma === 'en' ? 1 : 0].toLowerCase(); }).concat(pob > 0 ? [formatoNumero(pob) + ' ' + L('de población', 'population')] : []).join(', ');
+    confirmarJuego('✖ ' + L('¿Cancelar el entrenamiento?', 'Cancel training?'), escaparHTML(N(tipo)) + ' ×' + formatoNumero(n) + '. ' + L('Esas tropas no saldrán. Recuperas la mitad: ', 'Those troops will not come out. You get half back: ') + txt + '.', L('Sí, cancelar', 'Yes, cancel'), function () {
+      var quedan = colaEntreno.filter(function (q) { return q.o !== o; }); if (quedan.length === colaEntreno.length) return;
+      colaEntreno.length = 0; quedan.forEach(function (q) { colaEntreno.push(q); }); colaVer++;
+      Object.keys(dev).forEach(function (r) { sumarRecurso(r, dev[r]); });
+      if (pob > 0) estado.pobGastada = Math.max(0, (estado.pobGastada || 0) - pob);
+      sonar('golpe'); consejoTemporal('✖ ' + L('Entrenamiento cancelado. Recuperaste: ', 'Training cancelled. You got back: ') + txt);
+      actualizarHUD(); guardar(true); reabrirPanel();
+    });
   }
   function esDoble(o) { for (var i = 0; i < colaEntreno.length; i++) if (colaEntreno[i].o === o) return !!colaEntreno[i].x2; return false; }
   function usarLevaEn(o) {
@@ -14818,6 +14838,7 @@ function abrirCompensar() {
     else if (a === 'cuartel-3d') { sonar('click'); var tt = b.getAttribute('data-tipo'); vistaTropa.tipo = tt; vistaTropa.modo = 'detalle'; vistaTropa.pest = edificioTropa(tt) === 'establo' ? 'establo' : edificioTropa(tt) === 'galeria' ? 'tiro' : 'cuartel'; vistaTropa.rango = null; abrirPanelTropas(); }
     else if (a === 'acelerar-entreno') { sonar('click'); abrirAcelerar('entreno'); }
     else if (a === 'abrir-pob') { sonar('click'); abrirPobRapida(); }
+    else if (a === 'cancelar-orden') { sonar('click'); cancelarOrden(+b.getAttribute('data-o')); }
     else if (a === 'doble-orden') { sonar('click'); usarLevaEn(+b.getAttribute('data-o')); }
     else if (a === 'acelerar-orden') { sonar('click'); abrirAcelerar('entreno:' + b.getAttribute('data-o')); }
     else if (a === 'tienda-pest') { sonar('click'); pestTienda = b.getAttribute('data-p'); $('panel').scrollTop = 0; abrirPanelTienda(); }
