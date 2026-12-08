@@ -74,6 +74,18 @@
     '.tkret-op{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border-radius:12px;background:rgba(255,248,230,.9);border:2px solid #d8c08a;cursor:pointer;min-height:44px}' +
     '.tkret-op .tkret{width:64px;height:64px;flex-basis:64px}.tkret-op small{font-weight:800;font-size:12px;color:#4a3420;text-align:center;line-height:1.1}' +
     '.tkret-op.activo{border-color:#2e9d4a;box-shadow:0 0 0 3px rgba(46,157,74,.35)}.tkret-op.cerrado img{filter:grayscale(1) brightness(.55)}.tkret-op em{position:absolute;top:30px;font-style:normal;font-size:22px}';
+  /* v13.13: Info del jugador › Detalles más simple (foto, nombre y cambio de nombre en la misma carta) */
+  st.textContent += '.pf2{display:flex;flex-direction:column;gap:8px}' +
+    '.pf2-cab{display:flex;align-items:center;gap:8px}.pf2-nom{flex:1;min-width:0;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.pf2-vip{flex:0 0 auto;padding:3px 10px;border-radius:9px;background:linear-gradient(#3b6fd1,#1f3f8a);color:#fff !important;font:900 15px/1.2 system-ui,sans-serif;border:2px solid #9cc2ff;cursor:pointer;text-shadow:0 1px 2px #000 !important}' +
+    '.pf2-cas{flex:0 0 auto;padding:3px 9px;border-radius:8px;background:rgba(90,70,40,.15);border:1px solid rgba(120,90,50,.45);font-weight:900}' +
+    '.pf2-uid{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}.pf2-uid code{font-weight:800}' +
+    '.pf2-fila{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(120,90,50,.18)}.pf2-fila b{text-align:right}' +
+    '.pf2-perfil{display:flex;align-items:center;gap:12px;margin-top:4px}' +
+    '.pf2-foto{position:relative;width:84px !important;height:84px !important;flex:0 0 84px;border-radius:12px}.pf2-foto .tkret i{font-size:44px}' +
+    '.pf2-cambia{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;background:#fff6dc;border:2px solid #b8893a;font-style:normal;font-size:14px;line-height:22px;text-align:center}' +
+    '.pf2-nombre{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.pf2-in{display:flex;gap:6px}.pf2-in input{flex:1;min-width:0;min-height:40px;padding:6px 9px;border-radius:9px;border:1.5px solid #b8893a;background:#fffaf0;font-size:15px}.pf2-in button{min-height:40px;min-width:64px}' +
+    '.pf2-mas{margin-top:8px;border-radius:12px;background:rgba(255,248,230,.7);border:1px solid rgba(160,120,60,.45);padding:2px 10px}.pf2-mas summary{cursor:pointer;font-weight:900;padding:9px 2px;min-height:24px}.pf2-mas[open]{padding-bottom:8px}';
   document.head.appendChild(st);
 
   /* cada mensaje del chat lleva el retrato y el VIP; si el servidor no los acepta, se manda como antes (sin tocar js/cuentas.js) */

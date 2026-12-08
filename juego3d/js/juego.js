@@ -12086,17 +12086,30 @@
     var cuerpo = '';
     if (pestPerfil === 'detalles') {
       var dp = desglosePoder(), ptal = puntosTalento(), vMax = vn >= VIP_PUNTOS.length;
-      cuerpo = '<div class="carta"><div class="pf-fila"><span>' + L('Nivel', 'Level') + ': <b>' + nj + '</b></span><small>' + formatoNumero(xp) + ' / ' + formatoNumero(xpT) + '</small></div>' +
+      /* v13.13 (dueño, con su foto): Detalles más simple: VIP, nombre, castillo, nivel, poder, alianza, foto y cambiar el nombre ahí mismo */
+      var alc = estado.alianza && alCache && alCache.al && alCache.al.tag === estado.alianza ? alCache.al : null, alR = alc && uid ? nomRangoAl(rangoAl(alc, uid)) : '';
+      var libreN = cuentaDelEquipo(), tieneN = (estado.mochila && estado.mochila.cambio_nombre) || 0;
+      cuerpo = '<div class="carta pf2">' +
+          '<div class="pf2-cab"><span class="pf2-vip" data-accion="pf2-vip">VIP ' + vn + '</span><b class="pf2-nom">' + escaparHTML(nom) + '</b><span class="pf2-cas" title="' + L('Castillo', 'Castle') + '">🏰 ' + txtNv(estado.castillo || 1) + '</span></div>' +
+          (uid ? '<div class="pf2-uid"><span>UID: <code>' + escaparHTML(uid) + '</code></span><button type="button" class="pf-uid-copiar" data-uid="' + escaparHTML(uid) + '">📋 ' + L('Copiar', 'Copy') + '</button></div>' : '') +
+          '<div class="pf2-fila"><span>' + L('Nivel', 'Level') + ': <b>' + nj + '</b></span><small>' + formatoNumero(xp) + ' / ' + formatoNumero(xpT) + '</small></div>' +
           '<div class="pf-barra"><div style="width:' + Math.round(Math.min(1, xp / xpT) * 100) + '%"></div></div>' +
-          '<button class="comprar mini ' + (ptal ? 'verde' : '') + ' pf-tal" data-accion="tal-abrir">🌟 ' + L('Talentos', 'Talents') + (ptal ? ' <i class="pf-n">' + ptal + '</i>' : '') + '</button>' +
-          '<p class="nota">' + L('Gana EXP con misiones, obras, investigaciones (10% del poder) y matando enemigos (5% de los puntos de liquidación). Cada nivel: +2 puntos de talento y un cofre.', 'Earn XP from missions, builds, research (10% of power) and kills (5% of kill points). Each level: +2 talent points and a chest.') + '</p></div>' +
+          '<div class="pf2-fila"><span>💪 ' + L('Poder', 'Power') + '</span><b>' + formatoNumero(calcularPoder()) + '</b></div>' +
+          '<div class="pf2-fila"><span>🛡️ ' + L('Alianza', 'Alliance') + '</span><b>' + (estado.alianza ? '[' + escaparHTML(estado.alianza) + '] ' + escaparHTML(alc ? alc.nombre : '') : L('Sin alianza', 'No alliance')) + '</b></div>' +
+          (alR ? '<div class="pf2-fila"><span>🎖️ ' + L('Puesto en la alianza', 'Alliance rank') + '</span><b>' + alR + '</b></div>' : '') +
+          '<div class="pf2-perfil"><div class="pf-avatar pf2-foto" data-accion="ret-elegir" title="' + L('Cambiar foto', 'Change picture') + '">' + (window.TkRetratos ? TkRetratos.perfil() : '👑') + '<i class="pf2-cambia">🔄</i></div>' +
+            '<div class="pf2-nombre"><b>' + L('Cambia de nombre', 'Change name') + '</b><div class="pf2-in"><input id="pf-nombre-nuevo" maxlength="20" autocomplete="off" placeholder="' + L('De 3 a 20 letras', '3 to 20 letters') + '"><button class="comprar azul mini" data-accion="pf-nombre">' + L('Usar', 'Use') + '</button></div>' +
+            '<small>' + (libreN ? L('Gratis (eres del equipo)', 'Free (team account)') : '✒️ ' + L('Tienes: ', 'Owned: ') + tieneN + (tieneN ? '' : ' · ' + L('se compra en la Tienda', 'buy it in the Shop'))) + '</small></div></div>' +
+          '<button class="comprar mini ' + (ptal ? 'verde' : '') + ' pf-tal" data-accion="tal-abrir">🌟 ' + L('Talentos', 'Talents') + (ptal ? ' <i class="pf-n">' + ptal + '</i>' : '') + '</button></div>' +
+        '<details class="pf2-mas" id="pf2-vip-det"><summary>👑 ' + L('Ventajas VIP', 'VIP perks') + ' (VIP ' + vn + ')</summary>' +
         '<div class="carta"><div class="pf-fila"><span>👑 VIP <b>' + vn + '</b></span><small>' + (vn < VIP_PUNTOS.length ? formatoNumero(vp - vAnt) + ' / ' + formatoNumero(vSig - vAnt) : L('Máximo', 'Max')) + '</small></div>' +
           '<div class="pf-barra"><div style="width:' + (vn < VIP_PUNTOS.length ? Math.round((vp - vAnt) / Math.max(1, vSig - vAnt) * 100) : 100) + '%"></div></div>' +
           '<p class="nota">👑 ' + L('Cómo subir: +15 puntos cada día que entras · +1 por cada 10 💎 que gastas · +100 por cada US$ 1 de compra.', 'How to level up: +15 points each day you play · +1 per 10 💎 spent · +100 per US$ 1 purchased.') + '</p>' + // v8.19
           '<div class="pf-vip-l"><b>' + L('Activo en VIP ', 'Active at VIP ') + vn + '</b>' + vipLista(vn).map(function (x) { return '<span>✅ ' + x + '</span>'; }).join('') + '</div>' +
           (vMax ? '' : '<div class="pf-vip-l sig"><b>' + L('En VIP ', 'At VIP ') + (vn + 1) + L(' desbloqueas', ' you unlock') + '</b>' + vipLista(vn + 1).filter(function (x) { return vipLista(vn).indexOf(x) < 0; }).map(function (x) { return '<span>🔒 ' + x + '</span>'; }).join('') + '</div>') +
           '<p class="nota">' + L('Más puntos VIP: fichas «+100 Puntos VIP» en la Tienda y los cofres de campamentos y villas.', 'More VIP points: "+100 VIP points" tokens in the Shop and camp/village chests.') + '</p></div>' +
-        '<div class="carta">' + fila(L('Poder', 'Power'), formatoNumero(calcularPoder())) + fila('🛡️ ' + T('poder_tropas'), formatoNumero(dp.tropas)) + fila('🏠 ' + T('poder_edificios'), formatoNumero(dp.edificios)) + fila('📜 ' + L('Investigación', 'Research'), formatoNumero(dp.invest)) + fila('🎽 ' + L('Equipo', 'Gear'), formatoNumero(dp.equipo)) + (dp.caballeros ? fila('🌟 ' + L('Caballeros estelares', 'Star knights'), formatoNumero(dp.caballeros)) : '') + fila('⚔️ ' + T('poder_oleadas'), formatoNumero(dp.oleadas)) + '</div>';
+        '</details><details class="pf2-mas"><summary>💪 ' + L('Detalle del poder', 'Power details') + '</summary>' +
+        '<div class="carta">' + fila(L('Poder', 'Power'), formatoNumero(calcularPoder())) + fila('🛡️ ' + T('poder_tropas'), formatoNumero(dp.tropas)) + fila('🏠 ' + T('poder_edificios'), formatoNumero(dp.edificios)) + fila('📜 ' + L('Investigación', 'Research'), formatoNumero(dp.invest)) + fila('🎽 ' + L('Equipo', 'Gear'), formatoNumero(dp.equipo)) + (dp.caballeros ? fila('🌟 ' + L('Caballeros estelares', 'Star knights'), formatoNumero(dp.caballeros)) : '') + fila('⚔️ ' + T('poder_oleadas'), formatoNumero(dp.oleadas)) + '</div></details>';
     } else if (pestPerfil === 'reino') {
       var lg = miLugar(), cn = $('tk-ciudad-n'), ciudad = cn && cn.textContent ? cn.textContent : L('Mi reino', 'My kingdom'), c = cargos();
       cuerpo = '<div class="carta">' + fila(L('Reino', 'Kingdom'), escaparHTML(ciudad) + ' (' + lg.x + ', ' + lg.y + ')') + fila(L('Castillo', 'Castle'), L('Nivel ', 'Level ') + (estado.castillo || 1)) +
@@ -12116,8 +12129,8 @@
           }).join('') + '</div></div></div>';
       }).join('') + '</div>';
     }
-    var html = '<div class="pf"><div class="pf-arriba"><button class="pf-boton" data-accion="pf-ajustes" title="' + L('Ajustes', 'Settings') + '">⚙️</button></div>' +
-      '<div class="pf-cabeza"><div class="pf-avatar" data-accion="ret-elegir">' + (window.TkRetratos ? TkRetratos.perfil() : '👑') + '<i class="pf-vip">VIP ' + vn + '</i></div><div class="pf-nombre"><b>' + escaparHTML(nom) + '</b>' + (uid ? '<span class="pf-uid"><span class="pf-uid-t">UID: <code>' + escaparHTML(uid) + '</code></span><button type="button" class="pf-uid-copiar" data-uid="' + escaparHTML(uid) + '">📋 ' + L('Copiar', 'Copy') + '</button></span>' : '<small>' + L('Invitado', 'Guest') + '</small>') + '</div></div>' +
+    var html = '<div class="pf">' + (pestPerfil === 'detalles' ? '' : '<div class="pf-arriba"><button class="pf-boton" data-accion="pf-ajustes" title="' + L('Ajustes', 'Settings') + '">⚙️</button></div>') + /* v13.13: en Detalles el ⚙️ tapaba las pestañas (Ajustes ya está abajo) */
+      (pestPerfil === 'detalles' ? '' : '<div class="pf-cabeza"><div class="pf-avatar" data-accion="ret-elegir">' + (window.TkRetratos ? TkRetratos.perfil() : '👑') + '<i class="pf-vip">VIP ' + vn + '</i></div><div class="pf-nombre"><b>' + escaparHTML(nom) + '</b>' + (uid ? '<span class="pf-uid"><span class="pf-uid-t">UID: <code>' + escaparHTML(uid) + '</code></span><button type="button" class="pf-uid-copiar" data-uid="' + escaparHTML(uid) + '">📋 ' + L('Copiar', 'Copy') + '</button></span>' : '<small>' + L('Invitado', 'Guest') + '</small>') + '</div></div>') +
       tabs + cuerpo +
       '<div class="pf-abajo">' + (!(window.Cuentas && Cuentas.disponible()) ? '' : conCuenta ? '<button class="comprar rojo" data-accion="cerrar-sesion">⏻ ' + T('cerrar_sesion') + '</button>' : '<button class="comprar naranja" data-accion="ir-cuenta">👤 ' + T('entrar_o_crear') + '</button>') +
       '<button class="comprar azul" data-accion="pf-ajustes">⚙️ ' + L('Ajustes', 'Settings') + '</button></div></div>';
@@ -14006,6 +14019,20 @@ function abrirCompensar() {
     if (a > 0) l.push({ ico: window.ICONO_FICHA || '🪙', nom: L('Fichas de Azar', 'Lucky tokens'), n: a, des: L('Para abrir cofres en el Azar. Se guardan, no se pierden.', 'To open chests in Lucky. They never expire.'), acc: 'inv-fichas-azar' });
     if (ru > 0) l.push({ ico: '🎡', nom: L('Fichas de Ruleta', 'Wheel tokens'), n: ru, des: L('Para girar la Ruleta cuando está abierta. Se guardan, no se pierden.', 'To spin the Wheel when it is open. They never expire.'), acc: 'inv-fichas-rul' });
     return l; }
+  /* v13.13: cambiar el nombre desde Info del jugador (sin ventana): el equipo gratis; los demás gastan un «Cambio de nombre» */
+  function cambiarNombreCon(nuevo) {
+    nuevo = String(nuevo || '').replace(/\s+/g, ' ').trim();
+    if (!hayCuenta()) { consejoTemporal(T('at_cuenta')); sonar('error'); return; }
+    if (!nuevo) { consejoTemporal('✒️ ' + L('Escribe el nombre nuevo en la caja.', 'Type the new name in the box.')); sonar('error'); return; }
+    if (nuevo.length < 3 || nuevo.length > 20 || /[@<>]/.test(nuevo)) { consejoTemporal(L('El nombre debe tener de 3 a 20 letras.', 'The name must be 3 to 20 letters.')); sonar('error'); return; }
+    var libre = cuentaDelEquipo();
+    if (!libre && nombreReservado(nuevo)) { consejoTemporal('🛡️ ' + T('e_reservado')); sonar('error'); return; }
+    if (!libre && !((estado.mochila.cambio_nombre || 0) > 0)) { consejoTemporal('✒️ ' + L('Necesitas un «Cambio de nombre»: está en Tienda › Objetos › Varios.', 'You need a «Name change»: Shop › Items › Misc.')); sonar('error'); return; }
+    if (nuevo === Cuentas.nombrePublico()) { consejoTemporal(L('Ya te llamas así.', 'That is already your name.')); return; }
+    if (cambiarNombreCon.ocupado) return; cambiarNombreCon.ocupado = true;
+    Cuentas.cambiarNombre(nuevo).then(function () { cambiarNombreCon.ocupado = false; if (!libre) estado.mochila.cambio_nombre = Math.max(0, (estado.mochila.cambio_nombre || 0) - 1); guardar(true); publicarAldea(true); actualizarHUD(); reabrirPanel(); sonar('magia'); consejoTemporal('✒️ ' + L('Ahora te llamas ', 'Your name is now ') + escaparHTML(nuevo)); })
+      .catch(function (er) { cambiarNombreCon.ocupado = false; if (er && er.code === 'tk/nombre-usado') consejoTemporal('🚫 ' + L('Ese nombre ya lo usa otro jugador. Ponle algo distinto (un número o un símbolo, por ejemplo *).', 'Another player already uses that name. Make it different (add a number or a symbol like *).')); else consejoTemporal(L('No se pudo cambiar el nombre. Revisa tu internet.', 'Could not change the name.')); sonar('error'); });
+  }
   function cambiarNombreLibre() {
     var nuevo = (window.prompt(L('Nuevo nombre (3 a 20 letras):', 'New name (3 to 20 letters):'), Cuentas.nombrePublico()) || '').replace(/\s+/g, ' ').trim();
     if (!nuevo) return;
@@ -14947,6 +14974,8 @@ function abrirCompensar() {
     else if (a === 'tal-reset') resetTalentos();
     else if (a === 'pf-ajustes') { sonar('click'); abrirPanelAjustes(); }
     else if (a === 'ret-elegir') { sonar('click'); if (window.TkRetratos) TkRetratos.abrir(); } /* v13.11 */
+    else if (a === 'pf-nombre') { var inN = $('pf-nombre-nuevo'); cambiarNombreCon(inN ? inN.value : ''); } /* v13.13 */
+    else if (a === 'pf2-vip') { sonar('click'); var dV = $('pf2-vip-det'); if (dV) { dV.open = true; dV.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     else if (a === 'eq-fundir-dup') { sonar('click'); fundirDuplicadas(b.getAttribute('data-id')); } /* v9.46 */
     else if (a === 'ajustes-nombre') { sonar('click'); if (cuentaDelEquipo()) cambiarNombreLibre(); else if ((estado.mochila.cambio_nombre || 0) > 0) usarObjeto('cambio_nombre'); else { consejoTemporal('✒️ ' + L('Necesitas un «Cambio de nombre»: está en Tienda › Objetos › Varios.', 'You need a «Name change»: Shop › Items › Misc.')); sonar('error'); } } /* v9.82 */
     else if (a === 'limpiar-cache') { sonar('click'); b.disabled = true; b.textContent = '🧹 ' + L('Limpiando…', 'Clearing…'); try { guardar(true); } catch (e) {} /* v9.42: primero se guarda en la nube */
