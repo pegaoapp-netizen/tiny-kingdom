@@ -29,6 +29,7 @@ jobs:
           cd juego3d/nube/functions && npm ci --omit=dev --silent && cd ../..
           if [ "$QUE" = "restaurar" ]; then node pruebas/restaurar-cuenta.js "$NOMBRE" "$CUANDO" "$HACER"; exit 0; fi
           if [ "$QUE" = "pasado" ]; then node pruebas/ver-pasado.js "$NOMBRE"; exit 0; fi
+          if [ "$QUE" = "torneo" ]; then node pruebas/ver-torneo.js "$NOMBRE"; exit 0; fi
           if [ "$QUE" = "cuentas" ]; then node pruebas/ver-cuentas.js; exit 0; fi
           if [ "$QUE" = "heroes2" ]; then node pruebas/ver-heroes2.js; gcloud auth activate-service-account --key-file="$RUNNER_TEMP/clave.json" --quiet; echo "== Últimos errores de heroesV2 =="; gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="heroesv2" AND severity>=WARNING' --project tiny-kingdom-pegao --limit 15 --format="value(timestamp,textPayload)" 2>&1 | cut -c1-300 || true; exit 0; fi
           if [ "$QUE" = "probar-ia" ]; then node pruebas/probar-ia.js; exit 0; fi
