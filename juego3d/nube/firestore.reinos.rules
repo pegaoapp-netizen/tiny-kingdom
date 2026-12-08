@@ -599,7 +599,12 @@ service cloud.firestore {
       allow write: if acceso() && (esDueno() && id == 'eventos' && request.resource.data.keys().hasOnly(['lista', 'fecha']) // v12.72: torneos que saca el dueño
         && request.resource.data.lista is list && request.resource.data.lista.size() <= 20 && request.resource.data.fecha is int
         );
-      allow write: if acceso() && (esDueno() && id != 'socios' && id != 'servidor' && id != 'soporte' && id != 'eventos' && request.resource.data.keys().hasOnly(['lanzados', 'armaduras', 'tropas', 'villas', 'cab', 'fecha'])
+      allow write: if acceso() && (esDueno() && id == 'premiosJuegos' && request.resource.data.keys().hasOnly(['ruleta', 'azar', 'premium', 'fecha']) // v13.09: premios de Ruleta y Azar que elige el dueño
+        && request.resource.data.ruleta is list && request.resource.data.ruleta.size() <= 5
+        && request.resource.data.azar is list && request.resource.data.azar.size() <= 30
+        && request.resource.data.premium is list && request.resource.data.premium.size() <= 40 && request.resource.data.fecha is int
+        );
+      allow write: if acceso() && (esDueno() && id != 'socios' && id != 'servidor' && id != 'soporte' && id != 'eventos' && id != 'premiosJuegos' && request.resource.data.keys().hasOnly(['lanzados', 'armaduras', 'tropas', 'villas', 'cab', 'fecha'])
         && (!('cab' in request.resource.data) || (request.resource.data.cab is map && request.resource.data.cab.size() <= 80)) // v10.66: fecha de salida de cada objeto de caballero
         && (!('tropas' in request.resource.data) || (request.resource.data.tropas is list && request.resource.data.tropas.size() <= 40)) // v10.52: tropas nuevas lanzadas
         && (!('villas' in request.resource.data) || (request.resource.data.villas is list && request.resource.data.villas.size() <= 4)) // v10.52: villas 2–5 lanzadas

@@ -1191,7 +1191,7 @@
     setTimeout(function () { var nc = camposAbiertos(o.nivel) - camposAbiertos(o.nivel - 1); consejoTemporal('🌾 +' + nc + L(' parcelas en los campos', ' field plots')); }, 2500);
     chispas(new V3(0, 6, 0), 0xffe14a, 30, 5);
     sonar('listo'); sonar('victoria');
-    consejoTemporal(T('castillo_listo', { n: o.nivel })); sumarXP(10 * (10 * o.nivel + 45)); // v12.87 (dueño): el castillo da 10 veces la EXP de un edificio normal (antes 40·nivel+80)
+    consejoTemporal(T('castillo_listo', { n: txtNv(o.nivel) })); sumarXP(10 * (10 * o.nivel + 45)); // v12.87 (dueño): el castillo da 10 veces la EXP de un edificio normal (antes 40·nivel+80)
     actualizarHUD();
     guardar(true); publicarAldea(true);
     if (panelActual && panelActual.tipo === 'castillo') reabrirPanel();
@@ -1199,12 +1199,12 @@
   }
   function mostrarNivelNuevo(n) {
     var v = $('nivel-nuevo'); if (v) v.remove();
-    var lista = [['🧱', L('+' + PARCELAS_POR_NIVEL + ' parcelas en la ciudad', '+' + PARCELAS_POR_NIVEL + ' plots in the city')], ['🏗️', L('Tus edificios pueden subir hasta el nivel ' + n, 'Your buildings can reach level ' + n)], ['🏰', L('La muralla puede subir hasta el nivel ' + n, 'The wall can reach level ' + n)], ['🚩', L('Puedes tener ' + n + ' casillas en el mundo', 'You can hold ' + n + ' world tiles')]];
+    var lista = [['🧱', L('+' + PARCELAS_POR_NIVEL + ' parcelas en la ciudad', '+' + PARCELAS_POR_NIVEL + ' plots in the city')], ['🏗️', L('Tus edificios pueden subir hasta el nivel ' + txtNv(n), 'Your buildings can reach level ' + txtNv(n))], ['🏰', L('La muralla puede subir hasta el nivel ' + txtNv(n), 'The wall can reach level ' + txtNv(n))], ['🚩', L('Puedes tener ' + n + ' casillas en el mundo', 'You can hold ' + n + ' world tiles')]];
     if (n > NIVEL_MAX) lista = [['❤', L('+' + MEJORA_CASTILLO.vida + ' de vida y +' + MEJORA_CASTILLO.dano + ' de daño del castillo', '+' + MEJORA_CASTILLO.vida + ' castle health and +' + MEJORA_CASTILLO.dano + ' damage')], ['🚩', L('Puedes tener ' + n + ' casillas en el mundo', 'You can hold ' + n + ' world tiles')]];
     if ([3, 6, 9, 12].indexOf(n) >= 0) lista.unshift(['🏰', L(n === 12 ? '¡Castillo ULTRA: cúpula de oro, magia azul y 14 torres!' : '¡Tu castillo cambió de forma y es más grande!', n === 30 ? 'ULTRA castle: golden dome, blue magic and 14 towers!' : 'Your castle changed shape and is bigger!')]);
     if (n === 5) lista.push(['🫧', L('Termina la burbuja de protección', 'The protection bubble ends')]);
     var d = document.createElement('div'); d.id = 'nivel-nuevo';
-    d.innerHTML = '<div class="nn-caja"><div class="nn-cinta">' + L('¡Felicidades!', 'Congratulations!') + '</div><h3>🏰 ' + L('Castillo nivel ', 'Castle level ') + n + '</h3><p class="nota"><b>' + L('Desbloqueado', 'Unlocked') + '</b></p>' +
+    d.innerHTML = '<div class="nn-caja"><div class="nn-cinta">' + L('¡Felicidades!', 'Congratulations!') + '</div><h3>🏰 ' + L('Castillo nivel ', 'Castle level ') + txtNv(n) + '</h3><p class="nota"><b>' + L('Desbloqueado', 'Unlocked') + '</b></p>' +
       lista.map(function (q) { return '<div class="nn-fila"><span>' + q[0] + '</span><span>' + q[1] + '</span></div>'; }).join('') + '<button class="comprar naranja boton-oleada-grande" id="nn-ok">OK</button></div>';
     document.body.appendChild(d); sonar('victoria');
     if (window.TKPremium) try { TKPremium.evento('nivelCastillo', { n: n }); } catch (eP) {} /* v9.91 */
@@ -2781,6 +2781,9 @@
        (Nv 5-7 Caracola, Nv 8-10 Flor de Coral, Nv 11+ Estrella de Mar). */
     var ke = nv >= 11 ? 'estrella_mar' : nv >= 8 ? 'flor_coral' : 'caracola';
     if (Math.random() < 0.5) { estado.mochila[ke] = (estado.mochila[ke] || 0) + 1; setTimeout(function () { consejoTemporal(OBJETOS[ke].icono + ' +1 ' + N(ke)); }, 3400); }
+    /* v13.10 (dueño): los materiales de las estrellas de los edificios también se ganan en el mapa (lugares fuertes) */
+    var kst = nv >= 16 && Math.random() < 0.12 ? 'corazon_estrella' : nv >= 15 && Math.random() < 0.2 ? 'ambar_celeste' : nv >= 13 && Math.random() < 0.3 ? 'piedra_astral' : null;
+    if (kst && OBJETOS[kst]) { estado.mochila[kst] = (estado.mochila[kst] || 0) + 1; setTimeout(function () { consejoTemporal(OBJETOS[kst].icono + ' +1 ' + N(kst)); }, 4800); }
     return { k: k, n: n };
   }
   function premioBestia(n) {
@@ -5245,7 +5248,7 @@
         var fs = 30; x.font = '800 ' + fs + 'px system-ui, sans-serif'; while (x.measureText(nom).width > 150 && fs > 18) { fs -= 2; x.font = '800 ' + fs + 'px system-ui, sans-serif'; }
         x.fillText(nom, 100, 49); x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetY = 0;
         x.beginPath(); x.arc(W - 36, 48, 24, 0, Math.PI * 2); x.fillStyle = nivel >= 20 ? '#e0a23c' : nivel >= 10 ? '#7a5a2a' : '#4a3420'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#ffe9a0'; x.stroke();
-        x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 26px system-ui, sans-serif'; x.fillText(String(nivel), W - 36, nivel > NIVEL_ESTRELLA ? 56 : 50);
+        x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 26px system-ui, sans-serif'; x.fillText(String(nivel > NIVEL_ESTRELLA ? nivel - NIVEL_ESTRELLA : nivel), W - 36, nivel > NIVEL_ESTRELLA ? 56 : 50); /* v13.10: después del 30, ★1, ★2… */
         if (nivel > NIVEL_ESTRELLA) { x.fillStyle = '#ffe066'; x.font = '16px sans-serif'; x.fillText('★', W - 36, 34); }
         tex.needsUpdate = true;
       }
@@ -7324,13 +7327,13 @@
     for (var i = 0; i < hits.length; i++) {
       var o = hits[i].object;
       while (o) {
-        if (o === murallaModelo) return N('muralla') + ' — ' + T('nivel_corto') + ' ' + estado.muralla;
-        if (o === castillo) return '🏰 ' + T('castillo') + ' — ' + T('nivel_corto') + ' ' + (estado.castillo || 1);
+        if (o === murallaModelo) return N('muralla') + ' — ' + T('nivel_corto') + ' ' + txtNv(estado.muralla);
+        if (o === castillo) return '🏰 ' + T('castillo') + ' — ' + T('nivel_corto') + ' ' + txtNv(estado.castillo || 1);
         if (o.userData.castillo) return N('torre') + ' — ' + T('castillo');
         if (o.userData.barricada !== undefined) { var bb = barricadas[o.userData.barricada]; return bb && bb.nivel ? N('barricada') + ' — ' + T('nivel_corto') + ' ' + bb.nivel : null; }
         if (o.userData.slot !== undefined) {
           var s = slots[o.userData.slot];
-          if (s.edificio) return N(s.edificio.tipo) + ' — ' + T('nivel_corto') + ' ' + s.edificio.nivel;
+          if (s.edificio) return N(s.edificio.tipo) + ' — ' + T('nivel_corto') + ' ' + txtNv(s.edificio.nivel);
           if (s.obra) return N(s.obra.tipo) + ' — ' + T('construyendo');
           return null;
         }
@@ -7420,7 +7423,7 @@
     var pr = progresoMenu(), acel = totalAceleradores();
     var rec = s && s.edificio && esCampo(s.edificio.tipo) ? Math.floor(s.guardado || 0) : -1;
     var enObra = s ? !!s.obra : !!estado.obraCastillo, alMax = nivel >= NIVEL_MAX;
-    var bMej = alMax ? botonMenu2('mejorar', '⭐', L('Nivel máximo', 'Max level'), true) : botonMenu2('mejorar', '⬆️', L('Mejorar', 'Upgrade'), enObra, '<span class="mb-gema mb-niv">' + nivel + '→' + (nivel + 1) + '</span>');
+    var bMej = alMax ? botonMenu2('mejorar', '⭐', L('Nivel máximo', 'Max level'), true) : botonMenu2('mejorar', '⬆️', L('Mejorar', 'Upgrade'), enObra, '<span class="mb-gema mb-niv">' + txtNv(nivel) + '→' + txtNv(nivel + 1) + '</span>');
     var h = '<div class="me-titulo"><span class="me-nivel">' + nivel + '</span>' + nombre + '</div><div class="me-botones">' + bMej +
       (rec >= 0 ? botonMenu2('recolectar', ICONO_RECURSO[EDIFICIOS[s.edificio.tipo].recurso], T('mb_recolectar'), rec < 1, '<span class="mb-gema">+' + corto(rec) + '</span>') : '') +
       botonMenu2('detalles', '📜', T('mb_detalles')) +
@@ -8285,7 +8288,7 @@
     tipoAConstruir = tipo;
     var seg = EDIFICIOS[tipo].tiempo[0] * (1 - bono('obras')), costo = costoEdif(tipo, 0);
     var html = '<button class="comprar mini volver-lista" data-accion="volver-construir">◀ ' + L('Volver', 'Back') + '</button>' +
-      '<div class="carta"><div class="cab"><div class="foto">' + fotoHTML(tipo, EDIFICIOS[tipo].icono) + '</div><div><h3>' + N(tipo) + ' — ' + T('nivel_de', { n: 1, m: NIVEL_MAX }) + '</h3><p>' + D(tipo) + '</p></div></div>' +
+      '<div class="carta"><div class="cab"><div class="foto">' + fotoHTML(tipo, EDIFICIOS[tipo].icono) + '</div><div><h3>' + N(tipo) + ' — ' + T('nivel_de', { n: 1, m: txtNv(NIVEL_MAX) }) + '</h3><p>' + D(tipo) + '</p></div></div>' +
       '<div class="stats">' + statsEdificio(tipo, 1) + '</div>' +
       tablaRequisitos(costo, requisitosObra(tipo, 1), seg) +
       botonesObra(costo, seg, 'construir', 'construir-ya', 'data-tipo="' + tipo + '"', '🔨 ' + T('construir'), faltaObra(tipo, 1) ? botonFalta(faltaObra(tipo, 1)) : '', 'construir:' + tipo) + '</div>';
@@ -8721,7 +8724,7 @@
   function htmlMuralla() { return htmlMurallaObra() + htmlRepararDefensas() + htmlDefensaVilla() + (window.TkForm ? TkForm.htmlMuralla(estado.formDef, { lider: heroeDefensor() ? NH(heroeDefensor()) : null, elegidos: comandantesDefensa(), lista: Object.keys(estado.heroes || {}).filter(function (k) { return HEROE[k] && k !== heroeDefensor(); }).map(function (k) { return { id: k, nombre: NH(k), hab: HEROE[k].hab && HABILIDADES[HEROE[k].hab] ? HABILIDADES[HEROE[k].hab].icono : '' }; }) }) : ''); } /* v10.28: comandantes de defensa */ // v8.35 · v10.26: formación de defensa
   function htmlMurallaObra() {
     var n = estado.muralla, sig = n + 1;
-    var h = '<div class="carta compacta"><div class="cab"><div class="foto">' + fotoHTML('muralla', MURALLA.icono) + '</div><div><h3>' + N('muralla') + (n ? ' — ' + T('nivel_corto') + ' ' + n + '/' + NIVEL_MAX : '') + '</h3><p>' + D('muralla') + '</p></div></div>';
+    var h = '<div class="carta compacta"><div class="cab"><div class="foto">' + fotoHTML('muralla', MURALLA.icono) + '</div><div><h3>' + N('muralla') + (n ? ' — ' + T('nivel_corto') + ' ' + txtNv(n) + '/' + txtNv(NIVEL_MAX) : '') + '</h3><p>' + D('muralla') + '</p></div></div>';
     if (obraMuralla) return h + '<div class="stats"><span>' + T('construyendo') + ' ⏱ ' + fmtTiempo((obraMuralla.total - obraMuralla.t) / velObras()) + '</span></div>' + botonGemas(gemasParaTerminar((obraMuralla.total - obraMuralla.t) / velObras()), 'terminar-gemas', 'data-que="muralla"', '⏩ ' + T('terminar_ya')) + '</div>';
     if (n >= NIVEL_MAX) return h + '<div class="stats"><span>❤ +' + Math.round(MURALLA.vida[NIVEL_MAX - 1] * (1 + bono('muros'))) + '</span><span>' + T('nivel_max') + '</span></div></div>';
     var segM = MURALLA.tiempo[sig - 1] * (1 - bono('obras'));
@@ -9143,7 +9146,7 @@
     if (!panelActual || panelActual.tipo !== 'edificio' || panelActual.slot !== i) { if (!esCuartel || pestCuartel === 'detalles') pestCuartel = esCuartel && panelActual && panelActual.tipo === 'cuartel-abrir' ? 'entrenar' : 'detalles'; }
     if (esCuartel && pestCuartel !== 'detalles') {
       var arribaP = panelActual && panelActual.tipo === 'edificio' && panelActual.slot === i && tropaDetalle ? $('panel').scrollTop : 0;
-      abrirPanel(N(tipo) + ' (' + L('Nv ', 'Lv ') + nivel + ')', htmlPestanasCuartel() + (pestCuartel === 'entrenar' ? (tropaDetalle ? htmlFichaTropa(tropaDetalle) : htmlEntrenarLista()) : htmlColaCuartel()), { tipo: 'edificio', slot: i });
+      abrirPanel(N(tipo) + ' (' + L('Nv ', 'Lv ') + txtNv(nivel) + ')', htmlPestanasCuartel() + (pestCuartel === 'entrenar' ? (tropaDetalle ? htmlFichaTropa(tropaDetalle) : htmlEntrenarLista()) : htmlColaCuartel()), { tipo: 'edificio', slot: i });
       ponerCafe();
       if (tropaDetalle) { $('panel').scrollTop = arribaP; var sl = $('det-n'); if (sl) sl.addEventListener('input', function () { cantDetalle = +this.value; refrescarFicha(); }); refrescarFicha(); }
       return;
@@ -9166,7 +9169,7 @@
         var pendP = trabajosPendientes('edificio', nivel + 1), segE = EDIFICIOS[tipo].tiempo[nivel] * (1 - bono('obras')), costoE = costoEdif(tipo, nivel);
         var traba = faltaObra(tipo, nivel + 1) ? botonFalta(faltaObra(tipo, nivel + 1)) : pendP.length ? botonBloqueadoTrabajos(pendP) : '';
         var fr = faltanRecursos(costoE), gYa = gemasParaTerminar(segE / velObras()) + gemasRecursos(fr);
-        html += '<div class="ve-sig"><div class="ve-sig-n">' + L('Sig. nivel', 'Next level') + '<b>' + (nivel + 1) + '</b></div><div class="ve-sig-t">' + textoStats(statsEdificio(tipo, nivel + 1)) + '</div></div>';
+        html += '<div class="ve-sig"><div class="ve-sig-n">' + L('Sig. nivel', 'Next level') + '<b>' + txtNv(nivel + 1) + '</b></div><div class="ve-sig-t">' + textoStats(statsEdificio(tipo, nivel + 1)) + '</div></div>';
         if (traba) html += '<div class="ve-botones">' + traba + '</div>';
         else html += '<div class="ve-botones"><button class="comprar azul" data-accion="mejorar" data-slot="' + i + '" data-costo=\'' + JSON.stringify(costoE) + '\'>' + T('mejorar') + '</button>' +
           (fr ? '<button class="comprar verde" data-accion="comprar-mejora" data-que="mejorar:' + i + '" data-gemas="' + gYa + '">' + L('Construir ya', 'Build now') + '</button>'
@@ -9178,7 +9181,7 @@
     // v7.63: un solo botón rojo, Demoler (antes salían Demoler y Derribar, que parecían iguales)
     if (s.edificio && !oleadaActiva) html += '<div class="ve-rojos uno"><button class="ve-rojo" data-accion="demoler-panel" data-slot="' + i + '">' + L('Demoler', 'Demolish') + '</button></div>';
     html += '</div>';
-    abrirPanel(N(tipo) + ' (' + L('Nvl.', 'Lvl.') + nivel + ')', pestanasVentana(i, tipo) + html, { tipo: 'edificio', slot: i });
+    abrirPanel(N(tipo) + ' (' + L('Nvl.', 'Lvl.') + txtNv(nivel) + ')', pestanasVentana(i, tipo) + html, { tipo: 'edificio', slot: i });
     ponerCafe();
   }
   // tabla Tipo · Necesitas · Tienes con ✔ verde o ✖ rojo
@@ -9362,7 +9365,7 @@
       h += '<div class="cafe-sig">⬆️ ' + L('Sig. nivel ', 'Next level ') + s.obra.nivel + ' — ' + textoStats(statsEdificio(tipo, s.obra.nivel)) + '</div>' +
         '<div class="cafe-mejorando">🔨 ' + (s.obra.nivel === 1 ? L('Construyendo...', 'Building...') : L('Mejorando...', 'Upgrading...')) + '</div>';
     } else if (nivel < NIVEL_MAX) {
-      h += '<div class="cafe-sig">⬆️ ' + L('Sig. nivel ', 'Next level ') + (nivel + 1) + ' — ' + textoStats(statsEdificio(tipo, nivel + 1)) + '</div>' +
+      h += '<div class="cafe-sig">⬆️ ' + L('Sig. nivel ', 'Next level ') + txtNv(nivel + 1) + ' — ' + textoStats(statsEdificio(tipo, nivel + 1)) + '</div>' +
         '<div class="cafe-reloj">⏳ ' + fmtTiempo(EDIFICIOS[tipo].tiempo[nivel] * (1 - bono('obras')) / velObras()) + '</div>';
     } else h += '<div class="cafe-sig">⭐ ' + T('nivel_max') + ' ★★★</div>';
     return h + '</div></div>';
@@ -9416,7 +9419,7 @@
       '<tr class="tiempo"><td>🔨 ' + L('Obreros en obras', 'Workers on builds') + '</td><td colspan="2">' + formatoNumero(obrerosOcupados()) + '</td></tr>' +
       '<tr class="tiempo"><td>⚔️ ' + L('Reclutados (se recupera)', 'Recruited (recovering)') + '</td><td colspan="2">' + formatoNumero(gast) + (gast ? ' · +' + formatoNumero(pobRecuperaMin()) + L('/min', '/min') : '') + '</td></tr></table>';
     h += '<div class="obra-botones"><button class="comprar azul cafe-cancelar" data-accion="cafe-cerrar">' + L('Cancelar', 'Cancel') + '</button><button class="comprar verde cafe-principal" data-accion="cafe-det" data-slot="' + i + '">⬆️ ' + T('mejorar') + '</button></div></div>';
-    abrirPanel(N(tipo) + ' (' + L('Nv ', 'Lv ') + nivel + ')', htmlPestanasCafe(i, tipo, 'seg') + h, { tipo: 'poblacion', slot: i });
+    abrirPanel(N(tipo) + ' (' + L('Nv ', 'Lv ') + txtNv(nivel) + ')', htmlPestanasCafe(i, tipo, 'seg') + h, { tipo: 'poblacion', slot: i });
     ponerCafe();
   }
 
@@ -12598,6 +12601,7 @@
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'ranking' }); },
     darCofreFichas: function (n) { var fp = OBJETOS.cofre_fichas3 && OBJETOS.cofre_fichas3.fichasPack; return fp ? darFichasN(fp, n) : null; },
     abrirPanelDueno: function (t, h) { abrirPanel(t, h, { tipo: 'eventos' }); },
+    abrirPremiosJuegos: function () { if (window.TkPremiosJuegos) TkPremiosJuegos.abrir(); }, /* v13.09 */
     abrirJuegoEv: function (k) { if (k === 'ruleta') abrirRuleta(); else abrirAzar('premium'); }, /* v13.07 */
     panelAbierto: function () { return !!(panelActual && panelActual.tipo === 'ranking'); },
     volver: function (nom) { return window.TkTorneos ? TkTorneos.volver(nom, L('Torneos', 'Tournaments')) : ''; }
@@ -13403,7 +13407,7 @@ function abrirCompensar() {
     // v7.29: número de tablero aparte de los premios que ya salieron en él (antes «Tablero 4/5» y luego «0/5» confundía)
     return '<div class="rul-tablero"><div class="rul-tab-cab"><b>' + L('Tablero n.º ', 'Board #') + ((r.tableros || 0) + 1) + ' · ' + L('premios ', 'prizes ') + tab.length + '/' + nl.length + '</b><small>' + (Object.keys(RUL_PREMIO_TABLERO).length ? L('Cada premio sale una vez por tablero. Completa los ' + nl.length + ' para ganar', 'Each prize comes out once per board. Collect all ' + nl.length + ' to win') + ' ' +
       Object.keys(RUL_PREMIO_TABLERO).map(function (k) { return N(k); }).join(' + ') + L(' y empezar otro tablero.', ' and start a new board.') : L('Cada premio sale una vez por tablero. Cuando salen los ' + nl.length + ', empieza otro tablero.', 'Each prize comes out once per board. When all ' + nl.length + ' are out, a new board starts.')) + '</small></div><div class="rul-tab-fila">' +
-      nl.map(function (i) { var k = RULETA[i].k, ya = tab.indexOf(i) >= 0; return '<span data-rulk="' + k + '" data-rulq="1" class="rul-tab-p' + (ya ? ' ya' : '') + '" title="' + escaparHTML(N(k)) + '">' + OBJETOS[k].icono + (ya ? '<i>✓</i>' : '') + '</span>'; }).join('') +
+      nl.map(function (i) { var k = RULETA[i].k, ya = tab.indexOf(i) >= 0; return '<span data-rulk="' + k + '" data-rulq="' + (RULETA[i].q || 1) + '" class="rul-tab-p' + (ya ? ' ya' : '') + '" title="' + escaparHTML(N(k)) + '">' + OBJETOS[k].icono + (ya ? '<i>✓</i>' : '') + '</span>'; }).join('') +
       (Object.keys(RUL_PREMIO_TABLERO).length ? '<span class="rul-tab-p extra" data-rulk="' + Object.keys(RUL_PREMIO_TABLERO)[0] + '" data-rulq="' + RUL_PREMIO_TABLERO[Object.keys(RUL_PREMIO_TABLERO)[0]] + '" data-rultab="1">' + OBJETOS[Object.keys(RUL_PREMIO_TABLERO)[0]].icono + '<i>★</i></span>' : '') + '</div></div>';
   }
   /* v11.56: tocar un premio de la Ruleta (en el timón, en el tablero o el Cofre del Galeón) dice qué es y cuánto da */
@@ -13464,6 +13468,11 @@ function abrirCompensar() {
   // la probabilidad se reparte solo entre los que faltan. Al vaciar el tablero hay un premio extra y vuelve a empezar.
   // Las llaves salen igual que antes (misma probabilidad y seguro una cada ${RUL_SIN_LLAVE_MAX} tiradas), así el Galeón no sale más seguido.
   var RUL_LLAVES_IDX = [0, 3, 5], RUL_PREMIO_TABLERO = {}; /* v11.58 (dueño): sin regalo al completar el tablero: un solo premio por tirada (antes { cofre_tesoro: 1 }) */ // sin Caracola: saldría cada 5 o 6 tiradas y rompería la subida de edificios
+  /* v13.09: puente para js/tk-premios-juegos.js (el dueño elige los premios de la Ruleta, el Azar y el Azar Premium) */
+  window.__tkPJ = { L: L, N: N, sonar: sonar, consejo: consejoTemporal, dueno: function () { return esCuentaDueno(); }, listo: function () { return !enMenu && !!(estado && estado.mochila); },
+    ruleta: function () { return RULETA; }, azar: function () { return PREMIOS_AZAR; }, premium: function () { return PREMIOS_AZAR_PREMIUM; }, cantAzar: function () { return CANT_AZAR; }, cantPrem: function () { return CANT_AZAR_PREM; },
+    abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'eventos' }); },
+    refrescar: function () { if (panelActual && panelActual.tipo === 'azar' && !azarOcupado) { azarGrid = null; abrirAzar(); } } };
   function rulNoLlaves() { var l = []; RULETA.forEach(function (x, i) { if (x.k !== 'llave') l.push(i); }); return l; }
   function sortearSinRepetir(r) {
     var tot = RULETA.reduce(function (a, x) { return a + x.p; }, 0), pLlave = RUL_LLAVES_IDX.reduce(function (a, i) { return a + RULETA[i].p; }, 0) / tot;
@@ -13499,7 +13508,7 @@ function abrirCompensar() {
           Object.keys(RUL_PREMIO_TABLERO).forEach(function (k) { estado.mochila[k] = (estado.mochila[k] || 0) + RUL_PREMIO_TABLERO[k]; ganados.push({ ico: OBJETOS[k].icono, nom: N(k), cat: subcatObjeto(k), gordo: true, extra: true }); });
         }
       }
-      if (s.k !== 'llave') { var mRul = a.mult > 1 ? a.mult : 1; estado.mochila[s.k] = (estado.mochila[s.k] || 0) + mRul; ganados.push({ ico: OBJETOS[s.k].icono, nom: N(s.k), cat: subcatObjeto(s.k), n: mRul }); }
+      if (s.k !== 'llave') { var mRul = (a.mult > 1 ? a.mult : 1) * Math.max(1, s.q || 1); /* v13.09: cuántos da (lo elige el dueño) */ estado.mochila[s.k] = (estado.mochila[s.k] || 0) + mRul; ganados.push({ ico: OBJETOS[s.k].icono, nom: N(s.k), cat: subcatObjeto(s.k), n: mRul }); }
       if (RUL_EXTRAS && s.k !== 'llave') { // v8.09: si cae en la llave, solo da la llave (sin premios extra) · v11.57: apagado, cada tirada da un solo premio
       if (Math.random() < 0.12) { estado.mochila.vip_100 = (estado.mochila.vip_100 || 0) + 1; ganados.push({ ico: OBJETOS.vip_100.icono, nom: N('vip_100'), cat: 'reliquia', extra: true }); } // v7.79
       if (Math.random() < 0.1) { estado.mochila.carreta_sum = (estado.mochila.carreta_sum || 0) + 1; ganados.push({ ico: OBJETOS.carreta_sum.icono, nom: N('carreta_sum'), cat: 'tropas', extra: true }); } // v7.86
@@ -14146,12 +14155,12 @@ function abrirCompensar() {
   function abrirPanelCastillo() {
     var nc = estado.castillo || 1, oc = estado.obraCastillo, mej = '';
     if (oc) mej = '<p class="nota"><b>' + T('castillo_subiendo', { n: oc.nivel }) + '</b></p><div class="cola"><div class="barra"><div id="castillo-barra" style="width:' + Math.round(oc.t / oc.total * 100) + '%"></div></div></div><p class="reloj-panel" id="reloj-castillo">⏱ ' + fmtTiempo((oc.total - oc.t) / velObras()) + '</p><div class="obra-botones"><button class="comprar azul" data-accion="acelerar-que" data-que="castillo">⏩ ' + T('mb_acelerar') + '</button>' + botonGemas(gemasParaTerminar((oc.total - oc.t) / velObras()), 'terminar-gemas', 'data-que="castillo"', '⚡ ' + T('terminar_ya')).replace('comprar morado', 'comprar verde') + '</div>';
-    else if (nc < CASTILLO_MAX) mej = '<div class="sig-nivel"><b>⬆️ ' + L('Mejorar: nivel ', 'Upgrade: level ') + nc + ' → ' + (nc + 1) + '</b><p class="nota">' + (nc + 1 <= NIVEL_MAX ? T('castillo_sube', { n: nc + 1, v: MEJORA_CASTILLO.vida, d: MEJORA_CASTILLO.dano }) + ' · ' + L('abre ' + PARCELAS_POR_NIVEL + ' parcelas más', 'opens ' + PARCELAS_POR_NIVEL + ' more plots') : L('Al subir al nivel ' + (nc + 1) + ': +' + MEJORA_CASTILLO.vida + ' de vida y +' + MEJORA_CASTILLO.dano + ' de daño.', 'At level ' + (nc + 1) + ': +' + MEJORA_CASTILLO.vida + ' health and +' + MEJORA_CASTILLO.dano + ' damage.')) + ([5, 10, 15, 30].indexOf(nc + 1) >= 0 ? ' 🏰 ' + L('¡El castillo cambia de forma!', 'The castle changes shape!') : '') + '</p></div>' +
+    else if (nc < CASTILLO_MAX) mej = '<div class="sig-nivel"><b>⬆️ ' + L('Mejorar: nivel ', 'Upgrade: level ') + txtNv(nc) + ' → ' + txtNv(nc + 1) + '</b><p class="nota">' + (nc + 1 <= NIVEL_MAX ? T('castillo_sube', { n: nc + 1, v: MEJORA_CASTILLO.vida, d: MEJORA_CASTILLO.dano }) + ' · ' + L('abre ' + PARCELAS_POR_NIVEL + ' parcelas más', 'opens ' + PARCELAS_POR_NIVEL + ' more plots') : L('Al subir al nivel ' + (nc + 1) + ': +' + MEJORA_CASTILLO.vida + ' de vida y +' + MEJORA_CASTILLO.dano + ' de daño.', 'At level ' + (nc + 1) + ': +' + MEJORA_CASTILLO.vida + ' health and +' + MEJORA_CASTILLO.dano + ' damage.')) + ([5, 10, 15, 30].indexOf(nc + 1) >= 0 ? ' 🏰 ' + L('¡El castillo cambia de forma!', 'The castle changes shape!') : '') + '</p></div>' +
       tablaRequisitos(costoCastillo(nc + 1), requisitosObra('castillo', nc + 1).concat(filasTrabajos('castillo', nc + 1)), tiempoCastillo(nc + 1)) +
       botonesObra(costoCastillo(nc + 1), tiempoCastillo(nc + 1), 'mejorar-castillo', 'castillo-ya', '', '⬆️ ' + T('mejorar'), faltaObra('castillo', nc + 1) ? botonFalta(faltaObra('castillo', nc + 1)) : trabajosPendientes('castillo', nc + 1).length ? botonBloqueadoTrabajos(trabajosPendientes('castillo', nc + 1)) : '', 'castillo');
     else mej = '<p class="nota"><b>' + T('nivel_max') + ' ★★★</b></p>';
-    var html = '<div class="carta"><div class="cab"><div class="foto">' + fotoHTML('castillo', '🏰') + '</div><div><h3>' + T('castillo_nivel', { n: nc, m: CASTILLO_MAX }) + '</h3><p>' + T('castillo_info') + '</p></div></div>' +
-      '<p class="nota">🏗️ ' + T('castillo_tope', { n: Math.min(NIVEL_MAX, nc) }) + '</p>' + mej +
+    var html = '<div class="carta"><div class="cab"><div class="foto">' + fotoHTML('castillo', '🏰') + '</div><div><h3>' + T('castillo_nivel', { n: txtNv(nc), m: txtNv(CASTILLO_MAX) }) + '</h3><p>' + T('castillo_info') + '</p></div></div>' +
+      '<p class="nota">🏗️ ' + T('castillo_tope', { n: txtNv(Math.min(NIVEL_MAX, nc)) }) + '</p>' + mej +
       '<div class="stats"><span>❤ ' + T('vida') + ' ' + Math.ceil(estado.vidaCastillo) + ' / ' + vidaMaxCastillo() + '</span><span>⚔ ' + T('dano') + ' ' + danoCastillo() + '</span><span>🎯 ' + T('alcance') + ' ' + CASTILLO.alcance + '</span></div></div>' +
       '<p class="nota">🪙 ' + T('impuesto', { n: IMPUESTO.oro, s: IMPUESTO.cada }) + '</p>' +
       '<div class="lista" style="margin-top:10px">' + htmlMuralla() + '</div>' +

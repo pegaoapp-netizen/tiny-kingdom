@@ -285,7 +285,8 @@
       '<b>' + L('2. Empieza', '2. Starts') + '</b><div class="tkev-fila"><input type="datetime-local" id="tkev-ini" value="' + aLocal(ini) + '"><button data-tkev="ahora">' + L('Ahora', 'Now') + '</button></div>' +
       '<b>' + L('3. Dura', '3. Lasts') + '</b><div class="tkev-tipos tkev-dias">' + DURAS.map(function (h) { return '<button data-tkev="horas" data-h="' + h + '" class="' + (form.horas === h ? 'activo' : '') + '">' + txtDura(h) + '</button>'; }).join('') + '</div>' +
       seccionPremios() +
-      '<button class="comprar naranja tkev-sacar" data-tkev="sacar">🏆 ' + L('Sacar torneo', 'Release tournament') + '</button></div>' +
+      '<button class="comprar naranja tkev-sacar" data-tkev="sacar">🏆 ' + L('Sacar torneo', 'Release tournament') + '</button>' +
+      '<button class="tkev-sacar tkev-pj" data-tkev="premiosjuegos">🎁 ' + L('Premios de Ruleta y Azar', 'Wheel & Lucky prizes') + '</button></div>' + /* v13.09 */
       '<div class="carta"><b>' + L('Torneos sacados', 'Released tournaments') + '</b>' + (evs.length ? evs.slice().sort(function (a, b) { return b.ini - a.ini; }).map(function (e) { var st = estadoDe(e, ahora);
         return '<div class="tkev-item"><span>' + TIPOS[e.tipo].ico + ' <b>' + esc(nombre(e)) + '</b><small>' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small><small>' + esc(txtPremios(e)) + '</small><small>' + (st === 'prox' ? '⏳ ' + L('Próximo', 'Upcoming') : st === 'ya' ? '🟢 ' + L('En marcha', 'Running') : '✔️ ' + L('Terminado', 'Finished')) + '</small></span>' +
           (st !== 'fin' ? '<button data-tkev="cancelar" data-id="' + esc(e.id) + '">✖ ' + (st === 'ya' ? L('Quitar', 'Remove') : L('Cancelar', 'Cancel')) + '</button>' : '') /* v12.92: también los que están en marcha */ + '</div>'; }).join('') : '<p class="nota">' + L('Todavía no has sacado ninguno.', 'None released yet.') + '</p>') + '</div></div>';
@@ -341,6 +342,7 @@
     else if (a === 'extra') { form.extra = b.getAttribute('data-x') || ''; guardarIni(); pintarDueno(); }
     else if (a === 'ahora') { form.ini = Date.now(); pintarDueno(); }
     else if (a === 'sacar') sacar();
+    else if (a === 'premiosjuegos') { if (J().abrirPremiosJuegos) J().abrirPremiosJuegos(); }
     else if (a === 'cancelar') cancelar(b.getAttribute('data-id'));
   });
   function resumen(p) { var t = (p.gemas ? ['💎 ' + num(p.gemas)] : []).concat(['🪙 ' + num(p.oro)]); Object.keys(p.objs || {}).forEach(function (k) { t.push(k + ' ×' + p.objs[k]); }); if (p.botellas) t.push('🧪 ' + p.botellas); if (p.piezas) t.push('🛡️ ×' + p.piezas); if (p.mitico) t.push('🦸'); return t.join(' · ').replace(/acel_(\w+)/g, '⏩ $1').replace(/oro_500k/g, '🪙 500k').replace(/comida_500k/g, '🌾 500k').replace(/madera_500k/g, '🪵 500k').replace(/piedra_500k/g, '🪨 500k').replace(/cofre_fichas3/g, '🎁 cofre'); }
@@ -349,7 +351,7 @@
   var CSS = '.tkev-tipos{display:flex;gap:6px;margin:6px 0 8px;flex-wrap:wrap}.tkev-tipos button{flex:1 1 0;min-width:84px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;border:2px solid #8a5a17;background:#3a2610;color:#f5e6c8;font:700 13px system-ui,sans-serif}' +
     '.tkev-tipos button i{font-style:normal;font-size:22px}.tkev-tipos button.activo{background:linear-gradient(#ffe08a,#e2a93c);color:#3a2414}.tkev-dias button{min-height:40px;min-width:60px}.tkev-tipos button span{text-align:center}.tkev-extras button{flex:1 1 45%;min-height:52px;font-size:12px}' +
     '.tkev-fila{display:flex;gap:6px;margin:6px 0 8px}.tkev-fila input{flex:1;min-width:0;min-height:40px;border-radius:8px;border:2px solid #8a5a17;padding:4px 8px;font:600 15px system-ui,sans-serif}.tkev-fila button{min-height:40px;padding:0 14px;border-radius:8px;border:2px solid #8a5a17;background:#3a2610;color:#ffd86a;font-weight:800}' +
-    '.tkev-sacar{width:100%;min-height:48px;font-size:17px;margin-top:4px}' +
+    '.tkev-sacar{width:100%;min-height:48px;font-size:17px;margin-top:4px}.tkev-pj{margin-top:8px;border-radius:10px;border:2px solid #8a5a17;background:#3a2610;color:#ffd86a;font-weight:800}' +
     '.tkev-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(138,90,23,.35)}.tkev-item>span{flex:1;min-width:0;display:flex;flex-direction:column}.tkev-item small{opacity:.85}' +
     '.tkev-item button{min-height:38px;padding:0 10px;border-radius:8px;border:2px solid #a33;background:#5a1414;color:#fff;font-weight:700}' +
     '#tkev-dueno .carta>b{display:block;margin-top:6px}.tkev-premios{margin:6px 0}';
