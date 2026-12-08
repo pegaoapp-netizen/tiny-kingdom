@@ -3,10 +3,13 @@
 const path = require('path');
 const admin = require(path.join(__dirname, '../nube/functions/node_modules/firebase-admin'));
 admin.initializeApp({ projectId: 'tiny-kingdom-pegao' });
-const db = admin.firestore();
+const { getFirestore } = require(path.join(__dirname, '../nube/functions/node_modules/firebase-admin/lib/firestore'));
+let db = admin.firestore();
 const nombre = String(process.argv[2] || '').toLowerCase(), ahora = Date.now(), sem = Math.floor((ahora / 86400000 + 3) / 7);
 const n = (x) => Math.round(+x || 0).toLocaleString('es-ES');
-(async () => {
+async function uno(base) {
+  db = base === '(default)' ? admin.firestore() : getFirestore(admin.app(), base);
+  console.log('===== Base ' + base + ' =====');
   const cfg = (await db.collection('config').doc('seguridad').get()).data() || {};
   console.log('Guardián: modo=' + (cfg.modo || 'observar (sin guardar)') + ' · tropasHora guardado=' + (cfg.tropasHora || '—') + ' · ptsE=' + (cfg.ptsE == null ? '—' : cfg.ptsE));
   const top = await db.collection('torneos').doc('e' + sem).collection('puntos').orderBy('puntos', 'desc').limit(100).get();
@@ -23,4 +26,5 @@ const n = (x) => Math.round(+x || 0).toLocaleString('es-ES');
   const ej = L.ej || {}; console.log('Ejército que cree el servidor: ' + n(Object.values(ej).reduce((a, b) => a + (+b || 0), 0)));
   const inc = await db.collection('incidencias').orderBy('t', 'desc').limit(300).get();
   inc.docs.map(d => d.data()).filter(x => x.uid === uid).slice(0, 8).forEach(x => console.log('Incidencia hace ' + Math.round((ahora - x.t) / 60000) + ' min [' + x.tipo + ']: ' + String(x.det || JSON.stringify(x)).slice(0, 220)));
-})().catch(e => { console.error('Error:', e.message); process.exit(1); });
+}
+(async () => { for (const b of ['(default)', 'reino-1', 'reino-2']) { try { await uno(b); } catch (e) { console.log('Base ' + b + ': ' + e.message.slice(0, 150)); } } })().catch(e => { console.error('Error:', e.message); process.exit(1); });
