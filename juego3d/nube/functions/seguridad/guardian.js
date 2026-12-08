@@ -314,12 +314,12 @@ async function puntos(db, uid, correo, datos, ahora) {
     const ritmo = A['pts' + (pe.cat === 'Ali' ? 'Main' : pe.cat)] || 0, permitido = pt.p + ptsDe(pe.cat, resta(L.ev, pt.ev), (L.poderMax || 0) - (pt.pm || 0)) + ritmo * Math.max(0, ahora - pt.t) / 3600000;
     let vale = pide;
     if (!dueno && pide > permitido + 1) { incidencia(t, db, L, uid, x.nombre, ahora, 'puntos', col + ' ' + id + ': pidió ' + pide + ' puntos (lo posible: ' + Math.floor(permitido) + ')', pide > permitido * 2 + 1000);
-      if (aplicar) vale = Math.floor(permitido); }
+      if (aplicar || pt.fijo) vale = Math.floor(permitido); } /* v13.28: «fijo» = el dueño le corrigió los puntos; se recorta aunque esté en Observar */
     const doc = { nombre: String(x.nombre || '?').slice(0, 30) || '?', puntos: vale, alianza: typeof x.alianza === 'string' ? x.alianza.slice(0, 4) : null, actualizado: ahora };
     if (col === 'temporadas') doc.liq = Math.max(0, Math.min(vale, Math.floor(+x.liq || 0)));
     if (pe.cat === 'Ali') { const al = dAl && dAl.exists ? dAl.data().alianza : null; doc.alianza = typeof al === 'string' && /^[A-Z0-9]{2,4}$/.test(al) ? al : null; } /* la alianza la dice su aldea, no el teléfono */
     t.set(refP, doc);
-    L.pt[k] = { p: dueno ? vale : Math.min(vale, Math.floor(permitido)), ev: Object.assign({}, L.ev), pm: L.poderMax || 0, t: ahora };
+    L.pt[k] = { p: dueno ? vale : Math.min(vale, Math.floor(permitido)), ev: Object.assign({}, L.ev), pm: L.poderMax || 0, t: ahora }; if (pt.fijo) L.pt[k].fijo = 1;
     Object.keys(L.pt).forEach(function (q) { if (ahora - (L.pt[q].t || 0) > 30 * DIA_MS) delete L.pt[q]; }); /* las viejas se olvidan */
     if (dL.exists || L.inc.n) t.set(refL, L);
     return { ok: true, puntos: vale, recortado: vale < pide };

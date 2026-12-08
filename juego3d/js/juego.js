@@ -43,7 +43,7 @@
       tropas.forEach(function (u) { if (u.tipo === 'heroe' || u.refuerzo) return; if (u.invocada) inv[u.tipo] = (inv[u.tipo] || 0) + 1; else t[u.tipo] = (t[u.tipo] || 0) + 1; });
       estado.invocadas = inv;
       var cola = [];
-      colaEntreno.forEach(function (c, i) { var q = cola[cola.length - 1], m = c.m || 1; if (q && i > 0 && q[0] === c.tipo && q[3] === c.o && (q[6] || 1) === m && !!q[5] === !!c.x2) q[1]++; else cola.push(c.x2 || m > 1 ? [c.tipo, 1, Math.round(c.t * 10) / 10, c.o, c.total, c.x2 ? 1 : 0, m] : [c.tipo, 1, Math.round(c.t * 10) / 10, c.o]); }); /* v10.19: + [tiempo, ×2, tropas por casilla] */ // v7.96: [tipo, n, t, orden] · v10.13: + [tiempo, ×2] si la orden se duplicó
+      colaEntreno.forEach(function (c, i) { var q = cola[cola.length - 1], m = c.m || 1; if (q && i > 0 && q[0] === c.tipo && q[3] === c.o && (q[6] || 1) === m && !!q[5] === !!c.x2 && !!q[7] === !!c.p) q[1]++; else cola.push(c.p ? [c.tipo, 1, Math.round(c.t * 10) / 10, c.o, c.total, c.x2 ? 1 : 0, m, 1] : c.x2 || m > 1 ? [c.tipo, 1, Math.round(c.t * 10) / 10, c.o, c.total, c.x2 ? 1 : 0, m] : [c.tipo, 1, Math.round(c.t * 10) / 10, c.o]); } /* v13.28: [7] = puntos de torneo pendientes hasta que la tropa salga */); /* v10.19: + [tiempo, ×2, tropas por casilla] */ // v7.96: [tipo, n, t, orden] · v10.13: + [tiempo, ×2] si la orden se duplicó
       estado.colaEntreno = cola;
       estado.tropas = t;
       estado.heroe = tropas.some(function (u) { return u.tipo === 'heroe'; });
@@ -6291,7 +6291,9 @@
     colaVer++;
     if (k) salirTropas(colaEntreno.splice(i0, k), lugar);
   }
+  function puntosTropaHecha(c) { if (!c || !c.p) return; c.p = 0; var n = c.m || 1; sumarLogro('tropas', n); sumarTemporada('entrenar', n, (TT && TT.NIVEL_TROPA[c.tipo]) || 1); } /* v13.28 (dueño): puntos al salir la tropa, no al ponerla en la cola */
   function salirTropas(listas, lugar) {
+    listas.forEach(puntosTropaHecha);
     var libres = Math.max(0, TOPE_VISIBLE - visiblesNormales()), r = reserva();
     var pxE = 0; listas.forEach(function (q) { var dq = TROPAS[q.tipo]; if (dq) pxE += (dq.vida * 2 + dq.dano * 25) * 0.1; }); if (pxE && false) sumarXP(pxE, true); /* v9.97 (dueño): entrenar ya NO da EXP de jugador (subía del 84 al 100 en segundos) */ // v7.87: entrenar da EXP (10% del poder)
     var vis = 0; /* v10.19: cada casilla saca sus m tropas; las que no se ven van a la reserva de una vez */
@@ -6546,11 +6548,11 @@
     var tu = tiempoUnidadLote(tipo, n);
     var ord = sigOrden++;
     var E = Math.max(1, Math.min(n, CASILLAS_ORDEN, TOPE_COLA - colaEntreno.length)), mb = Math.floor(n / E), mx = n - mb * E; /* v10.19 */
-    for (var k = 0; k < E; k++) { var mk = mb + (k < mx ? 1 : 0), ce1 = { tipo: tipo, t: 0, total: tu * mk, o: ord }; if (mk > 1) ce1.m = mk; colaEntreno.push(ce1); }
+    for (var k = 0; k < E; k++) { var mk = mb + (k < mx ? 1 : 0), ce1 = { tipo: tipo, t: 0, total: tu * mk, o: ord, p: 1 }; if (mk > 1) ce1.m = mk; colaEntreno.push(ce1); }
     colaVer++;
     gastarPoblacion(n * pobTropa(tipo)); // v10.15: según la tropa · v7.96: los reclutas salen de la población libre y luego se recupera poco a poco
     var hechas = n;
-    sumarLogro('tropas', hechas); sumarTemporada('entrenar', hechas, (TT && TT.NIVEL_TROPA[tipo]) || 1);
+    /* v13.28 (dueño): los puntos de torneo ya no se dan al poner la cola, sino cuando las tropas salen (terminan o se aceleran): puntosTropaHecha */
     consejoTemporal(T('entrenando_n', { n: hechas }) + ' · ' + L('Cola ', 'Queue ') + infoCola().ordenes.length + '/' + maxOrdenes());
     actualizarHUD(); // v7.96: sin sonido al entrenar (los jugadores lo pedían)
     if (panelActual && panelActual.tipo === 'tropas') { vistaTropa.n = 1; abrirPanelTropas(); } else actualizarPanel();
@@ -6850,7 +6852,7 @@
         if (!colaArrancada(actE, ae, dt)) continue; /* v13.02 (dueño): escalonadas, la 1, después la 2, después la 3… */
         c.t += rE;
         if (c.t >= c.total) {
-          colaEntreno.splice(ic, 1);
+          colaEntreno.splice(ic, 1); puntosTropaHecha(c);
           var u = sumarTropa(c.tipo, puertaCuartel()); for (var mm = 1; mm < (c.m || 1); mm++) sumarTropa(c.tipo, puertaCuartel()); /* v10.14: Leva real · v10.19: varias por casilla */
           if (u) chispas(u.pos.clone().setY(1), 0x9fd0ff, 8, 2);
           sacoE = true;
@@ -10872,7 +10874,7 @@
     /* v12.14 (dueño): por ahora da muy pocas: como mucho +LEVA_MAX tropas por orden (antes duplicaba la orden entera) */
     var tot = 0; for (var k = 0; k < n; k++) { var c = colaEntreno[i0 + k], extra = Math.min(c.m || 1, LEVA_MAX - tot); c.x2 = 1; if (extra > 0) { tot += extra; c.m = (c.m || 1) + extra; } }
     colaVer++;
-    sumarLogro('tropas', tot);
+    /* v13.28: los puntos de la Leva se suman cuando salen las tropas (c.m) */
     return tot;
   }
   function esDoble(o) { for (var i = 0; i < colaEntreno.length; i++) if (colaEntreno[i].o === o) return !!colaEntreno[i].x2; return false; }
@@ -16029,7 +16031,7 @@ function abrirCompensar() {
         if (!q || !TROPAS[q[0]] || q[0] === 'heroe') return;
         var tuq = (q[5] || q[6] > 1) && q[4] > 0 ? q[4] : tiempoUnidadLote(q[0], q[1] || 1); // v7.04: las colas guardadas también se acortan · v10.13: la orden duplicada guarda su tiempo
         var oq = typeof q[3] === 'number' ? q[3] : sigOrden++; if (oq >= sigOrden) sigOrden = oq + 1; // v7.96: cada orden guarda su número
-        for (var k = 0; k < Math.min(q[1] || 0, TOPE_COLA - colaEntreno.length); k++) { var ce0 = { tipo: q[0], t: k === 0 ? Math.min(q[2] || 0, tuq * 0.99) : 0, total: tuq, o: oq }; if (q[5]) ce0.x2 = 1; var mq = q[6] || (q[5] === 2 ? 2 : 1); if (mq > 1) ce0.m = mq; colaEntreno.push(ce0); }
+        for (var k = 0; k < Math.min(q[1] || 0, TOPE_COLA - colaEntreno.length); k++) { var ce0 = { tipo: q[0], t: k === 0 ? Math.min(q[2] || 0, tuq * 0.99) : 0, total: tuq, o: oq }; if (q[5]) ce0.x2 = 1; if (q[7]) ce0.p = 1; var mq = q[6] || (q[5] === 2 ? 2 : 1); if (mq > 1) ce0.m = mq; colaEntreno.push(ce0); }
       });
       colaVer++;
       avanzarCola(cuartelesListos().length ? cerrado * rapidezEntreno() : 0, function () { return reunion.clone(); });
