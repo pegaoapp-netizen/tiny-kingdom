@@ -2,7 +2,7 @@
 // bosques, montañas, lagos y castillos dibujados a mano. El terreno se genera alrededor de la
 // cámara a medida que te mueves, así que nunca se acaba.
 (function () {
-  var BASE = 'camelot/';
+  var BASE = 'mapa2d/';
   var ASPECTO = { bosque: 384 / 257, montana: 384 / 226, colina: 384 / 202, lago: 384 / 218, castillo: 384 / 262, 'castillo-yo': 384 / 306, campamento: 384 / 219, jabali: 320 / 198, lobo: 320 / 215, oso: 320 / 204, libre: 320 / 175 };
   var ANCHO = { bosque: 3.0, montana: 3.3, colina: 2.9, lago: 3.0, castillo: 2.9, 'castillo-yo': 3.4, campamento: 2.7, jabali: 1.9, lobo: 1.9, oso: 2.1, libre: 2.4 };
   var DIR_CAM = new THREE.Vector3(0.44, 0.85, 0.44);
@@ -87,5 +87,5 @@
     };
   }
 
-  window.CAMELOT = { crear: crear, sprite: sprite, dirCamara: DIR_CAM };
+  window.MAPA2D = { crear: crear, sprite: sprite, dirCamara: DIR_CAM };
 })();

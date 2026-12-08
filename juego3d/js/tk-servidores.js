@@ -132,7 +132,7 @@
   function num(n) { try { return Number(n || 0).toLocaleString(); } catch (e) { return String(n || 0); } }
   function tarjeta(s) {
     var yo = s.id === srv, m = s.mio, af = AFORO[s.aforo];
-    var img = m || yo ? 'camelot/castillo-yo.png' : 'camelot/castillo.png';
+    var img = m || yo ? 'mapa2d/castillo-yo.png' : 'mapa2d/castillo.png';
     var boton = yo ? '' : s.puedes ? '<button class="bks-b bks-ir" data-ir="' + esc(s.id) + '">' + (m ? L('Volver', 'Return') : L('Entrar', 'Enter')) + '</button>'
       : '<span class="bks-cerr">' + etiqueta(s.estado) + '</span>';
     return '<div class="bks-t' + (yo ? ' yo' : '') + '">' +

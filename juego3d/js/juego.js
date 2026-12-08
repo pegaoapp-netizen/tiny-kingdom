@@ -1794,7 +1794,7 @@
     enMundo = true; vistaActual = 'mundo'; pintarVista(); cerrarMenuGrande();
     $('mundo-info').innerHTML = ''; // v6.70: el mundo entra limpio, sin carteles
     if (!M3) crearMundo3D();
-    var yoC = celdaDe(miLugar().x, miLugar().y); M3.obj.copy(posCelda(yoC.x, yoC.y)); M3.zoom = { de: 14, a: M3.camelot ? 30 : 40, t0: performance.now(), dur: 1500 }; // v6.76: empieza cerca de tu reino y se aleja
+    var yoC = celdaDe(miLugar().x, miLugar().y); M3.obj.copy(posCelda(yoC.x, yoC.y)); M3.zoom = { de: 14, a: M3.plano2d ? 30 : 40, t0: performance.now(), dur: 1500 }; // v6.76: empieza cerca de tu reino y se aleja
     $('mundo-coord').textContent = '📍 ' + L('Tu reino', 'Your kingdom') + ' · X ' + yoC.x + ' · Y ' + yoC.y;
     $('mundo-volver').querySelector('span').textContent = L('Mi ciudad', 'My city');
     pintarBuscador();
@@ -2262,8 +2262,8 @@
     var sol = DIA_M ? new THREE.DirectionalLight(0xfff0d0, 1.15) : new THREE.DirectionalLight(0xc8d4ff, 0.82); sol.position.set(-20, 30, -14); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.02;
     sol.shadow.camera.near = 1; sol.shadow.camera.far = 120; e.add(sol); e.add(sol.target);
     var cam = new THREE.PerspectiveCamera(38, 1, 0.5, 300);
-    // de día: mapa pintado con dibujos (js/mapa-camelot.js)
-    var CAM_M = DIA_M && !!window.CAMELOT; MUNDO_PLANO = CAM_M;
+    // de día: mapa pintado con dibujos (js/mapa2d.js)
+    var CAM_M = DIA_M && !!window.MAPA2D; MUNDO_PLANO = CAM_M;
     if (CAM_M) { cam.fov = 32; r.setClearColor(0x6f8a3c); e.fog = new THREE.Fog(0x6f8a3c, 80, 160); r.shadowMap.enabled = false; sol.castShadow = false; r.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1)); } // v6.45: el suelo pintado no recibe sombras: no se calculan
     if (!CAM_M) {
     // ---- suelo continuo: los terrenos se mezclan suave, con textura de pasto, colinas y lagos hundidos ----
@@ -2379,13 +2379,13 @@
     var marco = new THREE.Mesh(new THREE.BoxGeometry(TAM_MUNDO * CELDA_M + 1.2, 0.5, TAM_MUNDO * CELDA_M + 1.2), new THREE.MeshLambertMaterial({ color: DIA_M ? 0x5a4a2e : 0x1e293b }));
     marco.position.y = -0.45; e.add(marco);
     }
-    var camelotM = CAM_M ? CAMELOT.crear(e, { celda: CELDA_M, tam: TAM_MUNDO, casilla: casillaMundo, hash: hashM, ocupada: function (x, y) { return !!ocupadasMundo[x + '_' + y]; } }) : null;
+    var plano2dM = CAM_M ? MAPA2D.crear(e, { celda: CELDA_M, tam: TAM_MUNDO, casilla: casillaMundo, hash: hashM, ocupada: function (x, y) { return !!ocupadasMundo[x + '_' + y]; } }) : null;
     // marcador de la casilla elegida
     var sel = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.98, 4), new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.95, depthWrite: false }));
     sel.rotation.x = -Math.PI / 2; sel.rotation.z = Math.PI / 4; sel.position.y = 0.05; sel.visible = false; sel.renderOrder = 5; e.add(sel);
     var cosas = new THREE.Group(); e.add(cosas);
     var ovM = new THREE.Scene(); ovM.add(new THREE.HemisphereLight(0xffffff, 0x6a7a50, 0.95)); var solOv = new THREE.DirectionalLight(0xffffff, 0.85); solOv.position.set(20, 40, 25); ovM.add(solOv);
-    M3 = { ov: ovM, sol: sol, r: r, e: e, cam: cam, cosas: cosas, sel: sel, obj: new V3(0, 0, 0), dist: 26, corriendo: false, celdas: {}, bruma: brumaM || null, domo: domoM || null, luces: ptF || null, camelot: camelotM, tPrev: performance.now() };
+    M3 = { ov: ovM, sol: sol, r: r, e: e, cam: cam, cosas: cosas, sel: sel, obj: new V3(0, 0, 0), dist: 26, corriendo: false, celdas: {}, bruma: brumaM || null, domo: domoM || null, luces: ptF || null, plano2d: plano2dM, tPrev: performance.now() };
     // mover con el dedo / ratón, acercar con rueda o pellizco, tocar para elegir
     var el = r.domElement, dedos = {}, inicio = null, pell = null;
     el.style.touchAction = 'none';
@@ -2455,7 +2455,7 @@
     if (M3.vel && M3.vel.suelto) { var limV = TAM_MUNDO * CELDA_M / 2; M3.obj.x = Math.max(-limV, Math.min(limV, M3.obj.x + M3.vel.x)); M3.obj.z = Math.max(-limV, Math.min(limV, M3.obj.z + M3.vel.z)); M3.vel.x *= 0.9; M3.vel.z *= 0.9; if (Math.abs(M3.vel.x) + Math.abs(M3.vel.z) < 0.01) M3.vel = null; }
     if (M3.centroCosas && M3.ultimaLista) { var cxr = Math.floor(M3.obj.x / CELDA_M + TAM_MUNDO / 2), cyr = Math.floor(M3.obj.z / CELDA_M + TAM_MUNDO / 2); if (Math.abs(cxr - M3.centroCosas.x) > CERCA_COSAS / 2 || Math.abs(cyr - M3.centroCosas.y) > CERCA_COSAS / 2) ponerCosasMundo(M3.ultimaLista, M3.ultimoYo); }
     if (M3.seguir && M3.columnas && M3.columnas[M3.seguir]) { var gsg = M3.columnas[M3.seguir].position; M3.obj.x += (gsg.x - M3.obj.x) * 0.2; M3.obj.z += (gsg.z - M3.obj.z) * 0.2; }
-    if (M3.camelot) { var dcm = CAMELOT.dirCamara; d = Math.min(d, 60); M3.cam.position.set(M3.obj.x + dcm.x * d, dcm.y * d, M3.obj.z + dcm.z * d); M3.camelot.actualizar(M3.obj); }
+    if (M3.plano2d) { var dcm = MAPA2D.dirCamara; d = Math.min(d, 60); M3.cam.position.set(M3.obj.x + dcm.x * d, dcm.y * d, M3.obj.z + dcm.z * d); M3.plano2d.actualizar(M3.obj); }
     else M3.cam.position.set(M3.obj.x + d * 0.438, d * 0.85, M3.obj.z + d * 0.438);
     M3.cam.lookAt(M3.obj);
     var cxv = Math.floor(M3.obj.x / CELDA_M + TAM_MUNDO / 2), cyv = Math.floor(M3.obj.z / CELDA_M + TAM_MUNDO / 2), txy = cxv + ',' + cyv, exy = $('mundo-xy-t');
@@ -2569,7 +2569,7 @@
       var c = celdaDe(cm.x, cm.y);
       if (!cerca(c.x, c.y)) { ocupadasMundo[c.x + '_' + c.y] = { campamento: i }; return; }
       var p = posCelda(c.x, c.y), g = new THREE.Group();
-      if (M3.camelot) g.add(CAMELOT.sprite('campamento', 0.9 + Math.min(12, cm.nivel) * 0.02));
+      if (M3.plano2d) g.add(MAPA2D.sprite('campamento', 0.9 + Math.min(12, cm.nivel) * 0.02));
       else { var ab = aldeaBarbara(cm.nivel); ab.scale.setScalar(1.35); g.add(ab); }
       var et = M.etiquetaEdificio('🛖 ⚔️' + corto(defensaCampamento(cm.nivel)), cm.nivel); et.position.set(0, 1.8, 0); et.scale.multiplyScalar(0.56); g.add(et); et.visible = false;
       g.position.copy(p); M3.cosas.add(g);
@@ -2581,12 +2581,12 @@
       // v6.97: el castillo de cada reino se dibuja con SU nivel de castillo y el mismo dibujo para todos (el tuyo y el de los demás)
       var nvC = a.uid === yo ? (estado.castillo || 1) : ((a.espia && a.espia.castillo) || (a.nivel <= 4 ? 1 : a.nivel <= 8 ? 5 : 9));
       var tam = nivelVisual(nvC);
-      if (M3.camelot) g.add(CAMELOT.sprite('castillo-yo', 0.56 + tam * 0.06)); // v6.45: aldeas más chicas, del tamaño de una casilla
+      if (M3.plano2d) g.add(MAPA2D.sprite('castillo-yo', 0.56 + tam * 0.06)); // v6.45: aldeas más chicas, del tamaño de una casilla
       else { var cs = M.castillo(tam); cs.scale.setScalar(0.12); g.add(cs); }
       var esYo = a.uid === yo, aliada = estado.alianza && a.alianza === estado.alianza;
       if (esYo || aliada) { var aro = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 24), new THREE.MeshBasicMaterial({ color: esYo ? 0xffd34a : 0x4aa3ff, depthWrite: false, transparent: true })); aro.rotation.x = -Math.PI / 2; aro.position.y = 0.04; g.add(aro); }
       var prot = (a.escudo || 0) > Date.now();
-      var et = M.etiquetaEdificio((esYo ? '👑 ' : aliada ? '🛡️ ' : '') + String(a.nombre).slice(0, 14) + (prot ? ' 🫧' + fmtLargo((a.escudo - Date.now()) / 1000) : ''), a.nivel || 1); et.position.set(0, M3.camelot ? 2.0 : 2.7, 0); et.scale.multiplyScalar(M3.camelot ? 0.52 : 0.62); g.add(et); et.visible = false;
+      var et = M.etiquetaEdificio((esYo ? '👑 ' : aliada ? '🛡️ ' : '') + String(a.nombre).slice(0, 14) + (prot ? ' 🫧' + fmtLargo((a.escudo - Date.now()) / 1000) : ''), a.nivel || 1); et.position.set(0, M3.plano2d ? 2.0 : 2.7, 0); et.scale.multiplyScalar(M3.plano2d ? 0.52 : 0.62); g.add(et); et.visible = false;
       // v6.57: banderas al frente del dibujo del castillo: azul tu alianza, roja los hostiles (los que te atacaron)
       var hostil = !esYo && !aliada && (estado.enemigos || {})[a.uid];
       // v6.86: estandarte colgante dibujado (siempre mira a la cámara): azul tú y tu alianza, rojo los demás
@@ -2606,9 +2606,9 @@
     (estado.villas && estado.villas.lista || []).forEach(function (e, i) { // v7.82: tus otras villas
       if (i === 0) return;
       var g = new THREE.Group(), tam = nivelVisual(i === villaActiva() ? (estado.castillo || 1) : ((e.datos && e.datos.castillo) || 1));
-      if (M3.camelot) g.add(CAMELOT.sprite('castillo-yo', 0.5 + tam * 0.05)); else { var cs = M.castillo(tam); cs.scale.setScalar(0.1); g.add(cs); }
+      if (M3.plano2d) g.add(MAPA2D.sprite('castillo-yo', 0.5 + tam * 0.05)); else { var cs = M.castillo(tam); cs.scale.setScalar(0.1); g.add(cs); }
       var aro = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 24), new THREE.MeshBasicMaterial({ color: 0xffd34a, depthWrite: false, transparent: true })); aro.rotation.x = -Math.PI / 2; aro.position.y = 0.04; g.add(aro);
-      var et = M.etiquetaEdificio('🏘️ ' + nombreVilla(i), 1); et.position.set(0, M3.camelot ? 2.0 : 2.7, 0); et.scale.multiplyScalar(M3.camelot ? 0.52 : 0.62); g.add(et);
+      var et = M.etiquetaEdificio('🏘️ ' + nombreVilla(i), 1); et.position.set(0, M3.plano2d ? 2.0 : 2.7, 0); et.scale.multiplyScalar(M3.plano2d ? 0.52 : 0.62); g.add(et);
       g.position.copy(posCelda(e.x, e.y)); M3.cosas.add(g);
       ocupadasMundo[e.x + '_' + e.y] = { miVilla: i };
     });
@@ -2621,7 +2621,7 @@
     });
     // ---------- vida en el Mundo: minas y canteras con silueta propia, caminos, carretas y humo ----------
     var deco = new THREE.Group();
-    for (var yy = 0; !M3.camelot && yy < TAM_MUNDO; yy++) for (var xx = 0; xx < TAM_MUNDO; xx++) {
+    for (var yy = 0; !M3.plano2d && yy < TAM_MUNDO; yy++) for (var xx = 0; xx < TAM_MUNDO; xx++) {
       var kk = xx + '_' + yy; if (ocupadasMundo[kk]) continue;
       var cc = casillaMundo(xx, yy), hm = hashM(xx * 3.7 + 1, yy * 1.9 + 4);
       if ((cc.tipo === 'montana' && hm < 0.2) || (cc.tipo === 'colina' && hm < 0.1)) { var mm = cc.tipo === 'montana' ? M.minaOro(1) : M.cantera(1); mm.scale.setScalar(0.21); mm.rotation.y = hm * 30; mm.position.copy(posCelda(xx, yy)); deco.add(mm); }
@@ -2652,7 +2652,7 @@
       });
       caminos.push(cu);
     });
-    if (vr.length) { var gc = new THREE.BufferGeometry(); gc.setAttribute('position', new THREE.Float32BufferAttribute(vr, 3)); gc.setIndex(ir2); gc.computeVertexNormals(); var mc = new THREE.Mesh(gc, M3.camelot ? new THREE.MeshBasicMaterial({ color: 0x8a6a3e, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }) : new THREE.MeshLambertMaterial({ color: 0xb39b6e, side: THREE.DoubleSide })); mc.receiveShadow = true; M3.cosas.add(mc); }
+    if (vr.length) { var gc = new THREE.BufferGeometry(); gc.setAttribute('position', new THREE.Float32BufferAttribute(vr, 3)); gc.setIndex(ir2); gc.computeVertexNormals(); var mc = new THREE.Mesh(gc, M3.plano2d ? new THREE.MeshBasicMaterial({ color: 0x8a6a3e, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }) : new THREE.MeshLambertMaterial({ color: 0xb39b6e, side: THREE.DoubleSide })); mc.receiveShadow = true; M3.cosas.add(mc); }
     M3.npc = [];
     caminos.filter(function (c, i) { return i % 3 === 0; }).slice(0, 12).forEach(function (cu, i) {
       var gq = new THREE.Group(), mq = modeloCarreta(); mq.scale.multiplyScalar(0.55); gq.add(mq); M3.cosas.add(gq);
@@ -2796,9 +2796,9 @@
     return p;
   }
   function modeloBestia(b) {
-    if (M3 && M3.camelot) {
+    if (M3 && M3.plano2d) {
     var tc = TIPOS_BESTIA[b.tipo], gc = new THREE.Group();
-    gc.add(CAMELOT.sprite(b.tipo, 0.85 + b.nivel * 0.03));
+    gc.add(MAPA2D.sprite(b.tipo, 0.85 + b.nivel * 0.03));
     var etc = M.etiquetaEdificio(tc.icono + ' ' + L('Nv', 'Lv') + ' ' + b.nivel, b.nivel); etc.position.set(0, 1.6, 0); etc.scale.multiplyScalar(0.48); gc.add(etc); etc.visible = false;
     return gc;
     }
@@ -6006,12 +6006,12 @@
         var lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(p0.x, 0.14, p0.z), new THREE.Vector3(p1.x, 0.14, p1.z)]);
         var linea = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: v.color === 0x3fe05a ? 0x3fe05a : 0xff3a2a, dashSize: 0.55, gapSize: 0.35, transparent: true, opacity: 1 })); /* v7.18: verde las tuyas, roja la que te ataca */ linea.computeLineDistances(); M3.e.add(linea); g.userData.linea = linea;
         // v6.41: el destino se marca en el suelo con un aro
-        var aro = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.78, 28), new THREE.MeshBasicMaterial({ color: v.enemigo ? 0xff4a3a : 0xffd36a, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthTest: !M3.camelot })); aro.rotation.x = -Math.PI / 2; aro.position.set(p1.x, 0.16, p1.z); aro.renderOrder = 7; M3.e.add(aro); linea.userData.aro = aro;
+        var aro = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.78, 28), new THREE.MeshBasicMaterial({ color: v.enemigo ? 0xff4a3a : 0xffd36a, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthTest: !M3.plano2d })); aro.rotation.x = -Math.PI / 2; aro.position.set(p1.x, 0.16, p1.z); aro.renderOrder = 7; M3.e.add(aro); linea.userData.aro = aro;
         // sombra redonda debajo para que destaquen sobre el pasto
         var somb = new THREE.Mesh(new THREE.CircleGeometry(0.6, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38, depthWrite: false })); somb.rotation.x = -Math.PI / 2; somb.position.y = 0.02; somb.renderOrder = -1; g.add(somb);
         (M3.ov || M3.e).add(g); M3.columnas[v.id] = g;
         // en el mapa pintado los dibujos están parados frente a la cámara: la columna se dibuja encima y un poco más grande
-        if (M3.camelot) { col.scale.setScalar(v.carro ? 1 : v.tienda ? (M3.ov ? 1.3 : 1.8) : (M3.ov ? 2.6 : 3.6)); if (M3.ov) somb.scale.setScalar(1.6); linea.material.depthTest = false; linea.renderOrder = 7; }
+        if (M3.plano2d) { col.scale.setScalar(v.carro ? 1 : v.tienda ? (M3.ov ? 1.3 : 1.8) : (M3.ov ? 2.6 : 3.6)); if (M3.ov) somb.scale.setScalar(1.6); linea.material.depthTest = false; linea.renderOrder = 7; }
       }
       g.position.set(p0.x + (p1.x - p0.x) * u, 0.06, p0.z + (p1.z - p0.z) * u);
       /* v11.94 (dueño: «¿por qué quedaron los muñecos esos cuando vas a atacar?, se ve feo»): si la marcha salió antes de que llegara el modelo 3D
@@ -6024,14 +6024,14 @@
       (g.userData.col.userData.us || []).forEach(function (un, i) { M.animarUnidad(un, t + i * 0.37, anda, 0); });
       if (g.userData.col.userData.sprites) g.userData.col.userData.sprites.forEach(function (s, i) { s.position.y = 0.75 + Math.abs(Math.sin(t * 7 + i * 1.3)) * 0.2; });
       // las figuras llegan después de cargar: cada cuadro se revisa que todo se dibuje encima de los dibujos del mapa
-      if (M3.camelot) g.traverse(function (o) { o.frustumCulled = false; if ((o.isMesh || o.isSkinnedMesh) && !o.userData.encima) { o.material = o.material.clone(); o.material.depthTest = !!M3.ov; o.material.transparent = o.material.transparent && o.material.opacity < 1; o.material.opacity = o.material.transparent ? o.material.opacity : 1; if (o.material.emissive && (o.isSkinnedMesh || o.material.map)) { o.material.emissive.setHex(0x3a3a3a); if (o.material.map) o.material.emissiveMap = o.material.map; } o.renderOrder = 8; o.userData.encima = true; } });
+      if (M3.plano2d) g.traverse(function (o) { o.frustumCulled = false; if ((o.isMesh || o.isSkinnedMesh) && !o.userData.encima) { o.material = o.material.clone(); o.material.depthTest = !!M3.ov; o.material.transparent = o.material.transparent && o.material.opacity < 1; o.material.opacity = o.material.transparent ? o.material.opacity : 1; if (o.material.emissive && (o.isSkinnedMesh || o.material.map)) { o.material.emissive.setHex(0x3a3a3a); if (o.material.map) o.material.emissiveMap = o.material.map; } o.renderOrder = 8; o.userData.encima = true; } });
       // etiqueta con lo que falta (se cambia una vez por segundo)
       var txt = v.txt + ' · ' + fmtTiempo((v.llega - ahora) / 1000);
       if (g.userData.et) { g.remove(g.userData.et); g.userData.et = null; g.userData.txt = ''; }
       g.userData.col.visible = !v.pelea; // v8.14: mientras pelean solo se ven las espadas
-      if (v.pelea && !g.userData.esp) { var spE = spriteEspadas(); spE.position.set(0, M3.camelot ? (M3.ov ? 1.6 : 2.2) : 1.2, 0); g.add(spE); g.userData.esp = spE; }
+      if (v.pelea && !g.userData.esp) { var spE = spriteEspadas(); spE.position.set(0, M3.plano2d ? (M3.ov ? 1.6 : 2.2) : 1.2, 0); g.add(spE); g.userData.esp = spE; }
       if (!v.pelea && g.userData.esp) { g.remove(g.userData.esp); g.userData.esp = null; }
-      if (g.userData.esp) { var sE = M3.camelot ? (M3.ov ? 1.8 : 2.6) : 1.2; g.userData.esp.scale.set(sE, sE, sE); moverEspadas(g.userData.esp, t); } /* v8.15 */
+      if (g.userData.esp) { var sE = M3.plano2d ? (M3.ov ? 1.8 : 2.6) : 1.2; g.userData.esp.scale.set(sE, sE, sE); moverEspadas(g.userData.esp, t); } /* v8.15 */
       if (false && v.pelea && g.userData.txt !== txt && (!g.userData.tEt || ahora - g.userData.tEt > 900)) { // v8.12: solo la etiqueta pequeña «Peleando»; sin «Regresando» ni las de carretas
         if (g.userData.et) g.remove(g.userData.et); g.children.filter(function (c) { return c.userData && c.userData.esEt; }).forEach(function (c) { g.remove(c); }); // v7.26: nunca dos carteles
         var et = M.etiquetaEdificio(txt, v.carro ? '🛒' : v.enemigo ? '🔥' : '⚔'); et.position.set(0, g.userData.col.userData.sprites ? 2.6 : 1.9, 0); et.scale.multiplyScalar(0.5); g.add(et);
