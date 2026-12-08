@@ -154,10 +154,13 @@
   }
 
   // ---------- tarjetas en Clasificación › Torneos ----------
-  function grupo() {
-    var ahora = Date.now(), l = evs.filter(function (e) { return ahora - e.fin < DIA; }).sort(function (a, b) { return a.ini - b.ini; });
+  /* v13.19 (dueño: «cada torneo que se acabe pase abajo y arriba queden los torneos activos»): grupo() da los activos y los que van a empezar
+     (primero los que están en marcha); grupo(true) da los terminados, que juego.js pone al final de toda la lista */
+  function grupo(terminados) {
+    var ahora = Date.now(), l = evs.filter(function (e) { return ahora - e.fin < DIA && (estadoDe(e, ahora) === 'fin') === !!terminados; })
+      .sort(function (a, b) { var ya = (estadoDe(b, ahora) === 'ya') - (estadoDe(a, ahora) === 'ya'); return ya || (terminados ? b.fin - a.fin : a.ini - b.ini); });
     if (!l.length) return null;
-    return { titulo: L('Torneos especiales', 'Special tournaments'), items: l.map(function (e) {
+    return { titulo: terminados ? L('Terminados', 'Finished') : L('Torneos especiales', 'Special tournaments'), items: l.map(function (e) {
       var c = TIPOS[e.tipo], st = estadoDe(e, ahora);
       return { id: e.id, nom: nombre(e), ico: c.ico, c1: c.c1, c2: c.c2, punto: st === 'ya',
         fin: st === 'ya' ? e.fin : 0, cerrado: st === 'prox' ? L('Empieza ', 'Starts ') + fecha(e.ini) : st === 'fin' ? L('Terminado', 'Finished') : '',
