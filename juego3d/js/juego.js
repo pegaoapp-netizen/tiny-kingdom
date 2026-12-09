@@ -8740,7 +8740,7 @@
   function htmlMurallaObra() {
     var n = estado.muralla, sig = n + 1;
     var h = '<div class="carta compacta"><div class="cab"><div class="foto">' + fotoHTML('muralla', MURALLA.icono) + '</div><div><h3>' + N('muralla') + (n ? ' — ' + T('nivel_corto') + ' ' + txtNv(n) + '/' + txtNv(NIVEL_MAX) : '') + '</h3><p>' + D('muralla') + '</p></div></div>' +
-      (n && window.TkMuralla && !(panelActual && panelActual.tipo === 'muralla') ? '<button class="comprar tkm-abrir" data-tkm="abrir">🧱 ' + L('Defensas de la muralla', 'Wall defenses') + ' ›</button>' : ''); /* v13.33 */
+      (n && window.TkMuralla && !(panelActual && panelActual.tipo === 'muralla') ? '<button class="comprar tmu-abrir" data-tmu="abrir">🧱 ' + L('Defensas de la muralla', 'Wall defenses') + ' ›</button>' : ''); /* v13.33 */
     if (obraMuralla) return h + '<div class="stats"><span>' + T('construyendo') + ' ⏱ ' + fmtTiempo((obraMuralla.total - obraMuralla.t) / velObras()) + '</span></div>' + botonGemas(gemasParaTerminar((obraMuralla.total - obraMuralla.t) / velObras()), 'terminar-gemas', 'data-que="muralla"', '⏩ ' + T('terminar_ya')) + '</div>';
     if (n >= NIVEL_MAX) return h + '<div class="stats"><span>❤ +' + Math.round(MURALLA.vida[NIVEL_MAX - 1] * (1 + bono('muros'))) + '</span><span>' + T('nivel_max') + '</span></div></div>';
     var segM = MURALLA.tiempo[sig - 1] * (1 - bono('obras'));
