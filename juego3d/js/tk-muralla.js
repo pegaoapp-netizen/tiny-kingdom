@@ -107,6 +107,8 @@
     });
   }
 
+  /* v13.36: los dibujos del dueño (iconos/ui/dm_*.webp); si no carga, queda el emoji */
+  function dibujo(t) { return t.ico + '<img class="tkm-img" src="iconos/ui/dm_' + t.k + '.webp?v=1336" alt="" draggable="false" onerror="this.remove()">'; }
   function nombre(t) { return L(t.es[0], t.en[0]); }
   function txt(t) { return L(t.es[1], t.en[1]); }
   function estrellas(g) { return '<i class="tkm-est">' + new Array(g.est + 1).join('★') + '</i>'; }
@@ -122,7 +124,7 @@
     var s = stock();
     return htmlResumen() + '<div class="tkm-lista">' + TIPOS.map(function (t) {
       var g = GRUPO[t.g], ok = abierto(g);
-      return '<button class="tkm-fila' + (ok ? '' : ' tkm-cerr') + '" data-tkm="ver" data-k="' + t.k + '"><span class="tkm-ico">' + t.ico + (ok ? '' : '<i class="tkm-cand">🔒</i>') + estrellas(g) + '</span>' +
+      return '<button class="tkm-fila' + (ok ? '' : ' tkm-cerr') + '" data-tkm="ver" data-k="' + t.k + '"><span class="tkm-ico">' + dibujo(t) + (ok ? '' : '<i class="tkm-cand">🔒</i>') + estrellas(g) + '</span>' +
         '<span class="tkm-info"><span class="tkm-top"><b>' + nombre(t) + '</b><small>' + L('Tienes: ', 'Owned: ') + num(Math.max(0, +s[t.k] || 0)) + '</small></span>' +
         '<span class="tkm-des">' + txt(t) + '</span>' +
         (ok ? '' : '<span class="tkm-pide">🔒 ' + L('Pide Muralla Nv ', 'Needs Wall Lv ') + g.desde + '</span>') + '</span><span class="tkm-flecha">›</span></button>';
@@ -139,7 +141,7 @@
     if (cant > mx) cant = mx;
     var costo = {}; Object.keys(t.costo).forEach(function (r) { costo[r] = t.costo[r] * cant; });
     var h = '<button class="tkm-volver" data-tkm="lista">‹ ' + L('Volver', 'Back') + '</button>' +
-      '<div class="carta tkm-det"><div class="tkm-cab"><span class="tkm-ico grande">' + t.ico + estrellas(g) + '</span><div><h3>' + nombre(t) + '</h3><p>' + txt(t) + '</p></div></div>' +
+      '<div class="carta tkm-det"><div class="tkm-cab"><span class="tkm-ico grande">' + dibujo(t) + estrellas(g) + '</span><div><h3>' + nombre(t) + '</h3><p>' + txt(t) + '</p></div></div>' +
       '<div class="stats"><span>⚔ ' + L('Ataque ', 'Attack ') + t.atk + '</span><span>❤ ' + L('Vida ', 'Health ') + t.vida + '</span><span>🎯 ' + L('Fuerte contra ', 'Strong vs ') + L(CONTRA[t.c][0], CONTRA[t.c][1]) + '</span></div>' +
       '<p class="nota">' + L('Tienes: ', 'Owned: ') + '<b>' + num(Math.max(0, +s[t.k] || 0)) + '</b> · ' + L(g.es, g.en) + ': <b>' + num(usado(g.id)) + ' / ' + num(tope(g)) + '</b></p>';
     if (!ok) return h + '<div class="banner-rojo">🔒 ' + L('Sube la muralla al nivel ', 'Raise the wall to level ') + g.desde + L(' para entrenar esta defensa.', ' to train this defense.') + '</div></div>';
@@ -154,7 +156,7 @@
     if (!c.length) return '<p class="nota tkm-vacio">' + L('No se está entrenando ninguna defensa. Elige una en «Defensas».', 'No defenses in training. Pick one in «Defenses».') + '</p>';
     var falta = Math.max(0, (c[c.length - 1].fin - Date.now()) / 1000), gem = J().gemas(falta);
     return c.map(function (o, i) { var t = TIPO[o.k]; if (!t) return '';
-      return '<div class="carta tkm-ord"><span class="tkm-ico">' + t.ico + '</span><div class="tkm-ord-i"><b>' + num(o.n) + ' × ' + nombre(t) + '</b>' +
+      return '<div class="carta tkm-ord"><span class="tkm-ico">' + dibujo(t) + '</span><div class="tkm-ord-i"><b>' + num(o.n) + ' × ' + nombre(t) + '</b>' +
         '<div class="cola"><div class="barra"><div id="tkm-b' + i + '" style="width:0%"></div></div></div><small>' + (i ? L('Después: ', 'Next: ') : L('Entrenando: ', 'Training: ')) + '<span id="tkm-r' + i + '"></span></small></div></div>'; }).join('') +
       '<button class="comprar morado" data-tkm="gemas" data-g="' + gem + '">💎 ' + L('Terminar todo ya', 'Finish all now') + ' <span class="ico gema"></span>' + gem + '</button>';
   }
@@ -221,7 +223,7 @@
     '.tkm-resumen{border:2px solid #a0703c;border-radius:10px;padding:8px 12px;margin:0 0 10px;background:rgba(58,38,16,.08);font-size:14px;line-height:1.6}.tkm-mejora{color:#b8651a;font-weight:700;font-size:13px;margin-top:2px}' +
     '.tkm-lista{display:flex;flex-direction:column;gap:8px}.tkm-fila{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:12px;border:2px solid #8a5a2a;background:linear-gradient(#fffaf0,#f3e2bd);cursor:pointer;font:inherit;color:#2a1505}' +
     '.tkm-fila.tkm-cerr{filter:grayscale(.7);opacity:.75}.tkm-ico{position:relative;flex:0 0 58px;width:58px;height:58px;border-radius:10px;display:grid;place-items:center;font-size:32px;background:radial-gradient(circle at 50% 40%,#fff6dc,#d9b97a);border:2px solid #a0703c}' +
-    '.tkm-ico.grande{flex-basis:76px;width:76px;height:76px;font-size:44px}.tkm-cand{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-style:normal;background:rgba(40,25,10,.45);border-radius:8px}' +
+    '.tkm-ico{overflow:hidden}.tkm-ico .tkm-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}.tkm-ico.grande{flex-basis:76px;width:76px;height:76px;font-size:44px}.tkm-cand{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-style:normal;background:rgba(40,25,10,.45);border-radius:8px}' +
     '.tkm-est{position:absolute;left:2px;bottom:0;font-style:normal;font-size:11px;color:#f6c032;text-shadow:0 1px 1px #000}.tkm-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}' +
     '.tkm-top{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.tkm-top b{font-size:16px}.tkm-top small{white-space:nowrap;font-weight:700;color:#5a3416}.tkm-des{font-size:13px;color:#8a4a12;line-height:1.3}' +
     '.tkm-pide{font-size:12px;font-weight:700;color:#a33}.tkm-flecha{font-size:30px;color:#d08a1a;font-weight:900}.tkm-volver{margin:0 0 8px;padding:6px 12px;border-radius:8px;border:2px solid #8a5a2a;background:#f3e2bd;font:inherit;font-weight:700;color:#5a3416;cursor:pointer}' +
