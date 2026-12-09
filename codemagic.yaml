@@ -6,13 +6,14 @@ workflows:
   ios-app-store:
     name: Tiny Kingdom - iPhone (App Store)
     max_build_duration: 30
-    # Se compila sola cuando Claude sube el juego a la rama "apps" (git push origin HEAD:apps).
+    # Se compila sola cuando Claude sube el juego a la rama "apps-ios" (git push origin HEAD:apps-ios).
+    # 9-dic-2026: separada de Android ("apps") para que pedir solo Android no gaste también un Mac.
     # Los cambios normales del juego (rama main) NO gastan minutos de Codemagic.
     triggering:
       events:
         - push
       branch_patterns:
-        - pattern: 'apps'
+        - pattern: 'apps-ios'
           include: true
           source: true
     instance_type: mac_mini_m2
