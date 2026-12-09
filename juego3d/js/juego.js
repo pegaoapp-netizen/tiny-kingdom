@@ -7285,8 +7285,18 @@
     // v7.35: el castillo va primero: en una oleada las tropas se juntan delante y tapaban el toque (abría la ficha de un soldado)
     // v7.63: el castillo solo gana el toque si está DELANTE del edificio tocado (antes, un edificio con el castillo detrás abría el Castillo)
     var dSlotT = (function () { var hs = rayo.intersectObjects(slots.filter(function (q) { return q.edificio || q.obra; }).map(function (q) { return q.grupo; }), true); return hs.length ? hs[0].distance : Infinity; })();
-    if (!modoColocar && rayo.intersectObjects(murallaModelo ? [castillo, murallaModelo] : [castillo], true).some(function (h) { var o = h.object; while (o && !o.userData.castillo) o = o.parent; return o && o !== murallaModelo && !h.object.isSprite && h.distance <= dSlotT; })) { sonar('click'); abrirPanelCastillo(); return; }
-    if (!modoColocar && murallaModelo && window.TkMuralla && (estado.muralla || 0) > 0 && rayo.intersectObjects([murallaModelo], true).some(function (h) { return !h.object.isSprite && h.distance <= dSlotT; })) { sonar('click'); TkMuralla.abrir(); return; } /* v13.33: tocar la muralla abre sus defensas */
+    /* v13.34: manda lo PRIMERO que toca el dedo. La muralla y sus torres de la puerta abren las defensas de la muralla; el castillo, el Castillo.
+       (antes cualquier trozo del castillo detrás de la muralla, o las torres de la puerta, abría el Castillo) */
+    if (!modoColocar) {
+      var objCM = [castillo].concat(murallaModelo ? [murallaModelo] : [], torresPuerta.map(function (tp) { return tp.grupo; }));
+      var hCM = rayo.intersectObjects(objCM, true).filter(function (h) { return !h.object.isSprite && h.distance <= dSlotT; })[0];
+      if (hCM) {
+        var oCM = hCM.object; while (oCM && !oCM.userData.castillo) oCM = oCM.parent;
+        var esMuro = oCM && (oCM === murallaModelo || torresPuerta.some(function (tp) { return tp.grupo === oCM; }));
+        if (esMuro && window.TkMuralla && (estado.muralla || 0) > 0) { sonar('click'); TkMuralla.abrir(); return; }
+        if (oCM && oCM !== murallaModelo) { sonar('click'); abrirPanelCastillo(); return; }
+      }
+    }
     // primero miramos si tocó una tropa o un enemigo (se ven más arriba que el suelo)
     // v7.66: si el dedo cae sobre un edificio, se abre el edificio aunque haya soldados delante (en la oleada se juntan frente al Cuartel y no dejaban entrar)
     var tocaEdif = !modoColocar && rayo.intersectObjects(slots.filter(function (q) { return q.edificio || q.obra; }).map(function (q) { return q.grupo; }), true).length > 0;
