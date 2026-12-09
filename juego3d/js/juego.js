@@ -9208,6 +9208,7 @@
       } else html += '<div class="ve-max">' + L('Has alcanzado el máximo nivel', 'You have reached the max level') + '</div>'; // v6.64: como las fotos del dueño
     }
     // v7.63: un solo botón rojo, Demoler (antes salían Demoler y Derribar, que parecían iguales)
+    if (tipo === 'vigia' && window.TkBruma) html += TkBruma.html(); /* v13.42 (dueño): el Manto de Bruma también en la ventana de la torre */
     if (s.edificio && !oleadaActiva) html += '<div class="ve-rojos uno"><button class="ve-rojo" data-accion="demoler-panel" data-slot="' + i + '">' + L('Demoler', 'Demolish') + '</button></div>';
     html += '</div>';
     abrirPanel(N(tipo) + ' (' + L('Nvl.', 'Lvl.') + txtNv(nivel) + ')', pestanasVentana(i, tipo) + html, { tipo: 'edificio', slot: i });
@@ -12067,7 +12068,7 @@
     listo: function () { return !enMenu && !!(estado && estado.mochila); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'retratos' }); } };
   /* v13.33: lo que necesita tk-muralla.js (defensas de muralla) */
   window.__tkBru = { hasta: function () { return estado.nieblaHasta || 0; }, poner: function (t) { estado.nieblaHasta = t; guardar(true); publicarAldea(true); }, pagar: pagar, hayCuenta: hayCuenta, sonar: sonar, consejo: consejoTemporal, L: L,
-    repintar: function () { if (panelActual && panelActual.tipo === 'vigia') pintarVigia(); } }; /* v13.41: Manto de Bruma (js/tk-bruma.js) */
+    repintar: function () { if (panelActual && panelActual.tipo === 'vigia') pintarVigia(); else if (panelActual && panelActual.tipo === 'edificio' && document.querySelector('#panel .tbr-carta')) reabrirPanel(); } }; /* v13.41: Manto de Bruma (js/tk-bruma.js) */
   window.__tkMur = { muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
     tabla: function (c, s) { return tablaRequisitos(c, [], s).replace(/Tiempo de construcción/, L('Tiempo de entrenamiento', 'Training time')).replace(/Build time/, 'Training time').replace(/para este edificio/, '').replace(/for this building/, ''); },
     foto: function () { return fotoHTML('muralla', MURALLA.icono); }, htmlDetalles: function () { return htmlMuralla(); },
