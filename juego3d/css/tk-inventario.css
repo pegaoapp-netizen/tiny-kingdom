@@ -65,3 +65,14 @@ html body #panel#panel#panel.mo-panel .fila-tienda button.comprar:not(.rojo):not
   color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 1px rgba(0,0,0,.4) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 2px 0 rgba(28,102,26,.6) !important; }
 html body #panel#panel#panel.tg-panel .inv-cats .tienda-tabs { overflow-x: auto !important; overflow-y: hidden !important; }
 html body #panel#panel#panel.tg-panel .inv-flecha { position: relative; z-index: 2; }
+
+/* v13.32 (dueño: «Arregla mis objetos»): en el teléfono «Mis objetos» se montaba encima de las gemas.
+   Tienda y Mis objetos ocupan toda la fila y las gemas bajan a la derecha. */
+html body #panel#panel#panel.tg-panel .tienda-arriba { flex-wrap: wrap !important; row-gap: 8px; }
+html body #panel#panel#panel.tg-panel .tienda-arriba .tienda-top { min-width: 0; }
+html body #panel#panel#panel.tg-panel .tienda-arriba .tienda-top button { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #panel#panel#panel.tg-panel .tienda-saldo { flex: 0 0 auto; }
+@media (max-width: 620px) {
+  html body #panel#panel#panel.tg-panel .tienda-arriba .tienda-top { flex: 1 1 100% !important; }
+  html body #panel#panel#panel.tg-panel .tienda-saldo { margin-left: auto; }
+}
