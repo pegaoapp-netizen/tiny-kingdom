@@ -29,6 +29,7 @@ jobs:
           cd juego3d/nube/functions && npm ci --omit=dev --silent && cd ../..
           if [ "$QUE" = "restaurar" ]; then node pruebas/restaurar-cuenta.js "$NOMBRE" "$CUANDO" "$HACER"; exit 0; fi
           if [ "$QUE" = "pasado" ]; then node pruebas/ver-pasado.js "$NOMBRE"; exit 0; fi
+          if [ "$QUE" = "ejercito" ]; then node pruebas/ver-ejercito.js "$NOMBRE"; exit 0; fi
           if [ "$QUE" = "torneo" ]; then node pruebas/ver-torneo.js "$NOMBRE"; exit 0; fi
           if [ "$QUE" = "corregir-torneo" ]; then node pruebas/corregir-torneo.js "$NOMBRE" "$HACER" "$CUANDO"; exit 0; fi
           if [ "$QUE" = "cuentas" ]; then node pruebas/ver-cuentas.js; exit 0; fi
