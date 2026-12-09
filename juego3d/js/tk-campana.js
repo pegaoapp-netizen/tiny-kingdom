@@ -219,6 +219,8 @@
   }
   var refuerzos = [];
   function poderLado(l) { return l.reduce(function (a, u) { return a + poderDe(u); }, 0); }
+  /* v13.44 (dueño: perdió «Resiste 50 s» con 79,6k contra 31,1k): el poder enemigo cuenta también los refuerzos que llegan durante la batalla */
+  function poderEnemigo() { var p = poderLado(lado.ro); if (mis) refuerzos.forEach(function (r) { if (!r.ya) r.l.forEach(function (e, k) { p += poderDe(escuadronMision(e, k, r.l.length, 0.97)); }); }); return p; }
 
   // ---------------- dibujo ----------------
   /* v9.35 (dueño): las tropas se ven como un escuadrón de soldaditos formados detrás de los héroes (lanzas, arcos, escudos o caballos) */
@@ -445,7 +447,7 @@
   function arriba() {
     return '<div class="tkc-arriba"><div class="tkc-pod tkc-az">' + L('Tu poder', 'Your power') + '<b id="tkc-pa">' + num(poderLado(lado.az)) + '</b></div>' +
       (mis ? '<div class="tkc-et tkc-mi">' + esc(mis.corto || '') + '<b>' + esc(mis.num || '') + '</b></div>' : '<div class="tkc-et">' + L('Etapa', 'Stage') + '<b>' + etapa + '</b></div>') +
-      '<div class="tkc-pod tkc-ro">' + L('Poder enemigo', 'Enemy power') + '<b>' + num(poderLado(lado.ro)) + '</b></div></div>' +
+      '<div class="tkc-pod tkc-ro">' + L('Poder enemigo', 'Enemy power') + '<b>' + num(poderEnemigo()) + '</b></div></div>' +
       '<button class="tkc-x" data-c="cerrar">✕</button>' +
       (mis ? '<div class="tkc-obj" id="tkc-obj">🎯 ' + esc(mis.objTxt || '') + '</div><div class="tkc-jefe" id="tkc-jefe"></div><div class="tkc-aviso" id="tkc-aviso"></div>' : '');
   }
