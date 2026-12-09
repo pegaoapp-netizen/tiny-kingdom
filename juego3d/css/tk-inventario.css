@@ -76,3 +76,10 @@ html body #panel#panel#panel.tg-panel .tienda-saldo { flex: 0 0 auto; }
   html body #panel#panel#panel.tg-panel .tienda-arriba .tienda-top { flex: 1 1 100% !important; }
   html body #panel#panel#panel.tg-panel .tienda-saldo { margin-left: auto; }
 }
+
+/* v13.45: balance de comida en la ventana de Recursos (toca la barra de recursos) */
+html body .rc-balance { margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; line-height: 1.3; }
+html body .rc-balance b { font-size: 16px; }
+html body .rc-balance.ok { background: #e3f3d8; border: 2px solid #4f9a2c; color: #24480f; }
+html body .rc-balance.mal { background: #fde3dc; border: 2px solid #c0392b; color: #7a1a10; }
+html body .rc-balance small { font-size: 12px; opacity: .85; }
