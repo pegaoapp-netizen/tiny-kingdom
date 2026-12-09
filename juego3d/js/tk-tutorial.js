@@ -14,7 +14,9 @@
   var $ = function (id) { return document.getElementById(id); };
   function L(es, en) { var b = B(); return b ? b.L(es, en) : es; }
   function E() { return B().estado(); }
-  function encendido() { try { return !window.TK_SRV || TK_SRV.activo('tutorial'); } catch (e) { return true; } }
+  /* v13.47 (dueño: «súbelo ya al servidor Génesis»): encendido en todos los servidores. Para apagarlo en uno,
+     en el panel del dueño (Ajustes › Servidor › Panel › Funciones) añade «tutorial» y déjalo en ⚪ apagado. */
+  function encendido() { try { var f = (window.TK_SRV && TK_SRV.info() && TK_SRV.info().funciones) || {}; return 'tutorial' in f ? !!f.tutorial : true; } catch (e) { return true; } }
 
   // ---------- utilidades de lectura del juego ----------
   function visible(el) { if (!el) return null; var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return null; var s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) return null; return el; }
