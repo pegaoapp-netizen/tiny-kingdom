@@ -25,6 +25,13 @@
     return '<span class="tkret ' + (clase || '') + '">' + (s ? '<img src="' + s + '" alt="" draggable="false">' : '<i>👑</i>') + (v > 0 ? '<b class="tkret-vip">' + v + '</b>' : '') + '</span>';
   }
   function chat(m) { if (!m) return ''; var v = Math.max(0, Math.min(30, Math.floor(+m.vip || 0))); return cuadro(valido(m.ret) ? m.ret : '', v, 'tkret-chat'); }
+  /* v13.31: retrato de otro jugador para su perfil (sale de sus mensajes del chat) */
+  function deJugador(uid, idMsg, msgs) {
+    try { if (window.Cuentas && Cuentas.usuario() && uid === Cuentas.usuario().uid && mio()) return src(mio()); } catch (x) {}
+    var l = (msgs || []).filter(function (m) { return m && m.uid === uid && valido(m.ret); });
+    var m = l.filter(function (x) { return x.id === idMsg; })[0] || l[l.length - 1];
+    return m ? src(m.ret) : '';
+  }
   function perfil() { return cuadro(mio(), 0, 'tkret-perfil'); }
   /* lo que va en cada mensaje del chat (las reglas solo aceptan esto) */
   function datosChat() { var r = mio(), o = { vip: vip() }; if (r) o.ret = r; return o; }
@@ -69,6 +76,7 @@
     'html body .chat-lista .chat-m.con-ret{position:relative;flex:0 0 auto !important;min-height:56px;max-width:92%;padding-left:62px !important;box-sizing:border-box}' +
     'html body .chat-lista .chat-m.con-ret.mio{padding-left:10px !important;padding-right:62px !important}' +
     '.tkret-chat{position:absolute !important;left:7px;top:6px}.chat-m.mio .tkret-chat{left:auto;right:7px}' +
+    '#perfil-jugador .pj-av.pj-av-ret{overflow:hidden;padding:0;background:#3a2610}#perfil-jugador .pj-av-ret img{width:100%;height:100%;object-fit:cover;display:block}' +
     '.tkret-perfil{width:100%;height:100%;border:0;box-shadow:none;background:none;border-radius:inherit}.tkret-perfil i{font-size:32px}.pf-avatar{cursor:pointer;overflow:hidden}' +
     '.tkret-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:8px}' +
     '.tkret-op{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border-radius:12px;background:rgba(255,248,230,.9);border:2px solid #d8c08a;cursor:pointer;min-height:44px}' +
@@ -99,5 +107,5 @@
     Cuentas.enviarChat.__tkRet = 1;
   }
   setInterval(function () { try { if (J() && J().listo()) revisar(); } catch (e) {} }, 4000);
-  window.TkRetratos = { abrir: abrir, chat: chat, perfil: perfil, datosChat: datosChat, revisar: revisar, valido: valido };
+  window.TkRetratos = { deJugador: deJugador, abrir: abrir, chat: chat, perfil: perfil, datosChat: datosChat, revisar: revisar, valido: valido };
 })();

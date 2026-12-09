@@ -16764,10 +16764,11 @@ function abrirCompensar() {
   function perfilJugador(uid, nombre, idMsg) {
     var yo = Cuentas.usuario().uid, v = $('perfil-jugador'); if (v) v.remove();
     var d = document.createElement('div'); d.id = 'perfil-jugador';
+    var retPj = window.TkRetratos && TkRetratos.deJugador ? TkRetratos.deJugador(uid, idMsg, chat.msgs[chat.canal]) : ''; // v13.31: su retrato en vez de la letra
     function pintar(al, alNom) {
       var dp = al ? diplomacia(al) : { t: L('Neutral', 'Neutral') }, inv = estado.alianza && al && !al.alianza && uid !== yo;
       d.innerHTML = '<div class="pj-caja"><button class="pj-x" data-pj="cerrar">✕</button><h3>' + L('Perfil del jugador', 'Player profile') + '</h3>' +
-        '<div class="pj-cuerpo"><div class="pj-av">' + escaparHTML(String(nombre || '?').charAt(0).toUpperCase()) + '</div><div class="pj-dat"><b>' + escaparHTML(nombre) + '</b>' + chipSocio(uid) /* v9.63 */ +
+        '<div class="pj-cuerpo"><div class="pj-av' + (retPj ? ' pj-av-ret' : '') + '">' + (retPj ? '<img src="' + retPj + '" alt="" draggable="false">' : escaparHTML(String(nombre || '?').charAt(0).toUpperCase())) + '</div><div class="pj-dat"><b>' + escaparHTML(nombre) + '</b>' + chipSocio(uid) /* v9.63 */ +
         '<span>' + L('Nivel', 'Level') + ': ' + (al ? (al.nivel || 1) : '…') + '</span><span>' + L('Poder', 'Power') + ': ' + (al ? formatoNumero(al.poder || 0) : '…') + '</span><span>⚔️ ' + L('Liquidación', 'Kills') + ': ' + (al ? formatoNumero(al.kp || 0) : '…') + '</span></div></div>' +
         '<div class="pj-al"><span>' + L('Alianza', 'Alliance') + ': <b>' + (al ? (al.alianza ? '<button class="pj-al-ver" data-pj="alianza">' + escaparHTML(alNom || al.alianza) + ' ›</button>' /* v13.16: tocar la alianza la abre */ : L('Ninguna', 'None')) : '…') + '</b></span><span>' + L('Diplomacia', 'Diplomacy') + ': ' + dp.t + '</span></div>' +
         // v6.94: dónde está su reino y botón para ir al mapa (y, para el dueño, regalarle)
