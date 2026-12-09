@@ -6307,8 +6307,14 @@
   /* v13.48 (dueño: «en los torneos de entrenamiento, que lo que salga se sume inmediatamente al torneo»): antes los puntos esperaban hasta 20 s
      para subir a la clasificación. Ahora, en cuanto salen tropas, se guarda la partida en la nube (para que el servidor vea esas tropas)
      y justo después se suben los puntos del Torneo de Entrenamiento y de los torneos que saca el dueño. */
-  function ptsTropasYa() { if (ptsTropasYa.t) return; ptsTropasYa.t = setTimeout(function () { ptsTropasYa.t = null; if (!hayCuenta() || !Cuentas.guardarYa) return;
-    guardar(); Cuentas.guardarYa().then(function () { publicarTX('e'); if (window.TkEventos && TkEventos.publicarYa) TkEventos.publicarYa(); }).catch(function () {}); }, 1500); }
+  /* v13.51 (dueño: «en todos los torneos la suma de puntos sea instantánea»): lo mismo para TODOS los torneos (semanal, Entrenamiento, Poder,
+     Temporada y los que saca el dueño). Cualquier punto nuevo: ~1,5 s después se guarda la partida (para que el servidor lo vea) y se suben
+     todas las clasificaciones que cambiaron. Si siguen llegando puntos seguidos, como mucho una subida cada 4 s (el servidor admite 30 guardados por minuto). */
+  function ptsTropasYa() { if (ptsTropasYa.t) return; var espera = Math.max(1500, (ptsTropasYa.ult || 0) + 4000 - Date.now());
+    ptsTropasYa.t = setTimeout(function () { ptsTropasYa.t = null; if (!hayCuenta() || !Cuentas.guardarYa) return; ptsTropasYa.ult = Date.now();
+      guardar(); Cuentas.guardarYa().then(function () {
+        try { publicarTorneo(); } catch (e) {} try { publicarTX('e'); publicarTX('p'); } catch (e) {} try { publicarTemporada(); } catch (e) {}
+        if (window.TkEventos && TkEventos.publicarYa) TkEventos.publicarYa(); }).catch(function () {}); }, espera); }
   function puntosTropaHecha(c) { if (!c || !c.p) return; c.p = 0; var n = c.m || 1; sumarLogro('tropas', n, n * poderUnidad(c.tipo)); sumarTemporada('entrenar', n, (TT && TT.NIVEL_TROPA[c.tipo]) || 1); ptsTropasYa(); } /* v13.28 (dueño): puntos al salir la tropa, no al ponerla en la cola */
   function salirTropas(listas, lugar) {
     listas.forEach(puntosTropaHecha);
@@ -7825,12 +7831,13 @@
     var t = torneo();
     if (t.semana !== semanaActual()) { if (t.puntos > 0 && t.cobrada !== t.semana) return revisarTorneo(); t.semana = semanaActual(); t.puntos = 0; }
     t.puntos += n;
-    if (!timerTorneo) timerTorneo = setTimeout(function () { timerTorneo = null; publicarTorneo(); }, 15000);
+    ptsTropasYa(); /* v13.51: al instante (antes esperaba 15 s) */
   }
   function publicarTorneo() {
     var t = torneo();
     if (!hayCuenta() || !Cuentas.puntosTorneo || t.semana !== semanaActual()) return;
-    Cuentas.puntosTorneo(t.semana, { nombre: Cuentas.nombrePublico(), puntos: Math.round(t.puntos), alianza: estado.alianza || null, actualizado: Date.now() }).catch(function () {});
+    var yaP = t.semana + ':' + Math.round(t.puntos); if (publicarTorneo.ya === yaP) return; publicarTorneo.ya = yaP; /* v13.51: no repetir lo mismo */
+    Cuentas.puntosTorneo(t.semana, { nombre: Cuentas.nombrePublico(), puntos: Math.round(t.puntos), alianza: estado.alianza || null, actualizado: Date.now() }).catch(function () { publicarTorneo.ya = null; });
   }
   // al cambiar de semana: busca tu puesto final y te da el premio (una sola vez)
   /* mejora-seguridad fase 5: el puesto final lo dice el servidor (una vez); sin servidor publicado, como antes con la lista */
@@ -7908,8 +7915,8 @@
     return Math.round(t.puntos || 0);
   }
   function sumarTX(k, n) { if (!(n > 0)) return; if (k === 'e' && window.TkEventos) TkEventos.sumar('ent', n); /* v12.72 */ puntosTX(k); var t = torneoX(k); if (t.semana !== semanaActual()) return; t.puntos = (t.puntos || 0) + n; programarTX(); }
-  function programarTX() { if (!programarTX.t) programarTX.t = setTimeout(function () { programarTX.t = null; publicarTX('e'); publicarTX('p'); }, 20000); }
-  function publicarTX(k) { if (!hayCuenta() || !Cuentas.puntosTorneo) return; var p = puntosTX(k); if (!(p > 0)) return; Cuentas.puntosTorneo(k + semanaActual(), { nombre: Cuentas.nombrePublico(), puntos: Math.min(1000000000000000, p) /* v10.44 (dueño): sin el tope de 100 millones */, alianza: estado.alianza || null, actualizado: Date.now() }).catch(function () {}); }
+  function programarTX() { ptsTropasYa(); } /* v13.51: al instante (antes esperaba 20 s) */
+  function publicarTX(k) { if (!hayCuenta() || !Cuentas.puntosTorneo) return; var p = puntosTX(k); if (!(p > 0)) return; publicarTX.ya = publicarTX.ya || {}; if (publicarTX.ya[k] === semanaActual() + ':' + p) return; publicarTX.ya[k] = semanaActual() + ':' + p; /* v13.51 */ Cuentas.puntosTorneo(k + semanaActual(), { nombre: Cuentas.nombrePublico(), puntos: Math.min(1000000000000000, p) /* v10.44 (dueño): sin el tope de 100 millones */, alianza: estado.alianza || null, actualizado: Date.now() }).catch(function () { publicarTX.ya[k] = null; }); }
   function revisarTX(k) {
     var t = torneoX(k), sem = t.semana;
     if (sem === semanaActual() || !(t.puntos > 0) || t.cobrada === sem || !hayCuenta() || revisarTX['a' + k]) { if (sem !== semanaActual() && (!(t.puntos > 0) || t.cobrada === sem)) { t.semana = semanaActual(); t.puntos = 0; t.base = null; } return; }
@@ -7928,7 +7935,7 @@
     }).catch(function () { revisarTX['a' + k] = false; });
   }
   setTimeout(function () { revisarTX('e'); revisarTX('p'); }, 7000);
-  setInterval(function () { if (hayCuenta()) { puntosTX('p'); programarTX(); } }, 120000);
+  setInterval(function () { if (!hayCuenta()) return; var a = puntosTX('p'); if (publicarTX.ultP !== a) { publicarTX.ultP = a; programarTX(); } }, 60000); /* v13.51: el Torneo de Poder se mira cada minuto y solo sube si cambió */
   // la ventana: igual que el Torneo semanal (cabecera, Ver premios, tabla de 8 por página y tu fila fija)
   function htmlTX(k, lista, yo) {
     var cfg = TORNEOS_X[k], misP = puntosTX(k), i = lista.map(function (x) { return x.uid; }).indexOf(yo), faltan = Math.max(0, finDeSemana(semanaActual()) - Date.now()) / 1000;
@@ -7966,12 +7973,13 @@
     if (t.id !== TT.idTemporada()) { revisarTemporada(); t = temporada(); if (t.id !== TT.idTemporada()) return; }
     var n = TT.puntos(accion, valor, nivelTropa); if (!(n > 0)) return;
     t.puntos += n; if (accion === 'liquidacion') t.liq += n;
-    if (!timerTemporada) timerTemporada = setTimeout(function () { timerTemporada = null; publicarTemporada(); }, 15000);
+    ptsTropasYa(); /* v13.51: al instante (antes esperaba 15 s) */
   }
   function publicarTemporada() {
     var t = temporada();
     if (!hayCuenta() || !Cuentas.puntosTemporada || t.id !== TT.idTemporada() || !(t.puntos > 0)) return;
-    Cuentas.puntosTemporada(t.id, { nombre: Cuentas.nombrePublico(), puntos: Math.round(t.puntos), liq: Math.round(Math.min(t.liq, t.puntos)), alianza: estado.alianza || null, actualizado: Date.now() }).catch(function () {});
+    var yaT = t.id + ':' + Math.round(t.puntos); if (publicarTemporada.ya === yaT) return; publicarTemporada.ya = yaT; /* v13.51 */
+    Cuentas.puntosTemporada(t.id, { nombre: Cuentas.nombrePublico(), puntos: Math.round(t.puntos), liq: Math.round(Math.min(t.liq, t.puntos)), alianza: estado.alianza || null, actualizado: Date.now() }).catch(function () { publicarTemporada.ya = null; });
   }
   // fase 1: el poder que subes cuenta (se revisa cada 20 s)
   setInterval(function () {
