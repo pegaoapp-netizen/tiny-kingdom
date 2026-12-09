@@ -23,6 +23,15 @@ async function uno(base) {
   const L = (await db.collection('seguridad').doc(uid).get()).data() || {};
   const pt = (L.pt || {})['te' + sem] || {};
   console.log('Libro: ev.tro=' + n((L.ev || {}).tro) + ' · pt.p=' + n(pt.p) + ' pt.ev.tro=' + n((pt.ev || {}).tro) + ' hace ' + Math.round((ahora - (pt.t || 0)) / 60000) + ' min · cubo tropas=' + n((L.bk && L.bk.tro || {}).tok));
+  /* v13.49: también los torneos de Entrenamiento que saca el dueño (config/eventos) */
+  const ce = await db.collection('config').doc('eventos').get();
+  for (const ev of ((ce.exists && ce.data().lista) || []).filter(x => x.tipo === 'ent')) {
+    const d = await db.collection('torneos').doc(String(ev.id)).collection('puntos').doc(uid).get(), q = (L.pt || {})['t' + ev.id] || {}, m = Object.keys(e).map(k => e[k] && typeof e[k] === 'object' && e[k][ev.id]).find(v => v && typeof v === 'object' && 'p' in v) || {};
+    console.log('Evento ' + ev.id + ' (' + new Date(+ev.ini).toISOString().slice(0, 16) + ' → ' + new Date(+ev.fin).toISOString().slice(0, 16) + (+ev.fin < ahora ? ', TERMINADO' : '') + '): tabla=' + n(d.exists ? d.data().puntos : 0) + ' · partida p=' + n(m.p) + ' pub=' + n(m.pub) + ' reg=' + (m.reg || 0) + ' cob=' + (m.cob || 0) + ' · libro p=' + n(q.p) + ' ev.tro=' + n((q.ev || {}).tro) + ' ev.trP=' + n((q.ev || {}).trP) + (q.fijo ? ' FIJO' : ''));
+  }
+  console.log('Libro ahora: ev.tro=' + n((L.ev || {}).tro) + ' ev.trP=' + n((L.ev || {}).trP) + ' · semanal fijo=' + (pt.fijo ? 'sí' : 'no'));
+  const cola = []; [e].concat(((e.villas || {}).lista || []).map(v => v && v.datos).filter(Boolean)).forEach(x => (x.colaEntreno || []).forEach(q => cola.push(q[0] + ' ×' + n((+q[1] || 0) * (+q[6] || 1)) + (q[7] ? ' (puntos pendientes)' : ''))));
+  console.log('Cola de entrenamiento: ' + (cola.join(', ') || 'vacía'));
   const ej = L.ej || {}; console.log('Ejército que cree el servidor: ' + n(Object.values(ej).reduce((a, b) => a + (+b || 0), 0)));
   const inc = await db.collection('incidencias').orderBy('t', 'desc').limit(300).get();
   inc.docs.map(d => d.data()).filter(x => x.uid === uid).slice(0, 8).forEach(x => console.log('Incidencia hace ' + Math.round((ahora - x.t) / 60000) + ' min [' + x.tipo + ']: ' + String(x.det || JSON.stringify(x)).slice(0, 220)));
