@@ -12755,8 +12755,10 @@
   window.__tkCamp = {
     L: L, sonar: sonar, consejo: consejoTemporal,
     etapa: function () { return estado.oleada || 1; },
-    heroes: function () { return Object.keys(estado.heroes || {}).filter(function (k) { return HEROE[k]; }).map(function (id) { var st = statsHeroe(id), mh = multiplicadoresHeroe(id), h = HEROE[id]; return { id: id, nombre: NH(id), foto: RETRATOS_IMG['h_' + id] ? 'iconos/ui/' + RETRATOS_IMG['h_' + id] + '.webp' : '', nivel: nivelHeroe(id), vida: st.vida * (1 + (mh.vida || 0) / 100), dano: st.dano * (1 + (mh.atk || 0) / 100), distancia: !!st.distancia, clase: h.clase, hab: h.hab }; }); },
-    equipo: function (l) { if (l) { estado.campEquipo = l.slice(0, 5); guardar(); } return (estado.campEquipo || []).filter(function (k) { return estado.heroes && estado.heroes[k]; }); },
+    heroes: function () { return Object.keys(estado.heroes || {}).filter(function (k) { return HEROE[k]; }).map(function (id) { var st = statsHeroe(id), mh = multiplicadoresHeroe(id), h = HEROE[id]; return { id: id, nombre: NH(id), foto: RETRATOS_IMG['h_' + id] ? 'iconos/ui/' + RETRATOS_IMG['h_' + id] + '.webp' : '', nivel: nivelHeroe(id), vida: st.vida * (1 + (mh.vida || 0) / 100), dano: st.dano * (1 + (mh.atk || 0) / 100), distancia: !!st.distancia, clase: h.clase, hab: h.hab }; }).concat((estado.caballeros || []).filter(function (c) { return c && esCab(c.id); }).map(function (c) { /* v13.38 (dueño): también se pueden mandar los caballeros */
+      var id = c.id, st = statsHeroe(id), mh = multiplicadoresHeroe(id), hb = HEROE[setDe(id)] || HEROE_CAB, rk = retratoCab(c);
+      return { id: id, cab: true, nombre: NC(id), foto: /^[tk]_/.test(rk || '') ? 'iconos/ui/' + rk + '.webp' : (RETRATOS_IMG[rk] ? 'iconos/ui/' + RETRATOS_IMG[rk] + '.webp' : ''), nivel: nivelHeroe(id), vida: st.vida * (1 + (mh.vida || 0) / 100), dano: st.dano * (1 + (mh.atk || 0) / 100), distancia: !!st.distancia, clase: hb.clase || 'guerrero', hab: hb.hab || 'golpe' }; })); },
+    equipo: function (l) { if (l) { estado.campEquipo = l.slice(0, 5); guardar(); } return (estado.campEquipo || []).filter(function (k) { return (estado.heroes && estado.heroes[k]) || (esCab(k) && !!cab(k)); }); },
     auto: function (v) { if (v !== undefined) { estado.campAuto = !!v; guardar(); } return !!estado.campAuto; },
     heroesPanel: function () { vistaTropa.modo = 'lista'; abrirPanelTropas(); },
     /* v8.47: TROPAS EN LA CAMPAÑA: el jugador elige cuáles y cuántas van; las que caen se pierden */
@@ -12793,9 +12795,11 @@
     nombreRareza: function (r) { return ({ comun: L('Pieza común', 'Common piece'), raro: L('Pieza rara', 'Rare piece'), legendario: L('Pieza legendaria', 'Legendary piece'), mitico: L('Pieza mítica', 'Mythic piece') })[r] || L('Pieza', 'Piece'); },
     darMision: function (p, ids) {
       var items = [], NR = { oro: L('Oro', 'Gold'), madera: L('Madera', 'Wood'), piedra: L('Piedra', 'Stone'), hierro: L('Hierro', 'Iron') };
+      var idsCab = (ids || []).filter(function (id) { return esCab(id) && !!cab(id); }); /* v13.38: los caballeros también ganan EXP */
       ids = (ids || []).filter(function (id) { return estado.heroes && estado.heroes[id]; });
       ['oro', 'madera', 'piedra', 'hierro'].forEach(function (r) { var n = Math.round(p[r] || 0); if (n <= 0) return; if (r === 'hierro') estado.hierro = (estado.hierro || 0) + n; else sumarRecurso(r, n); items.push({ img: 'iconos/ui/r_' + r + '.webp', ico: ICONO_RECURSO[r], nom: NR[r], n: '+' + formatoNumero(n) }); });
-      if (p.expH && ids.length) { ids.forEach(function (id) { darExp(id, p.expH); }); items.push({ ico: '🦸', nom: L('EXP de cada héroe', 'EXP per hero'), n: '+' + formatoNumero(p.expH) }); }
+      if (p.expH && idsCab.length) idsCab.forEach(function (id) { darExpCab(cab(id), p.expH); });
+      if (p.expH && (ids.length || idsCab.length)) { ids.forEach(function (id) { darExp(id, p.expH); }); items.push({ ico: '🦸', nom: L('EXP de cada héroe', 'EXP per hero'), n: '+' + formatoNumero(p.expH) }); }
       if (p.expR) { sumarXP(p.expR); items.push({ ico: '⭐', nom: L('EXP del reino', 'Kingdom EXP'), n: '+' + formatoNumero(p.expR) }); }
       var hf = ids[Math.floor(Math.random() * ids.length)];
       if (p.frag && hf) { estado.heroes[hf].frag = (estado.heroes[hf].frag || 0) + p.frag; items.push({ img: RETRATOS_IMG['h_' + hf] ? 'iconos/ui/' + RETRATOS_IMG['h_' + hf] + '.webp' : '', ico: '🧩', nom: L('Fragmentos de ', 'Shards of ') + NH(hf), n: '×' + p.frag }); }
@@ -12811,7 +12815,7 @@
       if (jefe && n >= 13) { l.push([n >= 25 ? 'esc_luna_245' : 'esc_luna_240', 1]); if (n >= 30 && Math.random() < 0.15) l.push(['emb_corona_5', 1]); l = l.filter(function (q) { return objCabLanzado(q[0]); }); } /* v10.64 (dueño): jefes del capítulo 3 en adelante dan objetos de caballero */ l.forEach(function (q) { estado.mochila[q[0]] = (estado.mochila[q[0]] || 0) + q[1]; }); return l.map(function (q) { return { ico: OBJETOS[q[0]].icono, nom: N(q[0]), n: '×' + q[1] }; }); },
     ganar: function (n, ids) {
       var items = [], expH = 30 + 12 * n, expR = 15 + 5 * n;
-      ids.forEach(function (id) { if (estado.heroes[id]) darExp(id, expH); });
+      ids.forEach(function (id) { if (estado.heroes[id]) darExp(id, expH); else if (esCab(id) && cab(id)) darExpCab(cab(id), expH); }); /* v13.38: caballeros también */
       items.push({ ico: '🦸', nom: L('EXP de cada héroe', 'EXP per hero'), n: '+' + formatoNumero(expH) });
       sumarXP(expR); items.push({ ico: '⭐', nom: L('EXP del reino', 'Kingdom EXP'), n: '+' + formatoNumero(expR) });
       var hm = heroeParaMedallas(null), fm = 2 + Math.floor(n / 5); // v8.40: medallas de un héroe lanzado que aún no tienes

@@ -471,7 +471,7 @@
     var mapa = {}; heroes.forEach(function (h) { mapa[h.id] = h; });
     var lista = heroes.slice().sort(function (a, b) { return (b.dano * 6 + b.vida / 3) - (a.dano * 6 + a.vida / 3); });
     raiz.querySelector('.tkc-ui').innerHTML = arriba() +
-      '<div class="tkc-abajo"><div class="tkc-tit"><span>🦸 ' + L('Elige hasta 5 héroes', 'Choose up to 5 heroes') + '</span><span>' + sel.length + ' / 5</span></div>' +
+      '<div class="tkc-abajo"><div class="tkc-tit"><span>🦸 ' + L('Elige hasta 5 héroes o caballeros', 'Choose up to 5 heroes or knights') + '</span><span>' + sel.length + ' / 5</span></div>' +
       (lista.length ? '<div class="tkc-grid">' + lista.map(function (h) { var k = sel.indexOf(h.id); return '<button class="tkc-h' + (k >= 0 ? ' sel' : '') + '" data-c="heroe" data-id="' + esc(h.id) + '" data-n="' + (k + 1) + '">' + (h.foto ? '<img src="' + esc(h.foto) + '" alt="">' : '🦸') + '<i>' + L('Nv ', 'Lv ') + h.nivel + '</i><small>' + esc(h.nombre) + '</small></button>'; }).join('') + '</div>' : '<p>' + L('Todavía no tienes héroes. Recluta uno en Tropas › Héroes.', 'You have no heroes yet. Recruit one in Troops › Heroes.') + '</p>') +
       htmlTropas() +
       '<div class="tkc-bts"><button class="tkc-b gris" data-c="cerrar">' + (mis ? '🗺️ ' + L('Mapa', 'Map') : '✕ ' + L('Salir', 'Exit')) + '</button><button class="tkc-b azul" data-c="rapido">⚡ ' + L('Rápido', 'Quick') + '</button><button class="tkc-b naranja" data-c="luchar">⚔️ ' + L('Luchar', 'Fight') + '</button></div></div>';
