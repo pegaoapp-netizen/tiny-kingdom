@@ -1977,8 +1977,8 @@
     torresPuerta.forEach(function () { dps += (TORRES_PUERTA.dano + mu * TORRES_PUERTA.danoNivel) * 6; nT++; });
     slots.forEach(function (s) { if (s.edificio && s.edificio.tipo === 'torre') { var dl = EDIFICIOS.torre.dano, v = dl[Math.min(dl.length - 1, s.edificio.nivel - 1)] || 0; dps += v * (1 + 0.15 * Math.max(0, s.edificio.nivel - dl.length)) * (1 + bono('flechas')) * 6; nT++; } });
     if (!mu && !nT) return null;
-    var p = pctDefensas();
-    return { a: Math.round(dps * 120 * (1 + 0.05 * mu) * p / 100), v: Math.round(vidaMaxCastillo() * 40 * p / 100), t: nT, m: mu, p: Math.round(p) };
+    var p = pctDefensas(), fz = window.TkMuralla ? TkMuralla.fuerza() : { a: 0, v: 0 }; /* v13.33: las defensas de muralla entrenadas pelean con las torres */
+    return { a: Math.round(dps * 120 * (1 + 0.05 * mu) * p / 100 + fz.a), v: Math.round(vidaMaxCastillo() * 40 * p / 100 + fz.v), t: nT, m: mu, p: Math.round(p) };
   }
   // v8.35: las torres y defensas quedan dañadas después de un ataque hasta que se reparan en la Muralla
   function pctDefensas() { if (estado.fdRep && Date.now() >= estado.fdRep.hasta) { estado.fdPct = 100; estado.fdRep = null; guardar(); } return estado.fdPct == null ? 100 : Math.max(0, Math.min(100, estado.fdPct)); }
@@ -7286,6 +7286,7 @@
     // v7.63: el castillo solo gana el toque si está DELANTE del edificio tocado (antes, un edificio con el castillo detrás abría el Castillo)
     var dSlotT = (function () { var hs = rayo.intersectObjects(slots.filter(function (q) { return q.edificio || q.obra; }).map(function (q) { return q.grupo; }), true); return hs.length ? hs[0].distance : Infinity; })();
     if (!modoColocar && rayo.intersectObjects(murallaModelo ? [castillo, murallaModelo] : [castillo], true).some(function (h) { var o = h.object; while (o && !o.userData.castillo) o = o.parent; return o && o !== murallaModelo && !h.object.isSprite && h.distance <= dSlotT; })) { sonar('click'); abrirPanelCastillo(); return; }
+    if (!modoColocar && murallaModelo && window.TkMuralla && (estado.muralla || 0) > 0 && rayo.intersectObjects([murallaModelo], true).some(function (h) { return !h.object.isSprite && h.distance <= dSlotT; })) { sonar('click'); TkMuralla.abrir(); return; } /* v13.33: tocar la muralla abre sus defensas */
     // primero miramos si tocó una tropa o un enemigo (se ven más arriba que el suelo)
     // v7.66: si el dedo cae sobre un edificio, se abre el edificio aunque haya soldados delante (en la oleada se juntan frente al Cuartel y no dejaban entrar)
     var tocaEdif = !modoColocar && rayo.intersectObjects(slots.filter(function (q) { return q.edificio || q.obra; }).map(function (q) { return q.grupo; }), true).length > 0;
@@ -8201,6 +8202,7 @@
     var p = pp || panelActual; /* v8.41: o la ventana a la que se vuelve */
     if (p.tipo === 'ranking') return abrirPanelRanking();
     if (p.tipo === 'poblacion') return abrirPanelPoblacion(p.slot); /* v10.14 */
+    if (p.tipo === 'muralla' && window.TkMuralla) return TkMuralla.reabrir(); /* v13.33 */
     if (p.tipo === 'construir') abrirPanelConstruir(p.slot);
     else if (p.tipo === 'tropas') abrirPanelTropas();
     else if (p.tipo === 'invocar') abrirPanelInvocar();
@@ -8727,7 +8729,8 @@
   function htmlMuralla() { return htmlMurallaObra() + htmlRepararDefensas() + htmlDefensaVilla() + (window.TkForm ? TkForm.htmlMuralla(estado.formDef, { lider: heroeDefensor() ? NH(heroeDefensor()) : null, elegidos: comandantesDefensa(), lista: Object.keys(estado.heroes || {}).filter(function (k) { return HEROE[k] && k !== heroeDefensor(); }).map(function (k) { return { id: k, nombre: NH(k), hab: HEROE[k].hab && HABILIDADES[HEROE[k].hab] ? HABILIDADES[HEROE[k].hab].icono : '' }; }) }) : ''); } /* v10.28: comandantes de defensa */ // v8.35 · v10.26: formación de defensa
   function htmlMurallaObra() {
     var n = estado.muralla, sig = n + 1;
-    var h = '<div class="carta compacta"><div class="cab"><div class="foto">' + fotoHTML('muralla', MURALLA.icono) + '</div><div><h3>' + N('muralla') + (n ? ' — ' + T('nivel_corto') + ' ' + txtNv(n) + '/' + txtNv(NIVEL_MAX) : '') + '</h3><p>' + D('muralla') + '</p></div></div>';
+    var h = '<div class="carta compacta"><div class="cab"><div class="foto">' + fotoHTML('muralla', MURALLA.icono) + '</div><div><h3>' + N('muralla') + (n ? ' — ' + T('nivel_corto') + ' ' + txtNv(n) + '/' + txtNv(NIVEL_MAX) : '') + '</h3><p>' + D('muralla') + '</p></div></div>' +
+      (n && window.TkMuralla && !(panelActual && panelActual.tipo === 'muralla') ? '<button class="comprar tkm-abrir" data-tkm="abrir">🧱 ' + L('Defensas de la muralla', 'Wall defenses') + ' ›</button>' : ''); /* v13.33 */
     if (obraMuralla) return h + '<div class="stats"><span>' + T('construyendo') + ' ⏱ ' + fmtTiempo((obraMuralla.total - obraMuralla.t) / velObras()) + '</span></div>' + botonGemas(gemasParaTerminar((obraMuralla.total - obraMuralla.t) / velObras()), 'terminar-gemas', 'data-que="muralla"', '⏩ ' + T('terminar_ya')) + '</div>';
     if (n >= NIVEL_MAX) return h + '<div class="stats"><span>❤ +' + Math.round(MURALLA.vida[NIVEL_MAX - 1] * (1 + bono('muros'))) + '</span><span>' + T('nivel_max') + '</span></div></div>';
     var segM = MURALLA.tiempo[sig - 1] * (1 - bono('obras'));
@@ -11792,7 +11795,7 @@
           if (r.juez === 'servidor' && r.perdD) { ladoMio = {}; tiposCombate().forEach(function (k) { var q = Math.max(0, cuentaTipo(k) - enMarcha(k)), pq = Math.min(q, Math.max(0, Math.floor(+r.perdD[k] || 0))); if (q > 0) ladoMio[k] = { ini: q, perdidos: pq, quedan: q - pq }; }); } /* v10.25: tipo por tipo como lo decidió el servidor */
           else if (r.luchD > 0 && r.muertosD != null) { var frD = Math.max(0, Math.min(1, (+r.muertosD || 0) / r.luchD)); ladoMio = {}; tiposCombate().forEach(function (k) { var q = Math.max(0, cuentaTipo(k) - enMarcha(k)); if (q > 0) { var pq = Math.round(q * frD); ladoMio[k] = { ini: q, perdidos: pq, quedan: q - pq }; } }); }
           ultimaBatalla.aplicada = true; ultimaBatalla.perdidas = aplicarPerdidasRondas(ladoMio, true); yaAplicadas = true; pdR = ultimaBatalla.perdidas;
-          var sdD = r.juez === 'servidor' ? (r.torresRotas > 0 ? { perdidos: +r.torresRotas, caen: Math.round(((defensasFijas() || {}).t || 0) * r.torresRotas / 100) } : null) : ultimaBatalla.sim.def && ultimaBatalla.sim.def.defensas; if (sdD && sdD.perdidos > 0) { estado.fdPct = Math.max(0, pctDefensas() * (1 - sdD.perdidos / 100)); html += '<p class="nota aviso-rojo">🏹 ' + L('Te tumbaron ', 'They destroyed ') + (sdD.caen || 0) + L(' torres. Repáralas en la Muralla.', ' towers. Repair them at the Wall.') + '</p>'; } // v8.35
+          var sdD = r.juez === 'servidor' ? (r.torresRotas > 0 ? { perdidos: +r.torresRotas, caen: Math.round(((defensasFijas() || {}).t || 0) * r.torresRotas / 100) } : null) : ultimaBatalla.sim.def && ultimaBatalla.sim.def.defensas; if (sdD && sdD.perdidos > 0) { estado.fdPct = Math.max(0, pctDefensas() * (1 - sdD.perdidos / 100)); html += '<p class="nota aviso-rojo">🏹 ' + L('Te tumbaron ', 'They destroyed ') + (sdD.caen || 0) + L(' torres. Repáralas en la Muralla.', ' towers. Repair them at the Wall.') + '</p>'; if (window.TkMuralla) html += TkMuralla.perder(sdD.perdidos); } // v8.35 · v13.33: también se pierden defensas de muralla
           if (ultimaBatalla.perdidas.muertos + ultimaBatalla.perdidas.heridos > 0) html += '<p class="nota">💀 ' + formatoNumero(ultimaBatalla.perdidas.muertos) + ' · 🏥 ' + formatoNumero(ultimaBatalla.perdidas.heridos) + '</p>'; } } catch (e) {}
         if (window.TkHeroes2 && r.heroes2) html += TkHeroes2.htmlInforme(r, 'D'); /* heroes-v2 */
         html += '<p class="nota">' + new Date(r.fecha).toLocaleString() + '</p></div>';
@@ -12035,6 +12038,11 @@
   /* v13.11: puente para js/tk-retratos.js (foto de perfil con los héroes más fuertes y el VIP en el chat) */
   window.__tkRet = { L: L, sonar: sonar, consejo: consejoTemporal, vip: function () { return vipNivel(); }, estado: function () { return estado; }, guardar: function () { guardar(true); },
     listo: function () { return !enMenu && !!(estado && estado.mochila); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'retratos' }); } };
+  /* v13.33: lo que necesita tk-muralla.js (defensas de muralla) */
+  window.__tkMur = { muro: function () { return estado.muralla || 0; }, pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
+    tabla: function (c, s) { return tablaRequisitos(c, [], s).replace(/Tiempo de construcción/, L('Tiempo de entrenamiento', 'Training time')).replace(/Build time/, 'Training time').replace(/para este edificio/, '').replace(/for this building/, ''); },
+    foto: function () { return fotoHTML('muralla', MURALLA.icono); }, htmlDetalles: function () { return htmlMuralla(); },
+    abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'muralla' }); }, activo: function () { return !!(panelActual && panelActual.tipo === 'muralla' && !$('panel').classList.contains('oculto')); } };
   function vipDia() {
     var v = vip(), hoy = hoyTexto(); if (v.ultimo === hoy) return;
     var ayer = new Date(); ayer.setDate(ayer.getDate() - 1); var ayerT = ayer.getFullYear() + '-' + (ayer.getMonth() + 1) + '-' + ayer.getDate();
