@@ -81,7 +81,8 @@ service cloud.firestore {
       allow read: if acceso() && (request.auth != null
         );
       allow create, update: if acceso() && (request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['nombre', 'nivel', 'poder', 'x', 'y', 'alianza', 'actualizado', 'escudo', 'defensa', 'espia', 'mapa', 'kp', 'kpt', 'kps'])
+        && request.resource.data.keys().hasOnly(['nombre', 'nivel', 'poder', 'x', 'y', 'alianza', 'actualizado', 'escudo', 'defensa', 'espia', 'mapa', 'kp', 'kpt', 'kps', 'niebla'])
+        && (!('niebla' in request.resource.data) || (request.resource.data.niebla is int && request.resource.data.niebla >= 0 && request.resource.data.niebla <= request.time.toMillis() + 172800000)) /* v13.41: Manto de Bruma (nadie te espía hasta esa hora; como mucho 48 h) */
         && (!('kp' in request.resource.data) || (request.resource.data.kp is int && request.resource.data.kp >= 0 && request.resource.data.kp <= 1000000000000000))
         && (!('kpt' in request.resource.data) || (request.resource.data.kpt is int && request.resource.data.kpt >= 0 && request.resource.data.kpt <= 1000000000000000))
         && (!('kps' in request.resource.data) || request.resource.data.kps is int)
