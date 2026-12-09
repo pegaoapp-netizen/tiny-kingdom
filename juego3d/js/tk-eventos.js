@@ -367,5 +367,5 @@
   function tic() { if (!J() || !J().listo() || !uid()) return; cargar(false).then(function () { publicar(); revisar(); }); }
   setTimeout(tic, 9000); setInterval(tic, 60000);
 
-  window.TkEventos = { activo: activo, compro: compro, sumar: sumar, grupo: grupo, abrir: abrir, esEvento: function (id) { return ID.test(String(id || '')); }, panelDueno: panelDueno, cargar: cargar, _evs: function (l) { if (l) evs = l; return evs; } };
+  window.TkEventos = { activo: activo, compro: compro, sumar: sumar, publicarYa: function () { if (tPub) { clearTimeout(tPub); tPub = null; } if (listaLeida) publicar(); } /* v13.48 */, grupo: grupo, abrir: abrir, esEvento: function (id) { return ID.test(String(id || '')); }, panelDueno: panelDueno, cargar: cargar, _evs: function (l) { if (l) evs = l; return evs; } };
 })();

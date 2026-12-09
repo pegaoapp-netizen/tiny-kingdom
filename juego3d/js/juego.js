@@ -6304,7 +6304,12 @@
     colaVer++;
     if (k) salirTropas(colaEntreno.splice(i0, k), lugar);
   }
-  function puntosTropaHecha(c) { if (!c || !c.p) return; c.p = 0; var n = c.m || 1; sumarLogro('tropas', n); sumarTemporada('entrenar', n, (TT && TT.NIVEL_TROPA[c.tipo]) || 1); } /* v13.28 (dueño): puntos al salir la tropa, no al ponerla en la cola */
+  /* v13.48 (dueño: «en los torneos de entrenamiento, que lo que salga se sume inmediatamente al torneo»): antes los puntos esperaban hasta 20 s
+     para subir a la clasificación. Ahora, en cuanto salen tropas, se guarda la partida en la nube (para que el servidor vea esas tropas)
+     y justo después se suben los puntos del Torneo de Entrenamiento y de los torneos que saca el dueño. */
+  function ptsTropasYa() { if (ptsTropasYa.t) return; ptsTropasYa.t = setTimeout(function () { ptsTropasYa.t = null; if (!hayCuenta() || !Cuentas.guardarYa) return;
+    guardar(); Cuentas.guardarYa().then(function () { publicarTX('e'); if (window.TkEventos && TkEventos.publicarYa) TkEventos.publicarYa(); }).catch(function () {}); }, 1500); }
+  function puntosTropaHecha(c) { if (!c || !c.p) return; c.p = 0; var n = c.m || 1; sumarLogro('tropas', n); sumarTemporada('entrenar', n, (TT && TT.NIVEL_TROPA[c.tipo]) || 1); ptsTropasYa(); } /* v13.28 (dueño): puntos al salir la tropa, no al ponerla en la cola */
   function salirTropas(listas, lugar) {
     listas.forEach(puntosTropaHecha);
     var libres = Math.max(0, TOPE_VISIBLE - visiblesNormales()), r = reserva();
@@ -12067,7 +12072,7 @@
   window.__tkRet = { L: L, sonar: sonar, consejo: consejoTemporal, vip: function () { return vipNivel(); }, estado: function () { return estado; }, guardar: function () { guardar(true); },
     listo: function () { return !enMenu && !!(estado && estado.mochila); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'retratos' }); } };
   /* v13.33: lo que necesita tk-muralla.js (defensas de muralla) */
-  function puntosTropasInv(n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); } /* v13.43 (dueño): las tropas que sacas del Inventario cuentan en los torneos como entrenadas */
+  function puntosTropasInv(n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); ptsTropasYa(); } /* v13.43 (dueño): las tropas que sacas del Inventario cuentan en los torneos como entrenadas */
   window.__tkBru = { hasta: function () { return estado.nieblaHasta || 0; }, poner: function (t) { estado.nieblaHasta = t; guardar(true); publicarAldea(true); }, pagar: pagar, hayCuenta: hayCuenta, sonar: sonar, consejo: consejoTemporal, L: L,
     repintar: function () { if (panelActual && panelActual.tipo === 'vigia') pintarVigia(); else if (panelActual && panelActual.tipo === 'edificio' && document.querySelector('#panel .tbr-carta')) reabrirPanel(); } }; /* v13.41: Manto de Bruma (js/tk-bruma.js) */
   window.__tkMur = { muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
