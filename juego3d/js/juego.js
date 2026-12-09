@@ -12049,7 +12049,7 @@
   window.__tkRet = { L: L, sonar: sonar, consejo: consejoTemporal, vip: function () { return vipNivel(); }, estado: function () { return estado; }, guardar: function () { guardar(true); },
     listo: function () { return !enMenu && !!(estado && estado.mochila); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'retratos' }); } };
   /* v13.33: lo que necesita tk-muralla.js (defensas de muralla) */
-  window.__tkMur = { muro: function () { return estado.muralla || 0; }, pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
+  window.__tkMur = { muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
     tabla: function (c, s) { return tablaRequisitos(c, [], s).replace(/Tiempo de construcción/, L('Tiempo de entrenamiento', 'Training time')).replace(/Build time/, 'Training time').replace(/para este edificio/, '').replace(/for this building/, ''); },
     foto: function () { return fotoHTML('muralla', MURALLA.icono); }, htmlDetalles: function () { return htmlMuralla(); },
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'muralla' }); }, activo: function () { return !!(panelActual && panelActual.tipo === 'muralla' && !$('panel').classList.contains('oculto')); } };

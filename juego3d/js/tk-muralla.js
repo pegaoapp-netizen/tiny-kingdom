@@ -80,10 +80,20 @@
   }
 
   /* la cola avanza sola */
+  /* v13.35 (dueño: «entrené todo eso y no se marcó nada en el torneo»): una sola vez, las defensas que ya tenías cuentan ahora */
+  function ponerAlDia() {
+    var e = est(); if (!e || e.defMuroHechas != null) return;
+    var s = stock(), n = 0; TIPOS.forEach(function (t) { n += Math.max(0, Math.floor(+s[t.k] || 0)); });
+    e.defMuroHechas = n;
+    if (n > 0) { J().puntos(n); R().consejo('🏆 ' + L('Tus ', 'Your ') + num(n) + L(' defensas de muralla ya suman en los torneos.', ' wall defenses now count in tournaments.')); }
+    R().guardar();
+  }
   function tic() {
+    ponerAlDia();
     var c = cola(); if (!c.length) return;
     var ahora = Date.now(), s = stock(), hubo = false;
     while (c.length && c[0].fin <= ahora) { var o = c.shift(); s[o.k] = (Math.max(0, +s[o.k] || 0)) + o.n; hubo = true;
+      est().defMuroHechas = (+est().defMuroHechas || 0) + o.n; J().puntos(o.n); /* v13.35: suman en los torneos como tropas entrenadas (2 por unidad) */
       if (R()) R().consejo('🧱 ' + L('Listas: ', 'Ready: ') + num(o.n) + ' ' + nombre(TIPO[o.k])); }
     if (hubo) { R().guardar(); if (J().activo()) abrir(); }
     else if (J().activo() && pest === 'cola') pintarRelojes();
