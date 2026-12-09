@@ -1895,6 +1895,19 @@
       n++;
     }
   })();
+  // v13.40 (dueño: «saca en el mundo más aldeas bárbaras, hay muy pocas»): otras 1.800 aldeas bárbaras, al menos a 3 casillas
+  // de cualquier otra. Se añaden AL FINAL para que las de antes no cambien de número (sus tiempos de espera siguen valiendo).
+  (function () {
+    var ocup = {}; CAMPAMENTOS.forEach(function (cm) { var q = celdaDe(cm.x, cm.y); ocup[q.x + '_' + q.y] = 1; });
+    function libre(x, y) { for (var dx = -2; dx <= 2; dx++) for (var dy = -2; dy <= 2; dy++) if (Math.abs(dx) + Math.abs(dy) < 3 && ocup[(x + dx) + '_' + (y + dy)]) return false; return true; }
+    for (var i = 0, n = 0; i < 30000 && n < 1800; i++) {
+      var x = 2 + Math.floor(hashM(i * 6.17 + 31, 8.3) * (TAM_MUNDO - 4)), y = 2 + Math.floor(hashM(17.9, i * 5.03 + 3) * (TAM_MUNDO - 4)), c = casillaMundo(x, y);
+      if (c.tipo === 'lago' || c.tipo === 'montana' || !libre(x, y)) continue;
+      ocup[x + '_' + y] = 1; n++;
+      var d = Math.hypot(x - TAM_MUNDO / 2, y - TAM_MUNDO / 2) / (TAM_MUNDO * 0.7);
+      CAMPAMENTOS.push({ x: aCoord(x), y: aCoord(y), nivel: Math.max(1, Math.min(12, 1 + Math.floor(d * d * 10 + hashM(y + 4, x + 2) * 1.6))) });
+    }
+  })();
   // pone las villas junto a los reinos de verdad (sin repetir y sin tapar a un jugador)
   var MOSTRAR_VILLAS = false;
   function conVillas(lista) {
