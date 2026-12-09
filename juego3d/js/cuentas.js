@@ -200,6 +200,7 @@ var Cuentas = (function () {
       var nom = String(d.nombre || '?').slice(0, 30) || '?';
       var doc = { nombre: nom, nivel: ent(d.nivel, 1, 100000), poder: ent(d.poder, 0, 1000000000000000), x: ent(d.x, 0, MAPA_TAM - 1), y: ent(d.y, 0, MAPA_TAM - 1), mapa: MAPA_TAM,
         alianza: d.alianza || null, actualizado: Date.now(), escudo: ent(d.escudo, 0, 9e15) };
+      var nb = +((window.TkBruma && TkBruma.hasta()) || 0); if (nb > Date.now()) doc.niebla = ent(nb, 0, Date.now() + 47 * 3600 * 1000); /* v13.41: Manto de Bruma (las reglas aceptan hasta 48 h) */
       // v7.08: puntos de Liquidación (total para siempre, y los de la temporada con su número)
       if (d.kp !== undefined) { doc.kp = ent(d.kp, 0, 1e15); doc.kpt = ent(d.kpt, 0, 1e15); doc.kps = ent(d.kps, 0, 1e9); }
       if (!d.minimo) {

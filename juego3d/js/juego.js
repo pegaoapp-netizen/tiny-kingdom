@@ -11096,6 +11096,8 @@
     var MSG_EQUIPO = '🛡️ ' + L('Este reino es del equipo del juego: no se puede espiar.', 'This kingdom belongs to the game team: it cannot be spied on.');
     if ((esProtegidoUid(a.uid) && !(window.TKSinEquipo && TKSinEquipo.atacable(a.nombre))) || (a.espia && a.espia.oculto)) { consejoTemporal(MSG_EQUIPO); sonar('error'); return; } /* v9.64 */
     if ((a.escudo || 0) > Date.now()) { consejoTemporal(MSG_PROT); sonar('error'); return; } /* v8.41: con burbuja no se espía */
+    var MSG_BRUMA = '🌫️ ' + L('Su reino está cubierto por la bruma: tu espía no vio nada.', 'Their kingdom is covered in mist: your scout saw nothing.'); /* v13.41: Manto de Bruma */
+    if ((a.niebla || 0) > Date.now()) { consejoTemporal(MSG_BRUMA); sonar('error'); return; }
     var exp = cuentaTipo('explorador');
     var sociosP = (window.firebase && firebase.firestore) ? firebase.firestore().collection('config').doc('socios').get().then(function (d) { var x = d.exists ? d.data() : {}; SOCIOS = { uids: Array.isArray(x.uids) ? x.uids.map(String) : [], nombres: Array.isArray(x.nombres) ? x.nombres.map(String) : [], duenos: Array.isArray(x.duenos) ? x.duenos.map(String) : [], listo: true }; if (novPend) { try { mandarNovedadesVer(); } catch (e) {} } /* v12.81: ya se sabe quién es del equipo */ }).catch(function () {}) : Promise.resolve(); /* v9.65: la lista del equipo se lee AL ESPIAR (siempre al día) */
     var frescoP = sociosP.then(function () { return window.TKSinEquipo ? TKSinEquipo.cargar() : null; }).then(function () { /* v12.34 */ return Cuentas.leerAldea ? Cuentas.leerAldea(a.uid).catch(function () { return null; }) : null; });
@@ -11104,6 +11106,7 @@
     if (b && document.body.contains(b)) b.disabled = false;
     if (esProtegidoUid(a.uid) && !(window.TKSinEquipo && TKSinEquipo.atacable(a.nombre))) { consejoTemporal(MSG_EQUIPO); sonar('error'); return; } /* v9.64-9.65: del equipo → nunca se espía */
     if (al0 && (al0.escudo || 0) > Date.now()) { a.escudo = al0.escudo; consejoTemporal(MSG_PROT); sonar('error'); return; } /* v8.41 */
+    if (al0 && (al0.niebla || 0) > Date.now()) { a.niebla = al0.niebla; consejoTemporal(MSG_BRUMA); sonar('error'); return; } /* v13.41 */
     if (!exp && !pagar({ oro: COSTO_ESPIAR })) return;
     if (b) b.disabled = true; sonar('click');
     consejoTemporal('🔍 ' + (exp ? L('Tu explorador salió hacia ', 'Your scout left for ') : L('Pagaste ' + COSTO_ESPIAR + ' de oro a un espía para ir a ', 'You paid ' + COSTO_ESPIAR + ' gold to a spy to go to ')) + escaparHTML(a.nombre));
@@ -11778,6 +11781,7 @@
     var h = '<p class="nota">🛡️ ' + T('at_defensa') + ': <b>' + formatoNumero(Math.round(defensaReino())) + '</b>' + (vn ? ' (' + T('vig_txt', { n: Math.round(vigiaBono() * 100) }) + ')' : '') + '</p>';
     h += '<h3>⚔️ ' + T('vig_entrantes') + '</h3>' + (ent.length ? ent.map(function (r) { return '<div class="ob-fila"><span class="ob-ico">⚔️</span><div class="ob-txt"><b>' + escaparHTML(r.atacanteNombre) + '</b><span>' + T('al_llega', { t: fmtTiempo((r.llega - ahora) / 1000) }) + (vn ? ' · ' + T('at_fuerza') + ' ~' + formatoNumero(Math.round(r.fuerza / 100) * 100) : '') + '</span></div></div>'; }).join('') : '<p class="nota">' + T('vig_nada') + '</p>');
     h += '<h3>🏇 ' + T('vig_salientes') + '</h3>' + (sal.length ? sal.map(function (m) { return '<div class="ob-fila"><span class="ob-ico">🏇</span><div class="ob-txt"><b>' + escaparHTML(m.defensorNombre) + '</b><span>' + T('mar_llega', { t: fmtTiempo((m.llega - ahora) / 1000) }) + '</span></div></div>'; }).join('') : '<p class="nota">' + T('vig_nada') + '</p>');
+    if (window.TkBruma) h += TkBruma.html(); /* v13.41: Manto de Bruma */
     if (box.innerHTML !== h) box.innerHTML = h;
   }
   // El defensor revisa si lo atacaron (al entrar y cada minuto)
@@ -12062,6 +12066,8 @@
   window.__tkRet = { L: L, sonar: sonar, consejo: consejoTemporal, vip: function () { return vipNivel(); }, estado: function () { return estado; }, guardar: function () { guardar(true); },
     listo: function () { return !enMenu && !!(estado && estado.mochila); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'retratos' }); } };
   /* v13.33: lo que necesita tk-muralla.js (defensas de muralla) */
+  window.__tkBru = { hasta: function () { return estado.nieblaHasta || 0; }, poner: function (t) { estado.nieblaHasta = t; guardar(true); publicarAldea(true); }, pagar: pagar, hayCuenta: hayCuenta, sonar: sonar, consejo: consejoTemporal, L: L,
+    repintar: function () { if (panelActual && panelActual.tipo === 'vigia') pintarVigia(); } }; /* v13.41: Manto de Bruma (js/tk-bruma.js) */
   window.__tkMur = { muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
     tabla: function (c, s) { return tablaRequisitos(c, [], s).replace(/Tiempo de construcción/, L('Tiempo de entrenamiento', 'Training time')).replace(/Build time/, 'Training time').replace(/para este edificio/, '').replace(/for this building/, ''); },
     foto: function () { return fotoHTML('muralla', MURALLA.icono); }, htmlDetalles: function () { return htmlMuralla(); },
