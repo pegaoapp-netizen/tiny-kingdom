@@ -1143,7 +1143,7 @@
   }
   // ---------- TRABAJOS: además de pagar, para subir de nivel hay que haber jugado ----------
   function logro(k) { return (estado.logros && estado.logros[k]) || 0; }
-  function sumarLogro(k, n) { estado.logros = estado.logros || {}; estado.logros[k] = (estado.logros[k] || 0) + (n || 1); var pt = PUNTOS_TORNEO[k]; if (pt) { sumarTorneo(pt * (n || 1)); sumarFinde(k, pt * (n || 1)); } if (k === 'tropas') sumarTX('e', n || 1); /* v8.48 */ }
+  function sumarLogro(k, n, pw) { estado.logros = estado.logros || {}; estado.logros[k] = (estado.logros[k] || 0) + (n || 1); var pt = PUNTOS_TORNEO[k]; if (pt) { sumarTorneo(pt * (n || 1)); sumarFinde(k, pt * (n || 1)); } if (k === 'tropas') sumarTX('e', pw != null ? pw : (n || 1)); /* v8.48 · v13.49 (dueño): el Torneo de Entrenamiento suma el PODER de las tropas, no cuántas son */ }
   function trabajosPara(que, L) {
     var tabla = que === 'castillo' ? TRABAJOS_CASTILLO : TRABAJOS_EDIFICIO, lista = [];
     for (var k in tabla) {
@@ -6309,7 +6309,7 @@
      y justo después se suben los puntos del Torneo de Entrenamiento y de los torneos que saca el dueño. */
   function ptsTropasYa() { if (ptsTropasYa.t) return; ptsTropasYa.t = setTimeout(function () { ptsTropasYa.t = null; if (!hayCuenta() || !Cuentas.guardarYa) return;
     guardar(); Cuentas.guardarYa().then(function () { publicarTX('e'); if (window.TkEventos && TkEventos.publicarYa) TkEventos.publicarYa(); }).catch(function () {}); }, 1500); }
-  function puntosTropaHecha(c) { if (!c || !c.p) return; c.p = 0; var n = c.m || 1; sumarLogro('tropas', n); sumarTemporada('entrenar', n, (TT && TT.NIVEL_TROPA[c.tipo]) || 1); ptsTropasYa(); } /* v13.28 (dueño): puntos al salir la tropa, no al ponerla en la cola */
+  function puntosTropaHecha(c) { if (!c || !c.p) return; c.p = 0; var n = c.m || 1; sumarLogro('tropas', n, n * poderUnidad(c.tipo)); sumarTemporada('entrenar', n, (TT && TT.NIVEL_TROPA[c.tipo]) || 1); ptsTropasYa(); } /* v13.28 (dueño): puntos al salir la tropa, no al ponerla en la cola */
   function salirTropas(listas, lugar) {
     listas.forEach(puntosTropaHecha);
     var libres = Math.max(0, TOPE_VISIBLE - visiblesNormales()), r = reserva();
@@ -7867,7 +7867,7 @@
   // ================= v8.48: TORNEOS SEMANALES DE ENTRENAMIENTO (tropas entrenadas) Y DE PODER (cuánto subes tu poder) =================
   // Premios sin gemas (las gemas solo en el Torneo de gemas). Se guardan en la nube como torneos/e<semana> y torneos/p<semana>.
   var TORNEOS_X = {
-    e: { ico: '🛡️', es: 'Torneo de Entrenamiento', en: 'Training Tournament', des: ['¡Gana quien más tropas entrene esta semana!', 'Whoever trains the most troops this week wins!'], unidad: ['tropas', 'troops'] },
+    e: { ico: '🛡️', es: 'Torneo de Entrenamiento', en: 'Training Tournament', des: ['¡Gana quien más poder de tropas entrene esta semana! Cada tropa suma su poder (las más fuertes suman más).', 'Whoever trains the most troop power this week wins! Each troop adds its power (stronger troops add more).'], unidad: ['de poder', 'power'] },
     p: { ico: '💪', es: 'Torneo de Poder', en: 'Power Tournament', des: ['¡Gana quien más suba su poder esta semana!', 'Whoever raises their power the most this week wins!'], unidad: ['de poder', 'power'] }
   };
   /* v11.50: mejores premios y por rangos. El servidor (guardian.js, PREMIO_ORO.E y .P) tiene el mismo oro y aceleradores. */
@@ -8099,7 +8099,7 @@
         var finS = finDeSemana(semanaActual()), lockT = bloqueo('temporada'), finT = 0; try { finT = lockT ? 0 : TT.fin(TT.idTemporada()); } catch (eT) {}
         var gruposT = [{ titulo: L('Torneos con premios', 'Tournaments with prizes'), items: [
           { id: 'torneo', nom: L('Torneo semanal', 'Weekly tournament'), img: 'iconos/ui/m_ranking.webp', fin: finS, sub: L('Premios para el podio y para todos los que sumen', 'Prizes for the podium and everyone who scores'), c1: '#3b5fb0', c2: '#142a5c', punto: true },
-          { id: 'tx-e', nom: L('Torneo de Entrenamiento', 'Training tournament'), img: 'iconos/ui/m_entrenar.webp', fin: finS, sub: L('Entrena tropas para sumar', 'Train troops to score'), c1: '#2f7a3a', c2: '#123d1a' },
+          { id: 'tx-e', nom: L('Torneo de Entrenamiento', 'Training tournament'), img: 'iconos/ui/m_entrenar.webp', fin: finS, sub: L('Entrena tropas: suma su poder', 'Train troops: their power scores'), c1: '#2f7a3a', c2: '#123d1a' },
           { id: 'tx-p', nom: L('Torneo de Subir poder', 'Power-up tournament'), ico: '📈', fin: finS, sub: L('Sube tu poder para sumar', 'Raise your power to score'), c1: '#8a3a2a', c2: '#45150c' },
           { id: 'temporada', nom: L('Torneo de Temporada', 'Season tournament'), ico: '👑', fin: finT || 0, cerrado: lockT ? L('Bloqueado', 'Locked') : '', sub: lockT ? '🔒 ' + L('Castillo nivel ', 'Castle level ') + DESBLOQUEO.temporada.castillo : L('14 días · Set del Dragón', '14 days · Dragon Set'), c1: '#7a4fb0', c2: '#2e1652' }] },
           { titulo: L('Clasificaciones', 'Standings'), items: [
@@ -12072,7 +12072,7 @@
   window.__tkRet = { L: L, sonar: sonar, consejo: consejoTemporal, vip: function () { return vipNivel(); }, estado: function () { return estado; }, guardar: function () { guardar(true); },
     listo: function () { return !enMenu && !!(estado && estado.mochila); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'retratos' }); } };
   /* v13.33: lo que necesita tk-muralla.js (defensas de muralla) */
-  function puntosTropasInv(n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); ptsTropasYa(); } /* v13.43 (dueño): las tropas que sacas del Inventario cuentan en los torneos como entrenadas */
+  function puntosTropasInv(n, pw) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n, pw != null ? Math.max(0, Math.round(+pw || 0)) : null); sumarTemporada('entrenar', n, 1); ptsTropasYa(); } /* v13.43 (dueño): las tropas que sacas del Inventario cuentan en los torneos como entrenadas */
   window.__tkBru = { hasta: function () { return estado.nieblaHasta || 0; }, poner: function (t) { estado.nieblaHasta = t; guardar(true); publicarAldea(true); }, pagar: pagar, hayCuenta: hayCuenta, sonar: sonar, consejo: consejoTemporal, L: L,
     repintar: function () { if (panelActual && panelActual.tipo === 'vigia') pintarVigia(); else if (panelActual && panelActual.tipo === 'edificio' && document.querySelector('#panel .tbr-carta')) reabrirPanel(); } }; /* v13.41: Manto de Bruma (js/tk-bruma.js) */
   window.__tkMur = { muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
@@ -13863,9 +13863,9 @@ function abrirCompensar() {
     } else if (o.da) { premio = o.da; }
     else if (o.paquete) { estado.mochila[k]--; Object.keys(o.paquete).forEach(function (q) { estado.mochila[q] = (estado.mochila[q] || 0) + o.paquete[q]; }); guardar(true); reabrirPanel(); mostrarRecompensas(N(k), premioAItems({ objetos: o.paquete })); return; }
     else if (o.mejora) { estado.mochila[k]--; var pzs = o.mejora.map(function (r) { return darPieza(null, r); }); Object.keys(o.extra || {}).forEach(function (q) { estado.mochila[q] = (estado.mochila[q] || 0) + o.extra[q]; }); guardar(true); reabrirPanel(); mostrarRecompensas(N(k), premioAItems({ piezas: pzs, objetos: o.extra })); return; }
-    else if (o.tropas && Object.keys(o.tropas).some(function (t) { return o.tropas[t] > 20; })) { var ntR = 0; Object.keys(o.tropas).forEach(function (t) { var rP = reservaPrincipal(); rP[t] = (rP[t] || 0) + o.tropas[t]; ntR += o.tropas[t]; }); estado.mochila[k]--; puntosTropasInv(ntR); sonar('cuerno'); consejoTemporal('⚔️ ' + L('¡Llegaron ' + formatoNumero(ntR) + ' tropas!', formatoNumero(ntR) + ' troops arrived!')); actualizarHUD(); guardar(true); reabrirPanel(); return; } /* v8.73 */
-    else if (o.tropas && villaActiva()) { var ntV = 0, rPV = reservaPrincipal(); Object.keys(o.tropas).forEach(function (t) { rPV[t] = (rPV[t] || 0) + o.tropas[t]; ntV += o.tropas[t]; }); puntosTropasInv(ntV); msg = '⚔️ +' + formatoNumero(ntV) + ' ' + L('tropas a tu Villa Principal', 'troops to your Main Village'); } /* v9.98 */
-    else if (o.tropas) { var nt = 0; Object.keys(o.tropas).forEach(function (t) { for (var q = 0; q < o.tropas[t]; q++) { if (tropasOcupadas() >= capacidad()) break; crearTropa(t, puertaCuartel()); nt++; } }); if (!nt) { consejoTemporal(T('sin_espacio')); sonar('error'); return; } estado.mochila[k]--; puntosTropasInv(nt); sonar('cuerno'); consejoTemporal(L('¡Llegaron ' + nt + ' reclutas!', nt + ' recruits arrived!')); actualizarHUD(); guardar(true); reabrirPanel(); return; }
+    else if (o.tropas && Object.keys(o.tropas).some(function (t) { return o.tropas[t] > 20; })) { var ntR = 0, pwR = 0; Object.keys(o.tropas).forEach(function (t) { var rP = reservaPrincipal(); rP[t] = (rP[t] || 0) + o.tropas[t]; ntR += o.tropas[t]; pwR += o.tropas[t] * poderUnidad(t); }); estado.mochila[k]--; puntosTropasInv(ntR, pwR); sonar('cuerno'); consejoTemporal('⚔️ ' + L('¡Llegaron ' + formatoNumero(ntR) + ' tropas!', formatoNumero(ntR) + ' troops arrived!')); actualizarHUD(); guardar(true); reabrirPanel(); return; } /* v8.73 */
+    else if (o.tropas && villaActiva()) { var ntV = 0, pwV = 0, rPV = reservaPrincipal(); Object.keys(o.tropas).forEach(function (t) { rPV[t] = (rPV[t] || 0) + o.tropas[t]; ntV += o.tropas[t]; pwV += o.tropas[t] * poderUnidad(t); }); puntosTropasInv(ntV, pwV); msg = '⚔️ +' + formatoNumero(ntV) + ' ' + L('tropas a tu Villa Principal', 'troops to your Main Village'); } /* v9.98 */
+    else if (o.tropas) { var nt = 0, pwN = 0; Object.keys(o.tropas).forEach(function (t) { for (var q = 0; q < o.tropas[t]; q++) { if (tropasOcupadas() >= capacidad()) break; crearTropa(t, puertaCuartel()); nt++; pwN += poderUnidad(t); } }); if (!nt) { consejoTemporal(T('sin_espacio')); sonar('error'); return; } estado.mochila[k]--; puntosTropasInv(nt, pwN); sonar('cuerno'); consejoTemporal(L('¡Llegaron ' + nt + ' reclutas!', nt + ' recruits arrived!')); actualizarHUD(); guardar(true); reabrirPanel(); return; }
     else if (o.galeon) { estado.mochila[k]--; var gObj = {}; Object.keys(GALEON).forEach(function (q) { estado.mochila[q] = (estado.mochila[q] || 0) + GALEON[q]; gObj[q] = GALEON[q]; }); var gpz = piezaDeSet(SETS_RULETA[Math.floor(Math.random() * SETS_RULETA.length)]); guardar(true); reabrirPanel(); mostrarRecompensas(N(k), premioAItems({ objetos: gObj, piezas: gpz ? [gpz] : [] })); return; } // v8.02
     else if (o.equipo) { estado.mochila[k]--; /* v10.81 (dueño: «esto está mal»): SIEMPRE trae una pieza (antes 70 % de las veces daba 20.000 de oro) */ var pz1 = darPieza(null, Math.random() < 0.2 ? 'legendario' : 'raro'); guardar(true); reabrirPanel(); mostrarRecompensas(N(k), premioAItems({ piezas: [pz1] })); return; }
     else if (o.cofre) {

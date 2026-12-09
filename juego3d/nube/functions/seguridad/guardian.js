@@ -32,6 +32,7 @@ const AJUSTES = { modo: 'observar', topeGemasDia: 600, recHora: 5e7, tropasHora:
   /* fase 4: puntos por hora que se dan por buenos en cada clasificación (además de lo que el servidor ve: tropas, obras, relojes, gemas, ataques) y poder extra (equipo, caballeros…) */
   ptsMain: 20000, ptsE: 0, ptsP: 20000, ptsCamp: 5000, ptsTemp: 20000, poderExtra: 3e6 };
 const Obras = require('./obras.js'); /* fase 3 */
+const TABLAS = require('./tablas.json'); /* v13.49: poder de cada tropa (Torneo de Entrenamiento por poder) */
 const Entreno = require('./entreno.js'); /* entrenamiento: las tropas que salen antes de tiempo no pelean */
 /* fase 2: lo que el servidor COBRA (relojes) y sus segundos y precio en gemas (igual que js/datos.js) */
 const ACEL = { acel_1m: [60, 1], acel_5m: [300, 2], acel_15m: [900, 5], acel_1h: [3600, 10], acel_2h5: [9000, 15], acel_8h: [28800, 30], acel_12h: [43200, 35], acel_15h: [54000, 40], acel_24h: [86400, 60] };
@@ -84,15 +85,15 @@ function recursosDe(e) { const o = {}; ciudades(e).forEach(function (x) { RECS.f
 function relojesDe(e) { const o = {}; Object.keys(e.mochila || {}).forEach(function (k) { if (RE_OBJ.test(k)) sumar(o, { [k]: e.mochila[k] }); }); return o; }
 function cubo(b, porHora, ahora) { const cap = porHora * HORAS_CUBO; if (!b || !(b.t > 0)) return { tok: cap, t: ahora }; return { tok: Math.min(cap, (b.tok || 0) + porHora * Math.max(0, ahora - b.t) / 3600000), t: ahora }; }
 /* nuevo valor de confianza de cada cosa: si baja, se cree; si sube, solo lo que cubren los créditos y el cubo del ritmo */
-function confiar(rep, prev, cred, b, porClave) {
-  const out = {}, exceso = []; let libre = 0; /* libre: lo que subió por el ritmo (entrenar, producir), sin créditos */
+function confiar(rep, prev, cred, b, porClave, peso) {
+  const out = {}, exceso = []; let libre = 0, libreP = 0; /* v13.49: libreP = lo mismo pesado por el poder de cada tropa (Torneo de Entrenamiento) */ /* libre: lo que subió por el ritmo (entrenar, producir), sin créditos */
   Object.keys(Object.assign({}, prev, rep)).forEach(function (k) {
     const x = Math.max(0, rep[k] || 0), p = Math.max(0, prev[k] || 0); if (x <= p) { if (x > 0) out[k] = x; return; }
     let d = x - p; const c = Math.min(cred[k] || 0, d); if (c) { cred[k] -= c; if (!cred[k]) delete cred[k]; d -= c; }
-    const bk = porClave ? (b[k] = b[k] || { tok: 0 }) : b, u = Math.min(bk.tok, d); bk.tok -= u; d -= u; libre += u;
+    const bk = porClave ? (b[k] = b[k] || { tok: 0 }) : b, u = Math.min(bk.tok, d); bk.tok -= u; d -= u; libre += u; if (peso) libreP += u * (+peso[k] || 1);
     out[k] = x - d; if (d > 0) exceso.push(k + ' +' + Math.round(d));
   });
-  return { out: out, exceso: exceso, libre: libre };
+  return { out: out, exceso: exceso, libre: libre, libreP: libreP };
 }
 /* gastar algo que el servidor cobra (relojes, recursos de un envío, gemas). Vale lo que había antes del último guardado
    (el teléfono descuenta primero y a veces guarda antes de pedir), y se descuenta de los dos: no se puede gastar dos veces. */
@@ -222,8 +223,8 @@ async function guardar(db, uid, correo, datos, ahora, extra) {
     else {
       L.bk.tro = cubo(L.bk.tro, A.tropasHora, ahora); L.bk.obj = cubo(L.bk.obj, A.objHora, ahora); L.bk.rec = L.bk.rec || {};
       RECS.forEach(function (k) { L.bk.rec[k] = cubo(L.bk.rec[k], A.recHora, ahora); });
-      const cE = confiar(ej, L.ej || {}, L.cr.tro, L.bk.tro, false), cR = confiar(rc, L.rec || {}, L.cr.rec, L.bk.rec, true), cM = confiar(mo, L.mo || {}, L.cr.obj, L.bk.obj, false);
-      L.ej = cE.out; L.rec = cR.out; L.mo = cM.out; L.ev = L.ev || {}; L.ev.tro = (L.ev.tro || 0) + cE.libre; /* tropas nuevas = entrenadas */
+      const cE = confiar(ej, L.ej || {}, L.cr.tro, L.bk.tro, false, TABLAS.poder || {}), cR = confiar(rc, L.rec || {}, L.cr.rec, L.bk.rec, true), cM = confiar(mo, L.mo || {}, L.cr.obj, L.bk.obj, false);
+      L.ej = cE.out; L.rec = cR.out; L.mo = cM.out; L.ev = L.ev || {}; L.ev.tro = (L.ev.tro || 0) + cE.libre; L.ev.trP = (L.ev.trP || 0) + cE.libreP; /* tropas nuevas = entrenadas (y su poder) */
       const en = Entreno.revisar(L, e, L.ej, ahora, L.moAnt, mo, !L.ord); L.lis = en.lis;
       if (en.bloqueadas.length) incidencia(t, db, L, uid, nombre, ahora, 'entreno', 'Tropas que salieron del cuartel antes de tiempo (no pelean hasta que pase su tiempo): ' + en.bloqueadas.slice(0, 5).map(function (b) { return b.tipo + ' ' + b.n; }).join(', '), true);
       const raros = [].concat(cE.exceso.length ? ['tropas: ' + cE.exceso.slice(0, 5).join(', ')] : [], cR.exceso.length ? ['recursos: ' + cR.exceso.join(', ')] : [], cM.exceso.length ? ['relojes: ' + cM.exceso.slice(0, 5).join(', ')] : []);
@@ -287,7 +288,7 @@ function periodo(col, id, ahora) {
   const sem = +m[2]; return { cat: m[1] === 'e' ? 'E' : m[1] === 'p' ? 'P' : 'Main', ini: (sem * 7 - 3) * DIA_MS, fin: (sem * 7 + 4) * DIA_MS };
 }
 function ptsDe(cat, d, dPoder) { /* puntos que el servidor ve (los mismos pesos que PUNTOS_TORNEO del juego) */
-  if (cat === 'E') return d.tro || 0;
+  if (cat === 'E') return d.trP || 0; /* v13.49 (dueño): el Torneo de Entrenamiento va por poder, no por tropas */
   if (cat === 'P') return Math.max(0, dPoder);
   if (cat === 'Camp') return 0;
   return 2 * (d.tro || 0) + 5 * (d.acel || 0) + 25 * (d.obra || 0) + 120 * (d.atk || 0) + (d.gemas || 0) + (d.compra || 0);

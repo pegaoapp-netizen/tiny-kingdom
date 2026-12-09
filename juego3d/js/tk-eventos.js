@@ -17,7 +17,7 @@
     liq: { ico: '⚔️', es: 'Torneo de Liquidación', en: 'Kill Tournament', c1: '#7a2a2a', c2: '#3a0e0e',
       des: ['Gana quien más tropas enemigas derrote atacando. Lo cuenta el juez de batallas.', 'Whoever defeats the most enemy troops by attacking wins. The battle judge counts it.'], unidad: ['de liquidación', 'kill points'] },
     ent: { ico: '🛡️', es: 'Torneo de Entrenamiento', en: 'Training Tournament', c1: '#2f7a3a', c2: '#123d1a',
-      des: ['Gana quien más tropas entrene mientras dure. Solo cuentan las tropas entrenadas (acelerar no suma aquí).', 'Whoever trains the most troops while it lasts wins. Only trained troops count (speed-ups do not score here).'], unidad: ['tropas', 'troops'] },
+      des: ['Gana quien más poder de tropas entrene mientras dure. Cada tropa suma su poder (las más fuertes suman más). Acelerar no suma aquí.', 'Whoever trains the most troop power while it lasts wins. Each troop adds its power (stronger troops add more). Speed-ups do not score here.'], unidad: ['de poder', 'power'] },
     /* v12.75 (dueño: «un torneo de si compras … tres cofres … se les da uno … mientras más compren más ganarán»): oferta 3 + 1 del Cofre de fichas grande */
     cof: { ico: '🧰', es: 'Oferta 3 + 1 de cofres', en: '3 + 1 chest deal', c1: '#6a3a8a', c2: '#2c1240', sinTabla: true,
       des: ['Por cada 3 Cofres de fichas grandes que compres, te regalamos 1 al terminar la oferta (cada uno trae de 40 a 500 fichas de Azar y 15 de Ruleta). ¡Cuantos más compres, más ganas!', 'For every 3 Large token chests you buy, you get 1 free when the deal ends (each has 40 to 500 Lucky tokens and 15 Wheel tokens). The more you buy, the more you win!'], unidad: ['cofres', 'chests'] },
@@ -196,7 +196,7 @@
     var yoKey = e.tipo === 'ali' ? yoTag : uid(), i = l.map(function (x) { return x.uid; }).indexOf(yoKey), misP = misPuntos(e);
     var miPr = (st !== 'prox' && misP > 0) ? premio(e.tipo, i >= 0 ? i + 1 : 101, e) : null;
     var nota = e.tipo === 'liq' ? L('Ataca a otros jugadores en el Mundo: cada tropa enemiga que derrotas suma. Lo cuenta el servidor, así que tarda un poquito en salir.', 'Attack other players on the World map: every enemy troop you defeat scores. The server counts it, so it takes a moment to show.')
-      : e.tipo === 'ent' ? L('Entrena tropas en el Cuartel para sumar.', 'Train troops in the Barracks to score.')
+      : e.tipo === 'ent' ? L('Entrena tropas en el Cuartel: cada una suma su poder.', 'Train troops in the Barracks: each one adds its power.')
       : (yoTag ? L('Todo lo que hagas suma para tu alianza [', 'Everything you do scores for your alliance [') + esc(yoTag) + ']. ' + L('Cada miembro que sume se lleva el premio del puesto de la alianza.', 'Every member who scores gets the prize of the alliance place.')
         : L('Únete a una alianza para que tus puntos cuenten.', 'Join an alliance so your points count.'));
     var h = J().volver(c.ico + ' ' + nombre(e)) + '<div id="tkev-vista">' +
