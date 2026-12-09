@@ -320,3 +320,9 @@ html body #panel#panel#panel .sp-yo p { margin: 4px 0 0; }
 html body #panel#panel#panel .sp-seguir { display: flex; gap: 8px; align-items: flex-end; margin-top: 4px; }
 html body #panel#panel#panel .sp-seguir textarea { flex: 1 1 auto; min-height: 44px; resize: vertical; font-size: 16px !important; }
 html body #panel#panel#panel .sp-seguir button { flex: 0 0 auto; min-height: 44px; padding: 6px 12px !important; }
+
+/* v13.39 (dueño: «eso rojo no se entiende»): el aviso rojo de las tarjetas del Mundo (trasgos reagrupándose, etc.)
+   salía con letra café oscuro sobre rojo. Ahora letra blanca, más grande y con sombra. */
+html body .fc-aviso:not(.verde), html body .fc-aviso:not(.verde) * { background: #b3261e !important; color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+html body .fc-aviso { font-size: 14px !important; font-weight: 800 !important; line-height: 1.3; padding: 7px 10px !important; border: 0 !important; }
+html body .fc-aviso.verde, html body .fc-aviso.verde * { color: #fff !important; -webkit-text-fill-color: #fff !important; }
