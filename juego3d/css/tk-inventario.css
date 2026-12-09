@@ -83,3 +83,5 @@ html body .rc-balance b { font-size: 16px; }
 html body .rc-balance.ok { background: #e3f3d8; border: 2px solid #4f9a2c; color: #24480f; }
 html body .rc-balance.mal { background: #fde3dc; border: 2px solid #c0392b; color: #7a1a10; }
 html body .rc-balance small { font-size: 12px; opacity: .85; }
+/* v13.46 (dueño): el mantenimiento en ROJO cuando tus tropas comen más de lo que produces (el tema claro lo pintaba negro) */
+html body #panel#panel#panel .rc-dat i.rojo, html body #panel#panel#panel .rc-dat i.rojo * { color: #d3221a !important; -webkit-text-fill-color: #d3221a !important; font-weight: 800 !important; }
