@@ -42,6 +42,8 @@
   /* v12.73 (dueño: «que yo escoja … lo que van a ganar»): tamaño de los premios (×1, ×2, ×3, ×5) y un premio especial para el 1.º. Nunca gemas. */
   var MULTS = [1, 2, 3, 5];
   var EXTRAS = { '': ['Ninguno', 'None', '—'], mitico: ['Héroe mítico (30 medallas)', 'Mythic hero (30 medals)', '🦸'], piezas: ['3 piezas de armadura mítica', '3 mythic armor pieces', '🛡️'], acel24: ['10 aceleradores de 24 h', '10 × 24 h speed-ups', '⏩'], cofres: ['5 cofres de fichas grandes', '5 big token chests', '🎁'] };
+  /* v13.77 (dueño: «todo lo nuevo tiene que ir a la cuenta del dueño para sacarlo en torneos»): los objetos marcados premio: true en OBJETOS salen solos aquí (5 unidades) */
+  Object.keys(window.OBJETOS || {}).forEach(function (k) { var o = OBJETOS[k]; if (!o || !o.premio) return; var n = (window.NOMBRES || {})[k] || { es: k, en: k }; EXTRAS['o_' + k] = [n.es + ' ×5', n.en + ' ×5', o.icono || '🎁']; });
   /* v13.11 (dueño): el 1.º puede ganar el retrato de un héroe famoso para su foto de perfil (js/tk-retratos.js) */
   (window.RETRATOS_FAMOSOS || []).forEach(function (id) { var n = (window.NOMBRES_HEROES || {})[id] || { es: id, en: id }; var im = window.RETRATOS_IMG && RETRATOS_IMG['h_' + id]; EXTRAS['ret_' + id] = ['Retrato de ' + n.es, n.en + ' portrait', '🖼️', im ? '<img class="tkev-ret" src="iconos/ui/' + im + '.webp" alt="" draggable="false">' : '']; }); /* v13.14: el botón lleva la cara del héroe */
   var GEMAS = [0, 100, 300, 500, 1000, 2000], GEMAS_PARTE = [1, 0.6, 0.4];
@@ -55,7 +57,8 @@
     if (primero && x) { q.objs = q.objs || {};
       if (x === 'mitico') q.mitico = true; else if (x === 'piezas') q.piezas = (q.piezas || 0) + 3;
       else if (x === 'acel24') q.objs.acel_24h = (q.objs.acel_24h || 0) + 10; else if (x === 'cofres') q.objs.cofre_fichas3 = (q.objs.cofre_fichas3 || 0) + 5;
-      else if (x.indexOf('ret_') === 0 && window.OBJETOS && OBJETOS[x]) q.objs[x] = 1; /* v13.11: retrato (no se multiplica) */ }
+      else if (x.indexOf('ret_') === 0 && window.OBJETOS && OBJETOS[x]) q.objs[x] = 1; /* v13.11: retrato (no se multiplica) */
+      else if (x.indexOf('o_') === 0 && window.OBJETOS && OBJETOS[x.slice(2)]) q.objs[x.slice(2)] = (q.objs[x.slice(2)] || 0) + 5; /* v13.77 */ }
     return q;
   }
   function tablaDe(e) { return tabla(e.tipo).map(function (p, i) { return ajustar(p, e, i === 0); }); }
@@ -350,7 +353,7 @@
     else if (a === 'premiosjuegos') { if (J().abrirPremiosJuegos) J().abrirPremiosJuegos(); }
     else if (a === 'cancelar') cancelar(b.getAttribute('data-id'));
   });
-  function resumen(p) { var t = (p.gemas ? ['💎 ' + num(p.gemas)] : []).concat(['🪙 ' + num(p.oro)]); Object.keys(p.objs || {}).forEach(function (k) { t.push(k + ' ×' + p.objs[k]); }); if (p.botellas) t.push('🧪 ' + p.botellas); if (p.piezas) t.push('🛡️ ×' + p.piezas); if (p.mitico) t.push('🦸'); return t.join(' · ').replace(/acel_(\w+)/g, '⏩ $1').replace(/oro_500k/g, '🪙 500k').replace(/comida_500k/g, '🌾 500k').replace(/madera_500k/g, '🪵 500k').replace(/piedra_500k/g, '🪨 500k').replace(/cofre_fichas3/g, '🎁 cofre').replace(/ret_([a-z0-9_]+) ×1/g, function (x, id) { var n = (window.NOMBRES_HEROES || {})[id]; return '🖼️ ' + L('Retrato de ', 'Portrait: ') + (n ? L(n.es, n.en) : id); }); }
+  function resumen(p) { var t = (p.gemas ? ['💎 ' + num(p.gemas)] : []).concat(['🪙 ' + num(p.oro)]); Object.keys(p.objs || {}).forEach(function (k) { var o = (window.OBJETOS || {})[k], n = (window.NOMBRES || {})[k]; t.push(n && n.es && !/^[a-z]+_\d/.test(k) ? (o && o.icono ? o.icono + ' ' : '') + L(n.es, n.en) + ' ×' + p.objs[k] : k + ' ×' + p.objs[k]); }); /* v13.77: nombre en vez del código */ if (p.botellas) t.push('🧪 ' + p.botellas); if (p.piezas) t.push('🛡️ ×' + p.piezas); if (p.mitico) t.push('🦸'); return t.join(' · ').replace(/acel_(\w+)/g, '⏩ $1').replace(/oro_500k/g, '🪙 500k').replace(/comida_500k/g, '🌾 500k').replace(/madera_500k/g, '🪵 500k').replace(/piedra_500k/g, '🪨 500k').replace(/cofre_fichas3/g, '🎁 cofre').replace(/ret_([a-z0-9_]+) ×1/g, function (x, id) { var n = (window.NOMBRES_HEROES || {})[id]; return '🖼️ ' + L('Retrato de ', 'Portrait: ') + (n ? L(n.es, n.en) : id); }); }
   function guardarIni() { var v = (document.getElementById('tkev-ini') || {}).value; if (v) form.ini = new Date(v).getTime(); }
 
   var CSS = '.tkev-tipos{display:flex;gap:6px;margin:6px 0 8px;flex-wrap:wrap}.tkev-tipos button{flex:1 1 0;min-width:84px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;border:2px solid #8a5a17;background:#3a2610;color:#f5e6c8;font:700 13px system-ui,sans-serif}' +

@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.76';
+var VERSION_JUEGO = '13.77';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.76","2026-12-10","💬 Chat: el numerito rojo del botón del chat se quita en cuanto abres el chat (antes seguía en 9+ aunque ya lo hubieras leído).","💬 Chat: the red number on the chat button clears as soon as you open the chat (before it stayed at 9+ even after reading)."],
+var NOVEDADES_VER = [["13.77","2026-12-10","👑 Cuenta del dueño: en Regalar hay una sección 🎒 Objetos con TODOS los objetos del juego (también los potenciadores de defensa nuevos), y en los torneos que saca el dueño se pueden poner de premio especial para el 1.º.","👑 Owner account: Gift has a 🎒 Items section with EVERY item in the game (also the new defense boosts), and owner tournaments can give them as the special prize for 1st place."],
+  ["13.76","2026-12-10","💬 Chat: el numerito rojo del botón del chat se quita en cuanto abres el chat (antes seguía en 9+ aunque ya lo hubieras leído).","💬 Chat: the red number on the chat button clears as soon as you open the chat (before it stayed at 9+ even after reading)."],
   ["13.75","2026-12-10","🏆 Los potenciadores de defensa más fuertes (Fortaleza eterna +100 % y Corazón de titán +130 %) ya no se venden: se ganan en los torneos (del 1.º al 10.º en el semanal y del 1.º al 5.º en los demás).","🏆 The strongest defense boosts (Eternal fortress +100% and Titan heart +130%) are no longer sold: you win them in tournaments (1st–10th in the weekly one and 1st–5th in the others)."],
   ["13.74","2026-12-10","🛡️ Potenciadores de defensa nuevos: +20 % vida (24 h y 7 días), +50 % (24 h), +100 % y +130 % (2 h), y dos contra el enemigo (−20 % ataque y −20 % vida, 24 h). Los distintos se suman hasta +200 % de vida; el mismo otra vez alarga el tiempo. En la Tienda › Combate.","🛡️ New defense boosts: +20% HP (24 h and 7 days), +50% (24 h), +100% and +130% (2 h), and two against the enemy (−20% attack and −20% HP, 24 h). Different ones add up to +200% HP; the same one again extends the time. In Shop › Combat."],
   ["13.73","2026-12-10","🛡️ Potenciadores de defensa: Bastión de hierro (+25 % vida), Muralla viva (+50 % vida, +25 % ataque) y Fortaleza eterna (+100 % vida, +50 % ataque), 2 horas. En la Tienda › Combate y en la ventana de defensa. Cuentan de verdad cuando te atacan, aunque no estés jugando; solo el más fuerte.","🛡️ Defense boosts: Iron bastion (+25% HP), Living wall (+50% HP, +25% attack) and Eternal fortress (+100% HP, +50% attack), 2 hours. In Shop › Combat and in the defense window. They really count when you are attacked, even offline; only the strongest one."],
@@ -1077,13 +1078,13 @@ var OBJETOS = {
   cuerno_guerra:   { icono: '📯', inv: 'combate', efecto: 'atk', horas: 1 },
   tambor_batalla:  { icono: '🥁', inv: 'combate', efecto: 'vida', horas: 1 }, // v8.18
   coraza_acero:    { icono: '🛡️', inv: 'combate', efecto: 'def', horas: 1 },
-  bastion_hierro:   { icono: '🧱', inv: 'combate', efecto: 'dv20d', horas: 24 },  // v13.74: potenciadores de defensa (el juez del servidor los cuenta). Distintos se suman; iguales alargan el tiempo
-  guardia_piedra:   { icono: '🗿', inv: 'combate', efecto: 'dv20s', horas: 168 },
-  muralla_viva:     { icono: '🏯', inv: 'combate', efecto: 'dv50', horas: 24 },
-  fortaleza_eterna: { icono: '🏰', inv: 'combate', efecto: 'dv100', horas: 2 },
-  corazon_titan:    { icono: '⛰️', inv: 'combate', efecto: 'dv130', horas: 2 },
-  niebla_foso:      { icono: '🌫️', inv: 'combate', efecto: 'dfa20', horas: 24 },
-  grieta_escudo:    { icono: '🪓', inv: 'combate', efecto: 'dfv20', horas: 24 },
+  bastion_hierro:   { icono: '🧱', inv: 'combate', efecto: 'dv20d', horas: 24, premio: true },  // v13.74: potenciadores de defensa (el juez del servidor los cuenta). Distintos se suman; iguales alargan el tiempo
+  guardia_piedra:   { icono: '🗿', inv: 'combate', efecto: 'dv20s', horas: 168, premio: true },
+  muralla_viva:     { icono: '🏯', inv: 'combate', efecto: 'dv50', horas: 24, premio: true },
+  fortaleza_eterna: { icono: '🏰', inv: 'combate', efecto: 'dv100', horas: 2, premio: true },
+  corazon_titan:    { icono: '⛰️', inv: 'combate', efecto: 'dv130', horas: 2, premio: true },
+  niebla_foso:      { icono: '🌫️', inv: 'combate', efecto: 'dfa20', horas: 24, premio: true },
+  grieta_escudo:    { icono: '🪓', inv: 'combate', efecto: 'dfv20', horas: 24, premio: true },
   marcha_rapida:   { icono: '🏃', inv: 'combate', efecto: 'velMarcha', horas: 1 },
   retirada_marcha: { icono: '🏳️', inv: 'combate', efecto: 'retirada' },
   ampliar_marcha:  { icono: '🚩', inv: 'combate', efecto: 'capMarcha', horas: 1 },
