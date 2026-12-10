@@ -187,6 +187,7 @@ exports.resolverAtaquesPendientes = onSchedule({ schedule: 'every 1 minutes', re
 /* v10.40: Soporte y traductor con IA desde el servidor (ia.js) */
 exports.soporteIA = require('./ia').soporteIA;
 exports.vigilanciaIA = require('./ia').vigilanciaIA; /* v11.90: resumen de trampas con IA cada hora */
+exports.ideasChatIA = require('./ia').ideasChatIA; /* v13.70: ideas del chat Global con IA cada 6 horas */
 
 /* heroes-v2 (rama mejora-heroes-v2): HÉROES ESTRATEGAS. Una sola función con «accion»: estado, marchar, liberar, defender, gobernar,
  * explorar, cobrar, confirmar, formacion y dueno. La ficha heroes2/{uid} solo la escribe el servidor (ver heroes/servidor.js).

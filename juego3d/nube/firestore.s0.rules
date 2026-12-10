@@ -621,6 +621,13 @@ service cloud.firestore {
       allow write: if acceso() && (false
         );
     }
+    // v13.70: IDEAS DEL CHAT CON IA. La función ideasChatIA (servidor) escribe cada 6 horas lo útil del chat Global; solo lo leen el dueño y el equipo de soporte.
+    match /ideasChat/{id} {
+      allow read: if acceso() && (esDueno() || esSoporte()
+        );
+      allow write: if acceso() && (false
+        );
+    }
     match /nombres/{clave} {
       allow read: if acceso() && (request.auth != null
         );

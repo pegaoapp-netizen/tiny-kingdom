@@ -14882,6 +14882,7 @@ function abrirCompensar() {
         ajBtn('dueno-max', T('todo_max'), 'aj-suave') +
         ajBtn('dueno-obras', '🔨 ' + L('Terminar todas las obras', 'Finish all builds'), 'aj-suave') +
         (esCuentaDueno() ? ajBtn('dueno-jugadores', '👥 ' + L('Cuántos jugadores hay', 'How many players'), 'aj-suave') : '') + /* v13.53 */
+        (esCuentaDueno() ? ajBtn('dueno-ideas', '📋 ' + L('Ideas del chat', 'Chat ideas'), 'aj-suave') : '') + /* v13.70: lo que la IA sacó del chat Global */
         (esCuentaDueno() ? ajBtn('dueno-regalar', '🎁 ' + L('Regalar a un jugador', 'Gift a player'), 'aj-suave') : '') +
         ajBtn('dueno-salir', T('salir_dueno'), 'aj-rojo') + '</div>');
     }
@@ -14903,6 +14904,7 @@ function abrirCompensar() {
     if (a === 'tr-ir-campos') { sonar('click'); irAVista('campos'); consejoTemporal(L('Toca un campo listo para recogerlo.', 'Tap a ready field to collect it.')); return; }
     if (a === 'tr-ir-tropas') { sonar('click'); cerrarPanel(); abrirPanelTropas(); return; }
     if (a === 'reiniciar-juego') { sonar('click'); cerrarPanel(); recargarYa(); return; } /* v13.63 (dueño: «un botón de reiniciar para no salirme de esta página») */
+    if (a === 'dueno-ideas') { sonar('click'); if (window.TkIdeasChat) setTimeout(function () { TkIdeasChat.abrir(); }, 0); return; } /* v13.70 */
     if (a === 'dueno-jugadores') { sonar('click'); if (window.TkJugadores) setTimeout(function () { TkJugadores.abrir(); }, 0); return; } /* v13.53 */
     if (a === 'dueno-regalar') { sonar('click'); rgElegido = null; rgLista = []; abrirRegalar(); return; }
     if (a === 'rg-buscar') { sonar('click'); buscarParaRegalo(); return; }
