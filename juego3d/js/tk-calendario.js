@@ -33,12 +33,18 @@
   // v9.69 (dueño): EL CALENDARIO VA CON LA FECHA. Hoy es el día del mes que marca el reloj; el día que no entras, su premio se pierde.
   // d.ent = { día: 1 } los días del mes en que entraste. Solo esos se pueden cobrar.
   function diaHoy() { return new Date().getDate(); }
+  /* v13.55 (dueño: «ese cofre lo cobré doble, reinicié y apareció otra vez»): cada día cobrado se apunta también aparte en este
+     aparato (por cuenta y mes). Si al volver a entrar llega una copia del reino más vieja, ese día sigue cobrado: nunca dos veces. */
+  function claveCob(mes) { var u = window.Cuentas && Cuentas.usuario && Cuentas.usuario(); return 'tk_cal_cob_' + (u ? u.uid : 'inv') + '_' + mes; }
+  function leerCob(mes) { try { var o = JSON.parse(localStorage.getItem(claveCob(mes)) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function apuntarCob(mes, i) { try { var o = leerCob(mes); o[i] = 1; localStorage.setItem(claveCob(mes), JSON.stringify(o)); } catch (e) {} }
   function contarHoy() {
     var c = C(); if (!c || !c.listo()) return null;
     var d = c.datos(), ahora = new Date(), mes = mesDe(ahora), hoy = fecha(ahora), cambio = false;
     if (d.mes !== mes) { d.mes = mes; d.dias = 0; d.ult = ''; d.cob = {}; d.ent = {}; d.visto = ''; cambio = true; }
     if (!d.ent) { d.ent = {}; if (d.ult && d.ult.slice(0, 7) === mes) d.ent[+d.ult.slice(8, 10)] = 1; cambio = true; } /* cuentas de antes: cuenta el último día que entró */
     d.cob = d.cob || {};
+    var ap = leerCob(mes); Object.keys(ap).forEach(function (k) { if (!d.cob[k]) { d.cob[k] = 1; cambio = true; } });
     if (!d.ent[diaHoy()]) { d.ent[diaHoy()] = 1; cambio = true; }
     if (d.ult !== hoy) { d.ult = hoy; cambio = true; }
     var n = Object.keys(d.ent).length; if (d.dias !== n) { d.dias = n; cambio = true; }
@@ -128,7 +134,7 @@
     lista.forEach(function (i) {
       if (d.cob[i] || !d.ent[i] || i > diaHoy()) return; /* v9.69: solo los días que entraste */
       var p = premio(i); if (!c.existe(p[0])) return;
-      d.cob[i] = 1; c.dar(p[0], p[1]); dias.push(i);
+      d.cob[i] = 1; apuntarCob(d.mes, i); c.dar(p[0], p[1]); dias.push(i);
       items.push({ ico: icono(p), n: p[1], nom: c.nombre(p[0]) });
     });
     if (!items.length) return;
