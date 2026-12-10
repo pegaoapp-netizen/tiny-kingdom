@@ -107,12 +107,19 @@
   var BORDE = /^([^A-Za-zÀ-ÿ]*)([\s\S]*?)([\s.!:…?]*)$/;
   function traducir(s) {
     if (!s) return null;
-    var t = s.trim(); if (!t || t.length > 80) return null;
-    if (DE[t]) return s.replace(t, DE[t]);
+    var t = s.trim(); if (!t || t.length > 400) return null; /* v13.68: hasta 400 letras (descripciones) */
+    if (DE[t]) return s.replace(t, function () { return DE[t]; });
     var m = BORDE.exec(t); if (!m || !m[2]) return null;
-    var nucleo = m[2], fin = m[3];
-    if (DE[nucleo + fin]) return s.replace(t, m[1] + DE[nucleo + fin]);
-    if (DE[nucleo]) return s.replace(t, m[1] + DE[nucleo] + fin);
+    var nucleo = m[2], fin = m[3], r = null;
+    if (DE[nucleo + fin]) r = m[1] + DE[nucleo + fin];
+    else if (DE[nucleo]) r = m[1] + DE[nucleo] + fin;
+    else { var pt = patron(nucleo); if (pt) r = m[1] + pt + fin; }
+    return r === null ? null : s.replace(t, function () { return r; });
+  }
+  /* v13.68: frases con números o nombres dentro («Star Emblem (🌟5)», «Phoenix portrait»…): TK_DE_PATRONES = [[/inglés (.+)/, 'deutsch $1'], …] */
+  function patron(x) {
+    var P = window.TK_DE_PATRONES || [];
+    for (var i = 0; i < P.length; i++) { var mm = P[i][0].exec(x); if (mm) return P[i][1].replace(/\$(\d)/g, function (_, d) { var v = mm[+d] || ''; return DE[v] || v; }); }
     return null;
   }
   function nodo(n) {
