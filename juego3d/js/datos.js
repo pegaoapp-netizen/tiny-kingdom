@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.77';
+var VERSION_JUEGO = '13.78';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.77","2026-12-10","👑 Cuenta del dueño: en Regalar hay una sección 🎒 Objetos con TODOS los objetos del juego (también los potenciadores de defensa nuevos), y en los torneos que saca el dueño se pueden poner de premio especial para el 1.º.","👑 Owner account: Gift has a 🎒 Items section with EVERY item in the game (also the new defense boosts), and owner tournaments can give them as the special prize for 1st place."],
+var NOVEDADES_VER = [["13.78","2026-12-10","🏰 Batallas: ahora la muralla cae primero. Mientras las defensas de la muralla sigan en pie, el atacante solo puede pegarle a la muralla (también el poder de su héroe); tus tropas disparan desde detrás sin recibir golpes. Cuando cae entera, empieza a tocar tus tropas.","🏰 Battles: the wall now falls first. While the wall defenses stand, the attacker can only hit the wall (his hero power too); your troops shoot from behind without being hit. Once it falls completely, he starts hitting your troops."],
+  ["13.77","2026-12-10","👑 Cuenta del dueño: en Regalar hay una sección 🎒 Objetos con TODOS los objetos del juego (también los potenciadores de defensa nuevos), y en los torneos que saca el dueño se pueden poner de premio especial para el 1.º.","👑 Owner account: Gift has a 🎒 Items section with EVERY item in the game (also the new defense boosts), and owner tournaments can give them as the special prize for 1st place."],
   ["13.76","2026-12-10","💬 Chat: el numerito rojo del botón del chat se quita en cuanto abres el chat (antes seguía en 9+ aunque ya lo hubieras leído).","💬 Chat: the red number on the chat button clears as soon as you open the chat (before it stayed at 9+ even after reading)."],
   ["13.75","2026-12-10","🏆 Los potenciadores de defensa más fuertes (Fortaleza eterna +100 % y Corazón de titán +130 %) ya no se venden: se ganan en los torneos (del 1.º al 10.º en el semanal y del 1.º al 5.º en los demás).","🏆 The strongest defense boosts (Eternal fortress +100% and Titan heart +130%) are no longer sold: you win them in tournaments (1st–10th in the weekly one and 1st–5th in the others)."],
   ["13.74","2026-12-10","🛡️ Potenciadores de defensa nuevos: +20 % vida (24 h y 7 días), +50 % (24 h), +100 % y +130 % (2 h), y dos contra el enemigo (−20 % ataque y −20 % vida, 24 h). Los distintos se suman hasta +200 % de vida; el mismo otra vez alarga el tiempo. En la Tienda › Combate.","🛡️ New defense boosts: +20% HP (24 h and 7 days), +50% (24 h), +100% and +130% (2 h), and two against the enemy (−20% attack and −20% HP, 24 h). Different ones add up to +200% HP; the same one again extends the time. In Shop › Combat."],

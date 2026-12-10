@@ -132,6 +132,7 @@ var TkCombate2 = (function (raiz) {
       if (d.recibe) buffRec[lado] = { hasta: r + d.dur - 1, x: Math.min(buffRec[lado].hasta >= r ? buffRec[lado].x : 1, d.recibe) };
       if (d.cura) propios.forEach(function (g) { if (g.tipo !== 'defensas') g.n = Math.min(g.ini, g.n + (g.ini - g.n) * d.cura); });
       if (d.dano) { var tot = 0; propios.forEach(function (g) { tot += g.n * Math.max(0, g.atk); }); tot *= d.dano;
+        if (muroCierra(lado)) { var mm = Math.min(defG.n, tot / Math.max(1, defG.vida)); defG.n -= mm; return; } /* v13.78: el poder del héroe atacante choca con la muralla */
         var obj = enemigos.filter(function (e) { return e.tipo !== 'defensas' && e.n > 0.5; });
         if (d.a === 'dist') { var ds = obj.filter(function (e) { return e.dist; }); if (ds.length) obj = ds; }
         if (d.a === 'fuerte' || d.a === 'grupos') obj = obj.sort(function (x, y) { return y.n * y.atk - x.n * x.atk; }).slice(0, d.a === 'fuerte' ? 1 : 4);
@@ -139,14 +140,17 @@ var TkCombate2 = (function (raiz) {
         obj.forEach(function (e) { if (!(tot > 1e-9)) return; var m = Math.min(e.n, tot / Math.max(1, e.vida)); e.n -= m; tot -= m * Math.max(1, e.vida); matas[lado].heroe = (matas[lado].heroe || 0) + m; }); }
     }
     function vivos(g) { return g.filter(function (x) { return x.n > 0.5; }); }
+    /* v13.78 (dueño: «primero tiene que morir toda la muralla para que él me empiece a tocar mis tropas»): mientras la muralla del defensor
+       esté en pie (hasta que caiga entera), el ATACANTE solo puede pegarle a la muralla; las tropas del defensor disparan desde detrás. */
+    function muroCierra(lado) { return lado === 'A' && !!defG && defG.n > 0.5; } /* hasta que caiga TODA la muralla (no solo la brecha) */
     function cerca(g, lista) { var m = null, dm = 1e18; lista.forEach(function (e) { var dd = Math.abs(e.pos - g.pos); if (dd < dm) { dm = dd; m = e; } }); return m; }
     function mover(propios, enemigos, dir) {
-      propios.forEach(function (g) { var o = g.tipo === 'ariete' && defG && defG.n > 0.5 && enemigos.indexOf(defG) >= 0 ? defG : cerca(g, enemigos); if (!o) return;
+      propios.forEach(function (g) { var o = (g.tipo === 'ariete' || muroCierra(g.lado)) && defG && defG.n > 0.5 && enemigos.indexOf(defG) >= 0 ? defG : cerca(g, enemigos); /* v13.78: con la muralla en pie, el atacante va a por ella */ if (!o) return;
         var dd = Math.abs(g.pos - o.pos); if (dd > g.rango) g.pos += Math.min(g.vel, dd - g.rango * 0.5) * dir; });
     }
     function disparar(propios, enemigos, golpes) {
       propios.forEach(function (g) {
-        var a = enemigos.filter(function (e) { return Math.abs(g.pos - e.pos) <= g.rango; }); if (!a.length || g.atk <= 0) return;
+        var a = enemigos.filter(function (e) { return Math.abs(g.pos - e.pos) <= g.rango && (!muroCierra(g.lado) || e.tipo === 'defensas'); }); if (!a.length || g.atk <= 0) return; /* v13.78 */
         var obj = null;
         if (g.dist) { var ds = a.filter(function (e) { return e.dist; }); if (ds.length) obj = ds.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0]; }
         if (!obj) obj = a.sort(function (x, y) { return Math.abs(g.pos - x.pos) - Math.abs(g.pos - y.pos); })[0];
@@ -171,7 +175,7 @@ var TkCombate2 = (function (raiz) {
            el ariete la golpea primero, los demás después de las tropas */
         var tr = x.enemigos.filter(function (e) { return e.n > 0.5 && e.tipo !== 'defensas'; }).sort(ORDEN_PROPIO[x.tipoAt] || porEscudo); /* v11.29: Sombra y Arqueras del Alba eligen su blanco */
         var mu = x.enemigos.filter(function (e) { return e.n > 0.5 && e.tipo === 'defensas' && Math.abs(e.pos - x.posAt) <= x.rangoAt + 1e-6; });
-        var l = x.tipoAt === 'ariete' || ROMPE_DEFENSAS[x.tipoAt] ? mu.concat(tr) : tr.concat(mu);
+        var l = muroCierra(x.ladoAt) ? mu : x.tipoAt === 'ariete' || ROMPE_DEFENSAS[x.tipoAt] ? mu.concat(tr) : tr.concat(mu); /* v13.78: con la muralla en pie, lo que sobra no pasa a las tropas */
         return { x: x, l: l, i: 0, dmg: x.dano };
       });
       for (var vuelta = 0; vuelta < 40; vuelta++) {
