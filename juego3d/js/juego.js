@@ -12117,7 +12117,7 @@
     listo: function () { return !enMenu && !!(estado && estado.mochila); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'retratos' }); } };
   /* v13.33: lo que necesita tk-muralla.js (defensas de muralla) */
   function puntosTropasInv(n, pw) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n, pw != null ? Math.max(0, Math.round(+pw || 0)) : null); sumarTemporada('entrenar', n, 1); ptsTropasYa(); } /* v13.43 (dueño): las tropas que sacas del Inventario cuentan en los torneos como entrenadas */
-  window.__tkJug = { L: L, num: formatoNumero, dueno: function () { return esCuentaDueno(); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'jugadores' }); } }; /* v13.53: js/tk-jugadores.js */
+  window.__tkJug = { L: L, num: formatoNumero, dueno: function () { return esCuentaDueno(); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'jugadores' }); }, reiniciar: function () { cerrarPanel(); recargarYa(); } }; /* v13.53: js/tk-jugadores.js · v13.63: reiniciar */
   window.__tkBru = { hasta: function () { return estado.nieblaHasta || 0; }, poner: function (t) { estado.nieblaHasta = t; guardar(true); publicarAldea(true); }, pagar: pagar, hayCuenta: hayCuenta, sonar: sonar, consejo: consejoTemporal, L: L,
     repintar: function () { if (panelActual && panelActual.tipo === 'vigia') pintarVigia(); else if (panelActual && panelActual.tipo === 'edificio' && document.querySelector('#panel .tbr-carta')) reabrirPanel(); } }; /* v13.41: Manto de Bruma (js/tk-bruma.js) */
   window.__tkMur = { muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
@@ -14867,6 +14867,7 @@ function abrirCompensar() {
         '<input class="campo" id="clave-borrar" type="password" autocomplete="current-password" placeholder="' + T('contrasena') + '">' +
         '<p class="nota aviso-rojo" id="error-borrar"></p><button class="comprar rojo" data-accion="borrar-cuenta">' + T('borrar_cuenta_ok') + '</button></div></div>';
     } else cu += ajFila(T('cuenta_jugador'), T('invitado_txt'), ajBtn('ir-cuenta', T('entrar_o_crear')), true);
+    cu += ajFila('🔄 ' + L('Reiniciar el juego', 'Restart the game'), L('Guarda todo y vuelve a abrir el juego con la última versión, sin salir de la página.', 'Saves everything and reopens the game with the latest version, without leaving the page.'), ajBtn('reiniciar-juego', L('Reiniciar', 'Restart'), 'aj-suave')); /* v13.63 (dueño) */
     html += ajSec('👤', T('cuenta'), cu);
     /* --- Dueño --- */
     if (estado.dueno) {
@@ -14899,6 +14900,7 @@ function abrirCompensar() {
     if (a === 'tr-ir-camp') { sonar('click'); irACampamentoCercano(); return; }
     if (a === 'tr-ir-campos') { sonar('click'); irAVista('campos'); consejoTemporal(L('Toca un campo listo para recogerlo.', 'Tap a ready field to collect it.')); return; }
     if (a === 'tr-ir-tropas') { sonar('click'); cerrarPanel(); abrirPanelTropas(); return; }
+    if (a === 'reiniciar-juego') { sonar('click'); cerrarPanel(); recargarYa(); return; } /* v13.63 (dueño: «un botón de reiniciar para no salirme de esta página») */
     if (a === 'dueno-jugadores') { sonar('click'); if (window.TkJugadores) setTimeout(function () { TkJugadores.abrir(); }, 0); return; } /* v13.53 */
     if (a === 'dueno-regalar') { sonar('click'); rgElegido = null; rgLista = []; abrirRegalar(); return; }
     if (a === 'rg-buscar') { sonar('click'); buscarParaRegalo(); return; }
