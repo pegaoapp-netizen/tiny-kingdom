@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  function ingles() { var b = $('btn-idioma'); return b && /^\s*EN/i.test(b.textContent); }
+  function ingles() { var b = $('btn-idioma'); return b && /^\s*(EN|DE)/i.test(b.textContent) /* v13.69: DE = inglés por dentro */; }
   function corto(n) { n = Math.max(0, Math.floor(+n || 0)); return n < 10000 ? n.toLocaleString('es-ES') : n < 1e6 ? (Math.floor(n / 100) / 10).toString().replace('.', ',') + 'k' : (Math.floor(n / 1e5) / 10).toString().replace('.', ',') + 'M'; }
   var barra = null, relleno = null, texto = null, ultimo = '';
   function crear() {

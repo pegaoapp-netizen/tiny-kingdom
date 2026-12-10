@@ -1,7 +1,7 @@
 // v6.80: Info del jugador al tocar la caja del jugador (con Ajustes dentro)
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  function ingles() { var b = $('btn-idioma'); return b && /^\s*EN/i.test(b.textContent); }
+  function ingles() { var b = $('btn-idioma'); return b && /^\s*(EN|DE)/i.test(b.textContent) /* v13.69: DE = inglés por dentro */; }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function txt(id) { var e = $(id); return e ? e.textContent.trim() : ''; }
     // Info del jugador: juego.js abre su panel de Poder al tocar la caja del jugador; aquí lo convertimos en el perfil

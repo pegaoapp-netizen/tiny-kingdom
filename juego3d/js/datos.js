@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.68';
+var VERSION_JUEGO = '13.69';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.68","2026-12-10","🇩🇪 Alemán, parte 2: descripciones de edificios y tropas, objetos, héroes, investigación, avisos y ayudas.","🇩🇪 German, part 2: building and troop descriptions, items, heroes, research, notices and tips."],
+var NOVEDADES_VER = [["13.69","2026-12-10","🇩🇪 Alemán, parte 3: torneos, alianza, marchas, informes, correo, Azar y los botones de arriba (Mehr, Macht).","🇩🇪 German, part 3: tournaments, alliance, marches, reports, mail, Lucky and the top buttons."],
+  ["13.68","2026-12-10","🇩🇪 Alemán, parte 2: descripciones de edificios y tropas, objetos, héroes, investigación, avisos y ayudas.","🇩🇪 German, part 2: building and troop descriptions, items, heroes, research, notices and tips."],
   ["13.67","2026-12-10","🇩🇪 El juego ya se puede poner en alemán (Ajustes › Idioma › Deutsch, o el botón de idioma de arriba: ES → EN → DE). Parte 1: menús, botones, edificios, tropas y recursos. Lo que falta sale en inglés y se irá traduciendo.","🇩🇪 The game can now be set to German (Settings › Language › Deutsch, or the language button at the top: ES → EN → DE). Part 1: menus, buttons, buildings, troops and resources. The rest shows in English and will be translated."],
   ["13.66","2026-12-10","🧪 Azar: punto medio en las botellas de campaña. Con 45 tiradas del Azar normal salen unas 8 (3 por cofre); en el Premium, 12 por cofre.","🧪 Lucky: middle ground for campaign flasks. 45 normal Lucky spins give about 8 (3 per chest); Premium gives 12 per chest."],
   ["13.65","2026-12-10","🧪 Azar: salen menos botellas de campaña. En el Azar normal, el cofre de botellas sale la mitad de veces y trae 3 (antes 5). En el Premium sale menos y trae 10 (antes 15).","🧪 Lucky: fewer campaign flasks. In normal Lucky the flask chest shows up half as often and gives 3 (was 5). In Premium it shows up less and gives 10 (was 15)."],

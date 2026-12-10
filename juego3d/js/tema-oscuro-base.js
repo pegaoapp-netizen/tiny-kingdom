@@ -8,7 +8,7 @@
 
   var ES = { poder: 'Poder', comida: 'Comida', madera: 'Madera', piedra: 'Piedra', oro: 'Oro', gemas: 'Gemas' };
   var EN = { poder: 'Power', comida: 'Food', madera: 'Wood', piedra: 'Stone', oro: 'Gold', gemas: 'Gems' };
-  function ingles() { var b = $('btn-idioma'); return b && /^\s*EN/i.test(b.textContent); }
+  function ingles() { var b = $('btn-idioma'); return b && /^\s*(EN|DE)/i.test(b.textContent) /* v13.69: DE = inglés por dentro */; }
 
   // ---------- barra de arriba: cada recurso es un escudo ----------
   var rec = $('recursos');
