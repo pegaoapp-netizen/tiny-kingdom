@@ -1943,7 +1943,7 @@
   // multiplicadores del héroe y su equipo (fórmula de juegos clásicos): combate = nivel × 3 → +0,5 % ataque y +0,25 % vida por punto
   /* v8.49: SETS DE ATAQUE Y DE DEFENSA. Cada pieza de un set de Ataque da +3 % de ataque al atacar;
      cada pieza de un set de Defensa da +3,45 % (15 % más) de salud y defensa al defender tu ciudad. 6/6 da un extra. */
-  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', sirnieve: 'ataque', reynoel: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa', bastion: 'defensa' };
+  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', reynoel: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa', sirnieve: 'defensa', bastion: 'defensa' };
   var BONO_ROL = { ataque: 3, defensa: 3 * 1.15 };
   function rolSet(set) { return SET_ROL[set] || (set ? 'ataque' : ''); }
   function etiquetaRol(set) { var ro = rolSet(set); return ro === 'defensa' ? '🛡️ ' + L('Set de Defensa', 'Defense Set') : ro === 'ataque' ? '⚔️ ' + L('Set de Ataque', 'Attack Set') : ''; }

@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.61';
+var VERSION_JUEGO = '13.62';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.61","2026-12-10","🛡️ Bastión, el nuevo héroe mítico de defensa, ya tiene su retrato.","🛡️ Bastion, the new mythic defense hero, now has his portrait."],
+var NOVEDADES_VER = [["13.62","2026-12-10","🛡️ Sir Nieve ahora es héroe de Defensa: da +35 % de vida a todas tus tropas cuando defienden tu ciudad. Rey Noel sigue siendo el héroe de Ataque.","🛡️ Sir Snow is now a Defense hero: +35 % health to all your troops when defending your city. King Noel stays the Attack hero."],
+  ["13.61","2026-12-10","🛡️ Bastión, el nuevo héroe mítico de defensa, ya tiene su retrato.","🛡️ Bastion, the new mythic defense hero, now has his portrait."],
   ["13.60","2026-12-10","🏰 Mapa: la bandera de tu castillo y la ficha de la ciudad muestran la estrella cuando pasa del nivel 30 (nivel 45 = ★15), igual que en la ciudad.","🏰 Map: your castle banner and the city card show the star once it is past level 30 (level 45 = ★15), like in the city."],
   ["13.59","2026-12-10","🛡️ Más defensa: las tropas que defienden tu ciudad tienen +25 % de vida. Cada caballero tiene un papel en batalla (⚔️ Ataque, ⚖️ Equilibrado o 🛡️ Defensa) que se elige en su ficha. Nuevo héroe mítico de defensa: Bastión.","🛡️ Stronger defense: troops defending your city get +25 % health. Each knight has a battle role (⚔️ Attack, ⚖️ Balanced or 🛡️ Defense) chosen on its card. New mythic defense hero: Bastion."],
   ["13.58","2026-12-10","🏗️ Obras más rápidas en todos los reinos: los campos guardan 8 horas de producción (antes 2) y las obras de los niveles 8 al 15 tardan bastante menos (la mitad hasta el 13, un 60 % el 14 y un 75 % el 15). Los costes no cambian.","🏗️ Faster building in every realm: fields store 8 hours of production (was 2) and upgrades for levels 8 to 15 take much less time (half up to 13, 60% at 14, 75% at 15). Costs are unchanged."],
@@ -1519,7 +1520,7 @@ var HEROES = [
   { id: 'aguila', rareza: 'mitico', clase: 'arquero', hab: 'lluvia', vida: 1150, dano: 66, alcance: 10, distancia: true,
     look: { ropa: 0x1f3a6a, ropa2: 0xe0b040, pelo: 0xf0eee8, peinado: 'trenza', arma: 'arco', ojos: 0x3a8ad8, capa: 0xe0b040 } },
   // v11.49 (dueño): SIR NIEVE, héroe mítico de ataque del invierno. Un 20 % más fuerte que el más fuerte de antes (León Dorado). Sale cuando el dueño lo lance
-  { id: 'sirnieve', rareza: 'mitico', clase: 'infanteria', hab: 'golpe', vida: 2200, dano: 90, alcance: 1.8,
+  { id: 'sirnieve', rareza: 'mitico', clase: 'infanteria', hab: 'escudo', vida: 2800, dano: 62, alcance: 1.8,
     look: { ropa: 0x8fb4e0, ropa2: 0xdfe8f4, pelo: 0x3a2a20, peinado: 'corto', sombrero: 'casco', arma: 'espada', ojos: 0x5a9ae8, capa: 0xeaf2ff } },
   // v13.24 (dueño, con su retrato): REY NOEL, héroe mítico de ataque de la Navidad. Un 20 % más fuerte que Sir Nieve (el más fuerte de antes; dueño: «ponle 20 % más fuerte»). Va con el Juego del Rey Noel. Sale cuando el dueño lo lance
   { id: 'reynoel', rareza: 'mitico', clase: 'infanteria', hab: 'golpe', vida: 2640, dano: 108, alcance: 1.8,
