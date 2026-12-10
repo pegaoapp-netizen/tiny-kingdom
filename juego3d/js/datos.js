@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.57';
+var VERSION_JUEGO = '13.58';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.57","2026-12-10","💎 Las gemas del podio de los torneos (el torneo semanal de gemas y los torneos especiales con gemas) ya llegan al reclamarlas en el Correo. Las que se reclamaron antes y no llegaron se entregan solas al entrar.","💎 Tournament podium gems (the weekly gem tournament and special tournaments with gems) now arrive when you claim them in Mail. Gems claimed earlier that never arrived are delivered automatically when you log in."],
+var NOVEDADES_VER = [["13.58","2026-12-10","🏗️ Obras más rápidas en todos los reinos: los campos guardan 8 horas de producción (antes 2) y las obras de los niveles 8 al 15 tardan bastante menos (la mitad hasta el 13, un 60 % el 14 y un 75 % el 15). Los costes no cambian.","🏗️ Faster building in every realm: fields store 8 hours of production (was 2) and upgrades for levels 8 to 15 take much less time (half up to 13, 60% at 14, 75% at 15). Costs are unchanged."],
+["13.57","2026-12-10","💎 Las gemas del podio de los torneos (el torneo semanal de gemas y los torneos especiales con gemas) ya llegan al reclamarlas en el Correo. Las que se reclamaron antes y no llegaron se entregan solas al entrar.","💎 Tournament podium gems (the weekly gem tournament and special tournaments with gems) now arrive when you claim them in Mail. Gems claimed earlier that never arrived are delivered automatically when you log in."],
   ["13.56","2026-12-10","🏗️ Servidor de pruebas: las obras de nivel 14 y 15 bajan un poco menos (60 % y 75 % del tiempo de antes) para que el paso al nivel 16 no sea un salto brusco.","🏗️ Test server: level 14 and 15 upgrades are reduced a bit less (60% and 75% of the old time) so the step to level 16 is not a sudden jump."],
 ["13.55","2026-12-10","🗓️ Premios del mes: un día que ya cobraste no vuelve a salir para cobrar aunque cierres y abras el juego.","🗓️ Monthly rewards: a day you already collected no longer shows up again after you close and reopen the game."],
   ["13.54","2026-12-10","🏗️ Servidor de pruebas: los campos guardan 8 horas de producción (antes 2) y las obras de los niveles 8 al 15 tardan la mitad. Costes e investigación no cambian.","🏗️ Test server: fields store 8 hours of production (was 2) and building upgrades for levels 8 to 15 take half the time. Costs and research are unchanged."],
@@ -933,7 +934,7 @@ var OBRAS_TIEMPO = 0.65, OBRAS_COSTO = 0.7;
    Lo aplica js/tk-ritmo-obras.js (va después de tk-servidores.js); la nube usa los mismos números (tablas.json › ritmo).
    - los campos guardan 8 horas de producción en vez de 2 (quien entra pocas veces al día no pierde lo producido);
    - las obras de los niveles 8 al 15 (edificios, campos, muralla y castillo) tardan la mitad. Costes e investigación no cambian. */
-var RITMO_OBRAS = { clave: 'ritmo-obras', horasCampos: 8, desde: 8, hasta: 15, tiempo: 0.5, porNivel: { 14: 0.6, 15: 0.75 } }; /* v13.56: 14 y 15 bajan menos para que no haya un salto brusco al 16 */
+var RITMO_OBRAS = { clave: 'ritmo-obras', horasCampos: 8, desde: 8, hasta: 15, tiempo: 0.5, porNivel: { 14: 0.6, 15: 0.75 }, todos: true }; /* v13.58 (dueño: «súbelo a Génesis»): todos = encendido en todos los servidores salvo que el panel lo apague */ /* v13.56: 14 y 15 bajan menos para que no haya un salto brusco al 16 */
 function aplicarRitmoObras() {
   if (aplicarRitmoObras.ya) return; aplicarRitmoObras.ya = true;
   var R = RITMO_OBRAS; HORAS_ALMACEN = R.horasCampos;

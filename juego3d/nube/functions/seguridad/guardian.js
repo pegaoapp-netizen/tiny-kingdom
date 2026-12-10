@@ -53,7 +53,7 @@ function aj(x) { const o = Object.assign({}, AJUSTES); x = x || {}; if (x.modo =
 /* config/seguridad se lee como mucho una vez por minuto por servidor (ahorra una lectura en cada guardado)
    v13.54: la memoria va POR BASE (antes era una sola y un servidor podía usar 1 minuto los ajustes de otro) y lee también
    config/servidor para saber si «ritmo-obras» está encendido (en s0 lo está si nadie lo apagó, igual que en el teléfono; si la base no tiene config/servidor, apagado = lo más estricto) */
-const caches = new Map();
+const caches = new Map(), RITMO_T = require('./tablas.json').ritmo;
 async function leerAjustes(db, ahora) {
   const cache = caches.get(db);
   if (cache && ahora - cache.t < 60000) return cache.a;
@@ -61,7 +61,7 @@ async function leerAjustes(db, ahora) {
   const a = aj(d.exists ? d.data() : null), xs = ds && ds.exists ? ds.data() : {};
   a.socios = [].concat(xs.uids || [], xs.duenos || []).map(String); /* el dueño pidió que a los socios no se les vigile (igual que a él) */
   const sv = dv && dv.exists ? dv.data() : {}, fn = sv.funciones || {}, esS0 = sv.id === 's0';
-  a.ritmo = 'ritmo-obras' in fn ? !!fn['ritmo-obras'] : esS0;
+  a.ritmo = 'ritmo-obras' in fn ? !!fn['ritmo-obras'] : (esS0 || !!(RITMO_T && RITMO_T.todos)); /* v13.58: encendido en todos salvo que el panel lo apague */
   caches.set(db, { t: ahora, a: a }); return a;
 }
 function _olvidarAjustes() { caches.clear(); }
