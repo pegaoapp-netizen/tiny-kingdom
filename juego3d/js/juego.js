@@ -14837,7 +14837,7 @@ function abrirCompensar() {
     var html = '<div class="aj">';
     /* --- Juego --- */
     html += ajSec('🎮', L('Juego', 'Game'),
-      ajFila(T('idioma'), '', ajSeg('idioma', 'data-valor', [['es', 'Español'], ['en', 'English']], estado.idioma), true) +
+      ajFila(T('idioma'), '', ajSeg('idioma', 'data-valor', [['es', 'Español'], ['en', 'English'], ['de', 'Deutsch']], window.TK_DE ? 'de' : estado.idioma) /* v13.67: alemán */, true) +
       ajFila(T('velocidad'), L('Qué tan rápido pasa el tiempo en las oleadas.', 'How fast time runs in waves.'), ajSeg('velocidad', 'data-valor', (estado.dueno ? [1, 2, 10] : [1, 2]).map(function (v) { return [v, 'x' + v]; }), velocidad), true));
     /* --- Sonido --- */
     html += ajSec('🔊', L('Sonido', 'Sound'),
@@ -15266,7 +15266,7 @@ function abrirCompensar() {
     else if (a === 'comprar') comprarTienda(+b.getAttribute('data-i'));
     else if (a === 'invocar3') invocarTres();
     else if (a === 'heroe') invocarHeroe();
-    else if (a === 'idioma') { estado.idioma = b.getAttribute('data-valor'); aplicarIdioma(); guardarPreferencias(); reabrirPanel(); }
+    else if (a === 'idioma') { var vI = b.getAttribute('data-valor'); if (window.TkAleman) TkAleman.poner(vI === 'de'); estado.idioma = vI === 'de' ? 'en' : vI; aplicarIdioma(); /* v13.67: Deutsch = inglés por dentro + js/tk-aleman.js */ guardarPreferencias(); reabrirPanel(); }
     else if (a === 'sonido') { cambiarSonido(); reabrirPanel(); }
     else if (a === 'efectos-vol') { try { var pe = leerPref(); pe.efectosVol = b.getAttribute('data-v'); localStorage.setItem(CLAVE_PREF, JSON.stringify(pe)); } catch (e) {} if (efectosBus && audio) efectosBus.gain.setTargetAtTime(volEfectos(), audio.currentTime, 0.05); sonar('click'); reabrirPanel(); } /* v9.14 */
     else if (a === 'musica-vol') { sonar('click'); try { var pv = leerPref(); pv.musicaVol = b.getAttribute('data-v'); localStorage.setItem(CLAVE_PREF, JSON.stringify(pv)); } catch (e) {} volumenMusica(); reabrirPanel(); } /* v8.50 */
@@ -15608,7 +15608,8 @@ function abrirCompensar() {
     pintarMuteRapido();
   })();
   $('btn-idioma').addEventListener('click', function () {
-    estado.idioma = estado.idioma === 'es' ? 'en' : 'es';
+    var sigI = window.TK_DE ? 'es' : estado.idioma === 'es' ? 'en' : (window.TkAleman ? 'de' : 'es'); /* v13.67: ES → EN → DE */
+    if (window.TkAleman) TkAleman.poner(sigI === 'de'); estado.idioma = sigI === 'de' ? 'en' : sigI;
     aplicarIdioma(); guardarPreferencias(); reabrirPanel(); sonar('click');
   });
   function cambiarVelocidad(v) {
@@ -15628,15 +15629,15 @@ function abrirCompensar() {
   }
   function guardarPreferencias(sinPartida) {
     try {
-      localStorage.setItem(CLAVE_PREF, JSON.stringify({ idioma: estado.idioma, sonido: estado.sonido, musica: musicaOn, invitado: !!modoInvitado, velocidad: velocidad === 2 ? 2 : 1, calidad: calidad, musicaVol: leerPref().musicaVol || 'medio', efectosVol: leerPref().efectosVol || 'alto', calidadElegida: leerPref().calidadElegida || 0, clima: leerPref().clima || 'apagado' })); /* v8.50 · v9.14: efectosVol · v9.19: calidadElegida y clima */
+      localStorage.setItem(CLAVE_PREF, JSON.stringify({ idioma: estado.idioma, de: !!window.TK_DE, sonido: estado.sonido, musica: musicaOn, invitado: !!modoInvitado, velocidad: velocidad === 2 ? 2 : 1, calidad: calidad, musicaVol: leerPref().musicaVol || 'medio', efectosVol: leerPref().efectosVol || 'alto', calidadElegida: leerPref().calidadElegida || 0, clima: leerPref().clima || 'apagado' })); /* v8.50 · v9.14: efectosVol · v9.19: calidadElegida y clima */
     } catch (e) {}
     if (!enMenu && !sinPartida) guardar();
   }
 
   function aplicarIdioma() {
-    document.documentElement.lang = estado.idioma;
+    document.documentElement.lang = window.TK_DE ? 'de' : estado.idioma;
     document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = T(e.getAttribute('data-t')); });
-    $('btn-idioma').textContent = estado.idioma.toUpperCase();
+    $('btn-idioma').textContent = window.TK_DE ? 'DE' : estado.idioma.toUpperCase();
     $('btn-sonido').innerHTML = iconoSonido();
     pintarMuteRapido();
     $('btn-velocidad').title = T('velocidad');
