@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.63';
+var VERSION_JUEGO = '13.64';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.63","2026-12-10","🔄 Botón «Reiniciar el juego» en Ajustes › Cuenta: guarda todo y vuelve a abrir el juego con la última versión sin salir de la página. En el panel Jugadores del dueño, botones «Actualizar números» y «Reiniciar juego».","🔄 «Restart the game» button in Settings › Account: saves everything and reopens the game with the latest version without leaving the page. In the owner Players panel, «Refresh numbers» and «Restart game» buttons."],
+var NOVEDADES_VER = [["13.64","2026-12-10","🎰 Azar Premium: ahora tiene los botones «Abrir 1», «Abrir 9» y «Abrir 50», como el Azar normal (6 fichas por cofre).","🎰 Premium Lucky: now has «Open 1», «Open 9» and «Open 50» buttons, like the normal Lucky (6 tokens per chest)."],
+  ["13.63","2026-12-10","🔄 Botón «Reiniciar el juego» en Ajustes › Cuenta: guarda todo y vuelve a abrir el juego con la última versión sin salir de la página. En el panel Jugadores del dueño, botones «Actualizar números» y «Reiniciar juego».","🔄 «Restart the game» button in Settings › Account: saves everything and reopens the game with the latest version without leaving the page. In the owner Players panel, «Refresh numbers» and «Restart game» buttons."],
   ["13.62","2026-12-10","🛡️ Sir Nieve ahora es héroe de Defensa: da +35 % de vida a todas tus tropas cuando defienden tu ciudad. Rey Noel sigue siendo el héroe de Ataque.","🛡️ Sir Snow is now a Defense hero: +35 % health to all your troops when defending your city. King Noel stays the Attack hero."],
   ["13.61","2026-12-10","🛡️ Bastión, el nuevo héroe mítico de defensa, ya tiene su retrato.","🛡️ Bastion, the new mythic defense hero, now has his portrait."],
   ["13.60","2026-12-10","🏰 Mapa: la bandera de tu castillo y la ficha de la ciudad muestran la estrella cuando pasa del nivel 30 (nivel 45 = ★15), igual que en la ciudad.","🏰 Map: your castle banner and the city card show the star once it is past level 30 (level 45 = ★15), like in the city."],
