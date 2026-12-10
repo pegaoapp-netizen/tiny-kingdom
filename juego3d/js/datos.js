@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.70';
+var VERSION_JUEGO = '13.71';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.70","2026-12-10","📋 Cuenta del dueño: «Ideas del chat» en Ajustes › Dueño. Cada 6 horas la IA lee el chat Global y saca fallos, ideas, quejas, idiomas y lo que gusta, con quién lo dijo. Los jugadores no lo ven.","📋 Owner account: «Chat ideas» in Settings › Owner. Every 6 hours the AI reads the Global chat and lists bugs, ideas, complaints, languages and praise, with who said it. Players do not see it."],
+var NOVEDADES_VER = [["13.71","2026-12-10","🤖 Cuenta del dueño: el aviso rojo de la IA ya no tapa el chat; ahora es una etiqueta pequeña abajo a la izquierda que se va en 5 segundos.","🤖 Owner account: the red AI notice no longer covers the chat; now it is a small tag at the bottom left that goes away in 5 seconds."],
+  ["13.70","2026-12-10","📋 Cuenta del dueño: «Ideas del chat» en Ajustes › Dueño. Cada 6 horas la IA lee el chat Global y saca fallos, ideas, quejas, idiomas y lo que gusta, con quién lo dijo. Los jugadores no lo ven.","📋 Owner account: «Chat ideas» in Settings › Owner. Every 6 hours the AI reads the Global chat and lists bugs, ideas, complaints, languages and praise, with who said it. Players do not see it."],
   ["13.69","2026-12-10","🇩🇪 Alemán, parte 3: torneos, alianza, marchas, informes, correo, Azar y los botones de arriba (Mehr, Macht).","🇩🇪 German, part 3: tournaments, alliance, marches, reports, mail, Lucky and the top buttons."],
   ["13.68","2026-12-10","🇩🇪 Alemán, parte 2: descripciones de edificios y tropas, objetos, héroes, investigación, avisos y ayudas.","🇩🇪 German, part 2: building and troop descriptions, items, heroes, research, notices and tips."],
   ["13.67","2026-12-10","🇩🇪 El juego ya se puede poner en alemán (Ajustes › Idioma › Deutsch, o el botón de idioma de arriba: ES → EN → DE). Parte 1: menús, botones, edificios, tropas y recursos. Lo que falta sale en inglés y se irá traduciendo.","🇩🇪 The game can now be set to German (Settings › Language › Deutsch, or the language button at the top: ES → EN → DE). Part 1: menus, buttons, buildings, troops and resources. The rest shows in English and will be translated."],
