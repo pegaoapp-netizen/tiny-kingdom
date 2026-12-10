@@ -115,5 +115,7 @@ jobs:
           npx --yes firebase-tools@13 deploy --only functions:servidoresV2 --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de los servidores no se publicó."
           # v11.96: cobro en la web con Stripe. Necesita el secreto STRIPE_SECRET; mientras no exista, no se publica y la tienda dice «todavía no».
           npx --yes firebase-tools@13 deploy --only functions:pagoWebV2 --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ Stripe (pagoWebV2) no se publicó: falta poner la clave STRIPE_SECRET."
+          # v13.70: Ideas del chat con IA (cada 6 horas; solo el dueño y soporte las leen)
+          npx --yes firebase-tools@13 deploy --only functions:ideasChatIA --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de Ideas del chat no se publicó."
           # v11.90: Vigía de trampas con IA (cada hora). Va la última y sin «|| echo» para que, si falla, se vea en rojo.
           npx --yes firebase-tools@13 deploy --only functions:vigilanciaIA --project tiny-kingdom-pegao --non-interactive --force

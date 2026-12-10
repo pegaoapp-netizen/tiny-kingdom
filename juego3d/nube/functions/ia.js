@@ -267,7 +267,7 @@ exports.vigilanciaIA = onSchedule({ schedule: 'every 60 minutes', region: 'us-ce
  * Cada 6 horas, en cada servidor, junta los mensajes NUEVOS del chat Global (solo el Global: nunca alianzas ni privados)
  * y le pide a Gemini que saque lo útil para mejorar el juego: fallos, ideas, quejas, idiomas y lo que gusta.
  * Lo guarda en «ideasChat» (solo lo leen el dueño y el equipo de soporte; los jugadores no ven nada). Nunca contesta ni castiga a nadie.
- * Con menos de 3 mensajes nuevos no llama a Gemini (no gasta). Se publica con el workflow publicar-firebase.yml (paso de funciones). */
+ * Con menos de 3 mensajes nuevos no llama a Gemini (no gasta). Se publica con el workflow publicar-firebase.yml (paso de funciones, línea ideasChatIA). */
 const GUIA_IDEAS = [
   'Eres el analista del equipo de Brother Kingdom, un juego de estrategia medieval (ciudad, tropas, héroes, alianzas, Azar, torneos, mapa del Mundo).',
   'Te paso mensajes del chat público del juego (nombre: texto). Saca SOLO lo que sirve para mejorar el juego: fallos (algo que no funciona o se ve mal), ideas o pedidos, quejas (algo que molesta o está mal equilibrado), idiomas (traducciones que faltan o están mal) y elogios (lo que les gusta).',
