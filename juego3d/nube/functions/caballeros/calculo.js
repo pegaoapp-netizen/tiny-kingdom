@@ -33,7 +33,10 @@ var HEROES = [
     look: { ropa: 0x8fb4e0, ropa2: 0xdfe8f4, pelo: 0x3a2a20, peinado: 'corto', sombrero: 'casco', arma: 'espada', ojos: 0x5a9ae8, capa: 0xeaf2ff } },
   // v13.24 (dueño, con su retrato): REY NOEL, héroe mítico de ataque de la Navidad. Un 20 % más fuerte que Sir Nieve (el más fuerte de antes; dueño: «ponle 20 % más fuerte»). Va con el Juego del Rey Noel. Sale cuando el dueño lo lance
   { id: 'reynoel', rareza: 'mitico', clase: 'infanteria', hab: 'golpe', vida: 2640, dano: 108, alcance: 1.8,
-    look: { ropa: 0xb01e22, ropa2: 0xe0b040, pelo: 0xeeeeee, peinado: 'trenza', barba: 0xf4f4f4, sombrero: 'casco', arma: 'espada', ojos: 0x3a8ad8, escudo: 0xe0b040, capa: 0xb01e22 } }
+    look: { ropa: 0xb01e22, ropa2: 0xe0b040, pelo: 0xeeeeee, peinado: 'trenza', barba: 0xf4f4f4, sombrero: 'casco', arma: 'espada', ojos: 0x3a8ad8, escudo: 0xe0b040, capa: 0xb01e22 } },
+  // v13.59 (dueño: «unos héroes buenos de defensa»): BASTIÓN, héroe mítico de DEFENSA. Un 15 % más fuerte que Titán (el mejor defensor de antes). Sale cuando el dueño lo lance
+  { id: 'bastion', rareza: 'mitico', clase: 'guardian', hab: 'escudo', vida: 3340, dano: 56, alcance: 1.6,
+    look: { ropa: 0x4a5a6a, ropa2: 0x1e2630, pelo: 0x2a2320, peinado: 'corto', barba: 0x2a2320, sombrero: 'casco', arma: 'hacha', escudo: 0x3a7ad8, capa: 0x1e3a6a } }
 ];
 var HEROE = {}; HEROES.forEach(function (h) { HEROE[h.id] = h; });
 var EQ_KOC = { comun: { pct: 20, foe: 0 }, raro: { pct: 60, foe: 0 }, legendario: { pct: 120, foe: 3 }, mitico: { pct: 300, foe: 6 } };
@@ -43,7 +46,7 @@ var PROG_EQ = {
   colecciones: { activo: false, lista: { /* ejemplo: hierro_negro: { es: 'Hierro Negro', en: 'Black Iron', mult: 1.15 } */ } }
 };
 var ESTELAR_MAX = 125;
-  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', sirnieve: 'ataque', reynoel: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
+  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', sirnieve: 'ataque', reynoel: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa', bastion: 'defensa' };
   var BONO_ROL = { ataque: 3, defensa: 3 * 1.15 };
   function rolSet(set) { return SET_ROL[set] || (set ? 'ataque' : ''); }
   var SET_DRAGON = { id: 'dragon', emo: '🐉', es: 'Set Dragón Imperial', en: 'Imperial Dragon Set', temporada: 1, piezas: {
@@ -102,6 +105,11 @@ var ESTELAR_MAX = 125;
     var cuentaRol = { ataque: 0, defensa: 0 }; pz.forEach(function (p) { if (!p.s || (p.s !== sid && !setTemp(p.s))) return; /* v10.46: el bono de rol solo en su héroe */ var ro = rolSet(p.s), sb = 1 + 0.1 * ((p.n || 1) - 1); cuentaRol[ro]++; if (ro === 'ataque' && modo !== 'def') r.atk += BONO_ROL.ataque * sb; else if (ro === 'defensa' && modo === 'def') { r.vida += BONO_ROL.defensa * sb; r.foeAtk += BONO_ROL.defensa * sb * 0.5; } }); /* v8.49 */
     if (cuentaRol.ataque >= 6 && modo !== 'def') r.atk += 10; if (cuentaRol.defensa >= 6 && modo === 'def') { r.vida += 11.5; r.foeAtk += 5.75; } r.rolA = cuentaRol.ataque; r.rolD = cuentaRol.defensa;
     var muC = multCabId(id); if (muC !== 1) { r.atk *= muC; r.vida *= muC; r.combate *= muC; r.marcha *= muC; } /* v10.77: el caballero más nuevo pega y aguanta más */
+    /* v13.59 (dueño: «un caballero de defensa, un caballero bueno de ataque»): PAPEL del caballero. Defensa: ×1,5 vida y protección al defender, ½ ataque al atacar.
+       Ataque: ×1,5 ataque al atacar, ½ vida y protección al defender. Sin papel: como siempre. El juez usa esta misma cuenta (caballeros/calculo.js). */
+    var rolC = esCab(id) && cab(id) ? cab(id).rol : null;
+    if (rolC === 'def') { if (modo === 'def') { r.vida *= 1.5; r.foeAtk *= 1.5; } else r.atk *= 0.5; }
+    else if (rolC === 'atk') { if (modo === 'def') { r.vida *= 0.5; r.foeAtk *= 0.5; } else r.atk *= 1.5; }
     return r;
   }
   function sumarComandantes(m, lista, modo) { lista.forEach(function (x, i) { var mx = multiplicadoresHeroe(x, modo), pe = i === 0 ? 0.5 : 0.25; m.atk += mx.atk * pe; m.vida += mx.vida * pe; m.foeAtk += mx.foeAtk * pe; m.foeVida += mx.foeVida * pe; m.combate = Math.max(m.combate, mx.combate); }); return m; }

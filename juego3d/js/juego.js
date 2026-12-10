@@ -1943,7 +1943,7 @@
   // multiplicadores del héroe y su equipo (fórmula de juegos clásicos): combate = nivel × 3 → +0,5 % ataque y +0,25 % vida por punto
   /* v8.49: SETS DE ATAQUE Y DE DEFENSA. Cada pieza de un set de Ataque da +3 % de ataque al atacar;
      cada pieza de un set de Defensa da +3,45 % (15 % más) de salud y defensa al defender tu ciudad. 6/6 da un extra. */
-  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', sirnieve: 'ataque', reynoel: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa' };
+  var SET_ROL = { sol: 'ataque', ancla: 'ataque', chispa: 'ataque', trueno: 'ataque', brisa: 'ataque', fenix: 'ataque', aguila: 'ataque', sirnieve: 'ataque', reynoel: 'ataque', dragon: 'ataque', noel: 'ataque', nieve: 'ataque', roble: 'defensa', luna: 'defensa', pluma: 'defensa', titan: 'defensa', leon: 'defensa', bastion: 'defensa' };
   var BONO_ROL = { ataque: 3, defensa: 3 * 1.15 };
   function rolSet(set) { return SET_ROL[set] || (set ? 'ataque' : ''); }
   function etiquetaRol(set) { var ro = rolSet(set); return ro === 'defensa' ? '🛡️ ' + L('Set de Defensa', 'Defense Set') : ro === 'ataque' ? '⚔️ ' + L('Set de Ataque', 'Attack Set') : ''; }
@@ -1963,6 +1963,11 @@
     var cuentaRol = { ataque: 0, defensa: 0 }; pz.forEach(function (p) { if (!p.s || (p.s !== sid && !setTemp(p.s))) return; /* v10.46: el bono de rol solo en su héroe */ var ro = rolSet(p.s), sb = 1 + 0.1 * ((p.n || 1) - 1); cuentaRol[ro]++; if (ro === 'ataque' && modo !== 'def') r.atk += BONO_ROL.ataque * sb; else if (ro === 'defensa' && modo === 'def') { r.vida += BONO_ROL.defensa * sb; r.foeAtk += BONO_ROL.defensa * sb * 0.5; } }); /* v8.49 */
     if (cuentaRol.ataque >= 6 && modo !== 'def') r.atk += 10; if (cuentaRol.defensa >= 6 && modo === 'def') { r.vida += 11.5; r.foeAtk += 5.75; } r.rolA = cuentaRol.ataque; r.rolD = cuentaRol.defensa;
     var muC = multCabId(id); if (muC !== 1) { r.atk *= muC; r.vida *= muC; r.combate *= muC; r.marcha *= muC; } /* v10.77: el caballero más nuevo pega y aguanta más */
+    /* v13.59 (dueño: «un caballero de defensa, un caballero bueno de ataque»): PAPEL del caballero. Defensa: ×1,5 vida y protección al defender, ½ ataque al atacar.
+       Ataque: ×1,5 ataque al atacar, ½ vida y protección al defender. Sin papel: como siempre. El juez usa esta misma cuenta (caballeros/calculo.js). */
+    var rolC = esCab(id) && cab(id) ? cab(id).rol : null;
+    if (rolC === 'def') { if (modo === 'def') { r.vida *= 1.5; r.foeAtk *= 1.5; } else r.atk *= 0.5; }
+    else if (rolC === 'atk') { if (modo === 'def') { r.vida *= 0.5; r.foeAtk *= 0.5; } else r.atk *= 1.5; }
     return r;
   }
   // un ejército «de mentira» con ese poder, para los enemigos que no tienen tropas de verdad (bestias, campamentos, villas)
@@ -9613,6 +9618,25 @@
     var p = piezasDe(id).filter(function (x) { return x.t === t; })[0];
     return '<button class="eq-hueco cabv-hueco' + (p ? ' ' + p.r : '') + '" data-accion="eq-hueco" data-id="' + id + '" data-t="' + t + '"' + (bloqueo('equipoHeroe') ? ' disabled' : '') + '><span class="eq-ico">' + (p ? icoPieza(p) : EQ[t].icono) + '</span>' + (p ? '<span class="eq-nv">' + p.n + '</span>' : '') + '<span class="eq-nom' + (p ? '' : ' vacio') + '">' + T('eq_' + t) + '</span></button>';
   }
+  /* v13.59: papel del caballero (se cambia cada 12 horas como mucho, para que nadie lo cambie justo antes de cada ataque) */
+  var ROL_ESPERA = 12 * 3600000;
+  function htmlRolCab(c) {
+    var r = c.rol || '', falta = c.rolT ? c.rolT + ROL_ESPERA - Date.now() : 0;
+    var bt = function (v, ico, es, en) { return '<button class="comprar mini' + (r === v ? ' verde' : '') + '" data-accion="cab-rol" data-id="' + c.id + '" data-r="' + v + '"' + (falta > 0 && r !== v ? ' disabled' : '') + '>' + ico + ' ' + L(es, en) + '</button>'; };
+    return '<div class="cabv-rol"><b>' + L('Papel en batalla', 'Battle role') + '</b><div class="hf-fila">' + bt('atk', '⚔️', 'Ataque', 'Attack') + bt('', '⚖️', 'Equilibrado', 'Balanced') + bt('def', '🛡️', 'Defensa', 'Defense') + '</div>' +
+      '<p class="nota">' + (r === 'def' ? L('🛡️ Defendiendo tu ciudad: ×1,5 de vida y protección. Atacando: la mitad de ataque.', '🛡️ Defending your city: ×1.5 health and protection. Attacking: half attack.')
+        : r === 'atk' ? L('⚔️ Atacando: ×1,5 de ataque. Defendiendo: la mitad de vida y protección.', '⚔️ Attacking: ×1.5 attack. Defending: half health and protection.')
+        : L('⚖️ Da lo mismo atacando que defendiendo.', '⚖️ Same bonus attacking and defending.')) +
+      (falta > 0 ? ' ' + L('Podrás cambiarlo en ', 'You can change it in ') + fmtTiempo(Math.ceil(falta / 1000)) + '.' : '') + '</p></div>';
+  }
+  function cambiarRolCab(id, v) {
+    var c = cab(id); if (!c) return; v = v === 'atk' || v === 'def' ? v : '';
+    if ((c.rol || '') === v) return;
+    if (c.rolT && Date.now() - c.rolT < ROL_ESPERA) { consejoTemporal('⏳ ' + L('El papel se cambia una vez cada 12 horas.', 'The role can change once every 12 hours.')); sonar('error'); return; }
+    if (v) c.rol = v; else delete c.rol; c.rolT = Date.now(); sonar('click'); guardar(true);
+    if (window.TkCab2) TkCab2.sync(true);
+    setTimeout(function () { reabrirPanel(); }, 0);
+  }
   function htmlInfoCab(c) {
     var id = c.id, need = expCab(c.nivel), ex = Math.min(c.exp || 0, need), cg = cargoDeCab(id), en = cabOcupadoEn(id), sC = statsCab(id);
     var fila = function (a, b) { return '<div class="cabv-dato"><span>' + a + '</span><b>' + b + '</b></div>'; };
@@ -9625,7 +9649,7 @@
       fila('✨ ' + L('Fuerza de salida', 'Base strength'), '×' + (Math.round(multCab(c) * 100) / 100)) +
       fila('🏛️ ' + L('Cargo', 'Post'), cg ? cargoX(cg).ico + ' ' + L(cargoX(cg).es[0], cargoX(cg).en[0]) + ' · +' + Math.round(bonoCargoDe(id) * 100) + '%' : en ? '🔒 ' + escaparHTML(en) : L('Libre', 'Free')) +
       fila('🛡️ ' + L('Piezas puestas', 'Pieces worn'), piezasDe(id).length + ' / 6') +
-      '</div><div class="hf-fila"><button class="comprar verde" data-accion="salon-exp" data-id="' + id + '">+EXP</button><button class="comprar" data-accion="cab-pest" data-p="equipo">' + L('Ver equipo', 'See gear') + '</button></div>';
+      '</div>' + htmlRolCab(c) + '<div class="hf-fila"><button class="comprar verde" data-accion="salon-exp" data-id="' + id + '">+EXP</button><button class="comprar" data-accion="cab-pest" data-p="equipo">' + L('Ver equipo', 'See gear') + '</button></div>';
   }
   function abrirEquipoCab(id) {
     var c = cab(id); if (!c) { abrirSalonCaballeros(); return; }
@@ -12790,7 +12814,7 @@
     esCab: esCab,
     datos: function () {
       var v0 = villaActiva() === 0 ? estado : (((estado.villas || {}).lista || [])[0] || {}).datos || {}; /* quién defiende la ciudad principal */
-      var k = cabs().map(function (c) { return { id: c.id, nv: c.nivel || 1, est: c.estN || 0, mult: multCab(c), nom: String(c.nom || '').slice(0, 40) }; });
+      var k = cabs().map(function (c) { return { id: c.id, nv: c.nivel || 1, est: c.estN || 0, mult: multCab(c), nom: String(c.nom || '').slice(0, 40), rol: c.rol || null }; }); /* v13.59: + papel */
       var p = piezas().map(function (q) { return { i: q.i, t: q.t, r: q.r, n: q.n || 1, s: q.s || null, h: q.h && esCab(q.h) ? q.h : null }; });
       var h = {}; Object.keys(estado.heroes || {}).forEach(function (id) { if (HEROE[id]) h[id] = estado.heroes[id].nivel || 1; });
       return { k: k, p: p, h: h, def: { hd: v0.heroeDefensor || null, hx: (v0.heroesDef || []).slice(0, 2), cd: ((v0.cargosCab || {}).comandante) || null } };
@@ -15118,6 +15142,7 @@ function abrirCompensar() {
     else if (a === 'cab-otro') { var oCab = b.getAttribute('data-id'); if (oCab) { sonar('click'); cabVista.entra = b.getAttribute('data-lado') || 'der'; abrirEquipoCab(oCab); } } /* v11.10: flechas ‹ › */
     else if (a === 'cab-pest') { cabVista.pest = b.getAttribute('data-p') === 'info' ? 'info' : 'equipo'; var cAct = panelActual && panelActual.id; sonar('click'); if (cAct && esCab(cAct)) abrirEquipoCab(cAct); }
     else if (a === 'cab-despedir') { despedirCab(b.getAttribute('data-id')); } /* v10.68 */
+    else if (a === 'cab-rol') { cambiarRolCab(b.getAttribute('data-id'), b.getAttribute('data-r')); } /* v13.59 */
     else if (a === 'salon-equipar') { sonar('click'); pestanaHeroe = 'equipo'; abrirPanelHeroe(b.getAttribute('data-id')); }
     else if (a === 'eq-dueno-set') { if (!esCuentaDueno()) return; var ids = b.getAttribute('data-id'); TIPOS_EQ.forEach(function (t) { if (!piezas().some(function (p) { return p.s === ids && p.t === t; })) { var np = darPieza(t, 'mitico'); if (np) np.s = ids; } }); sonar('magia'); guardar(true); abrirPanelHeroe(ids); }
     else if (a === 'eq-quitar-todo') { var idq = b.getAttribute('data-id'); marcarEqAntes(idq); piezasDe(idq).forEach(function (p) { p.h = null; }); sonar('click'); ponerEquipo(); guardar(true); abrirPanelHeroe(idq); }

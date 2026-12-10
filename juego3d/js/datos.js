@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.58';
+var VERSION_JUEGO = '13.59';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.58","2026-12-10","🏗️ Obras más rápidas en todos los reinos: los campos guardan 8 horas de producción (antes 2) y las obras de los niveles 8 al 15 tardan bastante menos (la mitad hasta el 13, un 60 % el 14 y un 75 % el 15). Los costes no cambian.","🏗️ Faster building in every realm: fields store 8 hours of production (was 2) and upgrades for levels 8 to 15 take much less time (half up to 13, 60% at 14, 75% at 15). Costs are unchanged."],
+var NOVEDADES_VER = [["13.59","2026-12-10","🛡️ Más defensa: las tropas que defienden tu ciudad tienen +25 % de vida. Cada caballero tiene un papel en batalla (⚔️ Ataque, ⚖️ Equilibrado o 🛡️ Defensa) que se elige en su ficha. Nuevo héroe mítico de defensa: Bastión.","🛡️ Stronger defense: troops defending your city get +25 % health. Each knight has a battle role (⚔️ Attack, ⚖️ Balanced or 🛡️ Defense) chosen on its card. New mythic defense hero: Bastion."],
+  ["13.58","2026-12-10","🏗️ Obras más rápidas en todos los reinos: los campos guardan 8 horas de producción (antes 2) y las obras de los niveles 8 al 15 tardan bastante menos (la mitad hasta el 13, un 60 % el 14 y un 75 % el 15). Los costes no cambian.","🏗️ Faster building in every realm: fields store 8 hours of production (was 2) and upgrades for levels 8 to 15 take much less time (half up to 13, 60% at 14, 75% at 15). Costs are unchanged."],
 ["13.57","2026-12-10","💎 Las gemas del podio de los torneos (el torneo semanal de gemas y los torneos especiales con gemas) ya llegan al reclamarlas en el Correo. Las que se reclamaron antes y no llegaron se entregan solas al entrar.","💎 Tournament podium gems (the weekly gem tournament and special tournaments with gems) now arrive when you claim them in Mail. Gems claimed earlier that never arrived are delivered automatically when you log in."],
   ["13.56","2026-12-10","🏗️ Servidor de pruebas: las obras de nivel 14 y 15 bajan un poco menos (60 % y 75 % del tiempo de antes) para que el paso al nivel 16 no sea un salto brusco.","🏗️ Test server: level 14 and 15 upgrades are reduced a bit less (60% and 75% of the old time) so the step to level 16 is not a sudden jump."],
 ["13.55","2026-12-10","🗓️ Premios del mes: un día que ya cobraste no vuelve a salir para cobrar aunque cierres y abras el juego.","🗓️ Monthly rewards: a day you already collected no longer shows up again after you close and reopen the game."],
@@ -1520,7 +1521,10 @@ var HEROES = [
     look: { ropa: 0x8fb4e0, ropa2: 0xdfe8f4, pelo: 0x3a2a20, peinado: 'corto', sombrero: 'casco', arma: 'espada', ojos: 0x5a9ae8, capa: 0xeaf2ff } },
   // v13.24 (dueño, con su retrato): REY NOEL, héroe mítico de ataque de la Navidad. Un 20 % más fuerte que Sir Nieve (el más fuerte de antes; dueño: «ponle 20 % más fuerte»). Va con el Juego del Rey Noel. Sale cuando el dueño lo lance
   { id: 'reynoel', rareza: 'mitico', clase: 'infanteria', hab: 'golpe', vida: 2640, dano: 108, alcance: 1.8,
-    look: { ropa: 0xb01e22, ropa2: 0xe0b040, pelo: 0xeeeeee, peinado: 'trenza', barba: 0xf4f4f4, sombrero: 'casco', arma: 'espada', ojos: 0x3a8ad8, escudo: 0xe0b040, capa: 0xb01e22 } }
+    look: { ropa: 0xb01e22, ropa2: 0xe0b040, pelo: 0xeeeeee, peinado: 'trenza', barba: 0xf4f4f4, sombrero: 'casco', arma: 'espada', ojos: 0x3a8ad8, escudo: 0xe0b040, capa: 0xb01e22 } },
+  // v13.59 (dueño: «unos héroes buenos de defensa»): BASTIÓN, héroe mítico de DEFENSA. Un 15 % más fuerte que Titán (el mejor defensor de antes). Sale cuando el dueño lo lance
+  { id: 'bastion', rareza: 'mitico', clase: 'guardian', hab: 'escudo', vida: 3340, dano: 56, alcance: 1.6,
+    look: { ropa: 0x4a5a6a, ropa2: 0x1e2630, pelo: 0x2a2320, peinado: 'corto', barba: 0x2a2320, sombrero: 'casco', arma: 'hacha', escudo: 0x3a7ad8, capa: 0x1e3a6a } }
 ];
 // v6.41: cada héroe tiene su armadura mítica de 6 piezas (solo la usa ese héroe). Se gana en el torneo semanal.
 var ARMADURA_HEROE = {
@@ -1549,7 +1553,7 @@ var NOMBRES_HEROES = {
   brisa: { es: 'Brisa', en: 'Breeze' }, chispa: { es: 'Chispa', en: 'Spark' }, roble: { es: 'Roble', en: 'Oak' },
   trueno: { es: 'Trueno', en: 'Thunder' }, pluma: { es: 'Pluma', en: 'Feather' },
   leon: { es: 'León Dorado', en: 'Golden Lion' }, fenix: { es: 'Fénix', en: 'Phoenix' }, titan: { es: 'Titán', en: 'Titan' }, aguila: { es: 'Águila', en: 'Eagle' },
-  sirnieve: { es: 'Sir Nieve', en: 'Sir Snow' }, reynoel: { es: 'Rey Noel', en: 'King Noel' }
+  sirnieve: { es: 'Sir Nieve', en: 'Sir Snow' }, reynoel: { es: 'Rey Noel', en: 'King Noel' }, bastion: { es: 'Bastión', en: 'Bastion' }
 };
 // v6.74: el dueño pidió que las gemas no se regalen jugando: se quitan de los premios del cofre diario
 COFRE_DIARIO.forEach(function (p) { delete p.gemas; });

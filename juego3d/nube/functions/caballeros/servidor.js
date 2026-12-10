@@ -11,6 +11,7 @@ const C = require('./calculo.js');
 const COL = 'caballeros2';
 const TIPOS = ['arma', 'casco', 'pechera', 'guantes', 'botas', 'amuleto'], RAREZAS = ['comun', 'raro', 'legendario', 'mitico'];
 const NV_MAX = 255, PIEZA_NV_MAX = 20, SUBE_FORJA = 5, PIEZAS_MAX = 250, NUEVAS_DIA = 120, CABS_MAX = 40, SUBE_MULT = 1.15, HEROE_NV_MAX = 150;
+const ROL_ESPERA = 11.5 * 3600000; /* v13.59: el papel (ataque/defensa) se cambia una vez cada 12 h en el teléfono; aquí 11,5 h de margen por la espera del envío */
 const SYNC_MIN_MS = 15000, MARCHA_VUELTA = 30 * 60000, VIEJO = 3 * 86400000;
 class Fallo extends Error { constructor(codigo, msg) { super(msg); this.codigo = codigo; } }
 function no(msg) { throw new Fallo('failed-precondition', msg); }
@@ -32,7 +33,9 @@ function fusionar(prev, d, ahora) {
     if (viejo) { if (Math.abs(mult - (+viejo.mult || 1)) > 1e-6) { avisos.push('fuerza de ' + id + ' cambiada'); mult = +viejo.mult || 1; } }
     else if (!primera && mult > maxM * SUBE_MULT + 0.002) { avisos.push('caballero nuevo ' + id + ' demasiado fuerte (×' + mult + ')'); mult = Math.round(maxM * SUBE_MULT * 1000) / 1000; }
     if (nv < NV_MAX && est > 0) avisos.push('nivel estelar sin nivel máximo en ' + id);
-    kNuevo[id] = { nv: nv, est: nv >= NV_MAX ? est : 0, mult: mult, nom: String(c.nom || '').slice(0, 40) };
+    let rol = c.rol === 'atk' || c.rol === 'def' ? c.rol : null, rolT = viejo ? +viejo.rolT || 0 : 0; /* v13.59: papel del caballero */
+    if (viejo && (viejo.rol || null) !== rol) { if (rolT && ahora - rolT < ROL_ESPERA) { avisos.push('papel de ' + id + ' cambiado antes de 12 h'); rol = viejo.rol || null; } else rolT = ahora; }
+    kNuevo[id] = { nv: nv, est: nv >= NV_MAX ? est : 0, mult: mult, nom: String(c.nom || '').slice(0, 40), rol: rol, rolT: rolT };
     if (mult > maxM) maxM = mult;
   });
   f.k = kNuevo; f.maxMult = maxM;
@@ -64,7 +67,7 @@ function fusionar(prev, d, ahora) {
   return { f: f, avisos: avisos };
 }
 function estadoDe(f) {
-  const cabs = Object.keys(f.k || {}).map(function (id) { const k = f.k[id]; return { id: id, nivel: k.nv, estN: k.est, mult: k.mult }; });
+  const cabs = Object.keys(f.k || {}).map(function (id) { const k = f.k[id]; return { id: id, nivel: k.nv, estN: k.est, mult: k.mult, rol: k.rol || null }; });
   const heroes = {}; Object.keys(f.h || {}).forEach(function (id) { heroes[id] = { nivel: f.h[id] }; });
   const eq = Object.keys(f.p || {}).map(function (i) { const p = f.p[i]; return { i: i, t: p.t, r: p.r, n: p.n, s: p.s || undefined, h: p.h }; });
   return { caballeros: cabs, heroes: heroes, eqItems: eq };

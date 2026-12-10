@@ -63,6 +63,9 @@
       pas: [[10, 'Escarcha', 'Frost', { 'inf.atk': 5 }], [25, 'Ventisca', 'Blizzard', { 'todo.atk': 5 }], [45, 'Invierno eterno', 'Eternal winter', { 'todo.vida': 5 }]] },
     reynoel: { esp: 'ataque', rz: 'mitico', hab: 'golpe', a: { 'todo.atk': 0.36, 'inf.atk': 0.072 }, d: { 'todo.atk': 0.072 }, menos: { 'todo.vida': -5 }, /* v13.24: un 20 % más que Sir Nieve */
       pas: [[10, 'Estrella de Navidad', 'Christmas star', { 'inf.atk': 6 }], [25, 'Trineo de guerra', 'War sleigh', { 'todo.atk': 6 }], [45, 'Corona de acebo', 'Holly crown', { 'todo.vida': 6 }]] },
+    /* v13.59 (dueño: «unos héroes buenos de defensa»): BASTIÓN, mítico de Defensa. Un 15 % más que el mejor de antes (Rey Noel +36 % → +42 %), pero en vida al defender */
+    bastion: { esp: 'defensa', rz: 'mitico', hab: 'escudo', a: { 'todo.vida': 0.06 }, d: { 'todo.vida': 0.42, 'inf.vida': 0.084 }, menos: { 'todo.atk': -4 },
+      pas: [[10, 'Portón de roble', 'Oak gate', { 'inf.vida': 6 }], [25, 'Torre vigía', 'Watchtower', { 'todo.vida': 6 }], [45, 'Corazón de piedra', 'Stone heart', { 'dist.vida': 6 }]] },
     ancla:  { esp: 'asedio', rz: 'legendario', hab: 'canon', a: { 'asedio.atk': 0.4, muro: 0.5 }, d: { 'asedio.atk': 0.2, 'asedio.vida': 0.2 }, menos: { 'inf.atk': -3 },
       pas: [[10, 'Pólvora', 'Gunpowder', { 'asedio.atk': 5 }], [25, 'Abordaje', 'Boarding', { muro: 10 }], [45, 'Andanada', 'Broadside', { 'asedio.vida': 6 }]] },
     luna:   { esp: 'exploracion', rz: 'legendario', hab: 'rayo', a: { 'todo.atk': 0.03 }, d: { 'todo.vida': 0.03 }, menos: {}, exp: { premio: 0.8, tiempo: 0.3 },

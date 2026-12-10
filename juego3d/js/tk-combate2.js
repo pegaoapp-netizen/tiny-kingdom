@@ -24,7 +24,8 @@ var TkCombate2 = (function (raiz) {
     topeStat: 8,           // multiplicador máximo de ataque (y de vida) por héroe + investigación + armaduras
     retiradaDefecto: 70,   // % de bajas con el que el atacante se retira (0 = pelea hasta el final)
     retiradaMin: 30,
-    distancia: 1500        // distancia inicial entre ejércitos
+    distancia: 1500,       // distancia inicial entre ejércitos
+    casa: 1.25             // v13.59 (dueño: «la defensa está media bajita»): las tropas que defienden su ciudad tienen +25 % de vida, aunque caiga la puerta
   };
   /* defensa (armadura) por tropa y penetración de armadura de quien dispara */
   var DEF = { explorador: 5, miliciano: 10, espadachin: 25, guardian: 40, jinete: 12, caballeria: 20, caballeria_pesada: 22,
@@ -98,7 +99,7 @@ var TkCombate2 = (function (raiz) {
         var c = K[k], asd = ASEDIO[k] ? 1 + Math.min(10, (m.asedio || 0) / 100) : 1;
         return { tipo: k, n: +comp[k], ini: +comp[k], pos: pos, lado: lado, vel: c.velocidad, dist: !!c.distancia,
           rango: c.rango + (extraVida > 1 && c.distancia ? 20 * Math.min(100, op.muralla || 0) * ignMuro : 0),
-          atk: c.ataque * REGLAS.factorDano * s.a * asd * hClase(lado, k, 'atk') * (0.9 + azar() * 0.2), vida: c.vida * s.v * extraVida * hClase(lado, k, 'vida') * (lado === 'D' && MAQUINA[k] ? 0.4 : 1) * (lado === 'D' && VIDA_DEFENSA[k] ? VIDA_DEFENSA[k] : 1) };
+          atk: c.ataque * REGLAS.factorDano * s.a * asd * hClase(lado, k, 'atk') * (0.9 + azar() * 0.2), vida: c.vida * s.v * extraVida * hClase(lado, k, 'vida') * (lado === 'D' && MAQUINA[k] ? 0.4 : 1) * (lado === 'D' && VIDA_DEFENSA[k] ? VIDA_DEFENSA[k] : 1) * (lado === 'D' && op.casa ? REGLAS.casa : 1) }; /* v13.59: op.casa solo en ataques entre jugadores (el juez lo pone); bárbaros y campaña no cambian */
       });
     }
     var A = grupos(atk, 0, sA, mA, 1, 'A'), D = grupos(def, REGLAS.distancia, sD, mD, muro, 'D');
