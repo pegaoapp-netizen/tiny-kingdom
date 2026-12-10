@@ -5038,6 +5038,15 @@
     pulso('pill-gemas');
     actualizarHUD();
   }
+  /* v13.57 (dueño: «las gemas no están llegando»): sumarGemas está apagada desde v6.74 (nada regala gemas), y eso también se comía las
+     gemas del PODIO de los torneos (el semanal de gemas y los que saca el dueño con gemas). Esas sí llegan: el servidor ya las abonó en su libro. */
+  function gemasTorneo(n) { n = Math.max(0, Math.min(5000, Math.floor(+n || 0))); if (!n) return 0; estado.gemas = (estado.gemas || 0) + n; pulso('pill-gemas'); actualizarHUD(); return n; }
+  /* una sola vez por correo: los premios de torneo con gemas que se reclamaron cuando aún no llegaban */
+  function repararGemasTorneo() {
+    if (enMenu || !estado || !Array.isArray(estado.buzon) || !hayCuenta()) return; var tot = 0;
+    estado.buzon.forEach(function (m) { if (!m || !m.reclamado || m.gemasOk || (m.dar !== 'torneo' && m.dar !== 'ev')) return; var g = m.datos && m.datos.p && +m.datos.p.gemas; m.gemasOk = 1; if (g > 0) tot += gemasTorneo(g); });
+    if (tot) { guardar(true); sonar('gemas'); consejoTemporal('💎 ' + L('Te llegaron ' + formatoNumero(tot) + ' gemas de premios de torneo que faltaban.', 'You received ' + formatoNumero(tot) + ' gems from tournament prizes that were missing.')); }
+  }
   function pulso(id) { var e = $(id); e.classList.remove('pulso'); void e.offsetWidth; e.classList.add('pulso'); }
   // Un costo puede ser un número (oro) o un objeto { oro, comida, madera, piedra, gemas }
   function aCosto(m, g) { return (m && typeof m === 'object') ? m : { oro: m || 0, gemas: g || 0 }; }
@@ -12694,7 +12703,7 @@
     premiosTX: PREMIOS_TX, premiosHTML: premiosHTML, sortear: sortearInsignias, itemsEspecial: itemsEspecial,
     objeto: function (k) { return OBJETOS[k] ? { ico: OBJETOS[k].icono, n: 1, nom: N(k) } : null; },
     recompensas: function (t, items, cb) { mostrarRecompensas(t, items, cb); },
-    darPremio: function (p) { p = Object.assign({}, p); p.gemas = Math.max(0, Math.min(5000, Math.floor(+p.gemas || 0))); /* v12.75: el dueño puede poner gemas en el podio; el servidor las abona igual */ darPremio(p); if (p.mitico) { var hm = darHeroeMitico(); consejoTemporal(hm.nuevo ? T('heroe_nuevo', { n: NH(hm.id) }) : T('heroe_frag', { f: 30, n: NH(hm.id) })); } for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; },
+    darPremio: function (p) { p = Object.assign({}, p); p.gemas = Math.max(0, Math.min(5000, Math.floor(+p.gemas || 0))); /* v12.75: el dueño puede poner gemas en el podio; el servidor las abona igual */ gemasTorneo(p.gemas); delete p.gemas; /* v13.57: antes se perdían */ darPremio(p); if (p.mitico) { var hm = darHeroeMitico(); consejoTemporal(hm.nuevo ? T('heroe_nuevo', { n: NH(hm.id) }) : T('heroe_frag', { f: 30, n: NH(hm.id) })); } for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; },
     ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || window.__tkCampanaAbierta); },
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'ranking' }); },
     darCofreFichas: function (n) { var fp = OBJETOS.cofre_fichas3 && OBJETOS.cofre_fichas3.fichasPack; return fp ? darFichasN(fp, n) : null; },
@@ -14600,7 +14609,7 @@ function abrirCompensar() {
      los premios de los torneos (semana, Poder, Entrenamiento, Temporada) y de la Campaña semanal ya no saltan en una ventana:
      se guardan en su correo de Sistema y se cobran con «Reclamar». El correo se guarda junto con la marca de «cobrada» (no se repite). */
   var DAR_CORREO = {
-    torneo: function (d) { var p = d.p || {}; darPremio(p); for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe();
+    torneo: function (d) { var p = Object.assign({}, d.p || {}); gemasTorneo(p.gemas); delete p.gemas; darPremio(p); for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe();
       if (p.mitico) { var hm = darHeroeMitico(); consejoTemporal(hm.nuevo ? T('heroe_nuevo', { n: NH(hm.id) }) : T('heroe_frag', { f: 30, n: NH(hm.id) })); } },
     tx: function (d) { var p = d.p || {}; darPremio(p); for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado; },
     temporada: function (d) { var pr = d.pr || {};
@@ -14690,7 +14699,7 @@ function abrirCompensar() {
     if (!m.premio || m.reclamado) return false;
     if (m.ig && !m.igAbierto) return false; /* v11.70: primero «Seguir en Instagram» */
     if (m.vence && Date.now() > m.vence) { consejoTemporal(L('Esta recompensa ya caducó.', 'This reward has expired.')); sonar('error'); return false; } // v8.07
-    if (m.dar) { if (!DAR_CORREO[m.dar]) return false; m.reclamado = true; try { DAR_CORREO[m.dar](m.datos || {}); } catch (e) { m.reclamado = false; return false; } actualizarHUD(); return true; } /* v12.67 */
+    if (m.dar) { if (!DAR_CORREO[m.dar]) return false; m.reclamado = true; m.gemasOk = 1; /* v13.57: sus gemas ya se dan aquí */ try { DAR_CORREO[m.dar](m.datos || {}); } catch (e) { m.reclamado = false; return false; } actualizarHUD(); return true; } /* v12.67 */
     var p = m.premio; m.reclamado = true;
     if (p.objetos) Object.keys(p.objetos).forEach(function (k) { if (OBJETOS[k]) estado.mochila[k] = (estado.mochila[k] || 0) + Math.max(0, Math.floor(+p.objetos[k] || 0)); });
     if (p.tropas) { var rv = reserva(); Object.keys(p.tropas).forEach(function (k) { if (TROPAS[k]) rv[k] = (rv[k] || 0) + Math.max(0, Math.floor(+p.tropas[k] || 0)); }); }
@@ -15720,6 +15729,7 @@ function abrirCompensar() {
     if (g && typeof g.monedas !== 'number' && (progresoPartida(g) > 40 || (g.edificios || []).some(Boolean))) g.monedas = 0; // v7.91: un oro roto (NaN/null) ya no reinicia el reino
     var hayPartida = g && typeof g.monedas === 'number'; // v6.92 ARREGLO: antes, sin edificios hechos, cada recarga empezaba un reino nuevo (y regalaba todo otra vez)
     empezarPartida(hayPartida ? g : null);
+    setTimeout(function () { try { repararGemasTorneo(); } catch (e) {} }, 5000); /* v13.57 */
     if (!hayPartida) estado.regaloBienvenidaReclamado = false; // reino nuevo: el cofre espera aunque recargue antes de reclamarlo
     if (!estado.regaloBienvenidaReclamado) setTimeout(mostrarCofreBienvenida, 1800); // v7.95: Cofre Real de Bienvenida, una sola vez
     if (nube && Cuentas.usuario()) consejoTemporal(T('hola', { n: Cuentas.nombre() }) + (esCuentaDueno() ? ' 👑' : ''));
