@@ -90,7 +90,7 @@ service cloud.firestore {
         && (!('kpt' in request.resource.data) || (request.resource.data.kpt is int && request.resource.data.kpt >= 0 && request.resource.data.kpt <= 1000000000000000))
         && (!('kps' in request.resource.data) || request.resource.data.kps is int)
         && (!('mapa' in request.resource.data) || request.resource.data.mapa is int)
-        && (!('espia' in request.resource.data) || (request.resource.data.espia is map && request.resource.data.espia.size() <= 10 /* v10.34: + san y esc */))
+        && (!('espia' in request.resource.data) || (request.resource.data.espia is map && request.resource.data.espia.size() <= 12 /* v10.34: + san y esc · v13.72: + pd (potenciador de defensa) */))
         && (!('escudo' in request.resource.data) || request.resource.data.escudo is int)
         && (!('defensa' in request.resource.data) || (request.resource.data.defensa is int && request.resource.data.defensa >= 0 && request.resource.data.defensa <= 100000000))
         && request.resource.data.nombre is string

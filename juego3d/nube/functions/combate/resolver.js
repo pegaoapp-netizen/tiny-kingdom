@@ -62,7 +62,14 @@ function decidir(ataque, aldea, formDef, defDoc, ahora, h2) {
   let fuente = san ? 'off' : ficha ? 'defensas' : esp.tropas ? 'espia' : 'estimado';
   const atk = limpiarTropas(ataque.tropasA);
   const dDef = ent((aldea && aldea.defensa) || ataque.defensa || 1, 1, 9007199254740000);
-  const multA = bonosHeroe(ataque.mhA), multD = esp.hd ? bonosHeroe(esp.hd) : null;
+  const multA = bonosHeroe(ataque.mhA); let multD = esp.hd ? bonosHeroe(esp.hd) : null;
+  /* v13.72: potenciador de defensa del defensor (espia.pd = { v: % vida, a: % ataque, h: hasta cuándo }). Topes: +100 % vida, +50 % ataque,
+     y solo vale si sigue activo y se publicó como mucho 2 h antes de que acabe (no se puede alargar a mano). */
+  const pd = esp.pd, actuD = +(aldea && aldea.actualizado) || 0;
+  if (!esp.san && pd && +pd.h > ahora && (!actuD || +pd.h <= actuD + 2 * 3600000 + 600000)) {
+    const pv = num(pd.v, 0, 100), pa = num(pd.a, 0, 50);
+    if (pv > 0 || pa > 0) { multD = multD || M.multDeDatos({}); multD.vida += pv; multD.atk += pa; }
+  }
   let fijas = esp.fd && +esp.fd.v > 0 ? { a: num(esp.fd.a, 0, 1e18), v: num(esp.fd.v, 0, 1e18), t: ent(esp.fd.t, 0, 1000), m: ent(esp.fd.m, 0, 100), p: esp.fd.p == null ? 100 : num(esp.fd.p, 0, 100) } : null;
   let def, sinDefensa = false;
   if (san) { def = M.ejercitoDePoder(1); fijas = null; }                       // santuario: la villa no defiende

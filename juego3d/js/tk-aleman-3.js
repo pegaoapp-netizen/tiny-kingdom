@@ -58,6 +58,8 @@
     'Players': 'Spieler', 'Refresh numbers': 'Zahlen aktualisieren', 'Restart game': 'Spiel neu starten', 'Playing now': 'Spielen gerade', 'Total kingdoms': 'Königreiche gesamt', 'Played today (24 h)': 'Heute gespielt (24 h)',
     'This week (7 days)': 'Diese Woche (7 Tage)', 'Profile portrait': 'Profilbild', 'Free today: ': 'Heute gratis: ', 'Buy 1 token': '1 Chip kaufen', 'Buy 9 tokens': '9 Chips kaufen', 'Buy 6 tokens': '6 Chips kaufen', 'Buy 54 tokens': '54 Chips kaufen',
     'Use a lucky token and try your fortune!': 'Benutze einen Glückschip und versuch dein Glück!', 'Use more tokens and win better prizes, sailor!': 'Benutze mehr Chips und gewinne bessere Preise, Matrose!', 'Captain Coral': 'Kapitänin Koralle',
+    'Iron bastion': 'Eisenbastion', 'Living wall': 'Lebende Mauer', 'Eternal fortress': 'Ewige Festung', 'Defense boosts': 'Verteidigungs-Boosts', /* v13.72 */
+    'Only the strongest active one counts. They work even when you are offline.': 'Nur der stärkste aktive zählt. Sie wirken auch, wenn du offline bist.',
     'You choose: tap a closed chest to open it.': 'Du wählst: Tippe auf eine geschlossene Truhe, um sie zu öffnen.', 'Win one of these rare prizes!': 'Gewinne einen dieser seltenen Preise!', 'Monthly rewards': 'Monatsbelohnungen'
   };
   for (var k in M) DE[k] = M[k];

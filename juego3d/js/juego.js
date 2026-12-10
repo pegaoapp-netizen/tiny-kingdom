@@ -2187,7 +2187,7 @@
       if (op.fijas === undefined) op.fijas = defensasFijas(); // v8.32
       try { var bD0 = valorDe(def); if (bD0 > 0) escD = Math.max(0.5, Math.min(4, fuerzaEjercito() / bD0)); } catch (eD0) {} /* v10.33: me atacan: cuentan mi investigación y mis armaduras */
       if (!Object.keys(def).length && !(op.fijas && op.fijas.v > 0)) { ultimaBatalla = { sim: { atk: {}, def: {}, defReal: {}, rondas: 0, gano: true, perdA: 0, perdD: 0 }, defensa: true, fecha: Date.now(), aplicada: false }; return { gano: true, bajas: 0, bajasDef: 0, margen: 1, rondas: 0, sim: ultimaBatalla.sim, perdidas: { muertos: 0, heridos: 0, detalle: {} }, sinDefensa: true }; }
-      multD = multiplicadoresHeroe(op.defHeroe !== undefined ? op.defHeroe : heroeDefensor(), 'def'); if ((op.defHeroe === undefined || op.defHeroe === heroeDefensor()) && heroeDefensor()) { sumarComandantes(multD, comandantesDefensa(), 'def'); op.habsD = habsDefensa(); } if (op.defHeroe === undefined || op.defHeroe === heroeDefensor()) sumarCabDef(multD); /* v10.69 */ /* v10.28 */ /* v8.49 · v8.59: sin héroe Defensor (Mariscal) asignado, 0 % de bono */ if (buffActivo('def')) multD.vida += 20;
+      multD = multiplicadoresHeroe(op.defHeroe !== undefined ? op.defHeroe : heroeDefensor(), 'def'); if ((op.defHeroe === undefined || op.defHeroe === heroeDefensor()) && heroeDefensor()) { sumarComandantes(multD, comandantesDefensa(), 'def'); op.habsD = habsDefensa(); } if (op.defHeroe === undefined || op.defHeroe === heroeDefensor()) sumarCabDef(multD); /* v10.69 */ var pdL = potDefActivo(); if (pdL && multD) { multD.vida += pdL.v; multD.atk += pdL.a; } /* v13.72: potenciador de defensa */ /* v10.28 */ /* v8.49 · v8.59: sin héroe Defensor (Mariscal) asignado, 0 % de bono */ if (buffActivo('def')) multD.vida += 20;
     } else {
       atk = op.tropas || miComposicion(); var heroe = op.heroe !== undefined ? op.heroe : liderActual();
       multA = multiplicadoresHeroe(heroe); if (buffActivo('atk')) multA.atk += 20; if (buffActivo('vida')) multA.vida += 20; /* v8.18 */
@@ -8777,7 +8777,7 @@
       if (hd) { var mh = multiplicadoresHeroe(hd); h += '<p class="nota">✅ ' + L('Defiende con su equipo y su set: ', 'Defends with gear and set: ') + '⚔️ +' + Math.round(mh.atk) + '% · ❤ +' + Math.round(mh.vida) + '%' + (mh.foeAtk ? ' · ' + L('enemigo', 'enemy') + ' −' + Math.round(mh.foeAtk) + '%' : '') + '. ' + L('Si su nivel es mayor que el del héroe atacante, tus tropas disparan primero.', 'If his level is higher than the attacking hero, your troops shoot first.') + (on ? '' : ' <b>' + L('(Con la defensa en OFF no pelea.)', '(With defense OFF he does not fight.)') + '</b>') + '</p>'; }
       else h += '<p class="nota aviso-rojo">' + L('Sin héroe defensor: tus tropas defienden sin bonos de héroe.', 'No defender hero: your troops defend with no hero bonus.') + '</p>';
     }
-    return h + '<p class="nota">🛡️ ' + L('Tu defensa: ', 'Your defense: ') + '<b>' + formatoNumero(Math.round(defensaReino())) + '</b></p></div>';
+    return h + htmlPotDef() + '<p class="nota">🛡️ ' + L('Tu defensa: ', 'Your defense: ') + '<b>' + formatoNumero(Math.round(defensaReino())) + '</b></p></div>'; /* v13.72: potenciadores de defensa */
   }
   function htmlMuralla() { return htmlMurallaObra() + htmlRepararDefensas() + htmlDefensaVilla() + (window.TkForm ? TkForm.htmlMuralla(estado.formDef, { lider: heroeDefensor() ? NH(heroeDefensor()) : null, elegidos: comandantesDefensa(), lista: Object.keys(estado.heroes || {}).filter(function (k) { return HEROE[k] && k !== heroeDefensor(); }).map(function (k) { return { id: k, nombre: NH(k), hab: HEROE[k].hab && HABILIDADES[HEROE[k].hab] ? HABILIDADES[HEROE[k].hab].icono : '' }; }) }) : ''); } /* v10.28: comandantes de defensa */ // v8.35 · v10.26: formación de defensa
   function htmlMurallaObra() {
@@ -11059,7 +11059,7 @@
     // v7.63: los aliados acampados en la Embajada siempre pelean en tu defensa (aunque tus tropas no defiendan)
     if (estado.tropasDefienden !== false) d += fuerzaEjercito() * 0.8;
     else d += tropas.reduce(function (a, u) { return a + (u.refuerzo ? valorTropa(u) : 0); }, 0) * 0.8;
-    return Math.round(d * (1 + vigiaBono() + 0.04 * tecAl('defensa') + (buffActivo('def') ? 0.2 : 0)));
+    return Math.round(d * (1 + vigiaBono() + 0.04 * tecAl('defensa') + (potDefActivo() ? potDefActivo().v / 100 : 0) /* v13.72 */));
   }
   function botinMaximo(nivel) {
     var n = Math.max(1, nivel || 1);
@@ -11079,7 +11079,7 @@
     // v7.22: el defensor pelea con TODAS sus tropas de la ciudad (las de reserva también); antes solo contaban las que se veían y el resto se inventaba
     var t = {}; Object.keys(TROPAS).forEach(function (k) { var n = k === 'heroe' ? 0 : Math.max(0, cuentaTipo(k) - enMarcha(k)); if (n > 0) t[k] = n; }); /* v8.60: nada se esconde, ni en OFF · v10.34 (auditoría): sin las que están de marcha (antes peleaban y morían en casa en el servidor) */
     var o = { nivelJ: nivelJugador(), castillo: estado.castillo || 1, muralla: estado.muralla || 0, tropas: t, heroes: (estado.equipo || []).length, fd: defensasFijas() || undefined, rec: { comida: Math.floor(estado.comida || 0), oro: Math.floor(estado.monedas || 0), madera: Math.floor(estado.madera || 0), piedra: Math.floor(estado.piedra || 0), hierro: Math.floor(estado.hierro || 0) } }; // v8.31: el espía ve los recursos
-    if (estado.tropasDefienden === false) o.san = 1; else { var hd = datosHeroeDef(); if (hd) o.hd = hd; } // v7.81
+    if (estado.tropasDefienden === false) o.san = 1; else { var hd = datosHeroeDef(); if (hd) o.hd = hd; var pd = potDefActivo(); if (pd) o.pd = { v: pd.v, a: pd.a, h: Math.min(pd.h, Date.now() + 7200000) }; } // v7.81 · v13.72: potenciador de defensa
     try { var bE = valorDe(miComposicion()); if (bE > 0) o.esc = Math.round(Math.max(0.5, Math.min(4, fuerzaEjercito() / bE)) * 1000) / 1000; } catch (eE) {} /* v10.33 (dueño): la investigación y las armaduras del defensor también cuentan (antes solo las del atacante) */
     o.emb = [nivelMayor('embajada'), tropas.filter(function (u) { return u.refuerzo; }).length, fraccionHeridos(true), camasLibresTotal()]; // v7.88: Embajada (nivel, refuerzos alojados). v10.37: + % de heridos al defender y camas libres, para el informe del servidor
     return o;
@@ -11088,7 +11088,7 @@
   function espiaDeVilla(d) {
     var t = {}; if (d.tropasDefienden !== false) [d.tropas || {}, d.reserva || {}].forEach(function (o) { for (var k in o) if (TROPAS[k] && k !== 'heroe' && o[k] > 0) t[k] = (t[k] || 0) + o[k]; });
     var o = { nivelJ: nivelJugador(), castillo: d.castillo || 1, muralla: d.muralla || 0, tropas: t, heroes: (estado.equipo || []).length, rec: { comida: Math.floor(d.comida || 0), oro: Math.floor(d.monedas || 0), madera: Math.floor(d.madera || 0), piedra: Math.floor(d.piedra || 0), hierro: Math.floor(d.hierro || 0) } };
-    if (d.tropasDefienden === false) o.san = 1; else { var hd = datosHeroeDef(); if (hd) o.hd = hd; }
+    if (d.tropasDefienden === false) o.san = 1; else { var hd = datosHeroeDef(); if (hd) o.hd = hd; var pd = potDefActivo(); if (pd) o.pd = { v: pd.v, a: pd.a, h: Math.min(pd.h, Date.now() + 7200000) }; } /* v13.72 */
     return o;
   }
   function defensaDeEspia(e) { var v = 0, t = e.tropas || {}; for (var k in t) v += t[k] * valorUnidadTipo(k); return Math.round(v * 0.8 + 900 * Math.pow(e.castillo || 1, 1.5)); }
@@ -13804,7 +13804,26 @@ function abrirCompensar() {
   // ================= v7.14: EFECTOS DE LOS OBJETOS NUEVOS DE LA TIENDA =================
   function buffs() { return estado.buffs || (estado.buffs = {}); }
   function buffActivo(k) { return (buffs()[k] || 0) > Date.now(); }
-  var NOM_BUFF = { vida: ['❤️ +20 % vida', '❤️ +20% HP'], atk: ['⚔️ +20 % ataque', '⚔️ +20% attack'], def: ['🛡️ +20 % defensa', '🛡️ +20% defense'], velMarcha: ['🏃 Marchas +50 % rápidas', '🏃 Marches +50% faster'], capMarcha: ['🚩 +25 % tropas por marcha', '🚩 +25% troops per march'],
+  /* v13.72 (dueño: «créame eso para defensa, algo potente»): potenciadores de defensa. Solo cuenta el más fuerte activo; se publica en la ficha (espia.pd) y el juez del servidor lo usa. */
+  var POT_DEF = [['bastion_hierro', 'def25', 25, 0], ['muralla_viva', 'def50', 50, 25], ['fortaleza_eterna', 'def100', 100, 50], ['coraza_acero', 'def', 20, 0]];
+  function potDefActivo() { var b = buffs(), ahora = Date.now(), m = null; POT_DEF.forEach(function (p) { if ((b[p[1]] || 0) > ahora && (!m || p[2] > m.v)) m = { v: p[2], a: p[3], h: b[p[1]] }; }); return m; }
+  function htmlPotDef() {
+    var b = buffs(), ahora = Date.now(), mej = potDefActivo();
+    return '<div class="mc-pot" id="tk-potdef"><span class="mc-pot-t">🛡️ ' + L('Potenciadores de defensa', 'Defense boosts') + '</span><div class="mc-pot-l">' + POT_DEF.filter(function (p) { return OBJETOS[p[0]]; }).map(function (p) {
+      var k = p[0], o = OBJETOS[k], act = (b[p[1]] || 0) > ahora, n = (estado.mochila || {})[k] || 0, cuenta = act && mej && mej.v === p[2];
+      return '<button class="mc-pot-b' + (act ? ' on' : '') + (!act && !n && !estado.dueno ? ' sin' : '') + '" data-accion="pot-def" data-k="' + k + '"><span class="mc-pot-i">' + o.icono + '</span><b>' + escaparHTML(N(k)) + '</b><small>' + (p[3] ? '❤ +' + p[2] + '% ⚔️ +' + p[3] + '%' : '❤ +' + p[2] + '%') + '</small><small>' + (act ? (cuenta ? '✅ ' : '⏸ ') + fmtTiempo((b[p[1]] - ahora) / 1000) : estado.dueno ? '∞' : '×' + formatoNumero(n)) + '</small></button>';
+    }).join('') + '</div><p class="nota">' + L('Solo cuenta el más fuerte que tengas activo. Funcionan también cuando no estás jugando.', 'Only the strongest active one counts. They work even when you are offline.') + '</p></div>';
+  }
+  function usarPotDef(k) {
+    var o = OBJETOS[k]; if (!o) return; var n = (estado.mochila || {})[k] || 0;
+    if (!n && !estado.dueno) { var it = TIENDA.filter(function (x) { return x.id === k; })[0]; consejoTemporal(o.icono + ' ' + L('No tienes ', 'You have no ') + N(k) + (it ? L('. Cómpralo en la Tienda › Combate (', '. Buy it in the Shop › Combat (') + it.gemas + ' 💎).' : '.')); sonar('error'); return; }
+    var b = buffs(), e = o.efecto; b[e] = Math.max(Date.now(), b[e] || 0) + o.horas * 3600000;
+    if (!estado.dueno) estado.mochila[k] = n - 1;
+    sonar('magia'); consejoTemporal(L(NOM_BUFF[e][0], NOM_BUFF[e][1]) + ' — ' + fmtTiempo((b[e] - Date.now()) / 1000)); guardar(true);
+    try { publicarAldea(true); } catch (eP) {}
+    var c = document.getElementById('tk-potdef'); if (c) c.outerHTML = htmlPotDef();
+  }
+  var NOM_BUFF = { vida: ['❤️ +20 % vida', '❤️ +20% HP'], atk: ['⚔️ +20 % ataque', '⚔️ +20% attack'], def: ['🛡️ +20 % defensa', '🛡️ +20% defense'], def25: ['🧱 +25 % vida al defender', '🧱 +25% HP when defending'], def50: ['🏯 +50 % vida y +25 % ataque al defender', '🏯 +50% HP and +25% attack when defending'], def100: ['🏰 +100 % vida y +50 % ataque al defender', '🏰 +100% HP and +50% attack when defending'], velMarcha: ['🏃 Marchas +50 % rápidas', '🏃 Marches +50% faster'], capMarcha: ['🚩 +25 % tropas por marcha', '🚩 +25% troops per march'],
     prod_comida: ['🌾 +25 % comida', '🌾 +25% food'], prod_madera: ['🪵 +25 % madera', '🪵 +25% wood'], prod_piedra: ['🪨 +25 % piedra', '🪨 +25% stone'], prod_oro: ['🪙 +25 % oro', '🪙 +25% gold'], obras: ['👷 Obras +25 % rápidas', '👷 Builds +25% faster'] };
   function htmlBuffsActivos() {
     var b = buffs(), act = Object.keys(b).filter(function (k) { return NOM_BUFF[k] && b[k] > Date.now(); });
@@ -14904,6 +14923,7 @@ function abrirCompensar() {
     if (a === 'tr-ir-campos') { sonar('click'); irAVista('campos'); consejoTemporal(L('Toca un campo listo para recogerlo.', 'Tap a ready field to collect it.')); return; }
     if (a === 'tr-ir-tropas') { sonar('click'); cerrarPanel(); abrirPanelTropas(); return; }
     if (a === 'reiniciar-juego') { sonar('click'); cerrarPanel(); recargarYa(); return; } /* v13.63 (dueño: «un botón de reiniciar para no salirme de esta página») */
+    if (a === 'pot-def') { usarPotDef(b.getAttribute('data-k')); return; } /* v13.72 */
     if (a === 'dueno-ideas') { sonar('click'); if (window.TkIdeasChat) setTimeout(function () { TkIdeasChat.abrir(); }, 0); return; } /* v13.70 */
     if (a === 'dueno-jugadores') { sonar('click'); if (window.TkJugadores) setTimeout(function () { TkJugadores.abrir(); }, 0); return; } /* v13.53 */
     if (a === 'dueno-regalar') { sonar('click'); rgElegido = null; rgLista = []; abrirRegalar(); return; }

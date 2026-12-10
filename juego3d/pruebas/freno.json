@@ -3,7 +3,7 @@
   "realizarAtaque": "63287a4415dcadf8",
   "llegarMarcha": "477b0c565c8737cc",
   "decidirAtaque": "a6bc97fda7eae02a",
-  "resolverBatalla": "11aef90b52db97a1",
+  "resolverBatalla": "642021387cb79d2a",
   "aplicarPerdidasRondas": "c6fa822f3eaea7c4",
   "fraccionHeridos": "b40cabe7091a8597",
   "puedeAtacar": "0eb9cc63e5964b50",
@@ -58,6 +58,6 @@
   "abrirPanelChat": "9a6fef2cc5d1b6d1"
  },
  "reglas": {
-  "nube/firestore.rules": "3802eb73ef20d05c"
+  "nube/firestore.rules": "5aa01cb7106b940c"
  }
 }

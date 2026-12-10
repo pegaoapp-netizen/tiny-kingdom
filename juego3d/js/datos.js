@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.72';
+var VERSION_JUEGO = '13.73';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.72","2026-12-10","🌀 Mudarte con un portal ya no te impide atacar: puedes atacar enseguida desde tus coordenadas nuevas. ⚔️ Mundo: si tocas Atacar y no se puede (sin tropas, en espera, protegido, misma alianza…), la tarjeta se queda abierta y sale arriba el motivo. Antes se cerraba sin decir nada.","🌀 Moving with a portal no longer stops you from attacking: you can attack right away from your new coordinates. ⚔️ World: if you tap Attack and it is not allowed (no troops, cooldown, protected, same alliance…), the card stays open and the reason shows at the top. Before it closed without saying anything."],
+var NOVEDADES_VER = [["13.73","2026-12-10","🛡️ Potenciadores de defensa: Bastión de hierro (+25 % vida), Muralla viva (+50 % vida, +25 % ataque) y Fortaleza eterna (+100 % vida, +50 % ataque), 2 horas. En la Tienda › Combate y en la ventana de defensa. Cuentan de verdad cuando te atacan, aunque no estés jugando; solo el más fuerte.","🛡️ Defense boosts: Iron bastion (+25% HP), Living wall (+50% HP, +25% attack) and Eternal fortress (+100% HP, +50% attack), 2 hours. In Shop › Combat and in the defense window. They really count when you are attacked, even offline; only the strongest one."],
+  ["13.72","2026-12-10","🌀 Mudarte con un portal ya no te impide atacar: puedes atacar enseguida desde tus coordenadas nuevas. ⚔️ Mundo: si tocas Atacar y no se puede (sin tropas, en espera, protegido, misma alianza…), la tarjeta se queda abierta y sale arriba el motivo. Antes se cerraba sin decir nada.","🌀 Moving with a portal no longer stops you from attacking: you can attack right away from your new coordinates. ⚔️ World: if you tap Attack and it is not allowed (no troops, cooldown, protected, same alliance…), the card stays open and the reason shows at the top. Before it closed without saying anything."],
 ["13.71","2026-12-10","🤖 Cuenta del dueño: el aviso rojo de la IA ya no tapa el chat; ahora es una etiqueta pequeña abajo a la izquierda que se va en 5 segundos.","🤖 Owner account: the red AI notice no longer covers the chat; now it is a small tag at the bottom left that goes away in 5 seconds."],
   ["13.70","2026-12-10","📋 Cuenta del dueño: «Ideas del chat» en Ajustes › Dueño. Cada 6 horas la IA lee el chat Global y saca fallos, ideas, quejas, idiomas y lo que gusta, con quién lo dijo. Los jugadores no lo ven.","📋 Owner account: «Chat ideas» in Settings › Owner. Every 6 hours the AI reads the Global chat and lists bugs, ideas, complaints, languages and praise, with who said it. Players do not see it."],
   ["13.69","2026-12-10","🇩🇪 Alemán, parte 3: torneos, alianza, marchas, informes, correo, Azar y los botones de arriba (Mehr, Macht).","🇩🇪 German, part 3: tournaments, alliance, marches, reports, mail, Lucky and the top buttons."],
@@ -617,6 +618,9 @@ var NOMBRES = {
   tambor_batalla: { es: 'Tambor de batalla', en: 'Battle drum', des_es: '+20 % de vida a tus tropas cuando atacan, durante 1 hora. Aguantan más golpes.', des_en: '+20% HP to your troops when attacking, for 1 hour.' },
   cuerno_guerra: { es: 'Cuerno de guerra', en: 'War horn', des_es: '+20 % de ataque a tus tropas durante 1 hora. Para atacar un campamento fuerte.', des_en: '+20% troop attack for 1 hour.' },
   coraza_acero: { es: 'Coraza de acero', en: 'Steel armor', des_es: '+20 % de defensa (vida de tus tropas al defender) durante 1 hora. Úsala si te avisan de un ataque.', des_en: '+20% defense for 1 hour.' },
+  bastion_hierro:   { es: 'Bastión de hierro', en: 'Iron bastion', des_es: '+25 % de vida a tus tropas cuando te atacan, durante 2 horas. Solo cuenta el potenciador de defensa más fuerte.', des_en: '+25% HP to your troops when you are attacked, for 2 hours. Only the strongest defense boost counts.' },
+  muralla_viva:     { es: 'Muralla viva', en: 'Living wall', des_es: '+50 % de vida y +25 % de ataque a tus tropas cuando te atacan, durante 2 horas. Solo cuenta el potenciador de defensa más fuerte.', des_en: '+50% HP and +25% attack to your troops when you are attacked, for 2 hours. Only the strongest defense boost counts.' },
+  fortaleza_eterna: { es: 'Fortaleza eterna', en: 'Eternal fortress', des_es: '+100 % de vida y +50 % de ataque a tus tropas cuando te atacan, durante 2 horas. El más fuerte. Solo cuenta el potenciador de defensa más fuerte.', des_en: '+100% HP and +50% attack to your troops when you are attacked, for 2 hours. The strongest. Only the strongest defense boost counts.' },
   marcha_rapida: { es: 'Marcha rápida', en: 'Swift march', des_es: 'Tus marchas van un 50 % más rápido durante 1 hora.', des_en: 'Your marches go 50% faster for 1 hour.' },
   retirada_marcha: { es: 'Retirada de marcha', en: 'March recall', des_es: 'Cancela tu marcha en camino y tus tropas vuelven al momento.', des_en: 'Cancels your march on the way; troops return at once.' },
   ampliar_marcha: { es: 'Ampliación de marcha', en: 'March expansion', des_es: '+25 % de tropas en cada marcha durante 1 hora.', des_en: '+25% troops per march for 1 hour.' },
@@ -1066,6 +1070,9 @@ var OBJETOS = {
   cuerno_guerra:   { icono: '📯', inv: 'combate', efecto: 'atk', horas: 1 },
   tambor_batalla:  { icono: '🥁', inv: 'combate', efecto: 'vida', horas: 1 }, // v8.18
   coraza_acero:    { icono: '🛡️', inv: 'combate', efecto: 'def', horas: 1 },
+  bastion_hierro:   { icono: '🧱', inv: 'combate', efecto: 'def25', horas: 2 },  // v13.72: potenciadores de defensa (el juez del servidor los cuenta)
+  muralla_viva:     { icono: '🏯', inv: 'combate', efecto: 'def50', horas: 2 },
+  fortaleza_eterna: { icono: '🏰', inv: 'combate', efecto: 'def100', horas: 2 },
   marcha_rapida:   { icono: '🏃', inv: 'combate', efecto: 'velMarcha', horas: 1 },
   retirada_marcha: { icono: '🏳️', inv: 'combate', efecto: 'retirada' },
   ampliar_marcha:  { icono: '🚩', inv: 'combate', efecto: 'capMarcha', horas: 1 },
@@ -1155,7 +1162,7 @@ var TIENDA = [
   { id: 'acelerador', gemas: 20, cat: 'acelerar' }, /* v6.54: el cofre de equipo ya no se vende: el equipo se gana jugando */ { id: 'cofre_plata', gemas: 15, cat: 'cofres' }, { id: 'cofre_oro', cat: 'cofres', gemas: 40 },
   { id: 'escudo_2h', gemas: 10, cat: 'combate' }, { id: 'escudo_8h', gemas: 30, cat: 'combate' }, { id: 'escudo_12h', gemas: 45, cat: 'combate' },
   // v7.14: pestañas que estaban vacías
-  { id: 'cuerno_guerra', gemas: 15, cat: 'combate' }, { id: 'tambor_batalla', gemas: 15, cat: 'combate' }, { id: 'coraza_acero', gemas: 15, cat: 'combate' }, { id: 'marcha_rapida', gemas: 10, cat: 'combate' }, { id: 'retirada_marcha', gemas: 20, cat: 'combate' }, { id: 'ampliar_marcha', gemas: 35, cat: 'combate' },
+  { id: 'cuerno_guerra', gemas: 15, cat: 'combate' }, { id: 'tambor_batalla', gemas: 15, cat: 'combate' }, { id: 'coraza_acero', gemas: 15, cat: 'combate' }, { id: 'bastion_hierro', gemas: 30, cat: 'combate' }, { id: 'muralla_viva', gemas: 60, cat: 'combate' }, { id: 'fortaleza_eterna', gemas: 200, cat: 'combate' }, /* v13.72: el de 100 % más caro (precio provisional del dueño) */ { id: 'marcha_rapida', gemas: 10, cat: 'combate' }, { id: 'retirada_marcha', gemas: 20, cat: 'combate' }, { id: 'ampliar_marcha', gemas: 35, cat: 'combate' },
   { id: 'bono_comida', gemas: 10, cat: 'varios' }, { id: 'bono_madera', gemas: 10, cat: 'varios' }, { id: 'bono_piedra', gemas: 10, cat: 'varios' }, { id: 'bono_oro', gemas: 10, cat: 'varios' }, { id: 'constructor_exp', gemas: 25, cat: 'varios' }, { id: 'vip_100', gemas: 20, cat: 'varios' }, { id: 'carreta_sum', gemas: 5, cat: 'varios' }, { id: 'carretas_x10', gemas: 40, cat: 'varios' }, { id: 'cosecha_ya', gemas: 15, cat: 'varios' },
   { id: 'comida_2m', gemas: 25, cat: 'recursos' }, { id: 'madera_2m', gemas: 25, cat: 'recursos' }, { id: 'piedra_2m', gemas: 25, cat: 'recursos' }, { id: 'oro_1m', gemas: 30, cat: 'recursos' }, { id: 'mixto_1m', gemas: 45, cat: 'recursos' },
   { id: 'ficha_x1', gemas: 15, cat: 'varios' }, { id: 'ficha_x5', gemas: 65, cat: 'varios' }, { id: 'energia_heroe', gemas: 10, cat: 'varios' }, { id: 'llave_bronce', gemas: 20, cat: 'varios' }, { id: 'llave_plata', gemas: 20, cat: 'varios' },

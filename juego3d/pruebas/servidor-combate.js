@@ -144,7 +144,7 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     var reglas = require('fs').readFileSync(path.join(__dirname, '../nube/firestore.rules'), 'utf8'), at = reglas.slice(reglas.indexOf('match /ataques/{id}'), reglas.indexOf('allow delete', reglas.indexOf('match /ataques/{id}')));
     assert.ok(/\(false && resource\.data\.get\('resuelto', true\) == false/.test(at), 'la rama del teléfono está cerrada'); assert.ok(at.indexOf("'liq'") < 0);
     assert.ok(/match \/liquidacion\/\{uid\} \{[^}]*allow write: if false/.test(reglas), 'los puntos verificados no los escribe nadie más que el servidor');
-    assert.ok(/espia\.size\(\) <= 10/.test(reglas), 'la ficha admite san y esc');
+    assert.ok(/espia\.size\(\) <= 12/.test(reglas), 'la ficha admite san, esc y pd (v13.72)');
   });
   await prueba('v10.34: la ficha que se sube a la nube lleva la Defensa en OFF (san) y la escala del defensor (esc)', function () {
     var c = require('fs').readFileSync(path.join(__dirname, '../js/cuentas.js'), 'utf8');
