@@ -11132,7 +11132,7 @@
     if (a.alianza && hayCuenta()) Cuentas.alianza(a.alianza).then(function (al) { var e = $('fc-alianza'); if (!e) return; if (!al || ((al.expulsados || {})[a.uid] && al.expulsados[a.uid] > (a.actualizado || 0))) { e.textContent = L('Ninguna', 'None'); return; } if (al.nombre) e.textContent = al.nombre; }).catch(function () {}); /* v8.76: si lo expulsaron, «Ninguna» */
     d.addEventListener('click', function (ev) { if (ev.target === d) cerrarFicha(); });
     var fsp = $('fc-espiar'); if (fsp) fsp.addEventListener('click', function () { espiarCiudad(a, this); });
-    var at = $('fc-atacar'); if (at) at.addEventListener('click', function () { sonar('click'); cerrarFicha(); abrirMarcha(a); }); // v7.02: también a las villas se les ataca con la ventana de Marcha
+    var at = $('fc-atacar'); if (at) at.addEventListener('click', function () { var noA = puedeAtacar(a); if (noA) { consejoTemporal(noA); sonar('error'); return; } /* v13.72: si no se puede, la tarjeta se queda y dice por qué */ sonar('click'); cerrarFicha(); abrirMarcha(a); }); // v7.02: también a las villas se les ataca con la ventana de Marcha
     var rf = $('fc-reforzar'); if (rf) rf.addEventListener('click', function () { sonar('click'); cerrarFicha(); cerrarMundo(); abrirEnviarRefuerzo(a.uid, a.nombre); });
     var ft = $('fc-transportar'); if (ft) ft.addEventListener('click', function () { sonar('click'); cerrarFicha(); cerrarMundo(); abrirTransportar(a.uid, a.nombre); });
     var fch = $('fc-chat'); if (fch) fch.addEventListener('click', function () { sonar('click'); cerrarFicha(); cerrarMundo(); abrirPrivado(a.uid, a.nombre); });
@@ -11524,7 +11524,7 @@
     var cd = (estado.cdAtaque || {})[a.uid] || 0;
     if (cd > Date.now() && !estado.dueno) return T('at_espera', { t: fmtTiempo((cd - Date.now()) / 1000) });
     if (!tropas.length && tropasNormales() <= 0) return T('at_sin_tropas');
-    if ((estado.sinAtacarHasta || 0) > Date.now() && !estado.dueno) return T('tel_no_atacar', { t: fmtTiempo((estado.sinAtacarHasta - Date.now()) / 1000) });
+    /* v13.72: mudarse con un portal ya no bloquea los ataques (decisión del dueño) */
     return '';
   }
   function abrirAtaque(a) {
@@ -15451,6 +15451,7 @@ function abrirCompensar() {
     else if (!oleadaActiva && estado.oleada >= 4 && !estado.muralla && !obraMuralla) txt = T('c_muralla');
     var c = $('consejo');
     if (c.textContent !== txt) c.textContent = txt;
+    c.classList.toggle('tk-temp', performance.now() < consejoHasta); /* v13.72: los avisos cortos (p. ej. por qué no puedes atacar) también se ven en el Mundo */
   }
 
   // ------------------------------------------------------------------

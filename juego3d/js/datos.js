@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.71';
+var VERSION_JUEGO = '13.72';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.71","2026-12-10","🤖 Cuenta del dueño: el aviso rojo de la IA ya no tapa el chat; ahora es una etiqueta pequeña abajo a la izquierda que se va en 5 segundos.","🤖 Owner account: the red AI notice no longer covers the chat; now it is a small tag at the bottom left that goes away in 5 seconds."],
+var NOVEDADES_VER = [["13.72","2026-12-10","🌀 Mudarte con un portal ya no te impide atacar: puedes atacar enseguida desde tus coordenadas nuevas. ⚔️ Mundo: si tocas Atacar y no se puede (sin tropas, en espera, protegido, misma alianza…), la tarjeta se queda abierta y sale arriba el motivo. Antes se cerraba sin decir nada.","🌀 Moving with a portal no longer stops you from attacking: you can attack right away from your new coordinates. ⚔️ World: if you tap Attack and it is not allowed (no troops, cooldown, protected, same alliance…), the card stays open and the reason shows at the top. Before it closed without saying anything."],
+["13.71","2026-12-10","🤖 Cuenta del dueño: el aviso rojo de la IA ya no tapa el chat; ahora es una etiqueta pequeña abajo a la izquierda que se va en 5 segundos.","🤖 Owner account: the red AI notice no longer covers the chat; now it is a small tag at the bottom left that goes away in 5 seconds."],
   ["13.70","2026-12-10","📋 Cuenta del dueño: «Ideas del chat» en Ajustes › Dueño. Cada 6 horas la IA lee el chat Global y saca fallos, ideas, quejas, idiomas y lo que gusta, con quién lo dijo. Los jugadores no lo ven.","📋 Owner account: «Chat ideas» in Settings › Owner. Every 6 hours the AI reads the Global chat and lists bugs, ideas, complaints, languages and praise, with who said it. Players do not see it."],
   ["13.69","2026-12-10","🇩🇪 Alemán, parte 3: torneos, alianza, marchas, informes, correo, Azar y los botones de arriba (Mehr, Macht).","🇩🇪 German, part 3: tournaments, alliance, marches, reports, mail, Lucky and the top buttons."],
   ["13.68","2026-12-10","🇩🇪 Alemán, parte 2: descripciones de edificios y tropas, objetos, héroes, investigación, avisos y ayudas.","🇩🇪 German, part 2: building and troop descriptions, items, heroes, research, notices and tips."],
