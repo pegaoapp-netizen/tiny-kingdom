@@ -45,3 +45,4 @@ self.addEventListener('fetch', function (e) {
   // todo lo demás se pide a internet; si no hay conexión, el juego muestra el aviso de Sin conexión
   e.respondWith(fetch(req, url.origin === location.origin ? { cache: 'no-cache' } : undefined));
 });
+/* v13.76: reintento de publicación (la anterior falló en Firebase Hosting) */
