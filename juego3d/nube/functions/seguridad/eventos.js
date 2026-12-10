@@ -4,6 +4,7 @@
    - liq (Liquidación): los puntos los suma SOLO el juez de batallas (combate/resolver.js), como el ranking de Liquidación.
    - ent (Entrenamiento): como el Torneo de Entrenamiento semanal (tropas nuevas que el guardián vio entrar).
    - ali (Alianza): los mismos puntos que el Torneo semanal; gana la alianza que más suma entre todos sus miembros.
+     v13.80: modo 'ent' = puntos como Entrenamiento (poder entrenado); modo 'liq' = los suma el juez de batallas, como Liquidación.
    Premios sin gemas (regla del dueño: las gemas solo en el torneo semanal). */
 const ID = /^ev(liq|ent|ali)[0-9]{8}$/;
 let caches = new WeakMap(); /* una por base de datos (cada servidor/reino tiene sus torneos) */
@@ -11,7 +12,7 @@ function valido(e) { return !!e && ID.test(String(e.id)) && String(e.id).slice(2
 async function lista(db, ahora) {
   const c = caches.get(db); if (c && ahora - c.t < 60000) return c.l;
   const d = await db.collection('config').doc('eventos').get();
-  const l = d.exists && Array.isArray(d.data().lista) ? d.data().lista.filter(valido).map(function (e) { return { id: String(e.id), tipo: e.tipo, ini: +e.ini, fin: +e.fin, mult: [1, 2, 3, 5].indexOf(+e.mult) >= 0 ? +e.mult : 1, extra: String(e.extra || ''), gemas: [0, 100, 300, 500, 1000, 2000].indexOf(+e.gemas) >= 0 ? +e.gemas : 0 }; /* v12.73: premios que elige el dueño */ }) : [];
+  const l = d.exists && Array.isArray(d.data().lista) ? d.data().lista.filter(valido).map(function (e) { return { id: String(e.id), tipo: e.tipo, ini: +e.ini, fin: +e.fin, mult: [1, 2, 3, 5].indexOf(+e.mult) >= 0 ? +e.mult : 1, extra: String(e.extra || ''), gemas: [0, 100, 300, 500, 1000, 2000].indexOf(+e.gemas) >= 0 ? +e.gemas : 0, modo: e.tipo === 'ali' && ['ent', 'liq'].indexOf(e.modo) >= 0 ? e.modo : '' /* v13.80: qué suma la Alianza */ }; /* v12.73: premios que elige el dueño */ }) : [];
   caches.set(db, { t: ahora, l: l }); return l;
 }
 const CAT = { liq: 'Liq', ent: 'E', ali: 'Ali' };

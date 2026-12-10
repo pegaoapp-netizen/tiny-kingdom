@@ -29,6 +29,14 @@
     ali: { ico: '🤝', es: 'Torneo de Alianza', en: 'Alliance Tournament', c1: '#2a5a7a', c2: '#0e2a3a',
       des: ['Gana la alianza que más puntos sume entre todos sus miembros: entrenar (2 por tropa), acelerar (5 cada vez), construir (25 por obra) y atacar (120 por ataque).', 'The alliance whose members score the most wins: train (2 per troop), speed up (5 each time), build (25 per build) and attack (120 per attack).'], unidad: ['puntos', 'points'] }
   };
+  /* v13.80 (dueño: «en alianza que me deje escoger si es de entrenamiento, de liquidación o de lo que sea»): qué suma en el Torneo de Alianza */
+  var MODOS_AL = { '': ['📋', 'De todo', 'Everything'], ent: ['🛡️', 'Entrenamiento', 'Training'], liq: ['⚔️', 'Liquidación', 'Liquidation'] };
+  var DES_AL = { ent: ['Gana la alianza que más poder entrene entre todos sus miembros (como el Torneo de Entrenamiento).', 'The alliance whose members train the most power wins (like the Training Tournament).'],
+    liq: ['Gana la alianza que más tropas enemigas mate entre todos sus miembros atacando (como la Liquidación).', 'The alliance whose members kill the most enemy troops in attacks wins (like Liquidation).'] };
+  function modoDe(e) { return e && e.tipo === 'ali' && MODOS_AL[e.modo] && e.modo ? e.modo : ''; }
+  function desDe(e) { var d = DES_AL[modoDe(e)] || TIPOS[e.tipo].des; return L(d[0], d[1]); }
+  /* ¿estos puntos (de tipo ali = todo, ent = entrenamiento) van a este torneo? */
+  function cuentaEn(e, tipo) { var m = modoDe(e); if (e.tipo === 'ali') return m === '' ? tipo === 'ali' : m === tipo; return e.tipo === tipo; }
   /* premios por el puesto de tu ALIANZA (cada miembro que sumó). El oro y los relojes son los mismos que PREMIO_ORO.Ali de nube/functions/seguridad/guardian.js */
   var PREMIOS_AL = [
     { hasta: 1, oro: 150000, objs: { oro_500k: 5, comida_500k: 5, acel_1h: 10, acel_8h: 2 }, botellas: 30, reliquia: 1200 },
@@ -49,22 +57,26 @@
   var GEMAS = [0, 100, 300, 500, 1000, 2000], GEMAS_PARTE = [1, 0.6, 0.4];
   function gemasDe(e) { return e && GEMAS.indexOf(+e.gemas) >= 0 ? +e.gemas : 0; }
   function multDe(e) { return e && MULTS.indexOf(+e.mult) >= 0 ? +e.mult : 1; }
-  function extraDe(e) { return e && EXTRAS[e.extra] && e.extra ? e.extra : ''; }
+  /* v13.79 (dueño: «que me deje escoger varios premios, y para los tres primeros»): extra = '3|a,b,c' (3| = para el 1.º, 2.º y 3.º; sin él, solo el 1.º).
+     Lo viejo ('acel24', 'ret_x'…) sigue valiendo igual. */
+  function extrasDe(e) { var t = String((e && e.extra) || ''), h = /^3\|/.test(t) ? 3 : 1; return { hasta: h, l: t.replace(/^3\|/, '').split(',').filter(function (k, i, a) { return k && EXTRAS[k] && a.indexOf(k) === i; }).slice(0, 8) }; }
+  function extraDe(e) { return extrasDe(e).l.join(','); }
+  function txtExtras(e) { var x = extrasDe(e); return x.l.map(function (k) { return EXTRAS[k][2].indexOf('<') === 0 ? '🖼️' : EXTRAS[k][2]; }).join('') + ' ' + x.l.map(function (k) { return L(EXTRAS[k][0], EXTRAS[k][1]); }).join(' + ') + (x.hasta === 3 ? L(' al 1.º, 2.º y 3.º', ' for 1st, 2nd and 3rd') : L(' al 1.º', ' for 1st')); }
   function ajustar(p, e, primero) {
     var m = multDe(e), x = extraDe(e), q = JSON.parse(JSON.stringify(p)); delete q.gemas;
     var g = gemasDe(e); if (g && p.hasta <= 3) q.gemas = Math.round(g * GEMAS_PARTE[p.hasta - 1]); /* v12.75 (dueño: «si quiero sacar algún día gemas … yo tener la opción»): solo el podio */
     if (m > 1) { ['oro', 'botellas', 'reliquia', 'insignias', 'templado'].forEach(function (k) { if (q[k]) q[k] = q[k] * m; }); Object.keys(q.objs || {}).forEach(function (k) { q.objs[k] = q.objs[k] * m; }); }
-    if (primero && x) { q.objs = q.objs || {};
+    var ex = extrasDe(e); if (p.hasta <= ex.hasta) ex.l.forEach(function (x) { q.objs = q.objs || {};
       if (x === 'mitico') q.mitico = true; else if (x === 'piezas') q.piezas = (q.piezas || 0) + 3;
       else if (x === 'acel24') q.objs.acel_24h = (q.objs.acel_24h || 0) + 10; else if (x === 'cofres') q.objs.cofre_fichas3 = (q.objs.cofre_fichas3 || 0) + 5;
       else if (x.indexOf('ret_') === 0 && window.OBJETOS && OBJETOS[x]) q.objs[x] = 1; /* v13.11: retrato (no se multiplica) */
-      else if (x.indexOf('o_') === 0 && window.OBJETOS && OBJETOS[x.slice(2)]) q.objs[x.slice(2)] = (q.objs[x.slice(2)] || 0) + 5; /* v13.77 */ }
+      else if (x.indexOf('o_') === 0 && window.OBJETOS && OBJETOS[x.slice(2)]) q.objs[x.slice(2)] = (q.objs[x.slice(2)] || 0) + 5; /* v13.77 */ });
     return q;
   }
   function tablaDe(e) { return tabla(e.tipo).map(function (p, i) { return ajustar(p, e, i === 0); }); }
   function premio(tipo, pos, e) { var t = tabla(tipo), i = 0; while (i < t.length - 1 && pos > t[i].hasta) i++; return ajustar(t[i], e, i === 0); }
-  function txtPremios(e) { if (e.tipo === 'cof') return '🧰 3 + 1'; if (TIPOS[e.tipo].juego) return '🎁 ' + L('Premios ×', 'Prizes ×') + multDe(e); var m = multDe(e), x = extraDe(e), g = gemasDe(e); return '🎁 ' + L('Premios ×', 'Prizes ×') + m + (g ? ' · 💎 ' + g + L(' al 1.º', ' for 1st') : '') + (x ? ' · ' + EXTRAS[x][2] + ' ' + L(EXTRAS[x][0], EXTRAS[x][1]) + L(' al 1.º', ' for 1st') : ''); }
-  function nombre(e) { var c = TIPOS[e.tipo]; return L(c.es, c.en); }
+  function txtPremios(e) { if (e.tipo === 'cof') return '🧰 3 + 1'; if (TIPOS[e.tipo].juego) return '🎁 ' + L('Premios ×', 'Prizes ×') + multDe(e); var m = multDe(e), x = extraDe(e), g = gemasDe(e); return '🎁 ' + L('Premios ×', 'Prizes ×') + m + (g ? ' · 💎 ' + g + L(' al 1.º', ' for 1st') : '') + (x ? ' · ' + txtExtras(e) : ''); }
+  function nombre(e) { var c = TIPOS[e.tipo], m = modoDe(e); return L(c.es, c.en) + (m ? ' · ' + L(MODOS_AL[m][1], MODOS_AL[m][2]) : ''); }
 
   // ---------- la lista de la nube ----------
   var evs = [], leido = 0, cargando = null;
@@ -94,7 +106,7 @@
       if (estadoDe(e, ahora) === 'fin' || mio(e.id).visto) return;
       mio(e.id).visto = 1; cambio = true; var c = TIPOS[e.tipo];
       J().correo('correo', c.ico + ' ' + L('¡Nuevo torneo! ', 'New tournament! ') + nombre(e), L('Torneos', 'Tournaments'),
-        '<p><b>' + esc(nombre(e)) + '</b></p><p>' + esc(L(c.des[0], c.des[1])) + '</p>' + J().informe([[L('Empieza', 'Starts'), esc(fecha(e.ini))], [L('Termina', 'Ends'), esc(fecha(e.fin))]]) +
+        '<p><b>' + esc(nombre(e)) + '</b></p><p>' + esc(desDe(e)) + '</p>' + J().informe([[L('Empieza', 'Starts'), esc(fecha(e.ini))], [L('Termina', 'Ends'), esc(fecha(e.fin))]]) +
         '<p>' + (c.juego ? L('Ábrelo desde Clasificación › Torneos o desde su botón en la pantalla.', 'Open it from Ranking › Tournaments or from its button on screen.') + (multDe(e) > 1 ? ' ' + L('¡Premios ×', 'Prizes ×') + multDe(e) + '!' : '') : L('Míralo en Clasificación › Torneos. ¡Premios para todos los que sumen!', 'See it in Ranking › Tournaments. Prizes for everyone who scores!')) + '</p>');
     });
     Object.keys(d).forEach(function (k) { if (!evs.some(function (e) { return e.id === k; }) && d[k].cob) delete d[k]; }); /* lo viejo se olvida */
@@ -104,7 +116,7 @@
   // ---------- puntos (Entrenamiento y Alianza; Liquidación la suma el servidor) ----------
   var tPub = null, listaLeida = false, pendientes = [];
   function aplicarPendientes() { var l = pendientes; pendientes = []; var hay = false;
-    l.forEach(function (x) { evs.forEach(function (e) { if (e.tipo === x[0] && e.ini <= x[2] && x[2] < e.fin) { mio(e.id).p = (mio(e.id).p || 0) + x[1]; hay = true; } }); });
+    l.forEach(function (x) { evs.forEach(function (e) { if (cuentaEn(e, x[0]) && e.ini <= x[2] && x[2] < e.fin) { mio(e.id).p = (mio(e.id).p || 0) + x[1]; hay = true; } }); });
     if (hay && J()) { J().guardar(); if (!tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 5000); } }
   function sumar(tipo, n) {
     if (!(n > 0) || !J()) return; var ahora = Date.now(), hay = false;
@@ -113,13 +125,13 @@
        te apuntara (el primer envío, hasta 1 min después de abrir) y lo hecho antes de leer la lista de torneos se perdía. Ahora todo cuenta:
        lo de antes de leer la lista espera aquí y el servidor sigue poniendo el tope (su ritmo desde que empezó el torneo). */
     if (!listaLeida) { pendientes.push([tipo, n, ahora]); if (pendientes.length > 500) pendientes.shift(); return; }
-    evs.forEach(function (e) { if (e.tipo === tipo && estadoDe(e, ahora) === 'ya') { mio(e.id).p = (mio(e.id).p || 0) + n; hay = true; } });
+    evs.forEach(function (e) { if (cuentaEn(e, tipo) && estadoDe(e, ahora) === 'ya') { mio(e.id).p = (mio(e.id).p || 0) + n; hay = true; } });
     if (hay && !tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 20000);
   }
   function publicar() {
     if (!uid() || !window.TkSeguridad || !TkSeguridad.puntos) return; var ahora = Date.now(), s = J().estado();
     evs.forEach(function (e) {
-      if (e.tipo === 'liq' || TIPOS[e.tipo].sinTabla || estadoDe(e, ahora) !== 'ya') return; var m = mio(e.id);
+      if (e.tipo === 'liq' || modoDe(e) === 'liq' || TIPOS[e.tipo].sinTabla || estadoDe(e, ahora) !== 'ya') return; /* v13.80: Alianza de Liquidación la suma el servidor */ var m = mio(e.id);
       if (m.reg && m.pub === Math.round(m.p || 0)) return;
       var p = Math.round(m.p || 0);
       TkSeguridad.puntos('torneos', e.id, { nombre: Cuentas.nombrePublico(), puntos: Math.min(1e15, p), alianza: s.alianza || null, actualizado: ahora })
@@ -167,7 +179,7 @@
       var c = TIPOS[e.tipo], st = estadoDe(e, ahora);
       return { id: e.id, nom: nombre(e), ico: c.ico, c1: c.c1, c2: c.c2, punto: st === 'ya', viejo: st === 'fin',
         fin: st === 'ya' ? e.fin : 0, cerrado: st === 'prox' ? L('Empieza ', 'Starts ') + fecha(e.ini) : st === 'fin' ? L('Terminado', 'Finished') : '',
-        sub: (multDe(e) > 1 || extraDe(e) ? txtPremios(e) + ' · ' : '') + L(c.des[0], c.des[1]) };
+        sub: (multDe(e) > 1 || extraDe(e) ? txtPremios(e) + ' · ' : '') + desDe(e) };
     }) };
   }
 
@@ -191,7 +203,7 @@
     }).catch(function () { vista.cargado = true; if (abierto(id)) pintar(e); });
   }
   function abierto(id) { return J().panelAbierto() && vista.id === id && document.getElementById('tkev-vista'); }
-  function misPuntos(e) { var m = mio(e.id); return Math.max(e.tipo === 'liq' ? 0 : Math.round(m.p || 0), vista.mios ? vista.mios.puntos : 0); }
+  function misPuntos(e) { var m = mio(e.id); return Math.max(e.tipo === 'liq' || modoDe(e) === 'liq' ? 0 : Math.round(m.p || 0), vista.mios ? vista.mios.puntos : 0); }
   function pintar(e) {
     var c = TIPOS[e.tipo], st = estadoDe(e), ahora = Date.now(), s = J().estado(), yoTag = s.alianza || '';
     var reloj = st === 'prox' ? [L('Empieza en', 'Starts in'), J().fmtLargo((e.ini - ahora) / 1000)] : st === 'ya' ? [L('Termina en', 'Ends in'), J().fmtLargo((e.fin - ahora) / 1000)] : [L('Terminado', 'Finished'), fecha(e.fin)];
@@ -203,7 +215,7 @@
       : (yoTag ? L('Todo lo que hagas suma para tu alianza [', 'Everything you do scores for your alliance [') + esc(yoTag) + ']. ' + L('Cada miembro que sume se lleva el premio del puesto de la alianza.', 'Every member who scores gets the prize of the alliance place.')
         : L('Únete a una alianza para que tus puntos cuenten.', 'Join an alliance so your points count.'));
     var h = J().volver(c.ico + ' ' + nombre(e)) + '<div id="tkev-vista">' +
-      '<div class="ev-cab"><div class="ev-ico">' + c.ico + '</div><div class="ev-dat"><b>' + esc(nombre(e)) + '</b><small>' + esc(L(c.des[0], c.des[1])) + '</small><div class="ev-reloj"><span>' + reloj[0] + '</span><b>⏳ ' + esc(reloj[1]) + '</b></div></div></div>' +
+      '<div class="ev-cab"><div class="ev-ico">' + c.ico + '</div><div class="ev-dat"><b>' + esc(nombre(e)) + '</b><small>' + esc(desDe(e)) + '</small><div class="ev-reloj"><span>' + reloj[0] + '</span><b>⏳ ' + esc(reloj[1]) + '</b></div></div></div>' +
       '<button class="ev-ver" data-tkev="premios">🎁 ' + (vista.premios ? L('Ocultar premios', 'Hide prizes') : L('Ver premios', 'See prizes')) + '</button>' +
       (vista.premios ? '<div class="tkev-premios">' + (window.TkPremios ? TkPremios.lista(tablaDe(e), J().premiosHTML, L) : '') + '<p class="nota">' + (e.tipo === 'ali' ? L('El puesto es el de tu alianza. Necesitas al menos 1 punto tuyo. ', 'The place is your alliance\'s. You need at least 1 point of your own. ') : L('Necesitas al menos 1 punto. ', 'You need at least 1 point. ')) + L('El premio llega solo cuando entras después de que termine. Sin gemas.', 'The prize arrives when you log in after it ends. No gems.') + '</p></div>' : '') +
       '<div class="ev-tuyo"><small>' + L('Tus puntos: ', 'Your points: ') + num(misP) + ' ' + L(c.unidad[0], c.unidad[1]) + '</small>' + (miPr ? '<span class="chip">🪙 ' + num(miPr.oro) + (miPr.botellas ? ' · 🧪 ' + miPr.botellas : '') + '</span>' : '') + '<p class="nota">' + nota + '</p></div>';
@@ -230,14 +242,17 @@
     if (form.tipo === 'cof') return '<p class="nota">🧰 ' + L('Aquí no hay tabla: cada jugador que compre 3 Cofres de fichas grandes (229 💎 cada uno) recibe 1 gratis cuando termina la oferta, y así cada 3.', 'No standings here: every player who buys 3 Large token chests (229 💎 each) gets 1 free right away, and so on every 3.') + '</p>';
     return '<b>' + L('4. Premios', '4. Prizes') + '</b><small class="nota">' + L('Tamaño (oro, aceleradores, cofres, botellas…).', 'Size (gold, speed-ups, chests, flasks…).') + '</small><div class="tkev-tipos tkev-dias">' + MULTS.map(function (m) { return '<button data-tkev="mult" data-m="' + m + '" class="' + (form.mult === m ? 'activo' : '') + '">' + (m === 1 ? L('Normal', 'Normal') : '×' + m) + '</button>'; }).join('') + '</div>' +
       '<small class="nota">💎 ' + L('Gemas para el podio (el 2.º lleva el 60 % y el 3.º el 40 %)', 'Gems for the podium (2nd gets 60 %, 3rd 40 %)') + (form.tipo === 'ali' ? L(' · en Alianza, cada miembro de esas alianzas', ' · in Alliance, every member of those alliances') : '') + '</small><div class="tkev-tipos tkev-dias">' + GEMAS.map(function (g) { return '<button data-tkev="gemas" data-g="' + g + '" class="' + (form.gemas === g ? 'activo' : '') + '">' + (g ? '💎 ' + g : L('Sin gemas', 'No gems')) + '</button>'; }).join('') + '</div>' +
-      '<small class="nota">' + L('Premio especial para el 1.º', 'Special prize for 1st place') + (form.tipo === 'ali' ? L(' (cada miembro de la alianza ganadora)', ' (every member of the winning alliance)') : '') + '</small><div class="tkev-tipos tkev-extras">' + Object.keys(EXTRAS).map(function (k) { return '<button data-tkev="extra" data-x="' + k + '" class="' + (form.extra === k ? 'activo' : '') + '"><i>' + (EXTRAS[k][3] || EXTRAS[k][2]) + '</i><span>' + esc(L(EXTRAS[k][0], EXTRAS[k][1])) + '</span></button>'; }).join('') + '</div>' +
-      '<p class="nota">' + L('El 1.º gana: ', '1st place wins: ') + esc(resumen(premio(form.tipo, 1, form))) + '</p>';
+      '<small class="nota">' + L('Premios especiales: toca los que quieras (puedes marcar varios, hasta 8)', 'Special prizes: tap the ones you want (several allowed, up to 8)') + (form.tipo === 'ali' ? L(' · cada miembro de la alianza', ' · every member of the alliance') : '') + '</small>' +
+      '<div class="tkev-tipos tkev-dias">' + [['1', L('🥇 Solo el 1.º', '🥇 1st only')], ['3', L('🥇🥈🥉 1.º, 2.º y 3.º', '🥇🥈🥉 1st, 2nd and 3rd')]].map(function (o) { return '<button data-tkev="extra-para" data-h="' + o[0] + '" class="' + (String(extrasDe(form).hasta) === o[0] ? 'activo' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="tkev-tipos tkev-extras">' + Object.keys(EXTRAS).map(function (k) { var exS = extrasDe(form).l; return '<button data-tkev="extra" data-x="' + k + '" class="' + ((k ? exS.indexOf(k) >= 0 : !exS.length) ? 'activo' : '') + '"><i>' + (EXTRAS[k][3] || EXTRAS[k][2]) + '</i><span>' + esc(L(EXTRAS[k][0], EXTRAS[k][1])) + '</span></button>'; }).join('') + '</div>' +
+      '<p class="nota">' + L('El 1.º gana: ', '1st place wins: ') + esc(resumen(premio(form.tipo, 1, form))) + '</p>' +
+      (extrasDe(form).hasta === 3 ? '<p class="nota">' + L('El 2.º gana: ', '2nd place wins: ') + esc(resumen(premio(form.tipo, 2, form))) + '</p><p class="nota">' + L('El 3.º gana: ', '3rd place wins: ') + esc(resumen(premio(form.tipo, 3, form))) + '</p>' : '');
   }
   /* v13.07: ventana de la Ruleta / Azar Premium cuando todavía no empieza o ya terminó */
   function pintarJuego(e) {
     var c = TIPOS[e.tipo], st = estadoDe(e), ahora = Date.now();
     var reloj = st === 'prox' ? [L('Empieza en', 'Starts in'), J().fmtLargo((e.ini - ahora) / 1000)] : [L('Terminado', 'Finished'), fecha(e.fin)];
-    J().abrirPanel('🏆 ' + L('Torneos', 'Tournaments'), J().volver(c.ico + ' ' + nombre(e)) + '<div id="tkev-vista"><div class="ev-cab"><div class="ev-ico">' + c.ico + '</div><div class="ev-dat"><b>' + esc(nombre(e)) + '</b><small>' + esc(L(c.des[0], c.des[1])) + '</small><div class="ev-reloj"><span>' + reloj[0] + '</span><b>⏳ ' + esc(reloj[1]) + '</b></div></div></div>' +
+    J().abrirPanel('🏆 ' + L('Torneos', 'Tournaments'), J().volver(c.ico + ' ' + nombre(e)) + '<div id="tkev-vista"><div class="ev-cab"><div class="ev-ico">' + c.ico + '</div><div class="ev-dat"><b>' + esc(nombre(e)) + '</b><small>' + esc(desDe(e)) + '</small><div class="ev-reloj"><span>' + reloj[0] + '</span><b>⏳ ' + esc(reloj[1]) + '</b></div></div></div>' +
       (multDe(e) > 1 ? '<p class="nota">🎁 ' + L('Cada premio sale ×', 'Every prize comes ×') + multDe(e) + '</p>' : '') + '</div>');
   }
   /* v13.07: para juego.js: ¿hay una Ruleta / Azar Premium del dueño abierta ahora? */
@@ -250,7 +265,7 @@
     var c = TIPOS.cof, st = estadoDe(e), ahora = Date.now(), m = mio(e.id), n = m.compras || 0, falta = 3 - (n % 3);
     var reloj = st === 'prox' ? [L('Empieza en', 'Starts in'), J().fmtLargo((e.ini - ahora) / 1000)] : st === 'ya' ? [L('Termina en', 'Ends in'), J().fmtLargo((e.fin - ahora) / 1000)] : [L('Terminado', 'Finished'), fecha(e.fin)];
     J().abrirPanel('🏆 ' + L('Torneos', 'Tournaments'), J().volver(c.ico + ' ' + nombre(e)) + '<div id="tkev-vista">' +
-      '<div class="ev-cab"><div class="ev-ico">' + c.ico + '</div><div class="ev-dat"><b>' + esc(nombre(e)) + '</b><small>' + esc(L(c.des[0], c.des[1])) + '</small><div class="ev-reloj"><span>' + reloj[0] + '</span><b>⏳ ' + esc(reloj[1]) + '</b></div></div></div>' +
+      '<div class="ev-cab"><div class="ev-ico">' + c.ico + '</div><div class="ev-dat"><b>' + esc(nombre(e)) + '</b><small>' + esc(desDe(e)) + '</small><div class="ev-reloj"><span>' + reloj[0] + '</span><b>⏳ ' + esc(reloj[1]) + '</b></div></div></div>' +
       '<div class="ev-tuyo"><small>' + L('Has comprado: ', 'You bought: ') + n + ' · ' + (st === 'fin' ? L('regalados: ', 'free: ') + (m.gratis || 0) : L('regalos al terminar: ', 'free at the end: ') + Math.max(0, Math.floor(n / 3) - (m.gratis || 0))) + '</small>' +
       (st === 'ya' ? '<p class="nota">' + L('Te faltan ', 'You need ') + falta + L(' para el siguiente gratis. Los cofres de regalo te llegan cuando termina la oferta.', ' more for the next free one. Free chests arrive when the deal ends.') + '</p>' : '') +
       '<p class="nota">' + L('Cómpralos en la Tienda › Varios › Cofre de fichas grande (229 💎). Cuentan solo los que compres mientras dure la oferta.', 'Buy them in Shop › Misc › Large token chest (229 💎). Only those bought while the deal lasts count.') + '</p>' +
@@ -289,7 +304,8 @@
       (srv ? ' <b>' + L('Servidor: ', 'Server: ') + esc(srv) + '</b>' : '') + '</p>' +
       '<div class="carta"><b>' + L('1. Tipo de torneo', '1. Tournament type') + '</b><div class="tkev-tipos">' + Object.keys(TIPOS).map(function (k) { var c = TIPOS[k];
         return '<button data-tkev="tipo" data-t="' + k + '" class="' + (form.tipo === k ? 'activo' : '') + '"><i>' + c.ico + '</i><span>' + esc(L(c.es, c.en).replace(/^Torneo de /, '')) + '</span></button>'; }).join('') + '</div>' +
-      '<small class="nota">' + esc(L(TIPOS[form.tipo].des[0], TIPOS[form.tipo].des[1])) + '</small>' +
+      (form.tipo === 'ali' ? '<small class="nota">' + L('¿Qué suma puntos?', 'What scores points?') + '</small><div class="tkev-tipos">' + Object.keys(MODOS_AL).map(function (k) { var o = MODOS_AL[k]; return '<button data-tkev="modo" data-m="' + k + '" class="' + ((form.modo || '') === k ? 'activo' : '') + '"><i>' + o[0] + '</i><span>' + L(o[1], o[2]) + '</span></button>'; }).join('') + '</div>' : '') +
+      '<small class="nota">' + esc(desDe({ tipo: form.tipo, modo: form.modo })) + '</small>' +
       '<b>' + L('2. Empieza', '2. Starts') + '</b><div class="tkev-fila"><input type="datetime-local" id="tkev-ini" value="' + aLocal(ini) + '"><button data-tkev="ahora">' + L('Ahora', 'Now') + '</button></div>' +
       '<b>' + L('3. Dura', '3. Lasts') + '</b><div class="tkev-tipos tkev-dias">' + DURAS.map(function (h) { return '<button data-tkev="horas" data-h="' + h + '" class="' + (form.horas === h ? 'activo' : '') + '">' + txtDura(h) + '</button>'; }).join('') + '</div>' +
       seccionPremios() +
@@ -315,7 +331,8 @@
     var v = (document.getElementById('tkev-ini') || {}).value, ini = v ? new Date(v).getTime() : Date.now();
     if (!(ini > 0)) { J().consejo(L('Elige el día y la hora.', 'Pick the day and time.')); return; }
     if (ini < Date.now() - 300000) { J().consejo(L('Esa hora ya pasó. Toca «Ahora» o elige otra.', 'That time has passed. Tap «Now» or pick another.')); return; }
-    ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.horas * 3600000, mult: form.mult, extra: TIPOS[form.tipo].sinTabla ? '' : form.extra, gemas: TIPOS[form.tipo].sinTabla ? 0 : form.gemas };
+    ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.horas * 3600000, mult: form.mult, extra: TIPOS[form.tipo].sinTabla || !extrasDe(form).l.length ? '' : (extrasDe(form).hasta === 3 ? '3|' : '') + extrasDe(form).l.join(','), gemas: TIPOS[form.tipo].sinTabla ? 0 : form.gemas };
+    if (form.tipo === 'ali' && MODOS_AL[form.modo] && form.modo) e.modo = form.modo; /* v13.80 */
     var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n' + txtPremios(e) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
     if (!window.confirm(txt)) return;
     sacando = true; J().consejo('⏳ ' + L('Sacando el torneo… espera un momento.', 'Releasing the tournament… please wait.')); /* v12.93 (dueño: «se tardó y no reaccionó y le volví a dar»): se ve que está trabajando */
@@ -345,9 +362,13 @@
     else if (a === 'pag') { vista.pag = +b.getAttribute('data-p') || 0; var e2 = evs.filter(function (x) { return x.id === vista.id; })[0]; if (e2) pintar(e2); }
     else if (a === 'tipo') { form.tipo = b.getAttribute('data-t'); guardarIni(); pintarDueno(); }
     else if (a === 'horas') { form.horas = DURAS.indexOf(+b.getAttribute('data-h')) >= 0 ? +b.getAttribute('data-h') : 72; guardarIni(); pintarDueno(); }
+    else if (a === 'modo') { form.modo = MODOS_AL[b.getAttribute('data-m')] ? b.getAttribute('data-m') : ''; guardarIni(); pintarDueno(); }
     else if (a === 'gemas') { form.gemas = +b.getAttribute('data-g') || 0; guardarIni(); pintarDueno(); }
     else if (a === 'mult') { form.mult = +b.getAttribute('data-m') || 1; guardarIni(); pintarDueno(); }
-    else if (a === 'extra') { form.extra = b.getAttribute('data-x') || ''; guardarIni(); pintarDueno(); }
+    else if (a === 'extra') { var kx = b.getAttribute('data-x') || '', ex = extrasDe(form); /* v13.79: se marcan y desmarcan varios */
+      if (!kx) ex.l = []; else if (ex.l.indexOf(kx) >= 0) ex.l = ex.l.filter(function (y) { return y !== kx; }); else if (ex.l.length < 8) ex.l.push(kx);
+      form.extra = (ex.hasta === 3 ? '3|' : '') + ex.l.join(','); guardarIni(); pintarDueno(); }
+    else if (a === 'extra-para') { var ex2 = extrasDe(form); form.extra = (b.getAttribute('data-h') === '3' ? '3|' : '') + ex2.l.join(','); guardarIni(); pintarDueno(); }
     else if (a === 'ahora') { form.ini = Date.now(); pintarDueno(); }
     else if (a === 'sacar') sacar();
     else if (a === 'premiosjuegos') { if (J().abrirPremiosJuegos) J().abrirPremiosJuegos(); }

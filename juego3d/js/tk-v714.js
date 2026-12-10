@@ -54,6 +54,8 @@
     'html body #mision#mision *, html body.tema-oscuro #mision#mision, html body.tema-oscuro #mision#mision * { color: #ffffff !important; text-shadow: 0 1px 2px #000 !important; }',
     /* v13.21 (dueño: «la barra roja de la tarea no para de parpadear, tiene que quedarse fija»): el desenfoque de fondo (backdrop-filter de oscuro.css)
        sobre el mapa 3D, que se dibuja sin parar, hacía que en el iPhone la barra se viera más clara y más oscura todo el tiempo. Ya es de color sólido: sin desenfoque y sin latido */
+    /* v13.81 (dueño: «sigue parpadeando… si quieres quítalo de ahí»): la barra de la misión ya no sale en la pantalla; la misión se cobra en Misiones (_guia) */
+    'html body #mision#mision, html body #mision#mision.listo { display: none !important; }',
     'html body #mision#mision, html body #mision#mision.listo { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; transform: none !important; }',
     'html body #dock-procesos .dk-txt { color: #e6d5b8 !important; font-weight: 700 !important; text-shadow: 0 1px 2px #000; }',
     // v7.37: barra de recursos más clara (cada recurso en su placa de madera, números grandes) y tarjetas de las ventanas con relieve

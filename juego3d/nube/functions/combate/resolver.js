@@ -153,7 +153,8 @@ function armarInforme(sim, ataque, esp, multA, multD) {
 
 /* Lo hace UNA vez: en una transacción, si nadie lo resolvió ya. Devuelve el ataque resuelto (o el que ya estaba). */
 async function resolverEnTransaccion(db, id, ahora, uid) {
-  const evLiq = await EVS.activos(db, ahora, 'liq').catch(function () { return []; }); /* v12.72 */
+  const evLiq = (await EVS.activos(db, ahora, 'liq').catch(function () { return []; })) /* v12.72 */
+    .concat((await EVS.activos(db, ahora, 'ali').catch(function () { return []; })).filter(function (e) { return e.modo === 'liq'; })); /* v13.80: Alianza de Liquidación */
   const ref = db.collection('ataques').doc(id);
   return db.runTransaction(async function (t) {
     const d = await t.get(ref);

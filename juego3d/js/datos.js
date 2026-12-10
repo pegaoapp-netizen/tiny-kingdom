@@ -4,14 +4,17 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.78';
+var VERSION_JUEGO = '13.81';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.78","2026-12-10","🏰 Batallas: ahora la muralla cae primero. Mientras las defensas de la muralla sigan en pie, el atacante solo puede pegarle a la muralla (también el poder de su héroe); tus tropas disparan desde detrás sin recibir golpes. Cuando cae entera, empieza a tocar tus tropas.","🏰 Battles: the wall now falls first. While the wall defenses stand, the attacker can only hit the wall (his hero power too); your troops shoot from behind without being hit. Once it falls completely, he starts hitting your troops."],
+var NOVEDADES_VER = [["13.81","2026-12-10","📜 La barra roja de la misión ya no sale en la pantalla (parpadeaba en el iPhone). Las misiones siguen en el botón de Misiones.","📜 The red quest bar no longer shows on screen (it flickered on iPhone). Quests are still in the Quests button."],
+  ["13.80","2026-12-10","🤝 Torneo de Alianza: el dueño elige qué suma puntos — De todo, Entrenamiento (poder entrenado) o Liquidación (tropas enemigas que matas atacando).","🤝 Alliance Tournament: the owner picks what scores — Everything, Training (power trained) or Liquidation (enemy troops you kill attacking)."],
+  ["13.79","2026-12-10","🏆 Torneos del dueño: en «Premios especiales» se pueden marcar varios a la vez (hasta 8) y elegir si son solo para el 1.º o para el 1.º, 2.º y 3.º.","🏆 Owner tournaments: several special prizes can be picked at once (up to 8), for 1st only or for 1st, 2nd and 3rd."],
+  ["13.78","2026-12-10","🏰 Batallas: ahora la muralla cae primero. Mientras las defensas de la muralla sigan en pie, el atacante solo puede pegarle a la muralla (también el poder de su héroe); tus tropas disparan desde detrás sin recibir golpes. Cuando cae entera, empieza a tocar tus tropas.","🏰 Battles: the wall now falls first. While the wall defenses stand, the attacker can only hit the wall (his hero power too); your troops shoot from behind without being hit. Once it falls completely, he starts hitting your troops."],
   ["13.77","2026-12-10","👑 Cuenta del dueño: en Regalar hay una sección 🎒 Objetos con TODOS los objetos del juego (también los potenciadores de defensa nuevos), y en los torneos que saca el dueño se pueden poner de premio especial para el 1.º.","👑 Owner account: Gift has a 🎒 Items section with EVERY item in the game (also the new defense boosts), and owner tournaments can give them as the special prize for 1st place."],
   ["13.76","2026-12-10","💬 Chat: el numerito rojo del botón del chat se quita en cuanto abres el chat (antes seguía en 9+ aunque ya lo hubieras leído).","💬 Chat: the red number on the chat button clears as soon as you open the chat (before it stayed at 9+ even after reading)."],
   ["13.75","2026-12-10","🏆 Los potenciadores de defensa más fuertes (Fortaleza eterna +100 % y Corazón de titán +130 %) ya no se venden: se ganan en los torneos (del 1.º al 10.º en el semanal y del 1.º al 5.º en los demás).","🏆 The strongest defense boosts (Eternal fortress +100% and Titan heart +130%) are no longer sold: you win them in tournaments (1st–10th in the weekly one and 1st–5th in the others)."],

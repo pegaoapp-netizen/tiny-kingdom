@@ -307,7 +307,8 @@ async function puntos(db, uid, correo, datos, ahora) {
   if (!esEv && (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id))) no('invalid-argument', 'Clasificación no válida.');
   const pe = esEv ? await Eventos.periodo(db, id, ahora) : periodo(col, id, ahora); if (!pe || (pe.fin < ahora - (esEv ? 600000 : DIA_MS))) no('failed-precondition', 'Esa clasificación ya terminó.');
   if (esEv && pe.ini > ahora) no('failed-precondition', 'Ese torneo todavía no empieza.');
-  if (esEv && pe.cat === 'Liq') no('failed-precondition', 'Los puntos de Liquidación los suma el servidor.');
+  if (esEv && (pe.cat === 'Liq' || (pe.cat === 'Ali' && pe.ev && pe.ev.modo === 'liq'))) no('failed-precondition', 'Los puntos de Liquidación los suma el servidor.');
+  const catP = pe.cat === 'Ali' ? (pe.ev && pe.ev.modo === 'ent' ? 'E' : 'Main') : pe.cat; /* v13.80: la Alianza de Entrenamiento cuenta como el Entrenamiento */
   const pide = Math.max(0, Math.min(1e15, Math.floor(+x.puntos || 0)));
   const refL = db.collection('seguridad').doc(uid), refP = db.collection(col).doc(id).collection('puntos').doc(uid);
   return db.runTransaction(async function (t) {
@@ -317,7 +318,7 @@ async function puntos(db, uid, correo, datos, ahora) {
     /* la primera vez en este periodo: lo que ya tenía publicado vale hasta lo que da el ritmo desde que empezó */
     const ini = pe.ini != null ? Math.min(ahora, pe.ini) : (L.creado || ahora - 7 * DIA_MS);
     let pt = L.pt[k]; if (!pt) pt = { p: 0, ev: Object.assign({}, L.ev), pm: L.poderMax || 0, t: Math.max(ini, ahora - 14 * DIA_MS) };
-    const ritmo = A['pts' + (pe.cat === 'Ali' ? 'Main' : pe.cat)] || 0, permitido = pt.p + ptsDe(pe.cat, resta(L.ev, pt.ev), (L.poderMax || 0) - (pt.pm || 0)) + ritmo * Math.max(0, ahora - pt.t) / 3600000;
+    const ritmo = A['pts' + catP] || 0, permitido = pt.p + ptsDe(catP, resta(L.ev, pt.ev), (L.poderMax || 0) - (pt.pm || 0)) + ritmo * Math.max(0, ahora - pt.t) / 3600000;
     let vale = pide;
     if (!dueno && pide > permitido + 1) { incidencia(t, db, L, uid, x.nombre, ahora, 'puntos', col + ' ' + id + ': pidió ' + pide + ' puntos (lo posible: ' + Math.floor(permitido) + ')', pide > permitido * 2 + 1000);
       if (aplicar || pt.fijo) vale = Math.floor(permitido); } /* v13.28: «fijo» = el dueño le corrigió los puntos; se recorta aunque esté en Observar */
@@ -394,7 +395,8 @@ async function puesto(db, uid, correo, datos, ahora) {
     if (tabla) { const f = tabla.find(function (q) { return pos <= q[0]; }) || tabla[tabla.length - 1]; cr = { rec: { oro: f[1] }, obj: typeof f[2] === 'string' ? { [f[2]]: 1 } : Object.assign({}, f[2] || {}) };
       if (pe.cat === 'Main' && pos <= 3 && res.puntos >= MIN_GEMAS_TORNEO) cr.gemas = GEMAS_PODIO[pos - 1];
       if (pe.ev) { const m = pe.ev.mult || 1; cr.rec.oro = cr.rec.oro * m; Object.keys(cr.obj).forEach(function (q) { cr.obj[q] = cr.obj[q] * m; }); /* v12.73: el dueño eligió el tamaño (sin gemas) */
-        if (pos === 1 && pe.ev.extra === 'acel24') cr.obj.acel_24h = (cr.obj.acel_24h || 0) + 10; delete cr.gemas;
+        const exT = String(pe.ev.extra || ''), exH = /^3\|/.test(exT) ? 3 : 1; /* v13.79: varios premios especiales y, si empieza por «3|», también para el 2.º y el 3.º */
+        if (pos <= exH && exT.replace(/^3\|/, '').split(',').indexOf('acel24') >= 0) cr.obj.acel_24h = (cr.obj.acel_24h || 0) + 10; delete cr.gemas;
         if (pe.ev.gemas > 0 && pos <= 3) cr.gemas = Math.round(pe.ev.gemas * [1, 0.6, 0.4][pos - 1]); /* v12.75 (dueño cambió la regla): gemas del podio que él eligió */ } }
     sumarCredito(L, cr, 'premio ' + col + ' ' + id + ' #' + pos, ahora);
     L.premios[k] = { pos: pos, t: ahora }; Object.keys(L.premios).forEach(function (q) { if (ahora - (L.premios[q].t || 0) > 60 * DIA_MS) delete L.premios[q]; });
