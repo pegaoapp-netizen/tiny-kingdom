@@ -16587,12 +16587,17 @@ function abrirCompensar() {
     // si cambió de hermandad, deja el canal viejo
     Object.keys(chat.escucha).forEach(function (c) { if (c !== 'global' && c !== canalAlianza() && c !== canalMando() && !(chat.pv && c === chat.pv.canal)) { try { chat.escucha[c](); } catch (e) {} delete chat.escucha[c]; delete chat.msgs[c]; } });
   }
-  function nuevosEn(c) {
-    var l = chat.msgs[c] || [], v = chat.visto[c] || 0, yo = hayCuenta() ? Cuentas.usuario().uid : '';
+  function nuevosEn(c, desde) {
+    var l = chat.msgs[c] || [], v = Math.max(chat.visto[c] || 0, desde || 0), yo = hayCuenta() ? Cuentas.usuario().uid : '';
     return l.filter(function (m) { return m.fecha > v && m.uid !== yo && bloqueados().indexOf(m.uid) < 0; }).length;
   }
+  /* v13.76 (dueño: «a la vez que yo abra el chat, ya se tienen que quitar los números»): el numerito del botón del chat solo cuenta lo que llegó
+     DESPUÉS de la última vez que abriste el chat. Dentro, cada pestaña sigue marcando lo suyo sin leer. */
+  function burbujaChat() { if (chat.burbuja == null) { try { chat.burbuja = +localStorage.getItem('tk_chat_burbuja') || 0; } catch (e) { chat.burbuja = 0; } } return chat.burbuja; }
+  function chatAbiertoAhora() { chat.burbuja = Date.now(); try { localStorage.setItem('tk_chat_burbuja', String(chat.burbuja)); } catch (e) {} }
   function actualizarBadgeChat() {
-    var n = nuevosEn('global') + (canalAlianza() ? nuevosEn(canalAlianza()) : 0) + (canalMando() ? nuevosEn(canalMando()) : 0) + nuevosPrivados();
+    if (panelActual && panelActual.tipo === 'chat' && !$('panel').classList.contains('oculto')) chatAbiertoAhora(); /* v13.76 */
+    var bz = burbujaChat(), n = nuevosEn('global', bz) + (canalAlianza() ? nuevosEn(canalAlianza(), bz) : 0) + (canalMando() ? nuevosEn(canalMando(), bz) : 0) + (chat.privados || []).filter(function (c) { return c.nuevo && (+c.fecha || 0) > bz && bloqueados().indexOf(c.uid) < 0; }).length;
     ponerBadge('badge-chat', n ? (n > 9 ? '9+' : n) : '');
   }
   function marcarVistoChat(c) {
@@ -16605,6 +16610,7 @@ function abrirCompensar() {
   function esPv(c) { return c === 'pv' || String(c).indexOf('pv_') === 0; }
   function abrirPanelChat(canal) {
     if (canal) chat.canal = canal;
+    chatAbiertoAhora(); setTimeout(actualizarBadgeChat, 0); /* v13.76: al abrir el chat se quita el numerito del botón */
     if (!esPv(chat.canal) && chat.canal !== 'global' && !canalAlianza()) chat.canal = 'al';
     if (esMando(chat.canal) && chat.canal !== canalMando()) chat.canal = canalAlianza() || 'al';
     var html = '<div class="subtabs chat-tabs">' + [['global', L('Global', 'Global'), nuevosEn('global')], ['al', L('Alianza', 'Alliance'), (canalAlianza() ? nuevosEn(canalAlianza()) : 0) + (canalMando() ? nuevosEn(canalMando()) : 0)], ['pv', L('Privado', 'Private'), nuevosPrivados()]].map(function (p) {
