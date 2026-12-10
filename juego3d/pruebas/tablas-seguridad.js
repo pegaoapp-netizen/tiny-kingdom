@@ -23,7 +23,7 @@ function generar() {
   function t(d) { return { costo: (d.costo || []).slice(), madera: (d.madera || []).slice(), piedra: (d.piedra || []).slice(), tiempo: (d.tiempo || []).slice() }; }
   Object.keys(X.EDIFICIOS).forEach(function (k) { o.ed[k] = t(X.EDIFICIOS[k]); });
   o.cas = t(X.MEJORA_CASTILLO); o.mur = t(X.MURALLA);
-  o.ritmo = { clave: X.RITMO_OBRAS.clave, desde: X.RITMO_OBRAS.desde, hasta: X.RITMO_OBRAS.hasta, tiempo: X.RITMO_OBRAS.tiempo }; /* v13.54: obras 8–15 más rápidas si el servidor lo tiene encendido */
+  o.ritmo = { clave: X.RITMO_OBRAS.clave, desde: X.RITMO_OBRAS.desde, hasta: X.RITMO_OBRAS.hasta, tiempo: X.RITMO_OBRAS.tiempo, porNivel: X.RITMO_OBRAS.porNivel || {} }; /* v13.54: obras 8–15 más rápidas si el servidor lo tiene encendido */
   for (var L = 1; L <= 60; L++) { var r = X.costoInvestigacion(L) || {}; o.inv.costo.push({ oro: r.oro || 0, comida: r.comida || 0, madera: r.madera || 0, piedra: r.piedra || 0, hierro: r.hierro || 0 }); }
   return JSON.stringify(o);
 }

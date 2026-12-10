@@ -21,7 +21,7 @@ function n0(v) { v = Math.floor(+v); return isFinite(v) && v > 0 ? v : 0; }
 function tabla(clave, tipo) { return clave === 'cas' ? T.cas : clave === 'mur' ? T.mur : T.ed[tipo] || null; }
 function tiempoBase(clave, tipo, nivel) { if (clave.indexOf('i:') === 0) return +T.inv.tiempo[Math.min(nivel, T.inv.tiempo.length - 1)] || 0; const d = tabla(clave, tipo); return d ? +d.tiempo[nivel - 1] || 0 : 0; }
 /* v13.54: con «ritmo-obras» encendido en el servidor (A.ritmo), las obras de los niveles desde–hasta tardan menos (no la investigación) */
-function factorRitmo(clave, nivel, A) { const R = T.ritmo; return A && A.ritmo && R && clave.indexOf('i:') !== 0 && nivel >= R.desde && nivel <= R.hasta ? R.tiempo : 1; }
+function factorRitmo(clave, nivel, A) { const R = T.ritmo; return A && A.ritmo && R && clave.indexOf('i:') !== 0 && nivel >= R.desde && nivel <= R.hasta ? ((R.porNivel && R.porNivel[nivel]) || R.tiempo) : 1; }
 function tiempoMin(clave, tipo, nivel, A) { return tiempoBase(clave, tipo, nivel) * factorRitmo(clave, nivel, A) * (1 - (clave.indexOf('i:') === 0 ? BONO_INV_MAX : BONO_OBRAS_MAX)); }
 function coste(clave, tipo, nivel) {
   if (clave.indexOf('i:') === 0) { const c = T.inv.costo[nivel - 1] || {}; return { monedas: c.oro || 0, comida: c.comida || 0, madera: c.madera || 0, piedra: c.piedra || 0, hierro: c.hierro || 0 }; }
