@@ -249,3 +249,4 @@ async function unaPasada(db, ahora, op) {
 }
 
 module.exports = { armarInforme: armarInforme, decidir: decidir, resolverEnTransaccion: resolverEnTransaccion, resolverPendientes: resolverPendientes, MOTOR_V2: MOTOR_V2 };
+/* v13.78: reintento de publicación de funciones (la anterior falló en Google) */
