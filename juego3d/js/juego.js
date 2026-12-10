@@ -12081,6 +12081,7 @@
     listo: function () { return !enMenu && !!(estado && estado.mochila); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'retratos' }); } };
   /* v13.33: lo que necesita tk-muralla.js (defensas de muralla) */
   function puntosTropasInv(n, pw) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n, pw != null ? Math.max(0, Math.round(+pw || 0)) : null); sumarTemporada('entrenar', n, 1); ptsTropasYa(); } /* v13.43 (dueño): las tropas que sacas del Inventario cuentan en los torneos como entrenadas */
+  window.__tkJug = { L: L, num: formatoNumero, dueno: function () { return esCuentaDueno(); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'jugadores' }); } }; /* v13.53: js/tk-jugadores.js */
   window.__tkBru = { hasta: function () { return estado.nieblaHasta || 0; }, poner: function (t) { estado.nieblaHasta = t; guardar(true); publicarAldea(true); }, pagar: pagar, hayCuenta: hayCuenta, sonar: sonar, consejo: consejoTemporal, L: L,
     repintar: function () { if (panelActual && panelActual.tipo === 'vigia') pintarVigia(); else if (panelActual && panelActual.tipo === 'edificio' && document.querySelector('#panel .tbr-carta')) reabrirPanel(); } }; /* v13.41: Manto de Bruma (js/tk-bruma.js) */
   window.__tkMur = { muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
@@ -14841,6 +14842,7 @@ function abrirCompensar() {
         ajBtn('dueno-oleada', '⚔️ ' + T('saltar_oleada'), 'aj-suave') +
         ajBtn('dueno-max', T('todo_max'), 'aj-suave') +
         ajBtn('dueno-obras', '🔨 ' + L('Terminar todas las obras', 'Finish all builds'), 'aj-suave') +
+        (esCuentaDueno() ? ajBtn('dueno-jugadores', '👥 ' + L('Cuántos jugadores hay', 'How many players'), 'aj-suave') : '') + /* v13.53 */
         (esCuentaDueno() ? ajBtn('dueno-regalar', '🎁 ' + L('Regalar a un jugador', 'Gift a player'), 'aj-suave') : '') +
         ajBtn('dueno-salir', T('salir_dueno'), 'aj-rojo') + '</div>');
     }
@@ -14861,6 +14863,7 @@ function abrirCompensar() {
     if (a === 'tr-ir-camp') { sonar('click'); irACampamentoCercano(); return; }
     if (a === 'tr-ir-campos') { sonar('click'); irAVista('campos'); consejoTemporal(L('Toca un campo listo para recogerlo.', 'Tap a ready field to collect it.')); return; }
     if (a === 'tr-ir-tropas') { sonar('click'); cerrarPanel(); abrirPanelTropas(); return; }
+    if (a === 'dueno-jugadores') { sonar('click'); if (window.TkJugadores) setTimeout(function () { TkJugadores.abrir(); }, 0); return; } /* v13.53 */
     if (a === 'dueno-regalar') { sonar('click'); rgElegido = null; rgLista = []; abrirRegalar(); return; }
     if (a === 'rg-buscar') { sonar('click'); buscarParaRegalo(); return; }
     if (a === 'rg-elegir') { sonar('click'); rgElegido = { uid: b.getAttribute('data-uid'), nombre: b.getAttribute('data-nombre') }; var bq = $('rg-busca') ? $('rg-busca').value : ''; abrirRegalar(); if ($('rg-busca')) $('rg-busca').value = bq; return; }
