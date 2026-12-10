@@ -7,7 +7,7 @@ var vm = require('vm'), fs = require('fs'), path = require('path');
 var RAIZ = path.join(__dirname, '..'), DESTINO = path.join(RAIZ, 'nube/functions/seguridad/tablas.json');
 function generar() {
   var c = { navigator: { language: 'es' }, document: {}, localStorage: { getItem: function () { return null; } }, location: { search: '' } }; c.window = c; vm.createContext(c);
-  vm.runInContext(fs.readFileSync(path.join(RAIZ, 'js/datos.js'), 'utf8') + ';this.X={EDIFICIOS:EDIFICIOS,MURALLA:MURALLA,MEJORA_CASTILLO:MEJORA_CASTILLO,TIEMPO_INV:TIEMPO_INV,costoInvestigacion:costoInvestigacion};', c);
+  vm.runInContext(fs.readFileSync(path.join(RAIZ, 'js/datos.js'), 'utf8') + ';this.X={EDIFICIOS:EDIFICIOS,MURALLA:MURALLA,MEJORA_CASTILLO:MEJORA_CASTILLO,RITMO_OBRAS:RITMO_OBRAS,TIEMPO_INV:TIEMPO_INV,costoInvestigacion:costoInvestigacion};', c);
   var X = c.X, o = { ed: {}, cas: null, mur: null, inv: { tiempo: X.TIEMPO_INV.slice(), costo: [] }, poder: {} };
   /* poder de cada tropa: la tabla PODER_TIER de js/juego.js y, para las demás, vida × 2 + daño × 25 (como poderUnidad) */
   var jj = fs.readFileSync(path.join(RAIZ, 'js/juego.js'), 'utf8'), m = jj.match(/var PODER_TIER = (\{[\s\S]*?\});/);
@@ -23,6 +23,7 @@ function generar() {
   function t(d) { return { costo: (d.costo || []).slice(), madera: (d.madera || []).slice(), piedra: (d.piedra || []).slice(), tiempo: (d.tiempo || []).slice() }; }
   Object.keys(X.EDIFICIOS).forEach(function (k) { o.ed[k] = t(X.EDIFICIOS[k]); });
   o.cas = t(X.MEJORA_CASTILLO); o.mur = t(X.MURALLA);
+  o.ritmo = { clave: X.RITMO_OBRAS.clave, desde: X.RITMO_OBRAS.desde, hasta: X.RITMO_OBRAS.hasta, tiempo: X.RITMO_OBRAS.tiempo }; /* v13.54: obras 8–15 más rápidas si el servidor lo tiene encendido */
   for (var L = 1; L <= 60; L++) { var r = X.costoInvestigacion(L) || {}; o.inv.costo.push({ oro: r.oro || 0, comida: r.comida || 0, madera: r.madera || 0, piedra: r.piedra || 0, hierro: r.hierro || 0 }); }
   return JSON.stringify(o);
 }

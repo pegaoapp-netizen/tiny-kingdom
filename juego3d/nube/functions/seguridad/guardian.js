@@ -50,16 +50,21 @@ function aj(x) { const o = Object.assign({}, AJUSTES); x = x || {}; if (x.modo =
   o.exigirAppCheck = x.exigirAppCheck === true; /* fase 5: sin App Check válido no se guarda (el dueño lo enciende cuando las apps lo tengan) */
   ['topeGemasDia', 'recHora', 'tropasHora', 'objHora', 'obrasVel', 'invVel', 'vipMin', 'ptsMain', 'ptsE', 'ptsP', 'ptsCamp', 'ptsTemp', 'poderExtra'].forEach(function (k) { const n = Math.floor(+x[k]); if (n > 0 && n < MAX_NUM && k !== 'tropasHora') o[k] = n; }); return o; } /* v13.05: el tope de tropas por hora ya no se puede volver a poner desde el panel */
 
-/* config/seguridad se lee como mucho una vez por minuto por servidor (ahorra una lectura en cada guardado) */
-let cache = null;
+/* config/seguridad se lee como mucho una vez por minuto por servidor (ahorra una lectura en cada guardado)
+   v13.54: la memoria va POR BASE (antes era una sola y un servidor podía usar 1 minuto los ajustes de otro) y lee también
+   config/servidor para saber si «ritmo-obras» está encendido (en s0 lo está si nadie lo apagó, igual que en el teléfono; si la base no tiene config/servidor, apagado = lo más estricto) */
+const caches = new Map();
 async function leerAjustes(db, ahora) {
+  const cache = caches.get(db);
   if (cache && ahora - cache.t < 60000) return cache.a;
-  let d = null, ds = null; try { [d, ds] = await Promise.all([db.collection('config').doc('seguridad').get(), db.collection('config').doc('socios').get().catch(function () { return null; })]); } catch (e) { return cache ? cache.a : aj(null); } /* sin poder leer: lo último que se supo */
+  let d = null, ds = null, dv = null; try { [d, ds, dv] = await Promise.all([db.collection('config').doc('seguridad').get(), db.collection('config').doc('socios').get().catch(function () { return null; }), db.collection('config').doc('servidor').get().catch(function () { return null; })]); } catch (e) { return cache ? cache.a : aj(null); } /* sin poder leer: lo último que se supo */
   const a = aj(d.exists ? d.data() : null), xs = ds && ds.exists ? ds.data() : {};
   a.socios = [].concat(xs.uids || [], xs.duenos || []).map(String); /* el dueño pidió que a los socios no se les vigile (igual que a él) */
-  cache = { t: ahora, a: a }; return cache.a;
+  const sv = dv && dv.exists ? dv.data() : {}, fn = sv.funciones || {}, esS0 = sv.id === 's0';
+  a.ritmo = 'ritmo-obras' in fn ? !!fn['ritmo-obras'] : esS0;
+  caches.set(db, { t: ahora, a: a }); return a;
 }
-function _olvidarAjustes() { cache = null; }
+function _olvidarAjustes() { caches.clear(); }
 
 /* resumen de lo que importa vigilar (se guarda en el libro, no la partida entera) */
 function suma(o) { let s = 0; Object.keys(o || {}).forEach(function (k) { const n = num(o[k]); if (n > 0) s += n; }); return s; }

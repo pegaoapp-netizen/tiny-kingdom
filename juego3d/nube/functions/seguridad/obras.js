@@ -20,7 +20,9 @@ const BONO_OBRAS_MAX = 0.6, BONO_INV_MAX = 0.5; /* lo más que pueden acortar lo
 function n0(v) { v = Math.floor(+v); return isFinite(v) && v > 0 ? v : 0; }
 function tabla(clave, tipo) { return clave === 'cas' ? T.cas : clave === 'mur' ? T.mur : T.ed[tipo] || null; }
 function tiempoBase(clave, tipo, nivel) { if (clave.indexOf('i:') === 0) return +T.inv.tiempo[Math.min(nivel, T.inv.tiempo.length - 1)] || 0; const d = tabla(clave, tipo); return d ? +d.tiempo[nivel - 1] || 0 : 0; }
-function tiempoMin(clave, tipo, nivel) { return tiempoBase(clave, tipo, nivel) * (1 - (clave.indexOf('i:') === 0 ? BONO_INV_MAX : BONO_OBRAS_MAX)); }
+/* v13.54: con «ritmo-obras» encendido en el servidor (A.ritmo), las obras de los niveles desde–hasta tardan menos (no la investigación) */
+function factorRitmo(clave, nivel, A) { const R = T.ritmo; return A && A.ritmo && R && clave.indexOf('i:') !== 0 && nivel >= R.desde && nivel <= R.hasta ? R.tiempo : 1; }
+function tiempoMin(clave, tipo, nivel, A) { return tiempoBase(clave, tipo, nivel) * factorRitmo(clave, nivel, A) * (1 - (clave.indexOf('i:') === 0 ? BONO_INV_MAX : BONO_OBRAS_MAX)); }
 function coste(clave, tipo, nivel) {
   if (clave.indexOf('i:') === 0) { const c = T.inv.costo[nivel - 1] || {}; return { monedas: c.oro || 0, comida: c.comida || 0, madera: c.madera || 0, piedra: c.piedra || 0, hierro: c.hierro || 0 }; }
   const d = tabla(clave, tipo); if (!d) return {}; const i = nivel - 1; return { monedas: +d.costo[i] || 0, madera: +(d.madera || [])[i] || 0, piedra: +(d.piedra || [])[i] || 0 };
@@ -74,10 +76,10 @@ function revisar(L, e, ahora, A, pagado, aplicar) {
       const desde = a.n, hasta = b.n;
       if (hasta > desde + 3) mal = 'subió ' + (hasta - desde) + ' niveles de golpe';
       const gracia = esInv(k) ? 0 : (A.vipMin || 0) * 60; /* el VIP termina gratis los últimos minutos de cada obra */
-      for (let L2 = desde + 1; L2 <= hasta && !mal; L2++) { const hecho = a.o && a.o.nivel === L2 ? a.o.t : 0; necesita += Math.max(0, tiempoMin(k, b.tipo, L2) - hecho - gracia); }
+      for (let L2 = desde + 1; L2 <= hasta && !mal; L2++) { const hecho = a.o && a.o.nivel === L2 ? a.o.t : 0; necesita += Math.max(0, tiempoMin(k, b.tipo, L2, A) - hecho - gracia); }
       if (b.o && !mal) {
         if (b.o.nivel !== hasta + 1) mal = 'obra de nivel ' + b.o.nivel + ' con el edificio en ' + hasta;
-        else if (b.o.total + 1 < tiempoMin(k, b.tipo, b.o.nivel)) mal = 'obra de ' + Math.round(b.o.total) + ' s (mínimo ' + Math.round(tiempoMin(k, b.tipo, b.o.nivel)) + ' s)';
+        else if (b.o.total + 1 < tiempoMin(k, b.tipo, b.o.nivel, A)) mal = 'obra de ' + Math.round(b.o.total) + ' s (mínimo ' + Math.round(tiempoMin(k, b.tipo, b.o.nivel, A)) + ' s)';
         else { const hecho = a.o && a.o.nivel === b.o.nivel && hasta === desde ? a.o.t : 0; necesita += Math.max(0, Math.min(b.o.t, b.o.total) - hecho); }
       }
       const pagadoHasta = Math.max(a.pg || 0, desde), quiere = b.o ? b.o.nivel : hasta, cuesta = {};
