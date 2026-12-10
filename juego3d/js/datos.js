@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.65';
+var VERSION_JUEGO = '13.66';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.65","2026-12-10","🧪 Azar: salen menos botellas de campaña. En el Azar normal, el cofre de botellas sale la mitad de veces y trae 3 (antes 5). En el Premium sale menos y trae 10 (antes 15).","🧪 Lucky: fewer campaign flasks. In normal Lucky the flask chest shows up half as often and gives 3 (was 5). In Premium it shows up less and gives 10 (was 15)."],
+var NOVEDADES_VER = [["13.66","2026-12-10","🧪 Azar: punto medio en las botellas de campaña. Con 45 tiradas del Azar normal salen unas 8 (3 por cofre); en el Premium, 12 por cofre.","🧪 Lucky: middle ground for campaign flasks. 45 normal Lucky spins give about 8 (3 per chest); Premium gives 12 per chest."],
+  ["13.65","2026-12-10","🧪 Azar: salen menos botellas de campaña. En el Azar normal, el cofre de botellas sale la mitad de veces y trae 3 (antes 5). En el Premium sale menos y trae 10 (antes 15).","🧪 Lucky: fewer campaign flasks. In normal Lucky the flask chest shows up half as often and gives 3 (was 5). In Premium it shows up less and gives 10 (was 15)."],
   ["13.64","2026-12-10","🎰 Azar Premium: ahora tiene los botones «Abrir 1», «Abrir 9» y «Abrir 50», como el Azar normal (6 fichas por cofre).","🎰 Premium Lucky: now has «Open 1», «Open 9» and «Open 50» buttons, like the normal Lucky (6 tokens per chest)."],
   ["13.63","2026-12-10","🔄 Botón «Reiniciar el juego» en Ajustes › Cuenta: guarda todo y vuelve a abrir el juego con la última versión sin salir de la página. En el panel Jugadores del dueño, botones «Actualizar números» y «Reiniciar juego».","🔄 «Restart the game» button in Settings › Account: saves everything and reopens the game with the latest version without leaving the page. In the owner Players panel, «Refresh numbers» and «Restart game» buttons."],
   ["13.62","2026-12-10","🛡️ Sir Nieve ahora es héroe de Defensa: da +35 % de vida a todas tus tropas cuando defienden tu ciudad. Rey Noel sigue siendo el héroe de Ataque.","🛡️ Sir Snow is now a Defense hero: +35 % health to all your troops when defending your city. King Noel stays the Attack hero."],
