@@ -89,7 +89,7 @@
     if (!forzar && Date.now() - leido < 300000) return Promise.resolve(evs);
     leido = Date.now();
     cargando = db().collection('config').doc('eventos').get().then(function (d) {
-      cargando = null; evs = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido); listaLeida = true; try { aplicarPendientes(); } catch (x) {} avisar(); return evs;
+      cargando = null; evs = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido); listaLeida = true; try { aplicarPendientes(); } catch (x) {} if (J() && J().dueno() && !tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 3000); /* v13.82 */ avisar(); return evs;
     }, function () { cargando = null; return evs; });
     return cargando;
   }
@@ -119,7 +119,7 @@
     l.forEach(function (x) { evs.forEach(function (e) { if (cuentaEn(e, x[0]) && e.ini <= x[2] && x[2] < e.fin) { mio(e.id).p = (mio(e.id).p || 0) + x[1]; hay = true; } }); });
     if (hay && J()) { J().guardar(); if (!tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 5000); } }
   function sumar(tipo, n) {
-    if (!(n > 0) || !J()) return; var ahora = Date.now(), hay = false;
+    if (!(n > 0) || !J() || J().dueno()) return; var ahora = Date.now(), hay = false; /* v13.82 (dueño: «quítale los puntos a Brother Kingdom»): el dueño no compite en sus propios torneos */
     /* solo cuenta desde que el servidor te apuntó (así sus cuentas y las tuyas son las mismas y nadie sale como tramposo) */
     /* v13.01 (dueño: «la alianza que va en segundo puesto no le cuenta el entrenamiento»): antes solo contaba después de que el servidor
        te apuntara (el primer envío, hasta 1 min después de abrir) y lo hecho antes de leer la lista de torneos se perdía. Ahora todo cuenta:
@@ -132,6 +132,7 @@
     if (!uid() || !window.TkSeguridad || !TkSeguridad.puntos) return; var ahora = Date.now(), s = J().estado();
     evs.forEach(function (e) {
       if (e.tipo === 'liq' || modoDe(e) === 'liq' || TIPOS[e.tipo].sinTabla || estadoDe(e, ahora) !== 'ya') return; /* v13.80: Alianza de Liquidación la suma el servidor */ var m = mio(e.id);
+      if (J().dueno()) m.p = 0; /* v13.82: la cuenta del dueño publica 0 (borra lo que sumó antes) */
       if (m.reg && m.pub === Math.round(m.p || 0)) return;
       var p = Math.round(m.p || 0);
       TkSeguridad.puntos('torneos', e.id, { nombre: Cuentas.nombrePublico(), puntos: Math.min(1e15, p), alianza: s.alianza || null, actualizado: ahora })
@@ -196,7 +197,7 @@
     var col = db().collection('torneos').doc(id).collection('puntos');
     col.orderBy('puntos', 'desc').limit(e.tipo === 'ali' ? 500 : 100).get().then(function (q) {
       var l = q.docs.map(function (d) { var x = d.data(); return { uid: d.id, nombre: x.nombre || '?', alianza: x.alianza || null, puntos: +x.puntos || 0 }; }).filter(function (x) { return x.puntos > 0; });
-      if (e.tipo === 'ali') { var por = {}; l.forEach(function (x) { if (x.alianza) { var a = por[x.alianza] = por[x.alianza] || { uid: x.alianza, nombre: x.alianza, alianza: x.alianza, puntos: 0, n: 0 }; a.puntos += x.puntos; a.n++; } });
+      if (e.tipo === 'ali') { var por = {}; l.forEach(function (x) { if (x.alianza && x.puntos > 0) { /* v13.82: los que tienen 0 no cuentan */ var a = por[x.alianza] = por[x.alianza] || { uid: x.alianza, nombre: x.alianza, alianza: x.alianza, puntos: 0, n: 0 }; a.puntos += x.puntos; a.n++; } });
         vista.mios = l.filter(function (x) { return x.uid === uid(); })[0]; l = Object.keys(por).map(function (k) { return por[k]; }).sort(function (a, b) { return b.puntos - a.puntos; }); }
       else vista.mios = l.filter(function (x) { return x.uid === uid(); })[0];
       vista.lista = l; vista.cargado = true; if (abierto(id)) pintar(e);

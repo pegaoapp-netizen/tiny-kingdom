@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.81';
+var VERSION_JUEGO = '13.82';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.81","2026-12-10","📜 La barra roja de la misión ya no sale en la pantalla (parpadeaba en el iPhone). Las misiones siguen en el botón de Misiones.","📜 The red quest bar no longer shows on screen (it flickered on iPhone). Quests are still in the Quests button."],
+var NOVEDADES_VER = [["13.82","2026-12-10","🏆 La cuenta del dueño ya no suma puntos en los torneos que él saca (sus puntos pasan a 0), y en Alianza solo cuentan los jugadores con puntos.","🏆 The owner account no longer scores in the tournaments he runs (its points go to 0), and in Alliance only players with points count."],
+  ["13.81","2026-12-10","📜 La barra roja de la misión ya no sale en la pantalla (parpadeaba en el iPhone). Las misiones siguen en el botón de Misiones.","📜 The red quest bar no longer shows on screen (it flickered on iPhone). Quests are still in the Quests button."],
   ["13.80","2026-12-10","🤝 Torneo de Alianza: el dueño elige qué suma puntos — De todo, Entrenamiento (poder entrenado) o Liquidación (tropas enemigas que matas atacando).","🤝 Alliance Tournament: the owner picks what scores — Everything, Training (power trained) or Liquidation (enemy troops you kill attacking)."],
   ["13.79","2026-12-10","🏆 Torneos del dueño: en «Premios especiales» se pueden marcar varios a la vez (hasta 8) y elegir si son solo para el 1.º o para el 1.º, 2.º y 3.º.","🏆 Owner tournaments: several special prizes can be picked at once (up to 8), for 1st only or for 1st, 2nd and 3rd."],
   ["13.78","2026-12-10","🏰 Batallas: ahora la muralla cae primero. Mientras las defensas de la muralla sigan en pie, el atacante solo puede pegarle a la muralla (también el poder de su héroe); tus tropas disparan desde detrás sin recibir golpes. Cuando cae entera, empieza a tocar tus tropas.","🏰 Battles: the wall now falls first. While the wall defenses stand, the attacker can only hit the wall (his hero power too); your troops shoot from behind without being hit. Once it falls completely, he starts hitting your troops."],
