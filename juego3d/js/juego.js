@@ -7821,12 +7821,13 @@
   /* v11.50 (dueño y Feli): premios MUCHO MEJORES y por rangos (1, 2, 3, 4–5, 6–10, 11–20, 21–50, 51–100 y los demás), con cofres de
      recursos de 500.000 y aceleradores. Las gemas siguen igual: solo el podio y solo con 30.000 puntos (GEMAS_PODIO). El servidor
      (nube/functions/seguridad/guardian.js, PREMIO_ORO.Main) tiene el mismo oro y los mismos aceleradores: si cambias uno, cambia el otro. */
+  /* v13.75 (dueño: «las de 100 % sácalas en torneos, no se venden en la tienda»): Fortaleza eterna (+100 %) y Corazón de titán (+130 %) solo salen aquí */
   var PREMIOS_TORNEO = PREMIOS_TORNEO_SIN([
-    { hasta: 1, gemas: 500, oro: 300000, objeto: 'acel_15m', objs: { oro_500k: 12, comida_500k: 12, madera_500k: 10, piedra_500k: 10, acel_1h: 20, acel_8h: 5, acel_24h: 2, cofre_fichas3: 2 }, piezas: 3, mitico: true, botellas: 80, reliquia: 4000, insignias: 60, cab: { codice_255: 1, emb_estrella_10: 1, esc_luna_255: 5, sello_30: 1, medalla_dorada: 20, guia_tormenta: 1, guia_trono: 1 } },
-    { hasta: 2, gemas: 300, oro: 200000, objs: { oro_500k: 10, comida_500k: 10, madera_500k: 8, piedra_500k: 8, acel_1h: 16, acel_8h: 4, acel_24h: 1, cofre_fichas3: 1 }, piezas: 2, mitico: true, botellas: 60, reliquia: 3000, insignias: 45, cab: { codice_250: 1, emb_corona_10: 1, esc_luna_255: 3, sello_20: 1, medalla_dorada: 15, guia_tormenta: 1 } },
-    { hasta: 3, gemas: 200, oro: 150000, objs: { oro_500k: 8, comida_500k: 8, madera_500k: 6, piedra_500k: 6, acel_1h: 12, acel_8h: 3, acel_24h: 1, cofre_fichas2: 2 }, piezas: 2, mitico: true, botellas: 50, reliquia: 2200, insignias: 35, cab: { emb_corona_5: 1, esc_luna_250: 3, sello_10: 1, medalla_dorada: 10, guia_ocaso: 1 } },
-    { hasta: 5, oro: 100000, objs: { oro_500k: 6, comida_500k: 6, madera_500k: 5, piedra_500k: 5, acel_1h: 10, acel_8h: 2, cofre_fichas2: 1 }, piezas: 1, botellas: 40, reliquia: 1500, insignias: 20, cab: { esc_luna_250: 2, medalla_dorada: 8, guia_alba: 1 } },
-    { hasta: 10, oro: 70000, objs: { oro_500k: 5, comida_500k: 5, madera_500k: 4, piedra_500k: 4, acel_1h: 8, acel_8h: 1, cofre_fichas1: 2 }, piezas: 1, botellas: 30, reliquia: 1000, insignias: 15, cab: { esc_luna_245: 2, medalla_dorada: 5, guia_alba: 1 } },
+    { hasta: 1, gemas: 500, oro: 300000, objeto: 'acel_15m', objs: { fortaleza_eterna: 5, corazon_titan: 2, oro_500k: 12, comida_500k: 12, madera_500k: 10, piedra_500k: 10, acel_1h: 20, acel_8h: 5, acel_24h: 2, cofre_fichas3: 2 }, piezas: 3, mitico: true, botellas: 80, reliquia: 4000, insignias: 60, cab: { codice_255: 1, emb_estrella_10: 1, esc_luna_255: 5, sello_30: 1, medalla_dorada: 20, guia_tormenta: 1, guia_trono: 1 } },
+    { hasta: 2, gemas: 300, oro: 200000, objs: { fortaleza_eterna: 4, corazon_titan: 1, oro_500k: 10, comida_500k: 10, madera_500k: 8, piedra_500k: 8, acel_1h: 16, acel_8h: 4, acel_24h: 1, cofre_fichas3: 1 }, piezas: 2, mitico: true, botellas: 60, reliquia: 3000, insignias: 45, cab: { codice_250: 1, emb_corona_10: 1, esc_luna_255: 3, sello_20: 1, medalla_dorada: 15, guia_tormenta: 1 } },
+    { hasta: 3, gemas: 200, oro: 150000, objs: { fortaleza_eterna: 3, corazon_titan: 1, oro_500k: 8, comida_500k: 8, madera_500k: 6, piedra_500k: 6, acel_1h: 12, acel_8h: 3, acel_24h: 1, cofre_fichas2: 2 }, piezas: 2, mitico: true, botellas: 50, reliquia: 2200, insignias: 35, cab: { emb_corona_5: 1, esc_luna_250: 3, sello_10: 1, medalla_dorada: 10, guia_ocaso: 1 } },
+    { hasta: 5, oro: 100000, objs: { fortaleza_eterna: 2, oro_500k: 6, comida_500k: 6, madera_500k: 5, piedra_500k: 5, acel_1h: 10, acel_8h: 2, cofre_fichas2: 1 }, piezas: 1, botellas: 40, reliquia: 1500, insignias: 20, cab: { esc_luna_250: 2, medalla_dorada: 8, guia_alba: 1 } },
+    { hasta: 10, oro: 70000, objs: { fortaleza_eterna: 1, oro_500k: 5, comida_500k: 5, madera_500k: 4, piedra_500k: 4, acel_1h: 8, acel_8h: 1, cofre_fichas1: 2 }, piezas: 1, botellas: 30, reliquia: 1000, insignias: 15, cab: { esc_luna_245: 2, medalla_dorada: 5, guia_alba: 1 } },
     { hasta: 20, oro: 40000, objs: { oro_500k: 4, comida_500k: 4, madera_500k: 3, piedra_500k: 3, acel_1h: 6, cofre_fichas1: 1 }, piezas: 1, botellas: 22, reliquia: 600, insignias: 10, cab: { esc_luna_245: 1, medalla_dorada: 3 } },
     { hasta: 50, oro: 25000, objs: { oro_500k: 3, comida_500k: 3, madera_500k: 2, piedra_500k: 2, acel_1h: 4 }, piezas: 1, botellas: 15, reliquia: 350, insignias: 5, cab: { esc_luna_240: 1, medalla_dorada: 2 } }, /* v10.75 (dueño): Sellos Estelares solo en el podio */
     { hasta: 100, oro: 12000, objs: { oro_500k: 2, comida_500k: 2, madera_500k: 1, piedra_500k: 1, acel_1h: 2 }, botellas: 10, reliquia: 200, insignias: 2, cab: { medalla_dorada: 1 } },
@@ -7896,10 +7897,10 @@
   };
   /* v11.50: mejores premios y por rangos. El servidor (guardian.js, PREMIO_ORO.E y .P) tiene el mismo oro y aceleradores. */
   var PREMIOS_TX = [
-    { hasta: 1, oro: 200000, objeto: 'acel_15m', objs: { oro_500k: 8, comida_500k: 8, madera_500k: 6, piedra_500k: 6, acel_1h: 12, acel_8h: 3, acel_24h: 1 }, piezas: 2, botellas: 50, templado: 8, reliquia: 2500, insignias: 40 },
-    { hasta: 2, oro: 130000, objs: { oro_500k: 6, comida_500k: 6, madera_500k: 5, piedra_500k: 5, acel_1h: 10, acel_8h: 2 }, piezas: 1, botellas: 35, templado: 5, reliquia: 1500, insignias: 25 },
-    { hasta: 3, oro: 100000, objs: { oro_500k: 5, comida_500k: 5, madera_500k: 4, piedra_500k: 4, acel_1h: 8, acel_8h: 2 }, piezas: 1, botellas: 30, templado: 4, reliquia: 1200, insignias: 20 },
-    { hasta: 5, oro: 70000, objs: { oro_500k: 4, comida_500k: 4, madera_500k: 3, piedra_500k: 3, acel_1h: 6, acel_8h: 1 }, botellas: 22, templado: 3, reliquia: 800, insignias: 12 },
+    { hasta: 1, oro: 200000, objeto: 'acel_15m', objs: { fortaleza_eterna: 3, corazon_titan: 1, oro_500k: 8, comida_500k: 8, madera_500k: 6, piedra_500k: 6, acel_1h: 12, acel_8h: 3, acel_24h: 1 }, piezas: 2, botellas: 50, templado: 8, reliquia: 2500, insignias: 40 },
+    { hasta: 2, oro: 130000, objs: { fortaleza_eterna: 2, oro_500k: 6, comida_500k: 6, madera_500k: 5, piedra_500k: 5, acel_1h: 10, acel_8h: 2 }, piezas: 1, botellas: 35, templado: 5, reliquia: 1500, insignias: 25 },
+    { hasta: 3, oro: 100000, objs: { fortaleza_eterna: 2, oro_500k: 5, comida_500k: 5, madera_500k: 4, piedra_500k: 4, acel_1h: 8, acel_8h: 2 }, piezas: 1, botellas: 30, templado: 4, reliquia: 1200, insignias: 20 },
+    { hasta: 5, oro: 70000, objs: { fortaleza_eterna: 1, oro_500k: 4, comida_500k: 4, madera_500k: 3, piedra_500k: 3, acel_1h: 6, acel_8h: 1 }, botellas: 22, templado: 3, reliquia: 800, insignias: 12 },
     { hasta: 10, oro: 50000, objs: { oro_500k: 3, comida_500k: 3, madera_500k: 2, piedra_500k: 2, acel_1h: 5 }, botellas: 18, templado: 2, reliquia: 600, insignias: 8 },
     { hasta: 20, oro: 30000, objs: { oro_500k: 2, comida_500k: 2, madera_500k: 1, piedra_500k: 1, acel_1h: 4 }, botellas: 12, templado: 1, reliquia: 300, insignias: 4 },
     { hasta: 50, oro: 15000, objs: { oro_500k: 1, comida_500k: 1, acel_1h: 3 }, botellas: 8, templado: 1, reliquia: 200, insignias: 3 },
@@ -13824,7 +13825,7 @@ function abrirCompensar() {
   }
   function usarPotDef(k) {
     var o = OBJETOS[k]; if (!o) return; var n = (estado.mochila || {})[k] || 0;
-    if (!n && !estado.dueno) { var it = TIENDA.filter(function (x) { return x.id === k; })[0]; consejoTemporal(o.icono + ' ' + L('No tienes ', 'You have no ') + N(k) + (it ? L('. Cómpralo en la Tienda › Combate (', '. Buy it in the Shop › Combat (') + it.gemas + ' 💎).' : '.')); sonar('error'); return; }
+    if (!n && !estado.dueno) { var it = TIENDA.filter(function (x) { return x.id === k; })[0]; consejoTemporal(o.icono + ' ' + L('No tienes ', 'You have no ') + N(k) + (it ? L('. Cómpralo en la Tienda › Combate (', '. Buy it in the Shop › Combat (') + it.gemas + ' 💎).' : L('. Sale en los premios de los torneos.', '. It comes in tournament prizes.'))); sonar('error'); return; }
     var b = buffs(), e = o.efecto; b[e] = Math.max(Date.now(), b[e] || 0) + o.horas * 3600000;
     if (!estado.dueno) estado.mochila[k] = n - 1;
     sonar('magia'); consejoTemporal(L(NOM_BUFF[e][0], NOM_BUFF[e][1]) + ' — ' + fmtTiempo((b[e] - Date.now()) / 1000)); guardar(true);
