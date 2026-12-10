@@ -63,12 +63,14 @@ function decidir(ataque, aldea, formDef, defDoc, ahora, h2) {
   const atk = limpiarTropas(ataque.tropasA);
   const dDef = ent((aldea && aldea.defensa) || ataque.defensa || 1, 1, 9007199254740000);
   const multA = bonosHeroe(ataque.mhA); let multD = esp.hd ? bonosHeroe(esp.hd) : null;
-  /* v13.72: potenciador de defensa del defensor (espia.pd = { v: % vida, a: % ataque, h: hasta cuándo }). Topes: +100 % vida, +50 % ataque,
-     y solo vale si sigue activo y se publicó como mucho 2 h antes de que acabe (no se puede alargar a mano). */
-  const pd = esp.pd, actuD = +(aldea && aldea.actualizado) || 0;
-  if (!esp.san && pd && +pd.h > ahora && (!actuD || +pd.h <= actuD + 2 * 3600000 + 600000)) {
-    const pv = num(pd.v, 0, 100), pa = num(pd.a, 0, 50);
-    if (pv > 0 || pa > 0) { multD = multD || M.multDeDatos({}); multD.vida += pv; multD.atk += pa; }
+  /* v13.72 · v13.74: potenciadores de defensa del defensor (espia.pd = lista de { v: % vida, fa: % menos ataque enemigo, fv: % menos vida enemigo, h: hasta cuándo }).
+     Se suman los activos con topes (+200 % vida, −20 % ataque y −20 % vida del enemigo); ninguno puede durar más de 7 días desde que se publicó. */
+  const pd = Array.isArray(esp.pd) ? esp.pd.slice(0, 8) : [], actuD = +(aldea && aldea.actualizado) || 0;
+  if (!esp.san && pd.length) {
+    let pv = 0, pfa = 0, pfv = 0;
+    pd.forEach(function (x) { if (!x || typeof x !== 'object' || !(+x.h > ahora) || (actuD && +x.h > actuD + 7 * 86400000 + 3600000)) return; pv += num(x.v, 0, 130); pfa += num(x.fa, 0, 20); pfv += num(x.fv, 0, 20); });
+    pv = Math.min(200, pv); pfa = Math.min(20, pfa); pfv = Math.min(20, pfv);
+    if (pv > 0 || pfa > 0 || pfv > 0) { multD = multD || M.multDeDatos({}); multD.vida += pv; multD.foeAtk = Math.min(95, multD.foeAtk + pfa); multD.foeVida = Math.min(95, multD.foeVida + pfv); }
   }
   let fijas = esp.fd && +esp.fd.v > 0 ? { a: num(esp.fd.a, 0, 1e18), v: num(esp.fd.v, 0, 1e18), t: ent(esp.fd.t, 0, 1000), m: ent(esp.fd.m, 0, 100), p: esp.fd.p == null ? 100 : num(esp.fd.p, 0, 100) } : null;
   let def, sinDefensa = false;
