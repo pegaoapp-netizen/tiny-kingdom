@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.60';
+var VERSION_JUEGO = '13.61';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.60","2026-12-10","🏰 Mapa: la bandera de tu castillo y la ficha de la ciudad muestran la estrella cuando pasa del nivel 30 (nivel 45 = ★15), igual que en la ciudad.","🏰 Map: your castle banner and the city card show the star once it is past level 30 (level 45 = ★15), like in the city."],
+var NOVEDADES_VER = [["13.61","2026-12-10","🛡️ Bastión, el nuevo héroe mítico de defensa, ya tiene su retrato.","🛡️ Bastion, the new mythic defense hero, now has his portrait."],
+  ["13.60","2026-12-10","🏰 Mapa: la bandera de tu castillo y la ficha de la ciudad muestran la estrella cuando pasa del nivel 30 (nivel 45 = ★15), igual que en la ciudad.","🏰 Map: your castle banner and the city card show the star once it is past level 30 (level 45 = ★15), like in the city."],
   ["13.59","2026-12-10","🛡️ Más defensa: las tropas que defienden tu ciudad tienen +25 % de vida. Cada caballero tiene un papel en batalla (⚔️ Ataque, ⚖️ Equilibrado o 🛡️ Defensa) que se elige en su ficha. Nuevo héroe mítico de defensa: Bastión.","🛡️ Stronger defense: troops defending your city get +25 % health. Each knight has a battle role (⚔️ Attack, ⚖️ Balanced or 🛡️ Defense) chosen on its card. New mythic defense hero: Bastion."],
   ["13.58","2026-12-10","🏗️ Obras más rápidas en todos los reinos: los campos guardan 8 horas de producción (antes 2) y las obras de los niveles 8 al 15 tardan bastante menos (la mitad hasta el 13, un 60 % el 14 y un 75 % el 15). Los costes no cambian.","🏗️ Faster building in every realm: fields store 8 hours of production (was 2) and upgrades for levels 8 to 15 take much less time (half up to 13, 60% at 14, 75% at 15). Costs are unchanged."],
 ["13.57","2026-12-10","💎 Las gemas del podio de los torneos (el torneo semanal de gemas y los torneos especiales con gemas) ya llegan al reclamarlas en el Correo. Las que se reclamaron antes y no llegaron se entregan solas al entrar.","💎 Tournament podium gems (the weekly gem tournament and special tournaments with gems) now arrive when you claim them in Mail. Gems claimed earlier that never arrived are delivered automatically when you log in."],
@@ -1179,7 +1180,7 @@ var ICONOS_IMG = {
 // retratos dibujados de las tropas (si no hay, se usa la foto del modelo 3D)
 var RETRATOS_IMG = {
   h_sol: 'h_sol', h_luna: 'h_luna', h_ancla: 'h_ancla', h_brisa: 'h_brisa', h_chispa: 'h_chispa', h_roble: 'h_roble', // v6.89: retratos pintados de los héroes
-  h_trueno: 'h_trueno', h_pluma: 'h_pluma', h_leon: 'h_leon', h_fenix: 'h_fenix', h_titan: 'h_titan', h_aguila: 'h_aguila', h_sirnieve: 'h_sirnieve', h_reynoel: 'h_reynoel', // v11.49 y v13.24: retratos del dueño
+  h_trueno: 'h_trueno', h_pluma: 'h_pluma', h_leon: 'h_leon', h_fenix: 'h_fenix', h_titan: 'h_titan', h_aguila: 'h_aguila', h_sirnieve: 'h_sirnieve', h_reynoel: 'h_reynoel', h_bastion: 'h_bastion', // v11.49, v13.24 y v13.61: retratos del dueño
   espadachin: 't_espadachin', arquero: 't_arquero', ballestero: 't_ballestero', arquero_largo: 't_arquero_largo', tirador_elite: 't_tirador_elite', caballeria: 't_caballeria', guardian: 't_guardian', explorador: 't_explorador', miliciano: 't_miliciano',
   carreta: 't_carreta', jinete: 't_jinete', caballeria_pesada: 't_caballeria_pesada', balista: 't_balista', ariete: 't_ariete', catapulta: 't_catapulta', torre_asedio: 't_torre_asedio',
   centinela_real: 't_centinela_real', oraculo_carmesi: 't_oraculo_carmesi', sombra_silenciosa: 't_sombra_silenciosa', arqueras_alba: 't_arqueras_alba', // v10.54: retratos del dueño (tropas especiales)
