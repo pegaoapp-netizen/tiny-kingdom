@@ -15,10 +15,18 @@
 
   function material(n) {
     if (!mats[n]) {
-      var t = cargador.load(BASE + n + '.png'); t.anisotropy = 4;
+      var t = cargarTex(BASE + n + '.png'); t.anisotropy = 4;
       mats[n] = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.1 });
     }
     return mats[n];
+  }
+  /* v13.83 (dueño: a Black_Death el Mundo le sale negro, sin bosques ni lagos): si un dibujo no llega (red lenta o el teléfono lo corta),
+     se vuelve a pedir hasta 3 veces en vez de quedarse vacío para siempre */
+  function cargarTex(url, listo) {
+    var t = new THREE.Texture(), n = 0;
+    (function pedir() { cargador.load(url + (n ? '?r=' + n : ''), function (tx) { t.image = tx.image; t.needsUpdate = true; if (listo) listo(t); },
+      undefined, function () { if (++n <= 3) setTimeout(pedir, 1500 * n); }); })();
+    return t;
   }
   function geometria(n) { var w = ANCHO[n]; return new THREE.PlaneGeometry(w, w / ASPECTO[n]); }
 
@@ -34,9 +42,12 @@
     var R = 24, CAP = (2 * R + 1) * (2 * R + 1), CELDA = op.celda, MITAD = op.tam / 2;
     var grupo = new THREE.Group(); escena.add(grupo);
 
-    var tPasto = cargador.load(BASE + 'pasto.jpg'); tPasto.wrapS = tPasto.wrapT = THREE.RepeatWrapping; tPasto.anisotropy = 8;
+    /* v13.83: el pasto empieza VERDE (sin dibujo) y el dibujo se pone cuando llega: antes, si no llegaba, el suelo salía negro */
+    var mSuelo = new THREE.MeshBasicMaterial({ color: 0x6f8a3c, depthWrite: false });
+    var tPasto = cargarTex(BASE + 'pasto.jpg', function (t) { mSuelo.map = t; mSuelo.color.setHex(0xffffff); mSuelo.needsUpdate = true; });
+    tPasto.wrapS = tPasto.wrapT = THREE.RepeatWrapping; tPasto.anisotropy = 8;
     var LADO_SUELO = 240, TILE = 8; tPasto.repeat.set(LADO_SUELO / TILE, LADO_SUELO / TILE);
-    var suelo = new THREE.Mesh(new THREE.PlaneGeometry(LADO_SUELO, LADO_SUELO), new THREE.MeshBasicMaterial({ map: tPasto, depthWrite: false }));
+    var suelo = new THREE.Mesh(new THREE.PlaneGeometry(LADO_SUELO, LADO_SUELO), mSuelo);
     suelo.rotation.x = -Math.PI / 2; suelo.renderOrder = -2; grupo.add(suelo);
 
     var lin = [];
