@@ -2566,7 +2566,10 @@
     x.lineWidth = 1.5; x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke();
     // emblema
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    if (tipo === 'yo') { x.fillStyle = '#7a1410'; x.font = '900 46px Georgia, serif'; x.lineWidth = 3; x.strokeStyle = '#ffe9a0'; x.strokeText(String(nivel), W / 2, 62); x.fillText(String(nivel), W / 2, 62); }
+    if (tipo === 'yo' && nivel > NIVEL_NUM) { /* v13.60 (dueño: «tiene que tener la estrella y el 15»): pasado el 30, ★ y su número (45 = ★15) */
+      x.lineWidth = 3; x.strokeStyle = '#7a1410'; x.fillStyle = '#ffe066'; x.font = '900 26px sans-serif'; x.strokeText('★', W / 2, 38); x.fillText('★', W / 2, 38);
+      x.fillStyle = '#7a1410'; x.font = '900 38px Georgia, serif'; x.strokeStyle = '#ffe9a0'; x.strokeText(String(nivel - NIVEL_NUM), W / 2, 68); x.fillText(String(nivel - NIVEL_NUM), W / 2, 68); }
+    else if (tipo === 'yo') { x.fillStyle = '#7a1410'; x.font = '900 46px Georgia, serif'; x.lineWidth = 3; x.strokeStyle = '#ffe9a0'; x.strokeText(String(nivel), W / 2, 62); x.fillText(String(nivel), W / 2, 62); }
     else {
       x.strokeStyle = '#ffd86a'; x.fillStyle = '#ffd86a'; x.lineWidth = 6; x.lineCap = 'round';
       if (tipo === 'hostil' || tipo === 'enemigo') { x.beginPath(); x.moveTo(28, 40); x.lineTo(68, 80); x.moveTo(68, 40); x.lineTo(28, 80); x.stroke(); x.lineWidth = 4; x.beginPath(); x.moveTo(22, 70); x.lineTo(36, 84); x.moveTo(74, 70); x.lineTo(60, 84); x.stroke(); }
@@ -11112,7 +11115,7 @@
     d.innerHTML = '<div class="fc-caja"><button class="fc-x" id="fc-x">✕</button>' + (!esMio && a.uid && !a.bot ? '<button class="fc-chat" id="fc-chat" title="' + L('Enviar mensaje', 'Send message') + '">💬</button>' : '') + '<div class="fc-cab">' + escaparHTML(a.nombre) + ' <small>' + c.x + ', ' + c.y + '</small></div>' +
       '<div class="fc-cuerpo"><div class="fc-retrato">' + escaparHTML(String(a.nombre || '?').charAt(0).toUpperCase()) + '</div><div class="fc-datos">' +
       '<div class="fc-nombre">' + escaparHTML(a.nombre) + ' (' + L('Nv.', 'Lv.') + nv + ')</div>' +
-      (a.bot ? '<div class="fc-fila">🏚️ ' + L('Villa sin dueño', 'Ownerless village') + '</div>' : '<div class="fc-fila">🏰 ' + (esMio ? escaparHTML(nombreVilla(villaActiva())) : L('Villa Principal', 'Main Village')) + ' · ' + L('Castillo Nv ', 'Castle Lv ') + ((esMio ? estado.castillo : (a.espia && a.espia.castillo)) || 1) + ' · ' + L('Muralla Nv ', 'Wall Lv ') + ((esMio ? estado.muralla : (a.espia && a.espia.muralla)) || 0) + '</div>') + // v8.30: qué villa es y cómo está fortificada
+      (a.bot ? '<div class="fc-fila">🏚️ ' + L('Villa sin dueño', 'Ownerless village') + '</div>' : '<div class="fc-fila">🏰 ' + (esMio ? escaparHTML(nombreVilla(villaActiva())) : L('Villa Principal', 'Main Village')) + ' · ' + L('Castillo Nv ', 'Castle Lv ') + txtNv((esMio ? estado.castillo : (a.espia && a.espia.castillo)) || 1) + ' · ' + L('Muralla Nv ', 'Wall Lv ') + txtNv((esMio ? estado.muralla : (a.espia && a.espia.muralla)) || 0) + '</div>') + // v8.30: qué villa es y cómo está fortificada
       '<div class="fc-fila">' + L('Poder', 'Power') + ': ' + formatoNumero(a.poder || 0) + '</div>' + (a.bot ? '' : '<div class="fc-fila">⚔️ ' + L('Liquidación', 'Kills') + ': ' + formatoNumero(esMio ? (estado.kpTotal || 0) : (a.kp || 0)) + '</div>') +
       '<div class="fc-fila">' + L('Alianza', 'Alliance') + ': <span id="fc-alianza">' + (a.alianza ? escaparHTML(a.alianza) : L('Ninguna', 'None')) + '</span></div>' +
       '<div class="fc-fila">' + L('Diplomacia', 'Diplomacy') + ': ' + dp.t + '</div>' +
