@@ -10150,14 +10150,29 @@
     if (p.n >= FORJA_MAX) return '<span class="eq-forja-max">✅ ' + L('Nivel máximo de forja', 'Max forge level') + '</span>';
     var cf = costoForja(p), ex = exitoForja(p), falta = faltaForja(p);
     var mats = Object.keys(cf.mat).map(function (k) { var t = (estado.mochila || {})[k] || 0; return '<span class="' + (t >= cf.mat[k] ? '' : 'falta') + '">' + OBJETOS[k].icono + cf.mat[k] + '</span>'; }).join(' ');
-    return '<button class="comprar mini" data-eq="mejorar" data-i="' + p.i + '"' + (falta.length ? ' disabled style="filter:grayscale(1);opacity:.6"' : '') + '>⬆ ' + htmlCosto(cf.pago) + ' ' + mats + '</button>' +
+    return '<button class="comprar mini" data-eq="mejorar" data-i="' + p.i + '"' + (falta.length || !puedePagar(cf.pago) ? ' style="filter:grayscale(1);opacity:.6"' : '') + '>⬆ ' + htmlCosto(cf.pago) + ' ' + mats + '</button>' +
       '<span class="eq-exito" style="color:' + (ex >= 70 ? '#4fd06a' : ex >= 30 ? '#ffd24a' : '#ff7a6a') + '">' + L('Éxito: ', 'Success: ') + ex + '%' + (p.bend ? ' <small>(+' + p.bend + '% ' + L('Bendición', 'Blessing') + ')</small>' : '') + '</span>';
+  }
+  /* v13.84 (dueño): «cuando le das click a lo que pide para mejorar, que te diga qué es lo que necesitas» */
+  function avisoFaltaForja(p) {
+    var cf = costoForja(p), filas = [];
+    Object.keys(cf.pago).forEach(function (r) { var nec = cf.pago[r], t = estado.oroInfinito ? nec : cantidad(r); filas.push([(r === 'oro' ? '<span class="ico moneda"></span>' : '<span class="emo">' + (ICONO_RECURSO[r] || '') + '</span>'), (function (x) { return x.charAt(0).toUpperCase() + x.slice(1); })(String(T('r_' + r))), nec, t, '']); });
+    Object.keys(cf.mat).forEach(function (k) { filas.push([OBJETOS[k].icono, N(k), cf.mat[k], (estado.mochila || {})[k] || 0, D(k)]); });
+    var h = '<p>' + L('Para subir ', 'To upgrade ') + '<b>' + nombrePieza(p) + '</b>' + L(' al Nv ', ' to Lv ') + (p.n + 1) + L(' necesitas:', ' you need:') + '</p><div style="text-align:left;margin:6px 0">' +
+      filas.map(function (f) { var ok = f[3] >= f[2]; return '<div style="padding:6px 0;border-top:1px solid rgba(0,0,0,.15)">' + (ok ? '✅ ' : '❌ ') + f[0] + ' <b>' + f[1] + '</b><br><small>' + L('Necesitas ', 'Need ') + formatoNumero(f[2]) + ' · ' + L('Tienes ', 'Have ') + formatoNumero(f[3]) + (ok ? '' : ' · <b style="color:#c0392b">' + L('Te faltan ', 'Missing ') + formatoNumero(f[2] - f[3]) + '</b>') + '</small>' + (!ok && f[4] ? '<br><small style="opacity:.8">💡 ' + f[4] + '</small>' : '') + '</div>'; }).join('') + '</div>';
+    sonar('error');
+    var v = $('confirmar-juego'); if (v) v.remove();
+    var d = document.createElement('div'); d.id = 'confirmar-juego';
+    d.innerHTML = '<div class="cj-caja"><h3>🔒 ' + L('Te falta material', 'Missing materials') + '</h3>' + h + '<div class="cj-botones"><button class="comprar" id="cj-no">' + L('Entendido', 'OK') + '</button></div></div>';
+    document.body.appendChild(d);
+    $('cj-no').addEventListener('click', function () { sonar('click'); d.remove(); });
+    d.addEventListener('click', function (ev) { if (ev.target === d) d.remove(); });
   }
   /* un intento en la forja: devuelve true si subió */
   function intentarForja(p) {
     if (!p || p.n >= FORJA_MAX) return false;
-    var falta = faltaForja(p); if (falta.length) { consejoTemporal('🔒 ' + L('Falta: ', 'Missing: ') + falta.join(', ')); sonar('error'); return false; }
-    var cf = costoForja(p); if (!pagar(cf.pago)) return false;
+    var cf = costoForja(p); if (faltaForja(p).length || !puedePagar(cf.pago)) { avisoFaltaForja(p); return false; } /* v13.84 (dueño): al tocar Mejorar sin material, ventana con lo que necesitas */
+    if (!pagar(cf.pago)) return false;
     Object.keys(cf.mat).forEach(function (k) { estado.mochila[k] = Math.max(0, (estado.mochila[k] || 0) - cf.mat[k]); });
     var ex = exitoForja(p);
     if (Math.random() * 100 < ex) { p.n++; p.bend = 0; sonar('martillo'); consejoTemporal('🔨 ' + T('eq_mejorada', { n: nombrePieza(p), v: p.n }) + ' · ' + T('poder_subio', { n: formatoNumero(calcularPoder()) })); }
