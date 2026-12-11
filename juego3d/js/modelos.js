@@ -622,6 +622,8 @@ var M = (function () {
     var t = new THREE.CanvasTexture(c); t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.encoding = tex.encoding; t.anisotropy = tex.anisotropy; t.userData.recolor = true;
     return t;
   }
+  /* v13.88 (dueño: «el techo de los cuarteles no se ve»): estos modelos traen el tejado y parte de las paredes con las caras al revés; se dibujan por los dos lados */
+  var CARAS_AL_REVES = { 'cuartel_tripo.glb': 1, 'cuartel_tripo_2.glb': 1 };
   function modeloTripo(clave, archivo, evento, tinte) {
     var e = MODELOS_TRIPO[clave] || (MODELOS_TRIPO[clave] = { escena: null, cargando: false });
     if (e.escena) return e.escena;
@@ -629,7 +631,7 @@ var M = (function () {
       e.cargando = true;
       var v = typeof VERSION_MODELOS !== 'undefined' ? '?v=' + VERSION_MODELOS : typeof VERSION_JUEGO !== 'undefined' ? '?v=' + VERSION_JUEGO : '' /* v12.91 */;
       new THREE.GLTFLoader().load('modelos/' + archivo + v, function (gl) {
-        gl.scene.traverse(function (o) { if (o.isMesh && o.material) { var mp = o.material.map; if (mp) { mp.encoding = THREE.LinearEncoding; mp.anisotropy = 4; mp.needsUpdate = true; } o.material = new THREE.MeshLambertMaterial({ map: mp || null, color: mp ? 0xffffff : o.material.color, emissive: mp ? (PROTO3D ? 0x2c2c2c : 0x4a4a4a) : 0x000000, emissiveMap: mp || null }); o.castShadow = true; o.receiveShadow = true; } });
+        gl.scene.traverse(function (o) { if (o.isMesh && o.material) { var mp = o.material.map; if (mp) { mp.encoding = THREE.LinearEncoding; mp.anisotropy = 4; mp.needsUpdate = true; } o.material = new THREE.MeshLambertMaterial({ map: mp || null, color: mp ? 0xffffff : o.material.color, emissive: mp ? (PROTO3D ? 0x2c2c2c : 0x4a4a4a) : 0x000000, emissiveMap: mp || null, side: CARAS_AL_REVES[archivo] ? THREE.DoubleSide : THREE.FrontSide }); o.castShadow = true; o.receiveShadow = true; } });
         var tipoT = tinte || String(archivo).split('_tripo')[0]; /* v11.01: un modelo puede llevar el color de otro edificio */
         if (TEJADO[tipoT]) try { gl.scene.traverse(function (o) { if (o.isMesh && o.material && o.material.map && !o.material.map.userData.recolor) { var nt = recolorTejado(o.material.map, tipoT); o.material.map = nt; if (o.material.emissiveMap) o.material.emissiveMap = nt; } }); } catch (er) {}
         e.escena = gl.scene; window.dispatchEvent(new Event(evento));
