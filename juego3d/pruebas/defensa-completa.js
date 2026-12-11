@@ -56,7 +56,7 @@ function ataque(extra) { return Object.assign({ atacante: 'A', defensor: 'D', fu
     var a1 = db.datos.ataques.a1, a2 = db.datos.ataques.a2, fin = db.datos.defensas.D.disp;
     igual(a1.iniD, { arquero: 6000, espadachin: 1000 }, 'el 1.º contra todas las de la ciudad (las 500 de marcha no)');
     Object.keys(a1.iniD).forEach(function (k) { assert.strictEqual(a2.iniD[k] || 0, a1.iniD[k] - a1.perdD[k], 'el 2.º contra las que quedaron: ' + k); });
-    assert.strictEqual(fin.arquero, 6000 - a1.perdD.arquero - (a2.perdD.arquero || 0)); assert.strictEqual(fin.espadachin, 1500 - (a1.perdD.espadachin || 0) - (a2.perdD.espadachin || 0), 'las de marcha siguen en la ficha');
+    assert.strictEqual(fin.arquero || 0 /* si mueren todas, la ficha ya no guarda ese tipo (0) */, 6000 - a1.perdD.arquero - (a2.perdD.arquero || 0)); assert.strictEqual(fin.espadachin || 0, 1500 - (a1.perdD.espadachin || 0) - (a2.perdD.espadachin || 0), 'las de marcha siguen en la ficha');
   });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); if (mal) process.exit(1);
 })();
