@@ -102,7 +102,7 @@ function decidir(ataque, aldea, formDef, defDoc, ahora, h2) {
   const resultado = sim.resultado || (sim.gano ? 'victoria' : 'derrota');
   const res = { motor: sim.v === 2 ? 2 : 1, resultado: resultado, motivo: sim.motivo || { c: sim.gano ? 'defensores_eliminados' : 'derrota_v1', r: ent(sim.rondas, 0, 20) }, retirada: ent(sim.retirada || 0, 0, 20), topes: sim.topes || null,
     supervivA: 0, gano: !!sim.gano, botin: botin, bajas: Math.round(num(sim.perdA, 0, 1) * 100) / 100, defensa: dDef, resuelto: true, juez: 'servidor',
-    rondas: ent(sim.rondas, 0, 20), liq: ent(M.liqDeBajas(ladoD), 0, 1e12), perdA: perdA, perdD: perdD, iniA: iniA, iniD: iniD, luchA: luchA, muertosA: Math.min(muertosA, luchA), luchD: luchD, muertosD: Math.min(muertosD, luchD) };
+    rondas: ent(sim.rondas, 0, 20), liq: ent(M.liqDeBajas(ladoD), 0, 1e12), liqD: ent(M.liqDeBajas(sim.atk), 0, 1e12) /* v14: el que defiende también puntúa por las tropas del atacante que mata */, perdA: perdA, perdD: perdD, iniA: iniA, iniD: iniD, luchA: luchA, muertosA: Math.min(muertosA, luchA), luchD: luchD, muertosD: Math.min(muertosD, luchD) };
   res.supervivA = supervivA;
   /* v10.26: registro por ronda y datos del informe nuevo (compactos: como mucho 21 rondas) */
   if (sim.registro) { res.registro = sim.registro.slice(0, 21); res.matasA = sim.matasA || {}; res.matasD = sim.matasD || {}; res.brecha = ent(sim.brecha, 0, 20); res.crits = { A: ent((sim.crits || {}).A, 0, 1e6), D: ent((sim.crits || {}).D, 0, 1e6) }; res.formA = sim.formA || 'equilibrada'; res.formD = sim.formD || 'equilibrada'; res.habA = sim.habA || null; res.habD = sim.habD || null; res.habsA = sim.habsA || []; res.habsD = sim.habsD || []; res.heroesA = Array.isArray(ataque.heroesA) ? ataque.heroesA.slice(0, 2).map(function (h) { return String(h).slice(0, 20); }) : [];
@@ -172,6 +172,7 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
       t.update(ref, can); return { estado: 'cancelado', ataque: Object.assign(a, can) };
     }
     const refL = db.collection('liquidacion').doc(String(a.atacante)), refV = db.collection('vigilancia').doc(String(a.atacante)), refAA = db.collection('aldeas').doc(String(a.atacante));
+    const refLD = db.collection('liquidacion').doc(String(a.defensor)), dlD = await t.get(refLD), daD = dd; /* v14: puntos del defensor */
     const dl = await t.get(refL), dv = await t.get(refV), daa = await t.get(refAA), dfm = await t.get(db.collection('formaciones').doc(String(a.defensor)));
     const refDF = db.collection('defensas').doc(String(a.defensor)), ddf = await t.get(refDF);
     /* heroes-v2: si algo falla al leer los héroes, la batalla se decide igual, sin ellos (nunca se queda un ataque sin resolver) */
@@ -214,6 +215,12 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     t.set(refL, { kp: (+L0.kp || 0) + r.res.liq, kpt: (L0.sem === sem ? (+L0.kpt || 0) : 0) + r.res.liq, sem: sem, nombre: String(a.atacanteNombre || aA.nombre || '?').slice(0, 30), alianza: aA.alianza || null, actualizado: ahora });
     /* v12.72: si el dueño sacó un Torneo de Liquidación, los mismos puntos verificados suman allí */
     if (FVR && r.res.liq > 0) evLiq.forEach(function (e) { t.set(db.collection('torneos').doc(e.id).collection('puntos').doc(String(a.atacante)), { nombre: String(a.atacanteNombre || aA.nombre || '?').slice(0, 30), puntos: FVR.increment(Math.round(r.res.liq)), alianza: aA.alianza || null, actualizado: ahora }, { merge: true }); });
+    /* v14 (dueño): el que DEFIENDE también suma Liquidación por las tropas del atacante que caen (mismo cálculo, verificado por el servidor) */
+    if (r.res.liqD > 0) {
+      const LD0 = dlD.exists ? dlD.data() : {}, aD = daD ? (daD.data() || {}) : {}, nomD = String(a.defensorNombre || aD.nombre || '?').slice(0, 30);
+      t.set(refLD, { kp: (+LD0.kp || 0) + r.res.liqD, kpt: (LD0.sem === sem ? (+LD0.kpt || 0) : 0) + r.res.liqD, sem: sem, nombre: nomD, alianza: aD.alianza || null, actualizado: ahora });
+      if (FVR) evLiq.forEach(function (e) { t.set(db.collection('torneos').doc(e.id).collection('puntos').doc(String(a.defensor)), { nombre: nomD, puntos: FVR.increment(Math.round(r.res.liqD)), alianza: aD.alianza || null, actualizado: ahora }, { merge: true }); });
+    }
     const V0 = dv.exists ? dv.data() : {}, valor = Math.round(valorEj(a.tropasA)), reciente = V0.t && ahora - V0.t < VENTANA;
     const maxPrev = reciente ? (+V0.max || 0) : 0;
     t.set(refV, { max: Math.max(maxPrev, valor), t: reciente ? V0.t : ahora, ultimo: valor });

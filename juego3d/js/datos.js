@@ -4,14 +4,14 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.84';
+var VERSION_JUEGO = '13.85';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.84","2026-12-11","⬆️ Forja: al tocar Mejorar en una armadura sin material suficiente, sale una ventana con lo que necesitas, lo que tienes, lo que te falta y dónde se consigue.","⬆️ Forge: tapping Upgrade on an armor piece without enough materials now shows what you need, what you have, what is missing and where to get it."],
+var NOVEDADES_VER = [["13.85","2026-12-11","⚔️ Liquidación: el que defiende también puntúa. Las tropas del atacante que matas defendiendo suman a tu Liquidación, al torneo de Liquidación y a la Temporada."],["13.84","2026-12-11","⬆️ Forja: al tocar Mejorar en una armadura sin material suficiente, sale una ventana con lo que necesitas, lo que tienes, lo que te falta y dónde se consigue.","⬆️ Forge: tapping Upgrade on an armor piece without enough materials now shows what you need, what you have, what is missing and where to get it."],
 ["13.83","2026-12-10","🗺️ Mundo: si los dibujos del mapa (pasto, bosques, lagos) tardan o fallan, se vuelven a pedir, y mientras tanto el suelo sale verde en vez de negro.","🗺️ World: if the map drawings (grass, forests, lakes) are slow or fail they are requested again, and meanwhile the ground shows green instead of black."],
   ["13.82","2026-12-10","🏆 La cuenta del dueño ya no suma puntos en los torneos que él saca (sus puntos pasan a 0), y en Alianza solo cuentan los jugadores con puntos.","🏆 The owner account no longer scores in the tournaments he runs (its points go to 0), and in Alliance only players with points count."],
   ["13.81","2026-12-10","📜 La barra roja de la misión ya no sale en la pantalla (parpadeaba en el iPhone). Las misiones siguen en el botón de Misiones.","📜 The red quest bar no longer shows on screen (it flickered on iPhone). Quests are still in the Quests button."],

@@ -40,7 +40,7 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     var db = BaseFalsa({ ataques: { x: ataque({ tropasA: { espadachin: 50000 } }) }, aldeas: { D: { defensa: 5000, espia: { tropas: { arquero: 30000 } } } } });
     var rs = await Promise.all([Juez.resolverEnTransaccion(db, 'x', AHORA, 'A'), Juez.resolverEnTransaccion(db, 'x', AHORA, 'D'), Juez.resolverEnTransaccion(db, 'x', AHORA, null)]);
     assert.strictEqual(rs.filter(function (r) { return r.estado === 'resuelto'; }).length, 1); assert.strictEqual(rs.filter(function (r) { return r.estado === 'ya-resuelto'; }).length, 2);
-    assert.strictEqual(db.escrituras(), 4, 'ataque + ficha del defensor + puntos + vigilancia, una sola vez');
+    assert.strictEqual(db.escrituras(), 5, 'ataque + ficha del defensor + puntos del atacante + puntos del defensor (v14) + vigilancia, una sola vez');
   });
   await prueba('el mismo ataque decidido dos veces da exactamente lo mismo (semilla del ataque)', function () {
     var a = ataque({ id: 'semilla1', tropasA: { espadachin: 100000 } }), al = { espia: { tropas: { espadachin: 100000 } } };
@@ -80,6 +80,11 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     await Juez.resolverEnTransaccion(db, 'k1', AHORA, 'A'); var p1 = db.datos.liquidacion.A.kp; db.datos.aldeas.D.espia.tropas = { miliciano: 3000 };
     await Juez.resolverEnTransaccion(db, 'k2', AHORA, 'A'); var L = db.datos.liquidacion.A;
     assert.ok(p1 > 0 && L.kp === p1 + db.datos.ataques.k2.liq, 'acumula'); assert.strictEqual(L.alianza, 'ABC'); assert.strictEqual(L.kpt, L.kp, 'misma semana');
+  });
+  await prueba('v14: el que defiende también suma Liquidación por las tropas del atacante que mata', async function () {
+    var db = BaseFalsa({ ataques: { kd: ataque({ tropasA: { miliciano: 500 } }) }, aldeas: { D: { nombre: 'Defensor', alianza: 'DEF', espia: { tropas: { guardian: 20000 } } }, A: { nombre: 'Atacante' } } });
+    await Juez.resolverEnTransaccion(db, 'kd', AHORA, 'A'); var a = db.datos.ataques.kd, LD = db.datos.liquidacion.D;
+    assert.ok(a.liqD > 0, 'liqD ' + a.liqD); assert.ok(LD && LD.kp === a.liqD && LD.kpt === a.liqD, 'suma al defensor'); assert.strictEqual(LD.alianza, 'DEF');
   });
   await prueba('vigilancia: una marcha 20 veces mayor que su máximo de 24 h queda anotada para el dueño (sin quitarle nada)', async function () {
     var db = BaseFalsa({ ataques: { s1: ataque({ tropasA: { espadachin: 1000 } }), s2: ataque({ tropasA: { espadachin: 20000 } }) }, aldeas: { D: { espia: { tropas: { miliciano: 10 } } } } });
