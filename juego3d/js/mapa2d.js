@@ -71,7 +71,7 @@
       else if (c.tipo === 'montana') { n = 'montana'; s += c.nivel * 0.03; }
       else if (c.tipo === 'colina') n = 'colina';
       else if (c.tipo === 'lago') n = 'lago';
-      else if ((x < 0 || y < 0 || x >= op.tam || y >= op.tam) && op.hash(x * 1.37 + 11, y * 2.11 - 4) < 0.06) { n = 'castillo'; s = 0.62 + c.nivel * 0.04; }
+      // v13.85 (Klaus): fuera del borde del mapa ya no se dibujan castillos de adorno (parecían reinos y no se podían atacar)
       if (!n) { memo[k] = null; return null; }
       tmp.position.set((x - MITAD + 0.5) * CELDA, 0, (y - MITAD + 0.5) * CELDA).addScaledVector(ARRIBA, alzar(n) * s); tmp.quaternion.copy(giro); tmp.scale.setScalar(s); tmp.updateMatrix();
       d = memo[k] = { n: n, m: tmp.matrix.clone() }; return d;
