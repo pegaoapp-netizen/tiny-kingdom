@@ -50,6 +50,9 @@
   var TIPO = {}; TIPOS.forEach(function (t) { TIPO[t.k] = t; });
   var GRUPO = {}; GRUPOS.forEach(function (g) { GRUPO[g.id] = g; });
 
+  /* v13.86 (dueño): las defensas de muralla dan Poder (y suman en el Torneo de Poder): ligeras como T1, pesadas como T2, reales como T3 */
+  var PODER_G = { g1: 4, g2: 16, g3: 24 };
+  function poder() { var e = est(), s = e && e.defMuro, p = 0; if (!s || typeof s !== 'object') return 0; Object.keys(s).forEach(function (k) { var t = TIPO[k]; if (t) p += Math.max(0, +s[k] || 0) * (PODER_G[t.g] || 0); }); return p; }
   function muro() { return J() ? J().muro() : 0; }
   function abierto(g) { return muro() >= g.desde; }
   function tope(g) { var n = muro(); return abierto(g) ? Math.round(g.tope * n * n) : 0; }
@@ -234,5 +237,5 @@
     '.tmu-abrir{margin-top:8px;width:100%}';
   document.head.appendChild(css);
 
-  window.TkMuralla = { abrir: function () { pest = 'defensas'; elegido = null; abrir(); }, reabrir: abrir, fuerza: fuerza, perder: perder, TIPOS: TIPOS };
+  window.TkMuralla = { abrir: function () { pest = 'defensas'; elegido = null; abrir(); }, reabrir: abrir, fuerza: fuerza, perder: perder, poder: poder, TIPOS: TIPOS };
 })();

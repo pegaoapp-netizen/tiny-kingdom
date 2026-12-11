@@ -7929,7 +7929,7 @@
   function puntosTX(k) {
     var t = torneoX(k), sem = semanaActual();
     if (t.semana !== sem) { if (t.puntos > 0 && t.cobrada !== t.semana) { revisarTX(k); return 0; } t.semana = sem; t.puntos = 0; t.base = null; }
-    if (k === 'p') { var pw = Math.round(calcularPoder()); if (t.base === null || t.base === undefined) t.base = pw; t.puntos = Math.max(t.puntos || 0, pw - t.base); }
+    if (k === 'p') { var pw = Math.round(calcularPoder()); if (t.base === null || t.base === undefined) { t.base = pw; t.muroB = 1; } if (!t.muroB) { t.muroB = 1; t.base += window.TkMuralla && TkMuralla.poder ? Math.round(TkMuralla.poder()) : 0; } /* v13.86: las defensas que ya tenías antes no regalan puntos de golpe */ t.puntos = Math.max(t.puntos || 0, pw - t.base); }
     return Math.round(t.puntos || 0);
   }
   function sumarTX(k, n) { if (!(n > 0)) return; if (k === 'e' && window.TkEventos) TkEventos.sumar('ent', n); /* v12.72 */ puntosTX(k); var t = torneoX(k); if (t.semana !== semanaActual()) return; t.puntos = (t.puntos || 0) + n; programarTX(); }
@@ -12137,7 +12137,7 @@
   window.__tkJug = { L: L, num: formatoNumero, dueno: function () { return esCuentaDueno(); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'jugadores' }); }, reiniciar: function () { cerrarPanel(); recargarYa(); } }; /* v13.53: js/tk-jugadores.js · v13.63: reiniciar */
   window.__tkBru = { hasta: function () { return estado.nieblaHasta || 0; }, poner: function (t) { estado.nieblaHasta = t; guardar(true); publicarAldea(true); }, pagar: pagar, hayCuenta: hayCuenta, sonar: sonar, consejo: consejoTemporal, L: L,
     repintar: function () { if (panelActual && panelActual.tipo === 'vigia') pintarVigia(); else if (panelActual && panelActual.tipo === 'edificio' && document.querySelector('#panel .tbr-carta')) reabrirPanel(); } }; /* v13.41: Manto de Bruma (js/tk-bruma.js) */
-  window.__tkMur = { muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
+  window.__tkMur = { muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); try { puntosTX('p'); programarTX(); } catch (e) {} /* v13.86: su poder suma al instante en el Torneo de Poder */ }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
     tabla: function (c, s) { return tablaRequisitos(c, [], s).replace(/Tiempo de construcción/, L('Tiempo de entrenamiento', 'Training time')).replace(/Build time/, 'Training time').replace(/para este edificio/, '').replace(/for this building/, ''); },
     foto: function () { return fotoHTML('muralla', MURALLA.icono); }, htmlDetalles: function () { return htmlMuralla(); },
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'muralla' }); }, activo: function () { return !!(panelActual && panelActual.tipo === 'muralla' && !$('panel').classList.contains('oculto')); } };
@@ -15470,6 +15470,7 @@ function abrirCompensar() {
     d.edificios += (estado.muralla || 0) * 600 + (estado.castillo || 1) * 800;
     var ov = poderOtrasVillas(); d.tropas += ov.tropas; d.edificios += ov.edificios; // v7.82
     barricadas.forEach(function (b) { d.edificios += b.nivel * 300; });
+    if (window.TkMuralla && TkMuralla.poder) { try { d.tropas += TkMuralla.poder(); } catch (e) {} } /* v13.86: defensas de muralla */
     for (var ik in estado.invest) d.invest += (estado.invest[ik] || 0) * PODER_INVEST;
     piezas().forEach(function (pz) { d.equipo += pz.n * PODER_PIEZA * MULT_RAREZA_EQ[pz.r]; });
     d.caballeros = 0; Object.keys(estado.heroes || {}).forEach(function (k) { var e = estado.heroes[k]; if (e && e.estN) d.caballeros += e.estN * PODER_ESTELAR; }); /* v10.65: nivel estelar */

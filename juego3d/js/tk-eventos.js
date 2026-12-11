@@ -15,7 +15,7 @@
   var DIA = 86400000, ID = /^ev(liq|ent|ali|cof|rul|aza)[0-9]{8}$/;
   var TIPOS = {
     liq: { ico: '⚔️', es: 'Torneo de Liquidación', en: 'Kill Tournament', c1: '#7a2a2a', c2: '#3a0e0e',
-      des: ['Gana quien más tropas enemigas derrote atacando. Lo cuenta el juez de batallas.', 'Whoever defeats the most enemy troops by attacking wins. The battle judge counts it.'], unidad: ['de liquidación', 'kill points'] },
+      des: ['Gana quien más tropas enemigas derrote, atacando o defendiendo. Lo cuenta el juez de batallas.', 'Whoever defeats the most enemy troops, attacking or defending, wins. The battle judge counts it.'], unidad: ['de liquidación', 'kill points'] },
     ent: { ico: '🛡️', es: 'Torneo de Entrenamiento', en: 'Training Tournament', c1: '#2f7a3a', c2: '#123d1a',
       des: ['Gana quien más poder de tropas entrene mientras dure. Cada tropa suma su poder (las más fuertes suman más). Acelerar no suma aquí.', 'Whoever trains the most troop power while it lasts wins. Each troop adds its power (stronger troops add more). Speed-ups do not score here.'], unidad: ['de poder', 'power'] },
     /* v12.75 (dueño: «un torneo de si compras … tres cofres … se les da uno … mientras más compren más ganarán»): oferta 3 + 1 del Cofre de fichas grande */
