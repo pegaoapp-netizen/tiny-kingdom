@@ -49,7 +49,7 @@
   function tabla(tipo) { return tipo === 'ali' ? PREMIOS_AL : J().premiosTX; }
   /* v12.73 (dueño: «que yo escoja … lo que van a ganar»): tamaño de los premios (×1, ×2, ×3, ×5) y un premio especial para el 1.º. Nunca gemas. */
   var MULTS = [1, 2, 3, 5];
-  var EXTRAS = { '': ['Ninguno', 'None', '—'], mitico: ['Héroe mítico (30 medallas)', 'Mythic hero (30 medals)', '🦸'], caballero: ['Caballero listo', 'Ready knight', '🏇', '', 1], villa: ['Escritura de villa (su próxima)', 'Village deed (their next one)', '📜', '', 1], /* v13.93: ya no salen como botón (v13.95), pero los torneos ya sacados siguen valiendo */ piezas: ['3 piezas de armadura mítica', '3 mythic armor pieces', '🛡️'], acel24: ['10 aceleradores de 24 h', '10 × 24 h speed-ups', '⏩'], cofres: ['5 cofres de fichas grandes', '5 big token chests', '🎁'] };
+  var EXTRAS = { '': ['Ninguno', 'None', '—'], heroe: ['Héroe mítico (30 medallas)', 'Mythic hero (30 medals)', '🦸'], mitico: ['Héroe mítico (30 medallas)', 'Mythic hero (30 medals)', '🦸', '', 1], /* v13.99: «mitico» es la clave vieja, ver SIN_HEROE */ caballero: ['Caballero listo', 'Ready knight', '🏇', '', 1], villa: ['Escritura de villa (su próxima)', 'Village deed (their next one)', '📜', '', 1], /* v13.93: ya no salen como botón (v13.95), pero los torneos ya sacados siguen valiendo */ piezas: ['3 piezas de armadura mítica', '3 mythic armor pieces', '🛡️'], acel24: ['10 aceleradores de 24 h', '10 × 24 h speed-ups', '⏩'], cofres: ['5 cofres de fichas grandes', '5 big token chests', '🎁'] };
   /* v13.77 (dueño: «todo lo nuevo tiene que ir a la cuenta del dueño para sacarlo en torneos»): los objetos marcados premio: true en OBJETOS salen solos aquí (5 unidades) */
   Object.keys(window.OBJETOS || {}).forEach(function (k) { var o = OBJETOS[k]; if (!o || !o.premio) return; var n = (window.NOMBRES || {})[k] || { es: k, en: k }; EXTRAS['o_' + k] = [n.es + ' ×5', n.en + ' ×5', o.icono || '🎁']; });
   /* v13.11 (dueño): el 1.º puede ganar el retrato de un héroe famoso para su foto de perfil (js/tk-retratos.js) */
@@ -58,7 +58,7 @@
   /* v13.95 (dueño: «que me deje escoger qué caballero … y qué villa, la 2, la 3, la 4 o la 5»): un botón por cada caballero (su cara) y por cada escritura de villa.
      Van justo después del Héroe mítico: se rearma EXTRAS con ellos en ese sitio. */
   (function () { var FIG = { k_1: ['a caballo', 'on horseback'], k_2: ['a caballo', 'on horseback'], k_3: ['guardián', 'guardian'], k_4: ['espadachín', 'swordsman'], k_5: ['guardián', 'guardian'], k_6: ['espadachín', 'swordsman'], k_7: ['espadachín', 'swordsman'] }, nuevo = {}, ORD = ['1.ª', '2.ª', '3.ª', '4.ª', '5.ª'], ORDEN = ['1st', '2nd', '3rd', '4th', '5th'];
-    Object.keys(EXTRAS).forEach(function (k) { nuevo[k] = EXTRAS[k]; if (k !== 'mitico') return;
+    Object.keys(EXTRAS).forEach(function (k) { nuevo[k] = EXTRAS[k]; if (k !== 'heroe') return;
       Object.keys(FIG).forEach(function (r, i) { nuevo['cab_' + r] = ['Caballero ' + (i + 1) + ' · ' + FIG[r][0], 'Knight ' + (i + 1) + ' · ' + FIG[r][1], '🏇', '<img class="tkev-ret" src="iconos/ui/' + r + '.webp" alt="" draggable="false">']; });
       [2, 3, 4, 5].forEach(function (n) { if (window.OBJETOS && !OBJETOS['escritura_v' + n]) return; nuevo['villa_' + n] = ['Escritura de la ' + ORD[n - 1] + ' villa', ORDEN[n - 1] + ' village deed', '📜', '<img class="tkev-ret" src="iconos/ui/v_villa' + n + '.webp" alt="" draggable="false">']; }); });
     Object.keys(EXTRAS).forEach(function (k) { delete EXTRAS[k]; }); Object.keys(nuevo).forEach(function (k) { EXTRAS[k] = nuevo[k]; }); })();
@@ -67,7 +67,10 @@
   function multDe(e) { return e && MULTS.indexOf(+e.mult) >= 0 ? +e.mult : 1; }
   /* v13.79 (dueño: «que me deje escoger varios premios, y para los tres primeros»): extra = '3|a,b,c' (3| = para el 1.º, 2.º y 3.º; sin él, solo el 1.º).
      Lo viejo ('acel24', 'ret_x'…) sigue valiendo igual. */
-  function extrasDe(e) { var t = String((e && e.extra) || ''), h = /^3\|/.test(t) ? 3 : 1; return { hasta: h, l: t.replace(/^3\|/, '').split(',').filter(function (k, i, a) { return k && EXTRAS[k] && a.indexOf(k) === i; }).slice(0, 8) }; }
+  /* v13.99 (dueño: «quítame los héroes de todos los torneos; que salgan solo cuando yo los ponga»): los torneos que ya estaban sacados y no habían
+     terminado pierden el héroe (clave vieja «mitico»); los terminados antes lo conservan. Desde ahora la clave es «heroe» y sale solo si el dueño la marca. */
+  var SIN_HEROE = 1797032773430;
+  function extrasDe(e) { var t = String((e && e.extra) || ''), h = /^3\|/.test(t) ? 3 : 1; return { hasta: h, l: t.replace(/^3\|/, '').split(',').filter(function (k, i, a) { return k && EXTRAS[k] && a.indexOf(k) === i && !(k === 'mitico' && !(e.fin <= SIN_HEROE)); }).slice(0, 8) }; }
   function extraDe(e) { return extrasDe(e).l.join(','); }
   function txtExtras(e) { var x = extrasDe(e); return x.l.map(function (k) { return EXTRAS[k][2].indexOf('<') === 0 ? '🖼️' : EXTRAS[k][2]; }).join('') + ' ' + x.l.map(function (k) { return L(EXTRAS[k][0], EXTRAS[k][1]); }).join(' + ') + (x.hasta === 3 ? L(' al 1.º, 2.º y 3.º', ' for 1st, 2nd and 3rd') : L(' al 1.º', ' for 1st')); }
   function ajustar(p, e, primero) {
@@ -75,7 +78,7 @@
     var g = gemasDe(e); if (g && p.hasta <= 3) q.gemas = Math.round(g * GEMAS_PARTE[p.hasta - 1]); /* v12.75 (dueño: «si quiero sacar algún día gemas … yo tener la opción»): solo el podio */
     if (m > 1) { ['oro', 'botellas', 'reliquia', 'insignias', 'templado'].forEach(function (k) { if (q[k]) q[k] = q[k] * m; }); Object.keys(q.objs || {}).forEach(function (k) { q.objs[k] = q.objs[k] * m; }); }
     var ex = extrasDe(e); if (p.hasta <= ex.hasta) ex.l.forEach(function (x) { q.objs = q.objs || {};
-      if (x === 'mitico') q.mitico = true; else if (x === 'piezas') q.piezas = (q.piezas || 0) + 3;
+      if (x === 'mitico' || x === 'heroe') q.mitico = true; else if (x === 'piezas') q.piezas = (q.piezas || 0) + 3;
       else if (x === 'caballero') q.caballero = (q.caballero || 0) + 1; else if (x === 'villa') q.villa = 1; /* v13.93 */
       else if (/^cab_k_\d$/.test(x)) { q.cabsR = (q.cabsR || []).concat([x.slice(4)]); } /* v13.95: el caballero que eligió el dueño */
       else if (/^villa_[2-5]$/.test(x)) q.objs['escritura_v' + x.slice(6)] = (q.objs['escritura_v' + x.slice(6)] || 0) + 1; /* v13.95: la escritura de esa villa */
@@ -310,9 +313,36 @@
   function aLocal(ms) { var d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
   function panelDueno() {
     if (!J() || !J().dueno()) return;
-    cargar(true).then(pintarDueno); pintarDueno();
+    if (form.edit) { form = antesDeEditar || form; delete form.edit; antesDeEditar = null; } /* v13.99: al abrir de nuevo se empieza en la lista */
+    cargar(true).then(function () { if (!form.edit) pintarDueno(); }); pintarDueno();
+  }
+  /* v13.99 (dueño: «ahora están fijos y no los puedo quitar»): cambiar los premios de un torneo ya sacado (próximo o en marcha) */
+  var antesDeEditar = null;
+  function editar(id) {
+    var e = evs.filter(function (x) { return x.id === id; })[0]; if (!e || estadoDe(e, Date.now()) === 'fin') return;
+    antesDeEditar = form; var x = extrasDe(e);
+    form = { edit: id, tipo: e.tipo, modo: modoDe(e), horas: antesDeEditar.horas, mult: multDe(e), gemas: gemasDe(e), extra: (x.hasta === 3 ? '3|' : '') + x.l.join(',') };
+    pintarDueno(); var arr = document.getElementById('tkev-dueno'); if (arr && arr.scrollIntoView) arr.scrollIntoView({ block: 'start' });
+  }
+  function dejarDeEditar() { form = antesDeEditar || { tipo: 'liq', horas: 72, mult: 1, extra: '', gemas: 0 }; antesDeEditar = null; pintarDueno(); }
+  function pintarEditar() {
+    var e = evs.filter(function (x) { return x.id === form.edit; })[0]; if (!e) { dejarDeEditar(); return; }
+    J().abrirPanelDueno('✏️ ' + L('Cambiar premios', 'Change prizes'), '<div id="tkev-dueno"><div class="carta"><b>' + TIPOS[e.tipo].ico + ' ' + esc(nombre(e)) + '</b><small class="nota">' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small>' +
+      '<p class="nota">' + L('Los premios marcados en dorado son los que tiene ahora. Toca uno para quitarlo o ponerlo y luego «Guardar premios». Los puntos de los jugadores no cambian.', 'The prizes in gold are the ones it has now. Tap one to remove or add it, then «Save prizes». Players keep their points.') + '</p>' +
+      seccionPremios().replace('4. ', '') +
+      '<button class="comprar naranja tkev-sacar" data-tkev="guardar-ed">💾 ' + L('Guardar premios', 'Save prizes') + '</button><button class="tkev-sacar tkev-pj" data-tkev="dejar-ed">◀ ' + L('Volver sin cambiar', 'Back without changes') + '</button></div></div>');
+  }
+  function guardarEditar() {
+    if (sacando || !form.edit) return; var id = form.edit, st = TIPOS[form.tipo].sinTabla, x = extrasDe(form);
+    var nuevo = { mult: form.mult, gemas: st ? 0 : form.gemas, extra: st || !x.l.length ? '' : (x.hasta === 3 ? '3|' : '') + x.l.join(',') }, paso = false;
+    sacando = true; J().consejo('⏳ ' + L('Guardando los premios…', 'Saving the prizes…'));
+    guardarLista(function (l) { l = l.map(function (q) { if (q.id !== id || q.fin <= Date.now()) return q; paso = true; return Object.assign({}, q, nuevo); }); return paso ? l : null; })
+      .then(function (l) { sacando = false; if (!l) { J().consejo(L('Ese torneo ya terminó o se quitó.', 'That tournament already ended or was removed.')); dejarDeEditar(); return; }
+        J().sonar('listo'); J().consejo('✅ ' + L('Premios cambiados.', 'Prizes changed.')); avisar(); dejarDeEditar(); })
+      .catch(function (er) { sacando = false; J().consejo('⚠️ ' + L('No se pudo guardar: ', 'Could not save: ') + (er && er.message || er)); });
   }
   function pintarDueno() {
+    if (form.edit) { pintarEditar(); return; }
     var ahora = Date.now(), srv = window.TK_SRV && TK_SRV.nombre ? TK_SRV.nombre() : '';
     var ini = form.ini || (Math.ceil(ahora / 3600000) * 3600000);
     var h = '<div id="tkev-dueno"><p class="nota">' + L('Elige el torneo, el día y la hora en que empieza y cuánto dura (de 2 horas a 7 días). Les llega un correo a todos y sale en Clasificación › Torneos. Los premios son sin gemas.', 'Pick the tournament, the day and time it starts and how long it lasts (2 hours to 7 days). Everyone gets a mail and it shows in Ranking › Tournaments. Prizes have no gems.') +
@@ -328,6 +358,7 @@
       '<button class="tkev-sacar tkev-pj" data-tkev="premiosjuegos">🎁 ' + L('Premios de Ruleta y Azar', 'Wheel & Lucky prizes') + '</button></div>' + /* v13.09 */
       '<div class="carta"><b>' + L('Torneos sacados', 'Released tournaments') + '</b>' + (evs.length ? evs.slice().sort(function (a, b) { return b.ini - a.ini; }).map(function (e) { var st = estadoDe(e, ahora);
         return '<div class="tkev-item"><span>' + TIPOS[e.tipo].ico + ' <b>' + esc(nombre(e)) + '</b><small>' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small><small>' + esc(txtPremios(e)) + '</small><small>' + (st === 'prox' ? '⏳ ' + L('Próximo', 'Upcoming') : st === 'ya' ? '🟢 ' + L('En marcha', 'Running') : '✔️ ' + L('Terminado', 'Finished')) + '</small></span>' +
+          (st !== 'fin' && e.tipo !== 'cof' ? '<button class="tkev-ed" data-tkev="editar" data-id="' + esc(e.id) + '">✏️ ' + L('Cambiar premios', 'Change prizes') + '</button>' : '') +
           (st !== 'fin' ? '<button data-tkev="cancelar" data-id="' + esc(e.id) + '">✖ ' + (st === 'ya' ? L('Quitar', 'Remove') : L('Cancelar', 'Cancel')) + '</button>' : '') /* v12.92: también los que están en marcha */ + '</div>'; }).join('') : '<p class="nota">' + L('Todavía no has sacado ninguno.', 'None released yet.') + '</p>') + '</div></div>';
     J().abrirPanelDueno('🏆 ' + L('Sacar torneo', 'Release tournament'), h);
   }
@@ -387,6 +418,9 @@
     else if (a === 'ahora') { form.ini = Date.now(); pintarDueno(); }
     else if (a === 'sacar') sacar();
     else if (a === 'premiosjuegos') { if (J().abrirPremiosJuegos) J().abrirPremiosJuegos(); }
+    else if (a === 'editar') editar(b.getAttribute('data-id'));
+    else if (a === 'guardar-ed') guardarEditar();
+    else if (a === 'dejar-ed') dejarDeEditar();
     else if (a === 'cancelar') cancelar(b.getAttribute('data-id'));
   });
   function resumen(p) { var t = (p.gemas ? ['💎 ' + num(p.gemas)] : []).concat(['🪙 ' + num(p.oro)]); Object.keys(p.objs || {}).forEach(function (k) { var o = (window.OBJETOS || {})[k], n = (window.NOMBRES || {})[k]; t.push(n && n.es && !/^[a-z]+_\d/.test(k) ? (o && o.icono ? o.icono + ' ' : '') + L(n.es, n.en) + ' ×' + p.objs[k] : k + ' ×' + p.objs[k]); }); /* v13.77: nombre en vez del código */ if (p.botellas) t.push('🧪 ' + p.botellas); if (p.piezas) t.push('🛡️ ×' + p.piezas); if (p.mitico) t.push('🦸'); if (p.caballero) t.push('🏇 ×' + p.caballero); (p.cabsR || []).forEach(function (r) { var ex = EXTRAS['cab_' + r]; t.push('🏇 ' + (ex ? L(ex[0], ex[1]) : r)); }); if (p.villa) t.push('📜'); return t.join(' · ').replace(/acel_(\w+)/g, '⏩ $1').replace(/oro_500k/g, '🪙 500k').replace(/comida_500k/g, '🌾 500k').replace(/madera_500k/g, '🪵 500k').replace(/piedra_500k/g, '🪨 500k').replace(/cofre_fichas3/g, '🎁 cofre').replace(/ret_([a-z0-9_]+) ×1/g, function (x, id) { var n = (window.NOMBRES_HEROES || {})[id]; return '🖼️ ' + L('Retrato de ', 'Portrait: ') + (n ? L(n.es, n.en) : id); }); }
@@ -396,7 +430,7 @@
     '.ev-yo .tq-al{color:inherit !important;font-size:inherit !important;font-weight:inherit}.ev-tr .tq-al[data-solo]{font-size:14px;font-weight:800}.tkev-tipos button i{font-style:normal;font-size:22px}.tkev-tipos button i .tkev-ret{display:block;width:54px;height:54px;object-fit:cover;object-position:50% 18%;border-radius:10px;border:2px solid #d9a94a;box-shadow:0 2px 5px rgba(0,0,0,.45);margin:0 auto 2px}.tkev-tipos button.activo{background:linear-gradient(#ffe08a,#e2a93c);color:#3a2414}.tkev-dias button{min-height:40px;min-width:60px}.tkev-tipos button span{text-align:center}.tkev-extras button{flex:1 1 45%;min-height:52px;font-size:12px}' +
     '.tkev-fila{display:flex;gap:6px;margin:6px 0 8px}.tkev-fila input{flex:1;min-width:0;min-height:40px;border-radius:8px;border:2px solid #8a5a17;padding:4px 8px;font:600 15px system-ui,sans-serif}.tkev-fila button{min-height:40px;padding:0 14px;border-radius:8px;border:2px solid #8a5a17;background:#3a2610;color:#ffd86a;font-weight:800}' +
     '.tkev-sacar{width:100%;min-height:48px;font-size:17px;margin-top:4px}.tkev-pj{margin-top:8px;border-radius:10px;border:2px solid #8a5a17;background:#3a2610;color:#ffd86a;font-weight:800}' +
-    '.tkev-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(138,90,23,.35)}.tkev-item>span{flex:1;min-width:0;display:flex;flex-direction:column}.tkev-item small{opacity:.85}' +
+    '.tkev-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(138,90,23,.35)}.tkev-item>span{flex:1;min-width:0;display:flex;flex-direction:column}.tkev-item small{opacity:.85}.tkev-item{flex-wrap:wrap}.tkev-item>span{flex:1 1 100%}.tkev-item button.tkev-ed{border-color:#4a7ac0;background:#1c3c6e}' +
     '.tkev-item button{min-height:38px;padding:0 10px;border-radius:8px;border:2px solid #a33;background:#5a1414;color:#fff;font-weight:700}' +
     '#tkev-dueno .carta>b{display:block;margin-top:6px}.tkev-premios{margin:6px 0}';
   function css() { if (document.getElementById('tkev-css')) return; var s = document.createElement('style'); s.id = 'tkev-css'; s.textContent = CSS; document.head.appendChild(s); }

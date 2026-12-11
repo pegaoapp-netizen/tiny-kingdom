@@ -4,6 +4,7 @@
   'use strict';
   var DE = window.TK_DE_TEXTOS; if (!DE) return;
   var M = {
+    'Change prizes': 'Preise ändern', 'Save prizes': 'Preise speichern', 'Back without changes': 'Zurück ohne Änderung', 'Prizes changed.': 'Preise geändert.', 'You need at least 1 point. The prize arrives when you log in next week.': 'Du brauchst mindestens 1 Punkt. Der Preis kommt, wenn du dich nächste Woche anmeldest.',
     'March': 'Marsch', 'Owned:': 'Besitz:', 'None': 'Keine', 'You have': 'Du hast', 'Lvl.': 'St.', 'Your strength': 'Deine Stärke', 'All': 'Alle', 'Place': 'Platz', 'Neutral': 'Neutral', 'Hostile': 'Feindlich',
     'Diplomacy': 'Diplomatie', 'Victory': 'Sieg', 'View': 'Ansehen', 'Name': 'Name', 'Kills': 'Abschüsse', 'Recall': 'Zurückrufen', 'Done': 'Fertig', 'Compensation': 'Entschädigung', 'Search': 'Suchen',
     'Members': 'Mitglieder', 'Reinforce': 'Verstärken', 'You have:': 'Du hast:', 'you have': 'du hast', 'Hero': 'Held', 'Wheel tokens': 'Radchips', 'Accept': 'Annehmen', 'Loading…': 'Lädt…',
