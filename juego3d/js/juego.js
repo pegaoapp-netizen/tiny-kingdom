@@ -9206,7 +9206,7 @@
     if (!panelActual || panelActual.tipo !== 'edificio' || panelActual.slot !== i) { if (!esCuartel || pestCuartel === 'detalles') pestCuartel = esCuartel && panelActual && panelActual.tipo === 'cuartel-abrir' ? 'entrenar' : 'detalles'; }
     if (esCuartel && pestCuartel !== 'detalles') {
       var arribaP = panelActual && panelActual.tipo === 'edificio' && panelActual.slot === i && tropaDetalle ? $('panel').scrollTop : 0;
-      abrirPanel(N(tipo) + ' (' + L('Nv ', 'Lv ') + txtNv(nivel) + ')', htmlPestanasCuartel() + (pestCuartel === 'entrenar' ? (tropaDetalle ? htmlFichaTropa(tropaDetalle) : htmlEntrenarLista()) : htmlColaCuartel()), { tipo: 'edificio', slot: i });
+      abrirPanel(N(tipo) + ' (' + L('Nv ', 'Lv ') + txtNv(nivel) + ')', htmlPestanasCuartel() + (pestCuartel === 'entrenar' && !tropaDetalle && window.TK_AYUDA_CUARTEL ? TK_AYUDA_CUARTEL.boton() : '') /* v13.89 */ + (pestCuartel === 'entrenar' ? (tropaDetalle ? htmlFichaTropa(tropaDetalle) : htmlEntrenarLista()) : htmlColaCuartel()), { tipo: 'edificio', slot: i });
       ponerCafe();
       if (tropaDetalle) { $('panel').scrollTop = arribaP; var sl = $('det-n'); if (sl) sl.addEventListener('input', function () { cantDetalle = +this.value; refrescarFicha(); }); refrescarFicha(); }
       return;
@@ -9242,7 +9242,7 @@
     if (tipo === 'vigia' && window.TkBruma) html += TkBruma.html(); /* v13.42 (dueño): el Manto de Bruma también en la ventana de la torre */
     if (s.edificio && !oleadaActiva) html += '<div class="ve-rojos uno"><button class="ve-rojo" data-accion="demoler-panel" data-slot="' + i + '">' + L('Demoler', 'Demolish') + '</button></div>';
     html += '</div>';
-    abrirPanel(N(tipo) + ' (' + L('Nvl.', 'Lvl.') + txtNv(nivel) + ')', pestanasVentana(i, tipo) + html, { tipo: 'edificio', slot: i });
+    abrirPanel(N(tipo) + ' (' + L('Nvl.', 'Lvl.') + txtNv(nivel) + ')', pestanasVentana(i, tipo) + (tipo === 'cuartel' && window.TK_AYUDA_CUARTEL ? TK_AYUDA_CUARTEL.boton() : '') /* v13.89: ayuda del cuartel */ + html, { tipo: 'edificio', slot: i });
     ponerCafe();
   }
   // tabla Tipo · Necesitas · Tienes con ✔ verde o ✖ rojo
