@@ -97,14 +97,28 @@
   function db() { try { return window.firebase && firebase.firestore ? firebase.firestore() : null; } catch (x) { return null; } }
   function uid() { var u = window.Cuentas && Cuentas.usuario && Cuentas.usuario(); return u ? u.uid : null; }
   function valido(e) { return !!e && ID.test(String(e.id)) && String(e.id).slice(2, 5) === e.tipo && +e.ini > 0 && +e.fin > +e.ini; }
+  /* v14.00 (dueño: «le das a ver torneo y no sale, hay que darle varias veces»): la última lista se guarda en el teléfono y sale al instante;
+     mientras tanto se pide la nueva a la nube. Si la nube falla se reintenta a los 10 s (antes: 5 minutos sin torneos). */
+  function claveLista() { var id = ''; try { id = window.TK_SRV && TK_SRV.actual ? TK_SRV.actual() || '' : ''; } catch (x) {} return 'tk_evs_' + id; }
+  function recordar() { try { localStorage.setItem(claveLista(), JSON.stringify(evs)); } catch (x) {} }
+  function deMemoria() { if (listaLeida || evs.length) return; try { var l = JSON.parse(localStorage.getItem(claveLista()) || '[]'); if (Array.isArray(l)) evs = l.filter(valido); } catch (x) {} }
+  function firma() { var t = Date.now(); return (listaLeida || grupo() ? 1 : 0) + JSON.stringify(evs.map(function (e) { return [e.id, estadoDe(e, t), e.fin, e.mult, e.gemas, e.extra]; })); }
+  /* la lista de Torneos llama aquí al abrirse: si llega algo nuevo, se vuelve a dibujar sola */
+  function refrescarLista(repintar) {
+    if (!db() || !uid()) return; var antes = firma();
+    cargar(Date.now() - leido > 30000).then(function () { if (firma() !== antes) repintar(); });
+  }
+  function buscando() { return !listaLeida && !!uid() && !!db(); }
   function cargar(forzar) {
+    deMemoria();
     if (!db() || !uid()) return Promise.resolve(evs);
     if (cargando) return cargando;
     if (!forzar && Date.now() - leido < 300000) return Promise.resolve(evs);
     leido = Date.now();
     cargando = db().collection('config').doc('eventos').get().then(function (d) {
-      cargando = null; evs = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido); listaLeida = true; try { aplicarPendientes(); } catch (x) {} if (J() && J().dueno() && !tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 3000); /* v13.82 */ avisar(); return evs;
-    }, function () { cargando = null; return evs; });
+      cargando = null; evs = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido); listaLeida = true; recordar(); try { aplicarPendientes(); } catch (x) {} if (J() && J().dueno() && !tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 3000); /* v13.82 */ avisar(); return evs;
+    }, function () { cargando = null; leido = Date.now() - 290000; return evs; });
+    var esta = cargando; setTimeout(function () { if (cargando === esta) { cargando = null; leido = Date.now() - 290000; } }, 12000); /* v14.00: si la conexión se queda colgada, se vuelve a pedir */
     return cargando;
   }
   function estadoDe(e, t) { t = t || Date.now(); return t < e.ini ? 'prox' : t < e.fin ? 'ya' : 'fin'; }
@@ -190,6 +204,7 @@
   /* v13.19 (dueño: «cada torneo que se acabe pase abajo y arriba queden los torneos activos»): grupo() da los activos y los que van a empezar
      (primero los que están en marcha); grupo(true) da los terminados, que juego.js pone al final de toda la lista */
   function grupo(terminados) {
+    deMemoria(); /* v14.00 */
     var ahora = Date.now(), l = evs.filter(function (e) { return ahora - e.fin < DIA && (estadoDe(e, ahora) === 'fin') === !!terminados; })
       .sort(function (a, b) { var ya = (estadoDe(b, ahora) === 'ya') - (estadoDe(a, ahora) === 'ya'); return ya || (terminados ? b.fin - a.fin : a.ini - b.ini); });
     if (!l.length) return null;
@@ -368,7 +383,7 @@
       var l = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido), ahora = Date.now();
       l = l.filter(function (e) { return ahora - e.fin < 14 * DIA; }); /* los terminados hace más de 2 semanas se borran solos */
       l = cambiar(l); if (!l) return null;
-      return ref.set({ lista: l.slice(-20), fecha: Date.now() }).then(function () { evs = l.slice(-20); leido = Date.now(); return l; });
+      return ref.set({ lista: l.slice(-20), fecha: Date.now() }).then(function () { evs = l.slice(-20); leido = Date.now(); recordar(); return l; });
     });
   }
   var sacando = false;
@@ -439,6 +454,8 @@
   // ---------- reloj: leer la lista, apuntar, cobrar ----------
   function tic() { if (!J() || !J().listo() || !uid()) return; cargar(false).then(function () { publicar(); revisar(); }); }
   setTimeout(tic, 9000); setInterval(tic, 60000);
+  /* v14.00: la lista se pide en cuanto entras, sin esperar 9 segundos */
+  var pronto = 0, ivPronto = setInterval(function () { if (listaLeida || ++pronto > 90) { clearInterval(ivPronto); return; } if (J() && J().listo() && uid()) cargar(false); }, 1000);
 
-  window.TkEventos = { activo: activo, compro: compro, sumar: sumar, publicarYa: function () { if (tPub) { clearTimeout(tPub); tPub = null; } if (listaLeida) publicar(); } /* v13.48 */, grupo: grupo, abrir: abrir, esEvento: function (id) { return ID.test(String(id || '')); }, panelDueno: panelDueno, cargar: cargar, _evs: function (l) { if (l) evs = l; return evs; } };
+  window.TkEventos = { activo: activo, compro: compro, sumar: sumar, publicarYa: function () { if (tPub) { clearTimeout(tPub); tPub = null; } if (listaLeida) publicar(); } /* v13.48 */, grupo: grupo, abrir: abrir, esEvento: function (id) { return ID.test(String(id || '')); }, panelDueno: panelDueno, cargar: cargar, refrescarLista: refrescarLista, buscando: buscando, _evs: function (l) { if (l) evs = l; return evs; } };
 })();

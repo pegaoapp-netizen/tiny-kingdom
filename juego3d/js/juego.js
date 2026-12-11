@@ -8160,8 +8160,10 @@
           { id: 'alianzas', nom: L('Alianzas', 'Alliances'), img: 'iconos/ui/m_alianza.webp', c1: '#2a5a7a', c2: '#0e2a3a' },
           { id: 'campana', nom: L('Campaña', 'Campaign'), img: 'iconos/ui/m_campana.webp', c1: '#5a6a2a', c2: '#26300e' }] }];
         var gEv = window.TkEventos ? TkEventos.grupo() : null; if (gEv) gruposT.unshift(gEv); /* v12.72: los del dueño, arriba */ var gFin = window.TkEventos ? TkEventos.grupo(true) : null; if (gFin) gruposT.push(gFin); /* v13.19: los terminados, al final */
-        abrirPanel('🏆 ' + L('Torneos', 'Tournaments'), '<p class="nota">' + L('Toca un torneo para ver su clasificación. En la tabla, toca el nombre de un jugador para ver los premios de su puesto.', 'Tap a tournament to see its standings. In the table, tap a player name to see that place\'s prizes.') + '</p>' +
+        var buscaEv = !gEv && window.TkEventos && TkEventos.buscando && TkEventos.buscando() ? '<p class="nota">⏳ ' + L('Buscando los torneos especiales…', 'Looking for special tournaments…') + '</p>' : ''; /* v14.00 */
+        abrirPanel('🏆 ' + L('Torneos', 'Tournaments'), '<p class="nota">' + L('Toca un torneo para ver su clasificación. En la tabla, toca el nombre de un jugador para ver los premios de su puesto.', 'Tap a tournament to see its standings. In the table, tap a player name to see that place\'s prizes.') + '</p>' + buscaEv +
           TkTorneos.lista(gruposT, { termina: L('Termina en', 'Ends in'), siempre: L('Siempre abierta', 'Always open') }), { tipo: 'ranking' });
+        if (window.TkEventos && TkEventos.refrescarLista) TkEventos.refrescarLista(function () { if (panelActual && panelActual.tipo === 'ranking' && abrirPanelRanking.tab === 'lista') abrirPanelRanking('lista'); }); /* v14.00: se actualiza sola */
         return;
       }
     }
