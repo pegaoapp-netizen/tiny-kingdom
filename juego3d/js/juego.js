@@ -6249,6 +6249,22 @@
     confirmarJuego('👥 ' + L('Sin población libre', 'No free population'), (tipo ? L('Cada ' + N(tipo) + ' necesita ' + pobTropa(tipo) + ' habitantes y tienes ' + formatoNumero(pobLibreReclutas()) + ' libres. ', 'Each ' + N(tipo) + ' needs ' + pobTropa(tipo) + ' people and you have ' + formatoNumero(pobLibreReclutas()) + ' free. ') : L('No te queda población para entrenar tropas. ', 'You have no population left to train troops. ')) + L('La población se recupera sola (+' + formatoNumero(pobRecuperaMin()) + ' por minuto) o puedes llenarla ahora con Llegada de colonos o Censo del reino.', 'Population recovers by itself (+' + formatoNumero(pobRecuperaMin()) + ' per minute) or you can fill it now with Settlers arrive or Kingdom census.'), '👥 ' + L('Llenar población', 'Fill population'), abrirPobRapida);
     var cs = $('cj-si'); if (cs) { cs.classList.remove('rojo'); cs.classList.add('verde'); }
   }
+  /* v13.94 (Felix y el dueño: «un botón para usar los objetos de población en la misma pestaña de entrenar»): población libre y Llegada de colonos / Censo del reino ahí mismo (si no tienes, se compran con gemas) */
+  function htmlPobRapida() {
+    var gast = (estado.pobGastada || 0) > 0.5;
+    var bt = ['pob_1000', 'pob_llena'].filter(function (k) { return OBJETOS[k]; }).map(function (k) {
+      var n = (estado.mochila || {})[k] || 0, it = TIENDA.filter(function (x) { return x.id === k; })[0], puede = gast && (n > 0 || (it && (estado.gemas || 0) >= it.gemas));
+      if (!n && !it) return '';
+      return '<button class="comprar mini ' + (n > 0 ? 'naranja' : 'verde') + '" data-accion="pob-rapida" data-k="' + k + '"' + (puede ? '' : ' disabled') + '>' + OBJETOS[k].icono + ' ' + escaparHTML(N(k)) + (n > 0 ? ' ×' + formatoNumero(n) : ' <span class="ico gema"></span>' + it.gemas) + '</button>';
+    }).join('');
+    return '<div class="pob-rapida"><p>👥 ' + L('Población libre: ', 'Free population: ') + '<b>' + formatoNumero(pobLibreReclutas()) + '</b> / ' + formatoNumero(poblacionMax()) + (gast ? ' · ' + L('se recupera +', 'recovers +') + formatoNumero(pobRecuperaMin()) + L(' por minuto', ' per minute') : '') + '</p><div class="pob-rapida-bts">' + bt + '</div></div>';
+  }
+  function usarPobRapida(k) {
+    if (k !== 'pob_1000' && k !== 'pob_llena') return false;
+    if (!((estado.pobGastada || 0) > 0.5)) { consejoTemporal(L('Tu población ya está al 100 %.', 'Your population is already at 100%.')); sonar('error'); return false; }
+    if (!(estado.mochila[k] > 0)) { var it = TIENDA.filter(function (x) { return x.id === k; })[0], ok; gemasOk = true; try { ok = !!it && pagar(0, it.gemas); } finally { gemasOk = false; } if (!ok) return false; estado.mochila[k] = (estado.mochila[k] || 0) + 1; }
+    usarObjeto(k, true); actualizarHUD(); guardar(true); return true;
+  }
   function pobRecuperaMin() { return Math.round(poblacionMax() * POB_RECUPERA_MIN); }
   /* v12.85 (dueño: «una sola construcción a la vez … que no se aburran y que no terminen rápido»): solo UNA obra a la vez (edificios, cabañas, castillo y muralla).
      Para todos (v12.86: también VIP 8). El dueño no tiene límite. Terminar ya con gemas no cuenta (no se queda en obra). */
@@ -9153,7 +9169,7 @@
     return h + '<div class="tropa-total cq-costo" id="det-total"></div>' +
       '<div class="tropa-cantidad"><button class="redondo" data-accion="det-menos">−</button><input type="range" id="det-n" min="1" max="' + max + '" value="' + cantDetalle + '"' + (maxEntrenar(t) < 1 ? ' disabled' : '') + '><button class="redondo" data-accion="det-mas">+</button><span class="tropa-num" id="det-num">' + cantDetalle + '</span><button class="comprar mini naranja" data-accion="det-max">' + T('maximo') + '</button></div>' +
       (maxEntrenar(t) < 1 ? '<p class="nota aviso-rojo">' + (tropasOcupadas() >= capacidad() ? T('sin_espacio') : pobLibreReclutas() < pobTropa(t) ? '👥 ' + L('Sin población libre para entrenar.', 'No free population to train.') : T('sin_recursos_tropa')) + '</p>' : '') +
-      '<button class="comprar boton-oleada-grande cq-oro" id="det-btn" data-accion="det-entrenar" data-tipo="' + t + '">⚔️ ' + T('entrenar') + '</button>' +
+      '<button class="comprar boton-oleada-grande cq-oro" id="det-btn" data-accion="det-entrenar" data-tipo="' + t + '">⚔️ ' + T('entrenar') + '</button>' + htmlPobRapida() + /* v13.94 */
       '<div class="pob-ficha">' + tablaRequisitos(costoTropa(t), filasTropa(t, r)).replace(/<div class="banner-rojo">[\s\S]*?<\/div>/, '') + '</div>' + /* v10.15 (dueño): siempre se ve lo que pide la tropa: nivel, población, edificios y recursos */
       '<button class="comprar mini ft-3d cq-vidrio" data-accion="cuartel-3d" data-tipo="' + t + '">🪖 ' + L('Rangos, armadura e investigación', 'Ranks, armor and research') + '</button></div>';
   }
@@ -9181,7 +9197,7 @@
   function htmlColaCuartel() {
     if (!colaEntreno.length) return '<div class="carta"><p class="nota">' + L('No hay tropas entrenando. Ve a Entrenar tropas.', 'No troops in training. Go to Train troops.') + '</p></div>';
     var l = infoCola().ordenes, kc = colasActivas();
-    return '<div class="carta cola-ordenes"><p class="nota co-cuenta">' + L('Colas en uso: ', 'Queues in use: ') + '<b>' + l.length + '/' + maxOrdenes() + '</b> · ' + L('1 cola por cuartel · avanzan una detrás de otra', '1 queue per barracks · they run one after another') + (bonoCuarteles() ? ' · ⚡ +' + Math.round(bonoCuarteles() * 100) + '% ' + L('rapidez', 'speed') : '') + '</p>' + l.map(function (q, i) {
+    return htmlPobRapida() + '<div class="carta cola-ordenes"><p class="nota co-cuenta">' + L('Colas en uso: ', 'Queues in use: ') + '<b>' + l.length + '/' + maxOrdenes() + '</b> · ' + L('1 cola por cuartel · avanzan una detrás de otra', '1 queue per barracks · they run one after another') + (bonoCuarteles() ? ' · ⚡ +' + Math.round(bonoCuarteles() * 100) + '% ' + L('rapidez', 'speed') : '') + '</p>' + l.map(function (q, i) {
       var pct = q.frente ? Math.round(Math.min(1, (q.tot - q.rest - (q.c0.total - q.c0.t)) / q.tot) * 100) : Math.round(Math.max(0, 1 - q.rest / q.tot) * 100);
       return '<div class="co-orden' + (q.frente ? ' activa' : '') + '" data-orden="' + q.o + '"><span class="co-num">' + (i + 1) + '/' + maxOrdenes() + '</span><span class="foto mini">' + fotoHTML(q.tipo, TROPAS[q.tipo] ? TROPAS[q.tipo].icono : '⚔️') + '</span>' +
         '<div class="co-od"><b>' + N(q.tipo) + ' <span class="chip">×' + formatoNumero(q.n) + '</span></b><div class="ped-barra"><div style="width:' + Math.max(2, pct) + '%"></div><span class="co-reloj">' + (q.frente ? (colaEnMarcha(q.c0) ? '⚔️ ' : '⏳ ' + L('Empieza enseguida · ', 'Starting soon · ')) : '⏸ ' + L('En espera · ', 'Waiting · ')) + fmtTiempo(Math.ceil(faltaOrden(q.o, true))) + '</span></div></div>' +
@@ -12142,7 +12158,7 @@
   window.__tkJug = { L: L, num: formatoNumero, dueno: function () { return esCuentaDueno(); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'jugadores' }); }, reiniciar: function () { cerrarPanel(); recargarYa(); } }; /* v13.53: js/tk-jugadores.js · v13.63: reiniciar */
   window.__tkBru = { hasta: function () { return estado.nieblaHasta || 0; }, poner: function (t) { estado.nieblaHasta = t; guardar(true); publicarAldea(true); }, pagar: pagar, hayCuenta: hayCuenta, sonar: sonar, consejo: consejoTemporal, L: L,
     repintar: function () { if (panelActual && panelActual.tipo === 'vigia') pintarVigia(); else if (panelActual && panelActual.tipo === 'edificio' && document.querySelector('#panel .tbr-carta')) reabrirPanel(); } }; /* v13.41: Manto de Bruma (js/tk-bruma.js) */
-  window.__tkMur = { acelerar: function () { abrirAcelerar('muro'); }, /* v13.93 (dueño: «que se pueda acelerar con los aceleradores», no solo con gemas) */ muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); try { puntosTX('p'); programarTX(); } catch (e) {} /* v13.86: su poder suma al instante en el Torneo de Poder */ }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
+  window.__tkMur = { acelerar: function () { abrirAcelerar('muro'); }, pobLibre: pobLibreReclutas, gastarPob: gastarPoblacion, pobHTML: htmlPobRapida, usarPob: usarPobRapida, /* v13.94: las defensas de muralla gastan población como las tropas */ /* v13.93 (dueño: «que se pueda acelerar con los aceleradores», no solo con gemas) */ muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); try { puntosTX('p'); programarTX(); } catch (e) {} /* v13.86: su poder suma al instante en el Torneo de Poder */ }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
     tabla: function (c, s) { return tablaRequisitos(c, [], s).replace(/Tiempo de construcción/, L('Tiempo de entrenamiento', 'Training time')).replace(/Build time/, 'Training time').replace(/para este edificio/, '').replace(/for this building/, ''); },
     foto: function () { return fotoHTML('muralla', MURALLA.icono); }, htmlDetalles: function () { return htmlMuralla(); },
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'muralla' }); }, activo: function () { return !!(panelActual && panelActual.tipo === 'muralla' && !$('panel').classList.contains('oculto')); } };
@@ -15017,6 +15033,7 @@ function abrirCompensar() {
     else if (a === 'cuartel-3d') { sonar('click'); var tt = b.getAttribute('data-tipo'); vistaTropa.tipo = tt; vistaTropa.modo = 'detalle'; vistaTropa.pest = edificioTropa(tt) === 'establo' ? 'establo' : edificioTropa(tt) === 'galeria' ? 'tiro' : 'cuartel'; vistaTropa.rango = null; abrirPanelTropas(); }
     else if (a === 'acelerar-entreno') { sonar('click'); abrirAcelerar('entreno'); }
     else if (a === 'abrir-pob') { sonar('click'); abrirPobRapida(); }
+    else if (a === 'pob-rapida') { sonar('click'); usarPobRapida(b.getAttribute('data-k')); } /* v13.94 */
     else if (a === 'cancelar-orden') { sonar('click'); cancelarOrden(+b.getAttribute('data-o')); }
     else if (a === 'doble-orden') { sonar('click'); usarLevaEn(+b.getAttribute('data-o')); }
     else if (a === 'acelerar-orden') { sonar('click'); abrirAcelerar('entreno:' + b.getAttribute('data-o')); }

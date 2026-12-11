@@ -133,8 +133,12 @@
         (ok ? '' : '<span class="tmu-pide">🔒 ' + L('Pide Muralla Nv ', 'Needs Wall Lv ') + g.desde + '</span>') + '</span><span class="tmu-flecha">›</span></button>';
     }).join('') + '</div>';
   }
+  /* v13.94 (Felix: «en otros juegos entrenar muros gasta la población; aquí se entrenaban las dos a la vez»): cada defensa pide habitantes libres, igual que las tropas */
+  function pobDe(t) { return ({ 1: 1, 2: 2, 3: 4 })[(GRUPO[t.g] || {}).est] || 1; }
+  function pobLibre() { return J() && J().pobLibre ? J().pobLibre() : 1e12; }
+  function pobHTML() { return J() && J().pobHTML ? J().pobHTML().replace(/data-accion="pob-rapida"/g, 'data-tmu="pob"') : ''; }
   function maxPosible(t) {
-    var g = GRUPO[t.g], libre = Math.max(0, tope(g) - usado(g.id)), e = est(), m = libre;
+    var g = GRUPO[t.g], libre = Math.max(0, tope(g) - usado(g.id)), e = est(), m = Math.min(libre, Math.floor(pobLibre() / pobDe(t)));
     if (e && !e.oroInfinito) Object.keys(t.costo).forEach(function (r) { m = Math.min(m, Math.floor(J().cantidad(r) / t.costo[r])); });
     return Math.max(0, m);
   }
@@ -151,7 +155,9 @@
     h += '<div class="tmu-cant"><button data-tmu="menos">−</button><input id="tmu-n" type="number" min="0" max="' + mx + '" value="' + cant + '"><button data-tmu="mas">+</button><button data-tmu="max" class="tmu-max">' + L('Máx', 'Max') + ' ' + num(mx) + '</button></div>' +
       '<input id="tmu-sl" class="tmu-sl" type="range" min="0" max="' + mx + '" value="' + cant + '">' +
       J().tabla(costo, Math.ceil(segUnidad(t) * cant)) +
-      '<button class="comprar' + (cant > 0 ? '' : ' gris') + '" data-tmu="entrenar"' + (cant > 0 ? '' : ' disabled') + '>🧱 ' + L('Entrenar ', 'Train ') + num(cant) + '</button></div>';
+      '<p class="nota">👥 ' + L('Cada una pide ', 'Each needs ') + pobDe(t) + L(' de población', ' population') + (cant > 0 ? ' · ' + L('gasta ', 'uses ') + num(cant * pobDe(t)) : '') + '</p>' +
+      (mx < 1 && Math.max(0, tope(g) - usado(g.id)) > 0 && pobLibre() < pobDe(t) ? '<p class="nota aviso-rojo">👥 ' + L('Sin población libre para entrenar.', 'No free population to train.') + '</p>' : '') +
+      '<button class="comprar' + (cant > 0 ? '' : ' gris') + '" data-tmu="entrenar"' + (cant > 0 ? '' : ' disabled') + '>🧱 ' + L('Entrenar ', 'Train ') + num(cant) + '</button>' + pobHTML() + '</div>';
     return h;
   }
   function htmlCola() {
@@ -180,6 +186,7 @@
     var n = Math.min(cant, maxPosible(t)); if (n <= 0) return;
     var costo = {}; Object.keys(t.costo).forEach(function (r) { costo[r] = t.costo[r] * n; });
     if (!J().pagar(costo)) return;
+    if (J().gastarPob) J().gastarPob(n * pobDe(t)); /* v13.94 */
     var c = cola(), ini = Math.max(Date.now(), c.length ? c[c.length - 1].fin : 0);
     c.push({ k: t.k, n: n, ini: ini, fin: ini + Math.ceil(segUnidad(t) * n * 1000) });
     R().sonar('moneda'); R().consejo('🧱 ' + L('Entrenando ', 'Training ') + num(n) + ' ' + nombre(t)); R().guardar();
@@ -208,6 +215,7 @@
       cant = a === 'max' ? mx : Math.max(0, Math.min(mx, cant + (a === 'mas' ? paso : -paso))); abrir(); }
     else if (a === 'entrenar') entrenar();
     else if (a === 'gemas') terminarYa();
+    else if (a === 'pob') { if (J().usarPob && J().usarPob(b.getAttribute('data-k'))) abrir(); }
     else if (a === 'acel') { R().sonar('click'); J().acelerar(); }
   }
   document.addEventListener('change', function (ev) {
