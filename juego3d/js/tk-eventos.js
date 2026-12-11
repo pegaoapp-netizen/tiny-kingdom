@@ -54,6 +54,9 @@
   Object.keys(window.OBJETOS || {}).forEach(function (k) { var o = OBJETOS[k]; if (!o || !o.premio) return; var n = (window.NOMBRES || {})[k] || { es: k, en: k }; EXTRAS['o_' + k] = [n.es + ' ×5', n.en + ' ×5', o.icono || '🎁']; });
   /* v13.11 (dueño): el 1.º puede ganar el retrato de un héroe famoso para su foto de perfil (js/tk-retratos.js) */
   (window.RETRATOS_FAMOSOS || []).forEach(function (id) { var n = (window.NOMBRES_HEROES || {})[id] || { es: id, en: id }; var im = window.RETRATOS_IMG && RETRATOS_IMG['h_' + id]; EXTRAS['ret_' + id] = ['Retrato de ' + n.es, n.en + ' portrait', '🖼️', im ? '<img class="tkev-ret" src="iconos/ui/' + im + '.webp" alt="" draggable="false">' : '']; }); /* v13.14: el botón lleva la cara del héroe */
+  /* v13.93 (dueño: «agrégame los caballeros … y una villa para ponerla en torneo»): un caballero listo (nivel más alto de su Salón) y la escritura de su próxima villa */
+  EXTRAS.caballero = ['Caballero listo', 'Ready knight', '🏇', '<img class="tkev-ret" src="iconos/ui/k_1.webp" alt="" draggable="false">'];
+  EXTRAS.villa = ['Escritura de villa (su próxima)', 'Village deed (their next one)', '📜', '<img class="tkev-ret" src="iconos/ui/v_villa2.webp" alt="" draggable="false">'];
   var GEMAS = [0, 100, 300, 500, 1000, 2000], GEMAS_PARTE = [1, 0.6, 0.4];
   function gemasDe(e) { return e && GEMAS.indexOf(+e.gemas) >= 0 ? +e.gemas : 0; }
   function multDe(e) { return e && MULTS.indexOf(+e.mult) >= 0 ? +e.mult : 1; }
@@ -68,6 +71,7 @@
     if (m > 1) { ['oro', 'botellas', 'reliquia', 'insignias', 'templado'].forEach(function (k) { if (q[k]) q[k] = q[k] * m; }); Object.keys(q.objs || {}).forEach(function (k) { q.objs[k] = q.objs[k] * m; }); }
     var ex = extrasDe(e); if (p.hasta <= ex.hasta) ex.l.forEach(function (x) { q.objs = q.objs || {};
       if (x === 'mitico') q.mitico = true; else if (x === 'piezas') q.piezas = (q.piezas || 0) + 3;
+      else if (x === 'caballero') q.caballero = (q.caballero || 0) + 1; else if (x === 'villa') q.villa = 1; /* v13.93 */
       else if (x === 'acel24') q.objs.acel_24h = (q.objs.acel_24h || 0) + 10; else if (x === 'cofres') q.objs.cofre_fichas3 = (q.objs.cofre_fichas3 || 0) + 5;
       else if (x.indexOf('ret_') === 0 && window.OBJETOS && OBJETOS[x]) q.objs[x] = 1; /* v13.11: retrato (no se multiplica) */
       else if (x.indexOf('o_') === 0 && window.OBJETOS && OBJETOS[x.slice(2)]) q.objs[x.slice(2)] = (q.objs[x.slice(2)] || 0) + 5; /* v13.77 */ });
@@ -159,6 +163,8 @@
         for (var ip = 0; ip < (p.piezas || 0); ip++) items.push({ ico: '🛡️', n: 1, nom: L('Pieza de armadura de héroe', 'Hero armor piece') });
         if (p.templado) items.push({ ico: '💠', n: p.templado, nom: L('Piedra de Templado', 'Tempering stone') });
         if (p.mitico) items.push({ ico: '🦸', n: 1, nom: L('Héroe mítico', 'Mythic hero') });
+        if (p.caballero) items.push({ ico: '🏇', n: p.caballero, nom: L('Caballero listo', 'Ready knight') });
+        if (p.villa) items.push({ ico: '📜', n: 1, nom: L('Escritura de villa', 'Village deed') });
         if (p.gemas) items.unshift({ ico: '💎', n: p.gemas, nom: L('Gemas', 'Gems') });
         items = items.concat(J().itemsEspecial(p));
         var gan = (r.lista || [])[0], filas = [[L('Tus puntos', 'Your points'), num(r.puntos)], [e.tipo === 'ali' ? L('Puesto de tu alianza', 'Your alliance place') : L('Puesto', 'Place'), txtPos]];
@@ -375,7 +381,7 @@
     else if (a === 'premiosjuegos') { if (J().abrirPremiosJuegos) J().abrirPremiosJuegos(); }
     else if (a === 'cancelar') cancelar(b.getAttribute('data-id'));
   });
-  function resumen(p) { var t = (p.gemas ? ['💎 ' + num(p.gemas)] : []).concat(['🪙 ' + num(p.oro)]); Object.keys(p.objs || {}).forEach(function (k) { var o = (window.OBJETOS || {})[k], n = (window.NOMBRES || {})[k]; t.push(n && n.es && !/^[a-z]+_\d/.test(k) ? (o && o.icono ? o.icono + ' ' : '') + L(n.es, n.en) + ' ×' + p.objs[k] : k + ' ×' + p.objs[k]); }); /* v13.77: nombre en vez del código */ if (p.botellas) t.push('🧪 ' + p.botellas); if (p.piezas) t.push('🛡️ ×' + p.piezas); if (p.mitico) t.push('🦸'); return t.join(' · ').replace(/acel_(\w+)/g, '⏩ $1').replace(/oro_500k/g, '🪙 500k').replace(/comida_500k/g, '🌾 500k').replace(/madera_500k/g, '🪵 500k').replace(/piedra_500k/g, '🪨 500k').replace(/cofre_fichas3/g, '🎁 cofre').replace(/ret_([a-z0-9_]+) ×1/g, function (x, id) { var n = (window.NOMBRES_HEROES || {})[id]; return '🖼️ ' + L('Retrato de ', 'Portrait: ') + (n ? L(n.es, n.en) : id); }); }
+  function resumen(p) { var t = (p.gemas ? ['💎 ' + num(p.gemas)] : []).concat(['🪙 ' + num(p.oro)]); Object.keys(p.objs || {}).forEach(function (k) { var o = (window.OBJETOS || {})[k], n = (window.NOMBRES || {})[k]; t.push(n && n.es && !/^[a-z]+_\d/.test(k) ? (o && o.icono ? o.icono + ' ' : '') + L(n.es, n.en) + ' ×' + p.objs[k] : k + ' ×' + p.objs[k]); }); /* v13.77: nombre en vez del código */ if (p.botellas) t.push('🧪 ' + p.botellas); if (p.piezas) t.push('🛡️ ×' + p.piezas); if (p.mitico) t.push('🦸'); if (p.caballero) t.push('🏇 ×' + p.caballero); if (p.villa) t.push('📜'); return t.join(' · ').replace(/acel_(\w+)/g, '⏩ $1').replace(/oro_500k/g, '🪙 500k').replace(/comida_500k/g, '🌾 500k').replace(/madera_500k/g, '🪵 500k').replace(/piedra_500k/g, '🪨 500k').replace(/cofre_fichas3/g, '🎁 cofre').replace(/ret_([a-z0-9_]+) ×1/g, function (x, id) { var n = (window.NOMBRES_HEROES || {})[id]; return '🖼️ ' + L('Retrato de ', 'Portrait: ') + (n ? L(n.es, n.en) : id); }); }
   function guardarIni() { var v = (document.getElementById('tkev-ini') || {}).value; if (v) form.ini = new Date(v).getTime(); }
 
   var CSS = '.tkev-tipos{display:flex;gap:6px;margin:6px 0 8px;flex-wrap:wrap}.tkev-tipos button{flex:1 1 0;min-width:84px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;border:2px solid #8a5a17;background:#3a2610;color:#f5e6c8;font:700 13px system-ui,sans-serif}' +
