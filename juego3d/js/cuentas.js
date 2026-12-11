@@ -30,7 +30,7 @@ var Cuentas = (function () {
 
   // v6.54: el Mundo mide MAPA_TAM × MAPA_TAM casillas y cada reino guarda su casilla exacta.
   // Los reinos guardados con el mapa viejo (coordenadas 0 a 99, sin el campo "mapa") se pasan a su lugar en el mapa nuevo.
-  var MAPA_TAM = 300;
+  var MAPA_TAM = 500; // v13.86 (dueño): mapa más grande; los reinos del mapa de 300 se separan en la misma proporción
   // v7.40: la partida en la nube no puede pasar de ~1 MB. El correo (informes de batalla con su detalle) es lo que más pesa:
   // si la partida es muy grande, a la nube va con el correo recortado (en el teléfono se queda completo).
   var nubeLeida = false, errorGuardar = '', TOPE_PARTIDA = 700000;
@@ -47,7 +47,7 @@ var Cuentas = (function () {
     return t;
   }
   function normAldea(x) {
-    if (x && x.mapa !== MAPA_TAM && typeof x.x === 'number') { x.x = Math.min(MAPA_TAM - 1, Math.floor((x.x + 0.5) * MAPA_TAM / 100)); x.y = Math.min(MAPA_TAM - 1, Math.floor((x.y + 0.5) * MAPA_TAM / 100)); }
+    if (x && x.mapa !== MAPA_TAM && typeof x.x === 'number') { var tv = x.mapa || 100; x.x = Math.min(MAPA_TAM - 1, Math.floor((x.x + 0.5) * MAPA_TAM / tv)); x.y = Math.min(MAPA_TAM - 1, Math.floor((x.y + 0.5) * MAPA_TAM / tv)); x.mapa = MAPA_TAM; }
     return x;
   }
   function correoDe(texto) {
@@ -191,7 +191,8 @@ var Cuentas = (function () {
     lugar: function () {
       var s = usuario ? usuario.uid : 'x', h = 0;
       for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-      return { x: 20 + (h % (MAPA_TAM - 40)), y: 20 + (Math.floor(h / (MAPA_TAM - 40)) % (MAPA_TAM - 40)) };
+      var x3 = 20 + (h % 260), y3 = 20 + (Math.floor(h / 260) % 260); // v13.86: el mismo sitio de siempre (mapa de 300) llevado al mapa de 500
+      return { x: Math.min(MAPA_TAM - 1, Math.floor((x3 + 0.5) * MAPA_TAM / 300)), y: Math.min(MAPA_TAM - 1, Math.floor((y3 + 0.5) * MAPA_TAM / 300)) };
     },
     publicarAldea: function (d) {
       if (!usuario) return Promise.resolve();
@@ -224,7 +225,7 @@ var Cuentas = (function () {
     aldeasCerca: function (x, y, r) {
       r = r || 4;
       return db.collection('aldeas').where('x', '>=', x - r).where('x', '<=', x + r).limit(300).get().then(function (q) {
-        return q.docs.map(function (d) { var a = d.data(); if (a.mapa !== MAPA_TAM) return null; var z = normAldea(a); z.uid = d.id; return z; })
+        return q.docs.map(function (d) { var a = d.data(); var z = normAldea(a); z.uid = d.id; return z; })
           .filter(function (a) { return a && Math.abs(a.y - y) <= r; });
       });
     },
@@ -382,7 +383,7 @@ var Cuentas = (function () {
     donarPedido: function (id, n, nombre, porRecurso) { var FV = firebase.firestore.FieldValue, u = { recibido: FV.increment(n), donantes: FV.arrayUnion(String(nombre).slice(0, 20) + '|' + n + '|' + Date.now()) }; Object.keys(porRecurso || {}).forEach(function (r) { if (porRecurso[r] > 0) u['recibidos.' + r] = FV.increment(Math.floor(porRecurso[r])); }); return db.collection('pedidos').doc(id).update(u); }, // v7.98: recibidos por recurso
     // casillas del mapa conquistadas (id 'x_y')
     casillas: function () {
-      return db.collection('casillas').limit(500).get().then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; if (x.mapa !== MAPA_TAM) { var p = d.id.split('_'); x.id = Math.min(MAPA_TAM - 1, Math.floor((+p[0] + 0.5) * MAPA_TAM / 80)) + '_' + Math.min(MAPA_TAM - 1, Math.floor((+p[1] + 0.5) * MAPA_TAM / 80)); } return x; }); });
+      return db.collection('casillas').limit(500).get().then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; if (x.mapa !== MAPA_TAM) { var p = d.id.split('_'), tc = x.mapa || 80; x.id = Math.min(MAPA_TAM - 1, Math.floor((+p[0] + 0.5) * MAPA_TAM / tc)) + '_' + Math.min(MAPA_TAM - 1, Math.floor((+p[1] + 0.5) * MAPA_TAM / tc)); } return x; }); });
     },
     tomarCasilla: function (id, datos) { var dd = {}; for (var k in datos) dd[k] = datos[k]; dd.mapa = MAPA_TAM; return db.collection('casillas').doc(id).set(dd); },
     soltarCasilla: function (id) { return db.collection('casillas').doc(id).delete(); },

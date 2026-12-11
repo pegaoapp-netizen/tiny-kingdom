@@ -1825,7 +1825,7 @@
   //  MAPA DEL MUNDO EN CUADRÍCULA (3D): casillas de llanura, bosque, colina, lago y montaña
   // ------------------------------------------------------------------
   // v6.54: Mundo más grande: 100 × 100 casillas (antes 80 × 80). Las coordenadas guardadas (0 a 99) siguen sirviendo igual.
-  var TAM_MUNDO = 300, CELDA_M = 2, TAM_MUNDO_VIEJO = 80;
+  var TAM_MUNDO = 500, CELDA_M = 2, TAM_MUNDO_VIEJO = 80;
   // los campamentos de la lista base estaban en coordenadas 0 a 99: pasan a casillas del mapa nuevo
   CAMPAMENTOS.forEach(function (cm) { cm.x = Math.min(TAM_MUNDO - 1, Math.floor((cm.x + 0.5) * TAM_MUNDO / 100)); cm.y = Math.min(TAM_MUNDO - 1, Math.floor((cm.y + 0.5) * TAM_MUNDO / 100)); });
   var TIPOS_CASILLA = {
@@ -2290,7 +2290,7 @@
       ? { llanura: new THREE.Color(0x8fbf3a), bosque: new THREE.Color(0x4f7f24), colina: new THREE.Color(0x8ea84a), montana: new THREE.Color(0x6f8a48), lago: new THREE.Color(0x7aa83a) }
       : { llanura: new THREE.Color(0x4a6a44), bosque: new THREE.Color(0x2a4a32), colina: new THREE.Color(0x5e5848), montana: new THREE.Color(0x3c4250), lago: new THREE.Color(0x4a5060) };
     var ALT_T = { llanura: 0, bosque: 0.04, colina: 0.22, montana: 0.36, lago: -0.3 };
-    var lado = TAM_MUNDO * CELDA_M, seg = TAM_MUNDO * 4;
+    var lado = TAM_MUNDO * CELDA_M, seg = Math.min(1200, TAM_MUNDO * 4); /* v13.86: tope para que el mapa grande no tumbe el teléfono */
     var SECO_M = new THREE.Color(DIA_M ? 0x8ea83e : 0x5e6a40), HUMEDO_M = new THREE.Color(DIA_M ? 0x46691e : 0x2a4a30), TIERRA_M = new THREE.Color(DIA_M ? 0x86804a : 0x54483a), ARENA_M = new THREE.Color(DIA_M ? 0xb8b07e : 0x7a7460), BAJO_M = new THREE.Color(DIA_M ? 0x3a90b0 : 0x2a6a7e), HONDO_M = new THREE.Color(DIA_M ? 0x1f78b0 : 0x0b2444);
     function tipoEn(fx, fy) { var cx = Math.max(0, Math.min(TAM_MUNDO - 1, Math.floor(fx))), cy = Math.max(0, Math.min(TAM_MUNDO - 1, Math.floor(fy))); return casillaMundo(cx, cy).tipo; }
     var gs = new THREE.PlaneGeometry(lado + 6, lado + 6, seg + 12, seg + 12); gs.rotateX(-Math.PI / 2);
@@ -16097,6 +16097,7 @@ function abrirCompensar() {
       estado.tamMundo = TAM_MUNDO;
       estado.armas = g.armas || {};
       estado.lugar = g.lugar || null;
+      if (tamViejo !== TAM_MUNDO && estado.lugar && g.tamMundo) estado.lugar = { x: Math.min(TAM_MUNDO - 1, Math.floor((estado.lugar.x + 0.5) * TAM_MUNDO / g.tamMundo)), y: Math.min(TAM_MUNDO - 1, Math.floor((estado.lugar.y + 0.5) * TAM_MUNDO / g.tamMundo)) }; /* v13.86: el reino se separa con el mapa nuevo */
       estado.bloqueados = g.bloqueados || [];
       estado.eqItems = g.eqItems || [];
       estado.eqItems.forEach(function (p) { if (p && p.h && !puedeLlevar(p.h, p)) p.h = null; }); /* v10.47: la que no es de su tipo vuelve al inventario */

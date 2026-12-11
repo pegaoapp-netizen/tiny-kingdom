@@ -75,8 +75,8 @@ service cloud.firestore {
         && request.resource.data.nivel is int && request.resource.data.nivel >= 1 && request.resource.data.nivel <= 100000
         && request.resource.data.poder is int && request.resource.data.poder >= 0 && request.resource.data.poder <= 1000000000000000
         && poderPosible(uid, request.resource.data.poder) /* mejora-seguridad fase 4: el poder del mapa y el ranking no pasa de lo que el servidor sabe */
-        && request.resource.data.x is int && request.resource.data.x >= 0 && request.resource.data.x < 300
-        && request.resource.data.y is int && request.resource.data.y >= 0 && request.resource.data.y < 300
+        && request.resource.data.x is int && request.resource.data.x >= 0 && request.resource.data.x < 500
+        && request.resource.data.y is int && request.resource.data.y >= 0 && request.resource.data.y < 500
         && request.resource.data.actualizado is int
         && (request.resource.data.alianza == null
             || (request.resource.data.alianza is string
