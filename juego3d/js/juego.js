@@ -5115,7 +5115,7 @@
   function costoEdif(tipo, i) { var d = EDIFICIOS[tipo]; return conTodosRec({ oro: d.costo[i], madera: d.madera ? d.madera[i] : 0, piedra: d.piedra ? d.piedra[i] : 0 }); }
   function costoMuralla(i) { return conTodosRec({ oro: MURALLA.costo[i], madera: MURALLA.madera[i], piedra: MURALLA.piedra[i] }); }
   function costoBarricada(i) { return conTodosRec({ oro: BARRICADA.costo[i], madera: BARRICADA.madera[i], piedra: BARRICADA.piedra[i] }); }
-  function costoTropa(tipo) { var d = TROPAS[tipo], x = COSTO_TROPA_EXTRA[tipo] || [0, 0]; return { oro: d.costo, comida: d.comida || 0, madera: x[0], piedra: x[1] }; } /* v10.17: + madera y piedra */
+  function costoTropa(tipo) { var ct = typeof COSTO_TROPA_TIPO !== 'undefined' && COSTO_TROPA_TIPO[tipo]; if (ct) return { oro: ct.oro, comida: ct.comida, madera: ct.madera, piedra: ct.piedra, hierro: ct.hierro }; /* v13.87 (dueño): reparto por tipo */ var d = TROPAS[tipo], x = COSTO_TROPA_EXTRA[tipo] || [0, 0]; return { oro: d.costo, comida: d.comida || 0, madera: x[0], piedra: x[1] }; } /* v10.17: + madera y piedra */
   function pagarViejo(monedas, gemas) {
     if (monedas && !estado.oroInfinito && estado.monedas < monedas) { consejoTemporal(T('sin_monedas')); sonar('error'); return false; }
     if (gemas && !estado.gemasInfinitas && estado.gemas < gemas) { consejoTemporal(T('sin_gemas')); sonar('error'); abrirTiendaPorFaltaGemas(); return false; }
@@ -8904,7 +8904,7 @@
   }
   function segTropas(tipo, n) { return n * tiempoUnidadLote(tipo, n) / rapidezEntreno(); }
   function costoTropas(tipo, n, conGemas) {
-    var c = costoTropa(tipo), t = { oro: c.oro * n, comida: c.comida * n, madera: c.madera * n, piedra: c.piedra * n }; /* v10.17 */
+    var c = costoTropa(tipo), t = { oro: c.oro * n, comida: c.comida * n, madera: c.madera * n, piedra: c.piedra * n, hierro: (c.hierro || 0) * n }; /* v10.17 · v13.87: + hierro */
     if (conGemas) t.gemas = gemasParaTerminar(segTropas(tipo, n));
     var es = espDe(tipo); if (es && es.gemas) t.gemas = (t.gemas || 0) + es.gemas * n; /* v10.52: las especiales piden gemas por tropa */
     return t;

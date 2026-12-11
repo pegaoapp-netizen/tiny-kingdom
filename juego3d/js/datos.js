@@ -4,14 +4,14 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '13.86';
+var VERSION_JUEGO = '13.87';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["13.86","2026-12-11","🧱 Las defensas de la muralla (estacas, mangonelas, torres del trueno…) ahora dan Poder y suman en el Torneo de Poder al terminar su cola. Las que ya tenías no regalan puntos de golpe."],["13.85","2026-12-11","⚔️ Liquidación: el que defiende también puntúa. Las tropas del atacante que matas defendiendo suman a tu Liquidación, al torneo de Liquidación y a la Temporada."],["13.84","2026-12-11","⬆️ Forja: al tocar Mejorar en una armadura sin material suficiente, sale una ventana con lo que necesitas, lo que tienes, lo que te falta y dónde se consigue.","⬆️ Forge: tapping Upgrade on an armor piece without enough materials now shows what you need, what you have, what is missing and where to get it."],
+var NOVEDADES_VER = [["13.87","2026-12-11","⚔️ Entrenar tropas pide de todos los recursos, pero cada tipo gasta más de uno: la infantería más madera, la caballería más hierro y la artillería (arqueros y máquinas) más piedra. La Torre de asedio pide lo mismo de todo, comida incluida.","⚔️ Training troops costs every resource, but each type uses more of one: infantry more wood, cavalry more iron and artillery (archers and engines) more stone. Gold is used only a little. The Siege tower costs the same food, wood, stone and iron."], ["13.86","2026-12-11","🧱 Las defensas de la muralla (estacas, mangonelas, torres del trueno…) ahora dan Poder y suman en el Torneo de Poder al terminar su cola. Las que ya tenías no regalan puntos de golpe."],["13.85","2026-12-11","⚔️ Liquidación: el que defiende también puntúa. Las tropas del atacante que matas defendiendo suman a tu Liquidación, al torneo de Liquidación y a la Temporada."],["13.84","2026-12-11","⬆️ Forja: al tocar Mejorar en una armadura sin material suficiente, sale una ventana con lo que necesitas, lo que tienes, lo que te falta y dónde se consigue.","⬆️ Forge: tapping Upgrade on an armor piece without enough materials now shows what you need, what you have, what is missing and where to get it."],
 ["13.83","2026-12-10","🗺️ Mundo: si los dibujos del mapa (pasto, bosques, lagos) tardan o fallan, se vuelven a pedir, y mientras tanto el suelo sale verde en vez de negro.","🗺️ World: if the map drawings (grass, forests, lakes) are slow or fail they are requested again, and meanwhile the ground shows green instead of black."],
   ["13.82","2026-12-10","🏆 La cuenta del dueño ya no suma puntos en los torneos que él saca (sus puntos pasan a 0), y en Alianza solo cuentan los jugadores con puntos.","🏆 The owner account no longer scores in the tournaments he runs (its points go to 0), and in Alliance only players with points count."],
   ["13.81","2026-12-10","📜 La barra roja de la misión ya no sale en la pantalla (parpadeaba en el iPhone). Las misiones siguen en el botón de Misiones.","📜 The red quest bar no longer shows on screen (it flickered on iPhone). Quests are still in the Quests button."],
@@ -1455,6 +1455,23 @@ var DESBLOQUEO = { azarPremium: { jugador: 10 }, temporada: { castillo: 5 }, equ
 // Orden de la lista del cuartel (de la tropa ligera a las máquinas de asedio)
 // v10.17 (dueño, como en su vídeo): entrenar pide también madera y piedra; cuanto más avanzada la tropa, más pide (el oro y la comida siguen en TROPAS)
 var COSTO_TROPA_EXTRA = { explorador: [10, 5], miliciano: [10, 5], espadachin: [20, 10], arquero: [30, 12], jinete: [35, 15], ballestero: [40, 20], guardian: [45, 30], caballeria: [50, 25], arquero_largo: [60, 30], caballeria_pesada: [100, 50], tirador_elite: [120, 60], balista: [140, 80], ariete: [180, 120], catapulta: [260, 160], torre_asedio: [450, 300] , centinela_real: [300, 200], oraculo_carmesi: [300, 200], sombra_silenciosa: [300, 200], arqueras_alba: [300, 200], saetas_nocturnas: [350, 250], carro_hierro: [300, 200], torre_brecha: [300, 200], lanzallamas_real: [300, 200], carro_cuchillas: [500, 350], muro_escudos: [500, 350], trabuco_brasas: [500, 350], paladin_abismo: [900, 600], guerrero_abismo: [900, 600], dragon_asedio: [900, 600] };
+/* v13.87 (dueño): el coste de entrenar se reparte entre TODOS los recursos (oro, comida, madera, piedra y hierro), pero cada tipo gasta más de uno:
+   infantería → más madera, caballería → más hierro, artillería (arqueros, ballesteros, balistas, catapultas…) → más piedra.
+   La Torre de asedio (tropa especial, primer blanco del enemigo, sin tipo) pide lo mismo de todos los recursos, comida incluida.
+   El total de cada tropa es el mismo de antes (oro + comida + madera + piedra); solo cambia el reparto: 40 % el recurso fuerte, 18 % cada uno de los otros y el oro poco (6 %). La torre: 23,5 % de comida, madera, piedra y hierro y 6 % de oro. */
+var CLASE_COSTO_TROPA = { miliciano: 'inf', espadachin: 'inf', guardian: 'inf', centinela_real: 'inf', muro_escudos: 'inf', paladin_abismo: 'inf',
+  explorador: 'cab', jinete: 'cab', caballeria: 'cab', caballeria_pesada: 'cab', sombra_silenciosa: 'cab', carro_hierro: 'cab', carro_cuchillas: 'cab', guerrero_abismo: 'cab',
+  arquero: 'art', ballestero: 'art', arquero_largo: 'art', tirador_elite: 'art', balista: 'art', ariete: 'art', catapulta: 'art', oraculo_carmesi: 'art', arqueras_alba: 'art', saetas_nocturnas: 'art', torre_brecha: 'art', lanzallamas_real: 'art', trabuco_brasas: 'art', dragon_asedio: 'art',
+  torre_asedio: 'esp' };
+var RECURSO_FUERTE_TROPA = { inf: 'madera', cab: 'hierro', art: 'piedra' };
+var COSTO_TROPA_TIPO = {};
+Object.keys(TROPAS).forEach(function (k) {
+  var d = TROPAS[k], x = COSTO_TROPA_EXTRA[k] || [0, 0], tot = (d.costo || 0) + (d.comida || 0) + x[0] + x[1], cl = CLASE_COSTO_TROPA[k];
+  if (!tot || !cl) return;
+  var c = {}, fuerte = RECURSO_FUERTE_TROPA[cl];
+  ['oro', 'comida', 'madera', 'piedra', 'hierro'].forEach(function (r) { c[r] = Math.max(1, Math.round(tot * (r === 'oro' ? 0.06 : cl === 'esp' ? 0.235 : r === fuerte ? 0.4 : 0.18))); });
+  COSTO_TROPA_TIPO[k] = c;
+});
 // v10.15 (dueño, como en su captura): habitantes que pide CADA tropa al entrenarla; cuanto más avanzada, más población
 // v10.20 (dueño, como en su 2.º vídeo): ★ 2 · ★★ 4 · ★★★ 8 · ★★★★ 16-24
 var POB_TROPA = { explorador: 1, miliciano: 2, arquero: 2, jinete: 2, espadachin: 4, ballestero: 4, guardian: 4, caballeria: 4, balista: 4, arquero_largo: 8, caballeria_pesada: 8, ariete: 8, catapulta: 8, torre_asedio: 8, tirador_elite: 16, centinela_real: 8, oraculo_carmesi: 8, sombra_silenciosa: 8, arqueras_alba: 8, saetas_nocturnas: 8, carro_hierro: 16, torre_brecha: 16, lanzallamas_real: 16, carro_cuchillas: 24, muro_escudos: 24, trabuco_brasas: 24, paladin_abismo: 32, guerrero_abismo: 32, dragon_asedio: 32 };
