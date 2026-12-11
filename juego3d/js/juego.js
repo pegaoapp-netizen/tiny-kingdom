@@ -1852,7 +1852,7 @@
     if (tipo === 'montana' && hz < 0.3) tipo = 'colina';
     if (tipo === 'llanura' && hz > 0.965) tipo = 'bosque';
     var lejos = Math.hypot(x - TAM_MUNDO / 2, y - TAM_MUNDO / 2) / (TAM_MUNDO * 0.7);
-    var nivel = Math.max(1, Math.min(5, 1 + Math.floor(hashM(x + 7, y + 13) * 3 + lejos * 2.5)));
+    var nivel = Math.max(1, Math.min(10, 1 + Math.floor(hashM(x + 7, y + 13) * 4 + lejos * 6))); /* v13.98 (dueño): niveles 1-10 (antes 1-5), más altos lejos del centro */
     return { id: x + '_' + y, x: x, y: y, tipo: tipo, nivel: nivel };
   }
   function celdaDe(px, py) { return { x: Math.max(0, Math.min(TAM_MUNDO - 1, Math.floor(px))), y: Math.max(0, Math.min(TAM_MUNDO - 1, Math.floor(py))) }; } // v6.54: las coordenadas ya son la casilla
@@ -1924,11 +1924,14 @@
   // bonus de producción de las casillas conquistadas (2% por nivel de cada casilla de ese recurso)
   function bonoCasillas(recurso) {
     var b = 0, c = estado.casillas || {};
-    for (var k in c) if (TIPOS_CASILLA[c[k].tipo] && TIPOS_CASILLA[c[k].tipo].r === recurso) b += 0.02 * c[k].nivel;
+    for (var k in c) if (TIPOS_CASILLA[c[k].tipo] && TIPOS_CASILLA[c[k].tipo].r === recurso) b += 0.02 * Math.min(5, c[k].nivel || 1); /* v13.98: el bono a la ciudad no cambia con los niveles nuevos */
     return b;
   }
-  function defensaCasilla(c) { return Math.round(600 * Math.pow(c.nivel, 1.8)); }
-  function defensaCampamento(n) { return Math.round(900 * Math.pow(n, 1.5)); }
+  /* v13.98 (dueño: «revisa dónde pueden sacar recursos afuera … dependiendo del tamaño y las tropas que defienden»): casillas y aldeas bárbaras dan mucho más y se defienden más */
+  function defensaCasilla(c) { return Math.round(1000 * Math.pow(c.nivel, 1.78)); } /* Nv1 1.000 · Nv5 17.500 · Nv10 60.000 (antes 600 · 10.900) */
+  function defensaCampamento(n) { return Math.round(900 * Math.pow(n, 1.7)); } /* Nv1 900 · Nv6 19.800 · Nv12 61.000 (antes hasta 37.400) */
+  var PROD_CASILLA = [5000, 12000, 22000, 36000, 55000, 75000, 95000, 115000, 137000, 160000]; /* por hora, según el nivel (antes 150 × nivel) */
+  function botinBarbaro(n) { n = Math.max(1, n || 1); var q = 2000 * n * n; return { oro: q, comida: q, madera: q, piedra: q }; } /* Nv1 2.000 · Nv6 72.000 · Nv12 288.000 de cada (antes como mucho 420) */
   function gemasCampamento(n) { return Math.max(1, Math.floor(n / 2)); }
   var casillasNube = {}, M3 = null, ocupadasMundo = {};
   // batalla genérica: devuelve si ganó, qué parte del ejército cae y qué tan bien le fue
@@ -2750,7 +2753,7 @@
   }
   // lo que tiene guardado una casilla tuya (crece por hora hasta un tope)
   function guardadoCasilla(c) {
-    var info = (estado.casillas || {})[c.id] || {}, hora = Math.round(CASILLA_RECOGER.porNivel * (c.nivel || 1) * (1 + 0.06 * tecAl('recoleccion'))), max = hora * CASILLA_RECOGER.horas;
+    var info = (estado.casillas || {})[c.id] || {}, hora = Math.round((PROD_CASILLA[Math.min(10, c.nivel || 1) - 1] || CASILLA_RECOGER.porNivel) * (1 + 0.06 * tecAl('recoleccion'))), max = hora * CASILLA_RECOGER.horas;
     if (!info.recogido) info.recogido = Date.now() - 3600 * 1000;
     return { n: Math.min(max, Math.floor((Date.now() - info.recogido) / 3600000 * hora)), max: max, hora: hora, info: info };
   }
@@ -3206,7 +3209,7 @@
   }
   function mostrarCampamento(i) {
     var cm = CAMPAMENTOS[i], c = celdaDe(cm.x, cm.y), espera = ((estado.cdCamp || {})[i] || 0) - Date.now();
-    var bmC = botinMaximo(cm.nivel);
+    var bmC = botinBarbaro(cm.nivel); /* v13.98 */
     $('mundo-info').innerHTML = tarjetaMundo(T('campamento') + ' (' + L('Nv. ', 'Lv. ') + cm.nivel + ')', c.x, c.y, [
       L('Ocupado por bárbaros', 'Held by barbarians'), L('Poder', 'Power') + ': ' + formatoNumero(defensaCampamento(cm.nivel)), L('Tu fuerza', 'Your strength') + ': ' + formatoNumero(Math.round(fuerzaEjercito())),
       L('Alianza', 'Alliance') + ': ' + L('Ninguna', 'None'), L('Diplomacia', 'Diplomacy') + ': ' + L('Hostil', 'Hostile')], 'camp-espiar', 'camp-atacar', espera > 0 ? T('camp_espera', { t: fmtTiempo(espera / 1000) }) : '');
@@ -3225,7 +3228,7 @@
     if (!tropas.some(function (u) { return !u.heroeId; }) && tropasNormales() <= 0) { consejoTemporal(T('at_sin_tropas')); sonar('error'); mostrarCampamento(i); return; }
     if (!llego) { marcharA(celdaDe(cm.x, cm.y), '🛖 ' + T('campamento') + ' ' + L('Nv ', 'Lv ') + cm.nivel, function (mq) { atacarCampamento(i, true, fz, mq); }, { k: 'camp', i: i, fz: fz }); return; }
     var f = Math.round(fz || fuerzaEjercito()), d = defensaCampamento(cm.nivel), res = resolverBatalla(f, d, opPVE(mm));
-    var bm = botinMaximo(cm.nivel), botin = {};
+    var bm = botinBarbaro(cm.nivel), botin = {}; /* v13.98 */
     ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { botin[r] = Math.floor(bm[r] * res.margen); });
     var premioCamp = { oro: botin.oro, comida: botin.comida, madera: botin.madera, piedra: botin.piedra, gemas: gemasCampamento(cm.nivel), objetos: { libro_gra: 1, acel_15m: 1 } };
     if (res.gano) { var crCm = darCristales(cm.nivel); if (crCm) premioCamp.objetos[crCm.k] = crCm.n; }
