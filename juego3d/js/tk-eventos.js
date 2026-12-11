@@ -49,14 +49,12 @@
   function tabla(tipo) { return tipo === 'ali' ? PREMIOS_AL : J().premiosTX; }
   /* v12.73 (dueño: «que yo escoja … lo que van a ganar»): tamaño de los premios (×1, ×2, ×3, ×5) y un premio especial para el 1.º. Nunca gemas. */
   var MULTS = [1, 2, 3, 5];
-  var EXTRAS = { '': ['Ninguno', 'None', '—'], mitico: ['Héroe mítico (30 medallas)', 'Mythic hero (30 medals)', '🦸'], piezas: ['3 piezas de armadura mítica', '3 mythic armor pieces', '🛡️'], acel24: ['10 aceleradores de 24 h', '10 × 24 h speed-ups', '⏩'], cofres: ['5 cofres de fichas grandes', '5 big token chests', '🎁'] };
+  var EXTRAS = { '': ['Ninguno', 'None', '—'], mitico: ['Héroe mítico (30 medallas)', 'Mythic hero (30 medals)', '🦸'], caballero: ['Caballero listo', 'Ready knight', '🏇', '<img class="tkev-ret" src="iconos/ui/k_1.webp" alt="" draggable="false">'], villa: ['Escritura de villa (su próxima)', 'Village deed (their next one)', '📜', '<img class="tkev-ret" src="iconos/ui/v_villa2.webp" alt="" draggable="false">'], /* v13.95 (dueño): arriba, junto al Héroe mítico */ piezas: ['3 piezas de armadura mítica', '3 mythic armor pieces', '🛡️'], acel24: ['10 aceleradores de 24 h', '10 × 24 h speed-ups', '⏩'], cofres: ['5 cofres de fichas grandes', '5 big token chests', '🎁'] };
   /* v13.77 (dueño: «todo lo nuevo tiene que ir a la cuenta del dueño para sacarlo en torneos»): los objetos marcados premio: true en OBJETOS salen solos aquí (5 unidades) */
   Object.keys(window.OBJETOS || {}).forEach(function (k) { var o = OBJETOS[k]; if (!o || !o.premio) return; var n = (window.NOMBRES || {})[k] || { es: k, en: k }; EXTRAS['o_' + k] = [n.es + ' ×5', n.en + ' ×5', o.icono || '🎁']; });
   /* v13.11 (dueño): el 1.º puede ganar el retrato de un héroe famoso para su foto de perfil (js/tk-retratos.js) */
   (window.RETRATOS_FAMOSOS || []).forEach(function (id) { var n = (window.NOMBRES_HEROES || {})[id] || { es: id, en: id }; var im = window.RETRATOS_IMG && RETRATOS_IMG['h_' + id]; EXTRAS['ret_' + id] = ['Retrato de ' + n.es, n.en + ' portrait', '🖼️', im ? '<img class="tkev-ret" src="iconos/ui/' + im + '.webp" alt="" draggable="false">' : '']; }); /* v13.14: el botón lleva la cara del héroe */
   /* v13.93 (dueño: «agrégame los caballeros … y una villa para ponerla en torneo»): un caballero listo (nivel más alto de su Salón) y la escritura de su próxima villa */
-  EXTRAS.caballero = ['Caballero listo', 'Ready knight', '🏇', '<img class="tkev-ret" src="iconos/ui/k_1.webp" alt="" draggable="false">'];
-  EXTRAS.villa = ['Escritura de villa (su próxima)', 'Village deed (their next one)', '📜', '<img class="tkev-ret" src="iconos/ui/v_villa2.webp" alt="" draggable="false">'];
   var GEMAS = [0, 100, 300, 500, 1000, 2000], GEMAS_PARTE = [1, 0.6, 0.4];
   function gemasDe(e) { return e && GEMAS.indexOf(+e.gemas) >= 0 ? +e.gemas : 0; }
   function multDe(e) { return e && MULTS.indexOf(+e.mult) >= 0 ? +e.mult : 1; }
