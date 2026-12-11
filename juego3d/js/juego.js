@@ -7941,6 +7941,7 @@
     if (p.insignias) h += caja('<i>🎖️</i>', '×' + p.insignias, L('Insignias de tropa especial', 'Special troop badges'));
     if (p.piezas) h += caja(IMG('q_pechera_sol'), '×' + p.piezas, L('Pieza de armadura mítica', 'Mythic armor piece'));
     if (p.caballero) h += caja(IMG('k_1'), '×' + p.caballero, L('Caballero listo', 'Ready knight')); /* v13.93 */
+    (p.cabsR || []).forEach(function (r) { if (RETRATOS_CAB.indexOf(r) >= 0) h += caja(IMG(r), '×1', L('Caballero ', 'Knight ') + (RETRATOS_CAB.indexOf(r) + 1)); }); /* v13.95 */
     if (p.villa) h += caja(IMG('v_villa2'), '×1', L('Escritura de villa', 'Village deed'));
     if (p.mitico) h += '<span class="tq-pr tq-mit">' + (grande ? '<span class="tq-heroes">' + ['leon', 'fenix', 'titan', 'aguila'].map(function (k) { return IMG('h_' + k, 'tq-h'); }).join('') + '</span>' : IMG('h_leon')) + '<b>×1</b><small>' + L('Héroe mítico', 'Mythic hero') + '</small></span>';
     return h;
@@ -12776,9 +12777,11 @@
     objeto: function (k) { return OBJETOS[k] ? { ico: OBJETOS[k].icono, n: 1, nom: N(k) } : null; },
     recompensas: function (t, items, cb) { mostrarRecompensas(t, items, cb); },
     darPremio: function (p) { p = Object.assign({}, p);
-      if (p.caballero && !estado.dueno && !esCuentaDueno()) { var sc = window.__tkPaq.sinSitioCab(); if (sc) { consejoTemporal('🏇 ' + sc); sonar('error'); throw new Error('sin sitio'); } } /* v13.93: sin sitio el premio se queda en el correo */
+      var nCab = (p.caballero || 0) + (p.cabsR || []).length; /* v13.95: también los caballeros elegidos; hace falta sitio para todos */
+      if (nCab && !estado.dueno && !esCuentaDueno()) { var sc = window.__tkPaq.sinSitioCab(); if (!sc && cabsAqui().length + nCab > maxCabs()) sc = L('Necesitas ' + nCab + ' sitios libres en tu Salón de Caballeros: súbelo de nivel o despide a un caballero.', 'You need ' + nCab + ' free places in your Knights Hall: upgrade it or dismiss a knight.'); if (sc) { consejoTemporal('🏇 ' + sc); sonar('error'); throw new Error('sin sitio'); } } /* v13.93: sin sitio el premio se queda en el correo */
       p.gemas = Math.max(0, Math.min(5000, Math.floor(+p.gemas || 0))); /* v12.75: el dueño puede poner gemas en el podio; el servidor las abona igual */ gemasTorneo(p.gemas); delete p.gemas; /* v13.57: antes se perdían */ darPremio(p); if (p.mitico) { var hm = darHeroeMitico(); consejoTemporal(hm.nuevo ? T('heroe_nuevo', { n: NH(hm.id) }) : T('heroe_frag', { f: 30, n: NH(hm.id) })); } for (var q = 0; q < (p.piezas || 0); q++) darPiezaHeroe(); if (p.templado) estado.mochila.piedra_templado = (estado.mochila.piedra_templado || 0) + p.templado;
       for (var qc = 0; qc < Math.min(3, p.caballero || 0); qc++) window.__tkPaq.nuevoCab(); /* v13.93 */
+      (p.cabsR || []).slice(0, 7).forEach(function (r) { window.__tkPaq.nuevoCab(r); }); /* v13.95: con la cara (y la figura) que eligió el dueño */
       if (p.villa) { var kv = null; for (var iv = Math.max(2, misVillas().lista.length + 1); iv <= 5 && !kv; iv++) if (OBJETOS[escrituraDe(iv)] && !((estado.mochila || {})[escrituraDe(iv)] > 0)) kv = escrituraDe(iv); /* v13.93: la escritura de su próxima villa (si ya las tiene todas, 10 aceleradores de 24 h) */
         if (kv) estado.mochila[kv] = (estado.mochila[kv] || 0) + 1; else estado.mochila.acel_24h = (estado.mochila.acel_24h || 0) + 10; } },
     ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || window.__tkCampanaAbierta); },
@@ -12851,8 +12854,8 @@
     sinSitioCab: function () { if (!slotSalon()) return L('Primero construye el Salón de Caballeros para recibir al caballero.', 'Build the Knights Hall first to receive the knight.'); if (cabsAqui().length >= maxCabs()) return L('Tu Salón de Caballeros está lleno: súbelo de nivel o despide a un caballero.', 'Your Knights Hall is full: upgrade it or dismiss a knight.'); return ''; },
     nivelCab: function () { return Math.max(1, Math.min(topeSalon(), 5 * Math.max(1, nivelSalon()))); },
     pagar: function (g) { return pagar(0, g); },
-    nuevoCab: function () { var a = APODOS_CAB[Math.floor(Math.random() * APODOS_CAB.length)], nv = window.__tkPaq.nivelCab();
-      var c = { id: 'cb_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), nom: 'Sir ' + NOMBRES_CAB[Math.floor(Math.random() * NOMBRES_CAB.length)] + ' ' + L(a[0], a[1]), ret: RETRATOS_CAB[Math.floor(Math.random() * RETRATOS_CAB.length)], nivel: nv, exp: 0, estN: 0, ptsE: 0, mult: multCabNuevo(), vi: villaActiva() }; c.topeObj = Math.min(c.nivel, topeSalon());
+    nuevoCab: function (ret) { var a = APODOS_CAB[Math.floor(Math.random() * APODOS_CAB.length)], nv = window.__tkPaq.nivelCab();
+      var c = { id: 'cb_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), nom: 'Sir ' + NOMBRES_CAB[Math.floor(Math.random() * NOMBRES_CAB.length)] + ' ' + L(a[0], a[1]), ret: RETRATOS_CAB.indexOf(ret) >= 0 ? ret : RETRATOS_CAB[Math.floor(Math.random() * RETRATOS_CAB.length)], nivel: nv, exp: 0, estN: 0, ptsE: 0, mult: multCabNuevo(), vi: villaActiva() }; c.topeObj = Math.min(c.nivel, topeSalon());
       cabs().push(c); return c; },
     dar: function (hid) {
       var items = [];
@@ -14804,7 +14807,7 @@ function abrirCompensar() {
     return '<div class="casilla-tabla">' + filas.map(function (f) { return '<span>' + f[0] + '</span><b>' + f[1] + '</b>'; }).join('') + '</div>' + (botin ? '<p class="nota">' + textoBotin(botin) + '</p>' : '');
   }
   function textoPremioCorreo(p) { var a = []; ['oro', 'comida', 'madera', 'piedra'].forEach(function (r) { if (p[r]) a.push(ICONO_RECURSO[r] + ' ' + formatoNumero(p[r])); }); if (p.objeto) a.push(OBJETOS[p.objeto].icono + ' ' + N(p.objeto)); if (p.pieza) a.push('🧰 ' + L('Pieza de equipo', 'Gear piece')); if (p.puntos) a.push('🛡️ ' + p.puntos + ' ' + L('puntos de alianza', 'alliance points')); return a.join(' · '); }
-  function quedaEnCorreo(m) { return !!(m && m.dar === 'ev' && m.premio && !m.reclamado && ((m.datos || {}).p || {}).caballero && !(m.vence && Date.now() > m.vence)); } /* v13.93: el caballero sin sitio en el Salón no se pierde al borrar */
+  function quedaEnCorreo(m) { return !!(m && m.dar === 'ev' && m.premio && !m.reclamado && (((m.datos || {}).p || {}).caballero || (((m.datos || {}).p || {}).cabsR || []).length) && !(m.vence && Date.now() > m.vence)); } /* v13.93: el caballero sin sitio en el Salón no se pierde al borrar */
   function reclamarCorreo(m) {
     if (!m.premio || m.reclamado) return false;
     if (m.ig && !m.igAbierto) return false; /* v11.70: primero «Seguir en Instagram» */
