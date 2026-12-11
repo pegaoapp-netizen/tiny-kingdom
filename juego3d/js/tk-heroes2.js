@@ -115,7 +115,8 @@
     return '<div class="subtabs h2-tabs">' + t.map(function (x) { return '<button data-h2tab="' + x[0] + '" class="' + (pestana === x[0] || (pestana === 'ficha' && x[0] === 'heroes') || (pestana === 'elegir' && x[0] === 'ciudad') ? 'activo' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
   }
   function htmlHeroes() {
-    var l = V.heroes.slice().sort(function (a, b) { return b.poder - a.poder; });
+    var FZ = {}, RZ = { comun: 0, raro: 1, legendario: 2, mitico: 3 }; (window.HEROES || []).forEach(function (x) { FZ[x.id] = ((RZ[x.rareza] != null ? RZ[x.rareza] : 4) * 1e7) + (x.vida || 0) * (x.dano || 0); });
+    var l = V.heroes.slice().sort(function (a, b) { return (FZ[a.id] || 0) - (FZ[b.id] || 0) || a.poder - b.poder; }); /* v13.96 (dueño): del más flojo al más fuerte, como en la lista de Héroes */
     if (!l.length) return '<p class="nota">' + L('Todavía no tienes héroes. Recluta uno en la pestaña Héroes.', 'No heroes yet. Recruit one in the Heroes tab.') + '</p>';
     return '<p class="nota">📖 ' + L('Los héroes dirigen tus ejércitos, defienden tus ciudades, exploran y gobiernan. Suben con batallas y expediciones (no llevan armaduras: eso es de los caballeros).', 'Heroes lead armies, defend cities, explore and govern. They level up with battles and expeditions (no armor: that is for knights).') + '</p>' +
       '<div class="h2-grid">' + l.map(function (h) { var hh = D.H[h.id], es = espDe(h.id);

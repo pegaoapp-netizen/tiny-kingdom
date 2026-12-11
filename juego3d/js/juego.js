@@ -9638,7 +9638,9 @@
      cada caballero en su propia pantalla: figura grande en el centro, sus 6 piezas alrededor, sus números arriba,
      pestañas Equipo / Información, y se pasa al siguiente deslizando el dedo o con las flechas ‹ ›. */
   var cabVista = { pest: 'equipo', entra: '' };
-  function ordenCabs() { return cabsAqui().slice().sort(function (a, b) { return poderCab(b.id) - poderCab(a.id); }).map(function (c) { return c.id; }); } /* el mismo orden que la lista del Salón */
+  /* v13.96 (dueño: «que empiecen los más bajitos arriba y terminen en los más fuertes»): del más flojo al más fuerte. Cada caballero que sale es más fuerte que los de antes (mult); a igual fuerza, el de menos poder primero */
+  function debilAFuerteCab(a, b) { return multCab(a) - multCab(b) || poderCab(a.id) - poderCab(b.id); }
+  function ordenCabs() { return cabsAqui().slice().sort(debilAFuerteCab).map(function (c) { return c.id; }); } /* el mismo orden que la lista del Salón */
   function vecinoCab(id, paso) { var l = ordenCabs(), k = l.indexOf(id); if (l.length < 2 || k < 0) return ''; return l[(k + paso + l.length) % l.length]; }
   function huecoCabHTML(id, t) {
     var p = piezasDe(id).filter(function (x) { return x.t === t; })[0];
@@ -9964,9 +9966,10 @@
     }).join('') + '</div>';
   }
   // v7.35: el mismo orden de la parrilla sirve para pasar de un héroe a otro deslizando
+  /* v13.96 (dueño: «primero van los malos … los héroes más mejores van a los últimos abajo»): por rareza (común → mítico) y dentro de cada una por su fuerza (vida × daño) */
+  function fuerzaHeroe(h) { var o = { comun: 0, raro: 1, legendario: 2, mitico: 3 }; return ((o[h.rareza] != null ? o[h.rareza] : 4) * 1e7) + (h.vida || 0) * (h.dano || 0); }
   function ordenHeroes() {
-    var orden = { mitico: -1, legendario: 0, raro: 1, comun: 2 };
-    return HEROES.slice().sort(function (a, b) { return (estado.heroes[b.id] ? 1 : 0) - (estado.heroes[a.id] ? 1 : 0) || (orden[a.rareza] || 0) - (orden[b.rareza] || 0); });
+    return HEROES.slice().sort(function (a, b) { return fuerzaHeroe(a) - fuerzaHeroe(b); });
   }
   function heroeVecino(id, paso) {
     var l = ordenHeroes().map(function (h) { return h.id; }), i = l.indexOf(id);
@@ -12019,7 +12022,7 @@
     return tb.replace('data-p="' + cual + '"', 'data-p="' + cual + '" data-act="1"').replace(/<button class="" data-accion="salon-pest" data-p="(\w+)" data-act="1"/, '<button class="activo" data-accion="salon-pest" data-p="$1"');
   }
   function abrirSalonCaballeros() {
-    var mios = cabsAqui().slice().sort(function (a, b) { return poderCab(b.id) - poderCab(a.id); }) /* v10.77: primero los de más poder */, libros = librosQueTienes(), sl = slotSalon(), max = maxCabs(), tsN = topeSalon();
+    var mios = cabsAqui().slice().sort(debilAFuerteCab) /* v13.96: del más flojo al más fuerte (antes, primero los de más poder) */, libros = librosQueTienes(), sl = slotSalon(), max = maxCabs(), tsN = topeSalon();
     var html = cabeceraSalon('caballeros') + '<p class="nota">🛡️ ' + L('Cada ciudad tiene su propio Salón con sus propios caballeros: estos son los de ' + nombreVilla(villaActiva()) + ' y solo sirven aquí (cargos y marchas). Una armadura que ya lleva un caballero de otra ciudad no se puede poner. Los héroes están en la Fortaleza y la Campaña.', 'Each city has its own Hall with its own knights: these belong to ' + nombreVilla(villaActiva()) + ' and only serve here (posts and marches). Armor already worn by a knight of another city cannot be equipped. Heroes are in the Fortress and the Campaign.') + '</p>' +
       '<p class="nota">👥 ' + L('Caballeros: ', 'Knights: ') + '<b>' + mios.length + ' / ' + max + '</b> · 🏰 ' + L('con libros hasta el Nv ', 'with books up to Lv ') + '<b>' + tsN + '</b> · 📗 ' + L('Libros: ', 'Books: ') + '<b>' + libros + '</b></p>' +
       '<div class="salon-lista">' + (mios.length ? mios.map(function (e) {
