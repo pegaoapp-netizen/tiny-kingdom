@@ -5115,7 +5115,21 @@
   function costoEdif(tipo, i) { var d = EDIFICIOS[tipo]; return conTodosRec({ oro: d.costo[i], madera: d.madera ? d.madera[i] : 0, piedra: d.piedra ? d.piedra[i] : 0 }); }
   function costoMuralla(i) { return conTodosRec({ oro: MURALLA.costo[i], madera: MURALLA.madera[i], piedra: MURALLA.piedra[i] }); }
   function costoBarricada(i) { return conTodosRec({ oro: BARRICADA.costo[i], madera: BARRICADA.madera[i], piedra: BARRICADA.piedra[i] }); }
-  function costoTropa(tipo) { var d = TROPAS[tipo], x = COSTO_TROPA_EXTRA[tipo] || [0, 0]; return { oro: d.costo, comida: d.comida || 0, madera: x[0], piedra: x[1] }; } /* v10.17: + madera y piedra */
+  /* v13.84 (Klaus): cada clase de tropa pide recursos distintos y todas piden hierro.
+     Infantería: comida y hierro · Arqueros: madera · Caballería: mucha comida y hierro · Asedio: madera y piedra */
+  var CLASE_TROPA = {
+    arqueros: ['arquero', 'ballestero', 'arquero_largo', 'tirador_elite', 'arqueras_alba', 'saetas_nocturnas', 'oraculo_carmesi'],
+    caballeria: ['jinete', 'caballeria', 'caballeria_pesada', 'carro_hierro', 'carro_cuchillas'],
+    asedio: ['balista', 'ariete', 'catapulta', 'torre_asedio', 'torre_brecha', 'lanzallamas_real', 'trabuco_brasas', 'dragon_asedio']
+  };
+  var PESO_CLASE = { // por cada moneda de oro que cuesta la tropa
+    infanteria: { comida: 1.2, madera: 0.2, piedra: 0.2, hierro: 0.8 },
+    arqueros: { comida: 0.8, madera: 1.0, piedra: 0.1, hierro: 0.3 },
+    caballeria: { comida: 1.4, madera: 0.3, piedra: 0.1, hierro: 1.0 },
+    asedio: { comida: 0.3, madera: 1.1, piedra: 0.9, hierro: 0.6 }
+  };
+  function claseTropa(tipo) { for (var c in CLASE_TROPA) if (CLASE_TROPA[c].indexOf(tipo) >= 0) return c; var ed = edificioTropa(tipo); return ed === 'establo' ? 'caballeria' : ed === 'galeria' ? 'arqueros' : 'infanteria'; }
+  function costoTropa(tipo) { var d = TROPAS[tipo], b = d.costo || 0, w = PESO_CLASE[claseTropa(tipo)]; return { oro: b, comida: Math.round(b * w.comida), madera: Math.round(b * w.madera), piedra: Math.round(b * w.piedra), hierro: Math.round(b * w.hierro) }; }
   function pagarViejo(monedas, gemas) {
     if (monedas && !estado.oroInfinito && estado.monedas < monedas) { consejoTemporal(T('sin_monedas')); sonar('error'); return false; }
     if (gemas && !estado.gemasInfinitas && estado.gemas < gemas) { consejoTemporal(T('sin_gemas')); sonar('error'); abrirTiendaPorFaltaGemas(); return false; }
@@ -8904,7 +8918,7 @@
   }
   function segTropas(tipo, n) { return n * tiempoUnidadLote(tipo, n) / rapidezEntreno(); }
   function costoTropas(tipo, n, conGemas) {
-    var c = costoTropa(tipo), t = { oro: c.oro * n, comida: c.comida * n, madera: c.madera * n, piedra: c.piedra * n }; /* v10.17 */
+    var c = costoTropa(tipo), t = { oro: c.oro * n, comida: c.comida * n, madera: c.madera * n, piedra: c.piedra * n, hierro: c.hierro * n }; /* v13.84: + hierro */
     if (conGemas) t.gemas = gemasParaTerminar(segTropas(tipo, n));
     var es = espDe(tipo); if (es && es.gemas) t.gemas = (t.gemas || 0) + es.gemas * n; /* v10.52: las especiales piden gemas por tropa */
     return t;
