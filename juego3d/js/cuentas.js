@@ -47,7 +47,7 @@ var Cuentas = (function () {
     return t;
   }
   function normAldea(x) {
-    if (x && x.mapa !== MAPA_TAM && typeof x.x === 'number') { x.x = Math.min(MAPA_TAM - 1, Math.floor((x.x + 0.5) * MAPA_TAM / 100)); x.y = Math.min(MAPA_TAM - 1, Math.floor((x.y + 0.5) * MAPA_TAM / 100)); }
+    if (x && x.mapa !== MAPA_TAM && typeof x.x === 'number') { var tv = x.mapa || 100; /* v13.90: un reino guardado con el mapa de 500 vuelve a su sitio en vez de irse al borde */ x.x = Math.min(MAPA_TAM - 1, Math.floor((x.x + 0.5) * MAPA_TAM / tv)); x.y = Math.min(MAPA_TAM - 1, Math.floor((x.y + 0.5) * MAPA_TAM / tv)); x.mapa = MAPA_TAM; }
     return x;
   }
   function correoDe(texto) {
@@ -224,7 +224,7 @@ var Cuentas = (function () {
     aldeasCerca: function (x, y, r) {
       r = r || 4;
       return db.collection('aldeas').where('x', '>=', x - r).where('x', '<=', x + r).limit(300).get().then(function (q) {
-        return q.docs.map(function (d) { var a = d.data(); if (a.mapa !== MAPA_TAM) return null; var z = normAldea(a); z.uid = d.id; return z; })
+        return q.docs.map(function (d) { var a = d.data(); if (a.mapa !== MAPA_TAM && a.mapa !== 500) return null; /* v13.90: los guardados con el mapa de 500 también se ven */ var z = normAldea(a); z.uid = d.id; return z; })
           .filter(function (a) { return a && Math.abs(a.y - y) <= r; });
       });
     },
@@ -382,7 +382,7 @@ var Cuentas = (function () {
     donarPedido: function (id, n, nombre, porRecurso) { var FV = firebase.firestore.FieldValue, u = { recibido: FV.increment(n), donantes: FV.arrayUnion(String(nombre).slice(0, 20) + '|' + n + '|' + Date.now()) }; Object.keys(porRecurso || {}).forEach(function (r) { if (porRecurso[r] > 0) u['recibidos.' + r] = FV.increment(Math.floor(porRecurso[r])); }); return db.collection('pedidos').doc(id).update(u); }, // v7.98: recibidos por recurso
     // casillas del mapa conquistadas (id 'x_y')
     casillas: function () {
-      return db.collection('casillas').limit(500).get().then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; if (x.mapa !== MAPA_TAM) { var p = d.id.split('_'); x.id = Math.min(MAPA_TAM - 1, Math.floor((+p[0] + 0.5) * MAPA_TAM / 80)) + '_' + Math.min(MAPA_TAM - 1, Math.floor((+p[1] + 0.5) * MAPA_TAM / 80)); } return x; }); });
+      return db.collection('casillas').limit(500).get().then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; if (x.mapa !== MAPA_TAM) { var p = d.id.split('_'), tc = x.mapa || 80; /* v13.90 */ x.id = Math.min(MAPA_TAM - 1, Math.floor((+p[0] + 0.5) * MAPA_TAM / tc)) + '_' + Math.min(MAPA_TAM - 1, Math.floor((+p[1] + 0.5) * MAPA_TAM / tc)); } return x; }); });
     },
     tomarCasilla: function (id, datos) { var dd = {}; for (var k in datos) dd[k] = datos[k]; dd.mapa = MAPA_TAM; return db.collection('casillas').doc(id).set(dd); },
     soltarCasilla: function (id) { return db.collection('casillas').doc(id).delete(); },

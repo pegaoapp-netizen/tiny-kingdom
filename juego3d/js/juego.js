@@ -16100,6 +16100,7 @@ function abrirCompensar() {
       estado.tamMundo = TAM_MUNDO;
       estado.armas = g.armas || {};
       estado.lugar = g.lugar || null;
+      if (estado.lugar && g.tamMundo && g.tamMundo !== TAM_MUNDO) estado.lugar = { x: Math.min(TAM_MUNDO - 1, Math.floor((estado.lugar.x + 0.5) * TAM_MUNDO / g.tamMundo)), y: Math.min(TAM_MUNDO - 1, Math.floor((estado.lugar.y + 0.5) * TAM_MUNDO / g.tamMundo)) }; /* v13.90: el castillo guardado con el mapa de 500 vuelve a su sitio en el de 300 */
       estado.bloqueados = g.bloqueados || [];
       estado.eqItems = g.eqItems || [];
       estado.eqItems.forEach(function (p) { if (p && p.h && !puedeLlevar(p.h, p)) p.h = null; }); /* v10.47: la que no es de su tipo vuelve al inventario */
