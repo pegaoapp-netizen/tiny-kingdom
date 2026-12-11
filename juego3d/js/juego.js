@@ -5477,6 +5477,7 @@
     if (que === 'muralla') return obraMuralla ? (obraMuralla.total - obraMuralla.t) / velObras() : 0;
     // v6.47: una sola fuente de verdad: el tiempo real que falta (el mismo que muestra el panel de Tropas)
     if (que === 'entreno') return faltaEntreno();
+    if (que === 'muro') return window.TkMuralla && TkMuralla.falta ? TkMuralla.falta() : 0; /* v13.93: cola de defensas de la muralla */
     if (esEnt(que)) return faltaOrden(+que.split(':')[1], true); // v12.10 (dueño): solo corre la primera cola; las demás muestran su tiempo propio, parado
     if (que === 'invest') return faltaInvestigacion();
     if (esHer(que)) return window.TkHeroes2 && TkHeroes2.falta ? TkHeroes2.falta(que.slice(6)) : 0; /* v11.30: héroe descansando */
@@ -5487,6 +5488,7 @@
     if (esHer(que)) { if (window.TkHeroes2 && TkHeroes2.acelerar) TkHeroes2.acelerar(que.slice(6), seg, devolver, pago); return; } /* mejora-seguridad: el servidor cobra «pago» en su libro */ /* v11.30: lo apunta el servidor; si falla, se devuelve lo gastado */
     // v6.47: el acelerador quita exactamente su tiempo del reloj que ve el jugador
     if (que === 'castillo' && estado.obraCastillo) { var oc = estado.obraCastillo; oc.t = Math.min(oc.total, oc.t + seg * velObras()); return; }
+    if (que === 'muro') { if (window.TkMuralla && TkMuralla.adelantar) TkMuralla.adelantar(seg); return; } /* v13.93 */
     if (que === 'muralla' && obraMuralla) { obraMuralla.t = Math.min(obraMuralla.total, obraMuralla.t + seg * velObras()); return; }
     if (que === 'invest' && estado.investigando) { var ii = estado.investigando; ii.t = Math.min(ii.total, ii.t + seg * rapidezAcademia() * velReal()); return; }
     if (que === 'entreno') {
@@ -5502,6 +5504,7 @@
     if (que === 'castillo') return estado.obraCastillo ? T('castillo') + ' (' + L('Nv ', 'Lv ') + estado.obraCastillo.nivel + ')' : '';
     if (que === 'muralla') return obraMuralla ? L('Muralla', 'Wall') + ' (' + L('Nv ', 'Lv ') + obraMuralla.nivel + ')' : '';
     if (que === 'invest') return L('Investigación', 'Research');
+    if (que === 'muro') return '🧱 ' + L('Defensas de la muralla', 'Wall defenses');
     if (que === 'entreno') return L('Entrenamiento', 'Training');
     if (esHer(que)) { var hid = que.slice(6); return '💤 ' + (HEROE[hid] ? NH(hid) : hid) + ' · ' + L('Descansando', 'Resting'); }
     if (esEnt(que)) { var lo = infoCola().ordenes, o = +que.split(':')[1]; for (var j = 0; j < lo.length; j++) if (lo[j].o === o) return L('Cola ', 'Queue ') + (j + 1) + '/' + maxOrdenes() + ': ' + N(lo[j].tipo) + ' ×' + formatoNumero(lo[j].n); return ''; }
@@ -5564,9 +5567,9 @@
         (it ? '<button class="comprar mini verde ac-cyu" data-ac-cyu="' + k + '"' + (gem >= it.gemas ? '' : ' disabled') + '><small>' + L('Compra y usa', 'Buy & use') + '</small><span><span class="ico gema"></span>' + it.gemas + '</span></button>' : '') + '</div></div>';
     }).join('');
     var real = (estado.mochila && estado.mochila.acelerador) || 0;
-    if (real && !listo && !esHer(que)) filas += '<div class="ac-fila"><span class="ac-ico">⏩</span><div class="ac-txt"><b>' + N('acelerador') + '</b><span>' + T('acel_todo') + ' · ×' + real + '</span></div><div class="ac-bts"><button class="comprar mini naranja" data-ac="acelerador">' + L('Usar', 'Use') + '</button></div></div>';
+    if (real && !listo && !esHer(que) && que !== 'muro') filas += '<div class="ac-fila"><span class="ac-ico">⏩</span><div class="ac-txt"><b>' + N('acelerador') + '</b><span>' + T('acel_todo') + ' · ×' + real + '</span></div><div class="ac-bts"><button class="comprar mini naranja" data-ac="acelerador">' + L('Usar', 'Use') + '</button></div></div>';
     var gFin = listo ? 0 : gemasParaTerminar(falta);
-    var gratis = !listo && !esEnt(que) && !esHer(que) && que !== 'invest' && falta <= minGratisObra() * 60; // v7.79: VIP termina gratis los últimos minutos de una obra
+    var gratis = !listo && !esEnt(que) && !esHer(que) && que !== 'invest' && que !== 'muro' && falta <= minGratisObra() * 60; // v7.79: VIP termina gratis los últimos minutos de una obra
     d.innerHTML = '<div class="ac-caja"><div class="ac-cab"><button class="ac-volver" id="ac-volver">◀ ' + L('Volver', 'Back') + '</button><h3>⏩ ' + L('Acelerar', 'Speed up') + '</h3><button class="cerrar" id="ac-cerrar">✕</button></div>' + /* v10.20 (dueño): volver sin salir del cuartel */
       '<p class="ac-nom">' + escaparHTML(nom) + '</p>' +
       (listo ? '<div class="ac-terminado">✅ ' + L('¡Terminado!', 'Finished!') + '</div>' : '<div class="ac-reloj" id="ac-reloj">⏱ ' + fmtTiempo(falta) + '</div>') +
@@ -5585,7 +5588,7 @@
     if ($('ac-ok')) $('ac-ok').addEventListener('click', function (ev) { ev.stopPropagation(); sonar('click'); cerrar(); });
     if (!listo) relojAcel = setInterval(function () {
       if (!document.body.contains(d)) { clearInterval(relojAcel); relojAcel = null; return; }
-      var f = faltaDe(que); if (f <= 0.5 || (!gratis && !esEnt(que) && !esHer(que) && que !== 'invest' && f <= minGratisObra() * 60)) { abrirAcelerar(que, resultado); return; }
+      var f = faltaDe(que); if (f <= 0.5 || (!gratis && !esEnt(que) && !esHer(que) && que !== 'invest' && que !== 'muro' && f <= minGratisObra() * 60)) { abrirAcelerar(que, resultado); return; }
       var r = $('ac-reloj'); if (r) r.textContent = '⏱ ' + fmtTiempo(f);
       var g = $('ac-fin-g'); if (g) g.textContent = gemasParaTerminar(f);
     }, 500);
@@ -12139,7 +12142,7 @@
   window.__tkJug = { L: L, num: formatoNumero, dueno: function () { return esCuentaDueno(); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'jugadores' }); }, reiniciar: function () { cerrarPanel(); recargarYa(); } }; /* v13.53: js/tk-jugadores.js · v13.63: reiniciar */
   window.__tkBru = { hasta: function () { return estado.nieblaHasta || 0; }, poner: function (t) { estado.nieblaHasta = t; guardar(true); publicarAldea(true); }, pagar: pagar, hayCuenta: hayCuenta, sonar: sonar, consejo: consejoTemporal, L: L,
     repintar: function () { if (panelActual && panelActual.tipo === 'vigia') pintarVigia(); else if (panelActual && panelActual.tipo === 'edificio' && document.querySelector('#panel .tbr-carta')) reabrirPanel(); } }; /* v13.41: Manto de Bruma (js/tk-bruma.js) */
-  window.__tkMur = { muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); try { puntosTX('p'); programarTX(); } catch (e) {} /* v13.86: su poder suma al instante en el Torneo de Poder */ }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
+  window.__tkMur = { acelerar: function () { abrirAcelerar('muro'); }, /* v13.93 (dueño: «que se pueda acelerar con los aceleradores», no solo con gemas) */ muro: function () { return estado.muralla || 0; }, puntos: function (n) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n); sumarTemporada('entrenar', n, 1); try { puntosTX('p'); programarTX(); } catch (e) {} /* v13.86: su poder suma al instante en el Torneo de Poder */ }, /* v13.35: las defensas de muralla terminadas suman como tropas entrenadas */ pagar: pagar, fmt: fmtTiempo, num: formatoNumero, cantidad: cantidad, gemas: gemasParaTerminar, nivelTxt: txtNv,
     tabla: function (c, s) { return tablaRequisitos(c, [], s).replace(/Tiempo de construcción/, L('Tiempo de entrenamiento', 'Training time')).replace(/Build time/, 'Training time').replace(/para este edificio/, '').replace(/for this building/, ''); },
     foto: function () { return fotoHTML('muralla', MURALLA.icono); }, htmlDetalles: function () { return htmlMuralla(); },
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'muralla' }); }, activo: function () { return !!(panelActual && panelActual.tipo === 'muralla' && !$('panel').classList.contains('oculto')); } };
@@ -13808,6 +13811,7 @@ function abrirCompensar() {
   function terminarConGemas(que) {
     if (esHer(que)) { var fh = faltaDe(que), gh = gemasParaTerminar(fh); if (fh <= 0 || !pagar(0, gh)) return; /* v11.30 */
       aplicarAcelerador(que, Math.ceil(fh) + 5, function () { estado.gemas = (estado.gemas || 0) + gh; actualizarHUD(); guardar(true); }, { gemas: gh }); sonar('magia'); actualizarHUD(); guardar(true); return; }
+    if (que === 'muro') { var fm = faltaDe('muro'); if (fm <= 0 || !window.TkMuralla || !pagar(0, gemasParaTerminar(fm))) return; TkMuralla.terminar(); sonar('magia'); actualizarHUD(); guardar(true); return; } /* v13.93 */
     if (que === 'invest') {
       var ii = estado.investigando;
       if (!ii) return;

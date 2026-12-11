@@ -161,6 +161,7 @@
     return c.map(function (o, i) { var t = TIPO[o.k]; if (!t) return '';
       return '<div class="carta tmu-ord"><span class="tmu-ico">' + dibujo(t) + '</span><div class="tmu-ord-i"><b>' + num(o.n) + ' × ' + nombre(t) + '</b>' +
         '<div class="cola"><div class="barra"><div id="tmu-b' + i + '" style="width:0%"></div></div></div><small>' + (i ? L('Después: ', 'Next: ') : L('Entrenando: ', 'Training: ')) + '<span id="tmu-r' + i + '"></span></small></div></div>'; }).join('') +
+      '<button class="comprar naranja" data-tmu="acel">⏩ ' + L('Acelerar con aceleradores', 'Use speed-ups') + '</button>' + /* v13.93 */
       '<button class="comprar morado" data-tmu="gemas" data-g="' + gem + '">💎 ' + L('Terminar todo ya', 'Finish all now') + ' <span class="ico gema"></span>' + gem + '</button>';
   }
   /* se pinta después del clic: si se repinta el panel en el mismo clic, el juego cree que tocaste fuera y lo cierra */
@@ -207,6 +208,7 @@
       cant = a === 'max' ? mx : Math.max(0, Math.min(mx, cant + (a === 'mas' ? paso : -paso))); abrir(); }
     else if (a === 'entrenar') entrenar();
     else if (a === 'gemas') terminarYa();
+    else if (a === 'acel') { R().sonar('click'); J().acelerar(); }
   }
   document.addEventListener('change', function (ev) {
     if (!ev.target || (ev.target.id !== 'tmu-n' && ev.target.id !== 'tmu-sl')) return;
@@ -237,5 +239,9 @@
     '.tmu-abrir{margin-top:8px;width:100%}';
   document.head.appendChild(css);
 
-  window.TkMuralla = { abrir: function () { pest = 'defensas'; elegido = null; abrir(); }, reabrir: abrir, fuerza: fuerza, perder: perder, poder: poder, TIPOS: TIPOS };
+  /* v13.93: para la ventana «Acelerar» del juego (aceleradores de tiempo y Finalizar ahora) */
+  function falta() { var c = cola(); return c.length ? Math.max(0, (c[c.length - 1].fin - Date.now()) / 1000) : 0; }
+  function adelantar(seg) { var ms = Math.max(0, +seg || 0) * 1000; cola().forEach(function (o) { o.fin -= ms; o.ini -= ms; }); tic(); }
+  function terminar() { var ahora = Date.now(); cola().forEach(function (o) { o.fin = ahora - 1; o.ini = Math.min(o.ini, ahora - 1); }); tic(); }
+  window.TkMuralla = { falta: falta, adelantar: adelantar, terminar: terminar, abrir: function () { pest = 'defensas'; elegido = null; abrir(); }, reabrir: abrir, fuerza: fuerza, perder: perder, poder: poder, TIPOS: TIPOS };
 })();
