@@ -14900,7 +14900,7 @@ function abrirCompensar() {
     var gr = '';
     if (window.TKPremium && TKPremium.infoAjustes) {
       var ia = TKPremium.infoAjustes();
-      gr += ajFila(L('Calidad', 'Quality'), L('Si el juego va lento, elige Baja.', 'If the game is slow, pick Low.') + (ia.manual ? '' : ' ' + L('Se ajusta sola.', 'It adjusts itself.')), ajSeg('grafico', 'data-valor', [['baja', L('Baja', 'Low')], ['media', L('Media', 'Medium')], ['alta', L('Alta', 'High')], ['ultra', 'Ultra']], ia.nivel), true) +
+      gr += ajFila(L('Calidad', 'Quality'), L('Si el juego va lento, elige Baja.', 'If the game is slow, pick Low.') + (ia.manual ? '' : ' ' + L('Se ajusta sola.', 'It adjusts itself.')), ajSeg('grafico', 'data-valor', [['baja', L('Baja', 'Low')], ['media', L('Media', 'Medium')], ['alta', L('Alta', 'High')]].concat(ES_MOVIL ? [] : [['ultra', 'Ultra']]), ia.nivel) /* v13.92: Ultra solo en computadora */, true) +
         ajFila(L('Día y noche', 'Day and night'), L('Ciclo de 1 hora, igual para todos.', '1-hour cycle, the same for everyone.'), ajSeg('ciclo', 'data-valor', [['real', '🔄 Auto'], ['dia', '☀️ ' + L('Día', 'Day')], ['noche', '🌙 ' + L('Noche', 'Night')]], ia.ciclo), true);
     } else gr += ajFila(T('calidad'), T('calidad_txt'), ajSeg('calidad', 'data-valor', [['alta', T('calidad_alta')], ['baja', T('calidad_baja')]], calidad), true);
     if (window.TKClima) gr += ajFila(L('Clima', 'Weather'), L('Solo se ve en la ciudad.', 'Only in the city.'), ajSeg('clima', 'data-valor', [['apagado', L('No', 'Off')], ['lluvia', '🌧️ ' + L('Lluvia', 'Rain')], ['nieve', '❄️ ' + L('Nieve', 'Snow')], ['auto', '🔄 Auto']], TKClima.modo()), true);

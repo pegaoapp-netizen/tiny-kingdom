@@ -809,7 +809,18 @@
   // ======================================================================
   //  10. NIVELES DE CALIDAD Y AJUSTES
   // ======================================================================
+  /* v13.92: si el juego se cayó (Safari recargó la página por falta de memoria o se perdió el 3D), la próxima vez entra un nivel más bajo y se acuerda */
+  function latido() { if (document.hidden) return; pref.vivo = Date.now(); guardarPref(); } /* en segundo plano no cuenta: si iOS cierra la pestaña de fondo no es una caída */
+  function bajarUno(n) { var i = ORDEN.indexOf(n); return ORDEN[Math.max(0, i - 1)]; }
+  function bajarPorFallo() { if (!nivel || nivel === 'baja') return; pref.nivel = bajarUno(nivel); pref.bajoPorFallo = 1; pref.vivo = 0; guardarPref(); }
+  function revisarCaida(n, x) { 
+    var cayo = pref.vivo && Date.now() - pref.vivo < 120000; pref.vivo = 0;
+    if (pref.bajoPorFallo) { pref.bajoPorFallo = 0; guardarPref(); setTimeout(function () { try { x.consejo('⚙️ ' + L('Gráficos en ', 'Graphics set to ') + n.toUpperCase() + L(': tu teléfono se quedó sin memoria. Puedes cambiarlo en Ajustes.', ': your phone ran out of memory. You can change it in Settings.')); } catch (e) {} }, 4000); return n; }
+    if (cayo && ES_MOVIL && n !== 'baja') { var m = bajarUno(n); pref.nivel = m; guardarPref(); setTimeout(function () { try { x.consejo('⚙️ ' + L('Gráficos en ', 'Graphics set to ') + m.toUpperCase() + L(': el juego se cerró por falta de memoria. Puedes cambiarlo en Ajustes.', ': the game closed for lack of memory. You can change it in Settings.')); } catch (e) {} }, 4000); return m; }
+    return n;
+  }
   function aplicarNivel(n, manual) {
+    if (ES_MOVIL && n === 'ultra') n = 'alta'; /* v13.92 */
     if (!NIVELES[n]) return; nivel = n; pref.nivel = n; if (manual) pref.manual = 1; guardarPref();
     var x = X(); if (!x) return;
     var motor = n === 'baja' ? 'baja' : 'alta';
@@ -830,7 +841,7 @@
     var txt = { baja: L('Lo más rápido: sin efectos de luz.', 'Fastest: no lighting effects.'), media: L('Resplandor, sombras de nubes y color de cine.', 'Glow, cloud shadows and cinematic color.'), alta: L('Oclusión ambiental, luz volumétrica, más vida y vegetación.', 'Ambient occlusion, volumetric light, more life and plants.'), ultra: L('Todo al máximo (para teléfonos potentes).', 'Everything maxed (for powerful phones).') };
     var ciclo = pref.ciclo || 'real';
     return '<div class="carta tkp-ajustes"><h3>🎨 ' + L('Gráficos', 'Graphics') + '</h3><div class="stats tkp-niveles">' +
-      ORDEN.map(function (k) { return '<button class="comprar' + (nivel === k ? ' tkp-sel' : ' morado') + '" data-accion="grafico" data-valor="' + k + '">' + nom[k] + '</button>'; }).join('') +
+      ORDEN.filter(function (k) { return !(ES_MOVIL && k === 'ultra'); }).map(function (k) { return '<button class="comprar' + (nivel === k ? ' tkp-sel' : ' morado') + '" data-accion="grafico" data-valor="' + k + '">' + nom[k] + '</button>'; }).join('') +
       '</div><p class="nota">' + txt[nivel || 'alta'] + (pref.manual ? '' : ' ' + L('(Se ajusta sola si el juego va lento.)', '(Adjusts itself if the game is slow.)')) + '</p>' +
       '<h3 style="margin-top:10px">🌗 ' + L('Día y noche', 'Day and night') + '</h3><div class="stats"><button class="comprar' + (ciclo === 'real' ? ' tkp-sel' : ' morado') + '" data-accion="ciclo" data-valor="real">' + L('Ciclo automático', 'Automatic cycle') + '</button><button class="comprar' + (ciclo === 'dia' ? ' tkp-sel' : ' morado') + '" data-accion="ciclo" data-valor="dia">' + L('Día permanente', 'Always day') + '</button><button class="comprar' + (ciclo === 'noche' ? ' tkp-sel' : ' morado') + '" data-accion="ciclo" data-valor="noche">' + L('Noche permanente', 'Always night') + '</button></div><p class="nota">' + L('Ciclo automático: 1 hora (amanecer 5 min, día 25, atardecer 5, noche 25), igual para todos los jugadores.', 'Automatic cycle: 1 hour (dawn 5 min, day 25, dusk 5, night 25), the same for every player.') + '</p>' +
       '<div class="stats" style="margin-top:8px"><button class="comprar naranja" data-accion="cine" data-valor="1">🎬 ' + L('Modo cine', 'Cinematic mode') + '</button></div></div>';
@@ -859,7 +870,13 @@
   var revisaT = 0, ultEsc = null, revisaUlt = 0;
   function iniciar() {
     var x = X(), c = C(); if (!x || !c || !x.escena || !x.render) return false;
-    if (!nivel) nivel = x.calidad() === 'baja' ? 'baja' : (ES_MOVIL ? 'alta' : 'ultra');
+    if (!nivel) nivel = x.calidad() === 'baja' ? 'baja' : (ES_MOVIL ? 'media' : 'ultra'); /* v13.92: los teléfonos empiezan en Media (antes Alta) */
+    if (ES_MOVIL && nivel === 'ultra') nivel = 'alta'; /* v13.92: Ultra solo en computadora */
+    nivel = revisarCaida(nivel, x);
+    try { x.render.domElement.addEventListener('webglcontextlost', function () { bajarPorFallo(); }, false); } catch (e) {}
+    latido(); setInterval(latido, 5000);
+    window.addEventListener('pagehide', function () { pref.vivo = 0; guardarPref(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { pref.vivo = 0; guardarPref(); } else latido(); });
     PL = crearPool(2000, true); PS = crearPool(1400, false); x.escena.add(PL.p); x.escena.add(PS.p);
     listo = true; aplicarNivel(nivel, !!pref.manual); aplicarCiclo(); botonCine();
     document.body.classList.add('tkp-ui');
