@@ -16862,7 +16862,7 @@ function abrirCompensar() {
     var c = chat.canal, l = (chat.msgs[c] || []).filter(function (m) { return bloqueados().indexOf(m.uid) < 0; }), yo = Cuentas.usuario().uid;
     var abajo = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
     if (c === canalAlianza()) cargarPedidosChat(false);
-    box.innerHTML = l.length ? l.map(function (m) {
+    var globos = l.map(function (m) {
       var mio = m.uid === yo, hora = new Date(m.fecha), hh = ('0' + hora.getHours()).slice(-2) + ':' + ('0' + hora.getMinutes()).slice(-2);
       var mp = /^📦\[PED:([A-Za-z0-9_]+)\]/.exec(String(m.texto || '')); if (mp) return '<div class="chat-m' + (mio ? ' mio' : '') + '">' + htmlTarjetaPedido(mp[1], m) + '</div>'; // v7.88
       var mr = /^🛡️\[REF:([A-Za-z0-9_]+)\]/.exec(String(m.texto || '')); if (mr) return '<div class="chat-m' + (mio ? ' mio' : '') + '">' + htmlTarjetaRefuerzo(mr[1], m) + '</div>'; // v7.98
@@ -16870,7 +16870,9 @@ function abrirCompensar() {
       var mm = /^⚔️\[MAR:(\d+),(\d+),([a-z]+)\]\s?([\s\S]*)$/.exec(String(m.texto || '')); if (mm) return '<div class="chat-m' + (mio ? ' mio' : '') + '">' + htmlTarjetaMarcha(mm, m) + '</div>';
       if (m.uid === 'ia-reino') return '<div class="chat-m chat-ia"><b class="chat-quien-ia">🧙 ' + L('Sabio del Reino', 'Kingdom Sage') + '</b><span class="chat-hora">' + hh + '</span><div class="chat-t">' + escaparHTML(m.texto) + '</div></div>'; /* v12.19: respuesta de la IA (no se puede bloquear ni susurrar) */
       return '<div class="chat-m' + (mio ? ' mio' : '') + (window.TkRetratos ? ' con-ret' : '') + (String(m.texto || '').indexOf('📣') === 0 ? ' megafono' : '') + '">' + (window.TkRetratos ? TkRetratos.chat(m) : '') /* v13.11: retrato y VIP */ + '<button class="chat-quien" data-accion="chat-quien" data-uid="' + m.uid + '" data-id="' + m.id + '" data-n="' + escaparHTML(m.nombre) + '">' + (mio ? T('chat_tu') : escaparHTML(m.nombre)) + '</button>' + chipSocio(m.uid) /* v9.63 */ + '<span class="chat-hora">' + hh + '</span><div class="chat-t">' + escaparHTML(filtrarTexto(m.texto)) + '</div></div>';
-    }).join('') : '<p class="nota chat-vacio">' + T('chat_vacio') + '</p>';
+    });
+    if (window.TkChatReglas) globos = TkChatReglas.poner(c, l, globos); /* v14.04: cartel de reglas al entrar en Global */
+    box.innerHTML = globos.join('') + (l.length ? '' : '<p class="nota chat-vacio">' + T('chat_vacio') + '</p>');
     if (!nuevo || abajo) box.scrollTop = box.scrollHeight;
     marcarVistoChat(c);
   }
