@@ -812,9 +812,30 @@
   /* v13.92: si el juego se cayó (Safari recargó la página por falta de memoria o se perdió el 3D), la próxima vez entra un nivel más bajo y se acuerda */
   function latido() { if (document.hidden) return; pref.vivo = Date.now(); guardarPref(); } /* en segundo plano no cuenta: si iOS cierra la pestaña de fondo no es una caída */
   function bajarUno(n) { var i = ORDEN.indexOf(n); return ORDEN[Math.max(0, i - 1)]; }
-  function bajarPorFallo() { if (!nivel || nivel === 'baja') return; pref.nivel = bajarUno(nivel); pref.bajoPorFallo = 1; pref.vivo = 0; guardarPref(); }
+  /* v14.06 (dueño: «que cada vez que cambies de calidad se quede guardado»): lo que eliges tú (pref.elegido) no lo cambia nadie.
+     - Cerrar el juego deslizándolo parecía una caída y bajaba la calidad para siempre: ahora, si la elegiste tú, se respeta.
+     - Solo si el juego se cae DOS veces seguidas entra un nivel más bajo, por esa vez y sin borrar tu elección (para que nunca se quede sin poder abrir).
+     - Va también en la partida (estado.grafico), una para teléfono y otra para computadora: sirve en brotherkingdom.com, en la otra dirección y en otro teléfono. */
+  var temporal = false, CLASE = ES_MOVIL ? 'm' : 'c';
+  if (pref.manual && !NIVELES[pref.elegido] && NIVELES[pref.nivel]) { pref.elegido = pref.nivel; pref.elegidoT = 1; }
+  if (NIVELES[pref.elegido]) { pref.manual = 1; nivel = pref.elegido; }
+  function elegir(n) { if (ES_MOVIL && n === 'ultra') n = 'alta'; if (!NIVELES[n]) return; temporal = false; pref.caidas = 0; pref.elegido = n; pref.elegidoT = Date.now(); aplicarNivel(n, true); sincronizar(); }
+  function sincronizar() {
+    var R = window.__tkRet; if (!listo || !R || !R.listo || !R.listo()) return;
+    var e = R.estado(); if (!e) return;
+    var a = e.grafico && e.grafico[CLASE], ta = a && NIVELES[a.n] ? +a.t || 1 : 0, tl = NIVELES[pref.elegido] ? +pref.elegidoT || 1 : 0;
+    if (ta > tl) { pref.elegido = a.n; pref.elegidoT = ta; pref.manual = 1; guardarPref(); if (!temporal && nivel !== a.n) aplicarNivel(a.n, true); }
+    else if (tl > ta) { if (!e.grafico || typeof e.grafico !== 'object') e.grafico = {}; e.grafico[CLASE] = { n: pref.elegido, t: tl }; R.guardar(); }
+  }
+  setInterval(function () { try { sincronizar(); } catch (e) {} }, 2000);
+  function bajarPorFallo() { if (!nivel || nivel === 'baja') return; if (pref.elegido) { pref.vivo = Date.now(); guardarPref(); return; } pref.nivel = bajarUno(nivel); pref.bajoPorFallo = 1; pref.vivo = 0; guardarPref(); }
   function revisarCaida(n, x) { 
     var cayo = pref.vivo && Date.now() - pref.vivo < 120000; pref.vivo = 0;
+    if (pref.elegido) {
+      pref.bajoPorFallo = 0; pref.caidas = cayo && ES_MOVIL ? (pref.caidas || 0) + 1 : 0;
+      if (pref.caidas >= 2 && n !== 'baja') { var b = bajarUno(n); temporal = true; pref.caidas = 1; guardarPref(); setTimeout(function () { try { x.consejo('⚙️ ' + L('Esta vez entramos con gráficos en ', 'This time graphics are set to ') + b.toUpperCase() + L(' porque el juego se cerró dos veces. Tu elección sigue guardada.', ' because the game closed twice. Your choice is still saved.')); } catch (e) {} }, 4000); return b; }
+      guardarPref(); setTimeout(function () { pref.caidas = 0; guardarPref(); }, 60000); return n;
+    }
     if (pref.bajoPorFallo) { pref.bajoPorFallo = 0; guardarPref(); setTimeout(function () { try { x.consejo('⚙️ ' + L('Gráficos en ', 'Graphics set to ') + n.toUpperCase() + L(': tu teléfono se quedó sin memoria. Puedes cambiarlo en Ajustes.', ': your phone ran out of memory. You can change it in Settings.')); } catch (e) {} }, 4000); return n; }
     if (cayo && ES_MOVIL && n !== 'baja') { var m = bajarUno(n); pref.nivel = m; guardarPref(); setTimeout(function () { try { x.consejo('⚙️ ' + L('Gráficos en ', 'Graphics set to ') + m.toUpperCase() + L(': el juego se cerró por falta de memoria. Puedes cambiarlo en Ajustes.', ': the game closed for lack of memory. You can change it in Settings.')); } catch (e) {} }, 4000); return m; }
     return n;
@@ -847,7 +868,7 @@
       '<div class="stats" style="margin-top:8px"><button class="comprar naranja" data-accion="cine" data-valor="1">🎬 ' + L('Modo cine', 'Cinematic mode') + '</button></div></div>';
   }
   function accionAjustes(a, v) {
-    if (a === 'grafico') aplicarNivel(v, true);
+    if (a === 'grafico') elegir(v);
     else if (a === 'ciclo') { pref.ciclo = v === 'dia' || v === 'noche' ? v : 'real'; guardarPref(); aplicarCiclo(); }
     else if (a === 'cine') setTimeout(entrarCine, 350);
   }
@@ -911,7 +932,7 @@
     _muro: function () { return vida.muro; }, _nivelN: function () { return N(); },
     dibujar: dibujar, evento: evento, enfoque: enfoque, htmlAjustes: htmlAjustes, accionAjustes: accionAjustes,
     infoAjustes: function () { return { nivel: nivel || 'alta', ciclo: pref.ciclo || 'real', manual: !!pref.manual }; }, /* v11.11: para los Ajustes nuevos */
-    zoomMinK: function () { return N().zoom; }, nivel: function () { return nivel; }, ponerNivel: function (n) { aplicarNivel(n, true); },
+    zoomMinK: function () { return N().zoom; }, nivel: function () { return nivel; }, ponerNivel: function (n) { elegir(n); },
     cine: function (on) { if (on === false) salirCine(); else entrarCine(); },
     estado: function () { return { nivel: nivel, listo: listo, post: !!(N().post && !falloPost), falloPost: falloPost, hdr: PP ? PP.tipo === T3.HalfFloatType : null, patrullas: vida.patrullas.length, carros: vida.carros.length, aves: vida.aves ? vida.aves.l.length : 0, fuente: !!vida.fuente, deco: vida.deco ? vida.deco.reduce(function (a, m) { return a + m.count; }, 0) : 0, castillo: !!CAST.g, particulas: (PL ? PL.n : 0) + (PS ? PS.n : 0), entorno: !!(X() && X().escena && X().escena.environment), ciclo: pref.ciclo || 'real', cine: cine.on }; }
   };
