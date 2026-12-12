@@ -119,5 +119,5 @@ function iniciar(L, ant) { L.ob = todas(ant || {}); Object.keys(L.ob).forEach(fu
 
 /* fase 4: el poder más alto que puede tener (edificios e investigación de confianza) */
 function poderObras(ob) { let p = 0; Object.keys(ob || {}).forEach(function (c) { const x = ob[c] || {}; Object.keys(x).forEach(function (k) { const n = x[k].n || 0;
-  p += k === 'cas' ? n * 800 : k === 'mur' ? n * 600 + 18000 * n * n /* v13.86: + lo más que pueden dar las defensas de muralla (topes 1000/500/250 × nivel² · poder 4/16/24) */ : esInv(k) ? n * 250 : n * 450; }); }); return p; }
+  p += k === 'cas' ? n * 800 : k === 'mur' ? n * 600 + 54000 * n * n /* v13.86: + lo más que pueden dar las defensas de muralla (v14.03: topes 3000/1500/750 × nivel² · poder 4/16/24) */ : esInv(k) ? n * 250 : n * 450; }); }); return p; }
 module.exports = { poderObras: poderObras, PODER: T.poder || {}, revisar: revisar, pagadoEntre: pagadoEntre, iniciar: iniciar, todas: todas, tiempoMin: tiempoMin, SEG_OBJ: SEG_OBJ };

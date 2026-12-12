@@ -113,7 +113,7 @@ function decidir(ataque, aldea, formDef, defDoc, ahora, h2) {
   res.informe = armarInforme(sim, ataque, esp, multA, multD);
   // las torres que caen y lo que le queda al defensor en su ficha pública (para el siguiente que lo ataque)
   const cambiosAldea = {};
-  if (fijas && ladoD.defensas) { const fdP = Math.max(0, Math.min(1, (ladoD.defensas.quedan || 0) / 100)); res.torresRotas = Math.round((ladoD.defensas.perdidos || 0)); if (fdP < 1) cambiosAldea['espia.fd'] = { a: Math.round(fijas.a * fdP), v: Math.round(fijas.v * fdP), t: fijas.t, m: fijas.m, p: Math.round(fijas.p * fdP) }; }
+  if (fijas && ladoD.defensas) { const fdP = Math.max(0, Math.min(1, (ladoD.defensas.quedan || 0) / 100)); res.torresRotas = Math.round((ladoD.defensas.perdidos || 0) * 100) / 100; /* v14.04: con decimales */ if (fdP < 1) cambiosAldea['espia.fd'] = { a: Math.round(fijas.a * fdP), v: Math.round(fijas.v * fdP), t: fijas.t, m: fijas.m, p: Math.round(fijas.p * fdP) }; }
   /* v10.37: informe: de dónde salieron las tropas del defensor, cuántas tenía, cuántas pelearon y las que no, con su motivo */
   res.defInfo = { fuente: fuente, edad: ficha && ahora ? Math.max(0, ahora - +defDoc.t) : (aldea && +aldea.actualizado > 0 && ahora ? Math.max(0, ahora - +aldea.actualizado) : null),
     disp: ficha ? ficha.disp : null, part: san ? {} : JSON.parse(JSON.stringify(iniD)), excl: ficha ? ficha.excl : null, off: san };

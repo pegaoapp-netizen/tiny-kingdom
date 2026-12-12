@@ -479,7 +479,8 @@ var TkCombate2 = (function (raiz) {
     }
     r = Math.max(0, Math.min(RR, r));
     var quedanA = vivos(A), quedanD = vivos(D);
-    function resumen(g) { var o = {}; g.forEach(function (x) { o[x.tipo] = { ini: Math.round(x.ini), quedan: Math.round(Math.max(0, x.n)), perdidos: Math.max(0, Math.round(x.ini) - Math.round(Math.max(0, x.n))) }; }); return o; }
+    /* v14.04: la muralla (0-100 %) va con 2 decimales: con topes grandes, medio punto son miles de defensas que deben morir */
+    function resumen(g) { var o = {}; g.forEach(function (x) { if (x.tipo === 'defensas') { var q = x.n > 0.5 ? Math.round(x.n * 100) / 100 : 0; o.defensas = { ini: Math.round(x.ini), quedan: q, perdidos: Math.max(0, Math.round((x.ini - q) * 100) / 100) }; return; } o[x.tipo] = { ini: Math.round(x.ini), quedan: Math.round(Math.max(0, x.n)), perdidos: Math.max(0, Math.round(x.ini) - Math.round(Math.max(0, x.n))) }; }); return o; }
     var iA = 0, fA = 0, iD = 0, fD = 0; A.forEach(function (x) { iA += x.ini; fA += Math.max(0, x.n); }); D.forEach(function (x) { iD += x.ini; fD += Math.max(0, x.n); });
     var resultado, motivo;
     if (!A.length) { resultado = 'derrota'; motivo = { c: 'sin_atacantes', r: 0 }; }

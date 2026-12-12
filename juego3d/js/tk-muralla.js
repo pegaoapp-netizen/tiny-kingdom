@@ -76,11 +76,12 @@
   }
   /* después de un ataque: se pierde el mismo % que perdió el grupo «defensas» */
   function perder(pct) {
-    var s = stock(), f = Math.max(0, Math.min(1, (+pct || 0) / 100)), total = 0;
+    var s = stock(), f = Math.max(0, Math.min(1, (+pct || 0) / 100)), total = 0, l = [];
     if (!f) return '';
-    TIPOS.forEach(function (t) { var q = Math.max(0, Math.floor(+s[t.k] || 0)), p = Math.round(q * f); if (p > 0) { s[t.k] = q - p; total += p; } });
+    /* v14.04: si el golpe fue pequeño, muere al menos 1 de cada tipo tocado; el informe dice cuántas de cada una y cuántas quedan */
+    TIPOS.forEach(function (t) { var q = Math.max(0, Math.floor(+s[t.k] || 0)), p = Math.min(q, Math.max(q > 0 ? 1 : 0, Math.round(q * f))); if (p > 0) { s[t.k] = q - p; total += p; l.push(nombre(t) + ' <b>−' + num(p) + '</b> (' + L('quedan ', 'left: ') + num(q - p) + ')'); } });
     if (!total) return '';
-    return '<p class="nota aviso-rojo">🧱 ' + L('Te rompieron ', 'They destroyed ') + num(total) + L(' defensas de la muralla. Entrena más en la Muralla › Defensas.', ' wall defenses. Train more at the Wall › Defenses.') + '</p>';
+    return '<p class="nota aviso-rojo">🧱 ' + L('Murieron ', 'You lost ') + num(total) + L(' defensas de la muralla: ', ' wall defenses: ') + l.join(' · ') + '. ' + L('Entrena más en la Muralla › Defensas.', 'Train more at the Wall › Defenses.') + '</p>';
   }
 
   /* la cola avanza sola */
