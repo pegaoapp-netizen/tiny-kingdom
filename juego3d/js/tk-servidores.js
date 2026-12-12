@@ -95,6 +95,25 @@
     try { location.href = location.pathname + location.search.replace(/([?&])servidor=[a-z0-9-]+&?/, '$1').replace(/[?&]$/, '') + location.hash; } catch (e) { location.reload(); }
   }
 
+  /* v14.02 (dueño): un jugador nuevo siempre acaba en Génesis. Si este teléfono apuntaba al servidor de pruebas (tenía el juego viejo
+     o lo usó alguien del equipo) y la cuenta no es del equipo, pasa sola al primer reino abierto. No se marca como «elegido»:
+     si luego entra el dueño o un socio en este teléfono, vuelve a su servidor de pruebas. */
+  function reinoAbierto(lista) {
+    var l = (lista || []).filter(function (x) { return x.id !== 's0' && x.puedes && x.estado === 'abierto'; }).sort(function (a, b) { return (a.orden || 0) - (b.orden || 0); });
+    return l[0] || null;
+  }
+  function pasarA(u, id) {
+    var t0 = Date.now();
+    (function listo() { /* recién creada la cuenta, su nombre tarda un instante en guardarse: se espera para no perderlo */
+      if (!u.displayName && Date.now() - t0 < 3000) { setTimeout(listo, 150); return; }
+      setTimeout(function () {
+        escribir(CLAVE, id); try { rI.call(ls, 'bk_srv_elegido'); } catch (e) {}
+        try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])servidor=[a-z0-9-]+&?/, '$1').replace(/[?&]$/, '')); } catch (e) {}
+        location.reload();
+      }, 250);
+    })();
+  }
+
   var ESTADO = { abierto: ['🟢', 'Abierto', 'Open'], privado: ['🔒', 'Privado', 'Private'], preparando: ['⏳', 'Preparando', 'Getting ready'], cerrado: ['⛔', 'Cerrado', 'Closed'], mantenimiento: ['🛠️', 'Mantenimiento', 'Maintenance'] };
   function etiqueta(e) { var x = ESTADO[e] || ['•', e || '?', e || '?']; return x[0] + ' ' + L(x[1], x[2]); }
 
@@ -188,6 +207,8 @@
       var s0 = (r.lista || []).filter(function (x) { return x.id === 's0' && x.puedes; })[0];
       if (!elegido && srv !== 's0' && s0) { cambiar('s0'); return; }
       if (!r.ok) {
+        var ab = !r.equipo && (srv === 's0' || r.motivo === 'no-existe') ? reinoAbierto(r.lista) : null;
+        if (ab) { caja('🏰 ' + esc(ab.nombre), true).innerHTML = '<p class="bks-vacio">⏳ ' + L('Entrando en ', 'Entering ') + '<b>' + esc(ab.nombre) + '</b>…</p>'; pasarA(u, ab.id); return; }
         var m = r.motivo === 'mantenimiento' ? L('🛠️ Este servidor está en mantenimiento. Vuelve en un rato.', '🛠️ This server is under maintenance. Come back soon.')
           : r.motivo === 'privado' ? L('🔒 Este servidor es privado.', '🔒 This server is private.')
           : r.motivo === 'preparando' ? L('⏳ ' + (r.nombre || 'Este servidor') + ' abrirá muy pronto.', '⏳ ' + (r.nombre || 'This server') + ' opens very soon.')
@@ -209,12 +230,21 @@
   })(0);
 
   /* botón del servidor en la pantalla de entrar (sin tocar pantallaCuenta del juego) */
+  var nombrePedido = false;
   function botonLogin() {
     var P = document.getElementById('pantalla'); if (!P || !P.classList.contains('bk-login')) return;
     if (document.getElementById('bk-srv-login')) return;
     var dest = document.getElementById('pantalla-botones'); if (!dest || !dest.parentNode) return;
     css(); var b = document.createElement('button'); b.type = 'button'; b.id = 'bk-srv-login';
-    b.innerHTML = '🌐 ' + L('Servidor', 'Server') + ': <b>' + esc(info.nombre) + '</b> ▸';
+    var rotulo = function () { b.innerHTML = '🌐 ' + L('Servidor', 'Server') + ': <b>' + esc(info.nombre) + '</b> ▸'; };
+    rotulo();
+    if (!nombrePedido) { /* v14.02: el nombre de verdad («S01 – GÉNESIS») también antes de tener cuenta, no «Reino 1» */
+      nombrePedido = true;
+      llamar({ accion: 'entrar', srv: srv }).then(function (r) {
+        var yo = (r.lista || []).filter(function (x) { return x.id === srv; })[0], nom = (yo && yo.nombre) || (r.motivo !== 'no-existe' && r.nombre);
+        if (nom) { info.nombre = nom; var bb = document.getElementById('bk-srv-login'); if (bb) { b = bb; rotulo(); } }
+      }, function () { nombrePedido = false; });
+    }
     b.addEventListener('click', function () { elegir(false); });
     dest.parentNode.insertBefore(b, dest);
   }
