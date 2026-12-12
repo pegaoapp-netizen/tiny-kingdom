@@ -49,6 +49,7 @@
       estado.heroe = tropas.some(function (u) { return u.tipo === 'heroe'; });
       estado.barricadas = barricadas.map(function (b) { return b.nivel; });
       estado.actualizado = Date.now();
+      if (window.TkAparatos) { estado.sesG = TkAparatos.sesion; estado.sesT = TkAparatos.toque(); } /* v14.13: qué aparato guardó y cuándo se tocó */
       ['monedas', 'comida', 'madera', 'piedra', 'hierro', 'gemas'].forEach(function (k) { if (estado[k] !== undefined && !isFinite(estado[k])) estado[k] = 0; }); // v7.91: nunca se guarda NaN
     } catch (e) {}
     var copia = JSON.parse(JSON.stringify(estado));
@@ -12871,6 +12872,8 @@
   };
   /* mejora-seguridad: lo que corrige el guardián del servidor se aplica aquí (gemas imposibles, marcas de dueño, números rotos) */
   window.__tkSeg = {
+    L: L, pausar: function () { cambiandoVilla = true; }, /* v14.13: esta copia es vieja: no guarda nada más */
+    otroAparato: function () { return Cuentas.cargarPartida().then(function (r) { if (!r || !r.estado) throw new Error('sin partida'); r.estado.actualizado = r.actualizado; try { localStorage.setItem(claveLocal(), JSON.stringify(r.estado)); } catch (e) {} location.reload(); }); },
     aplicar: function (fix) {
       if (!fix) return;
       /* fase 3: una obra o investigación imposible: el servidor dejó tu reino como estaba; se carga el de la nube y se vuelve a abrir */

@@ -43,7 +43,7 @@
   function hora() {
     iniciarAppCheck();
     if (pidiendoHora) return pidiendoHora;
-    pidiendoHora = llamar({ accion: 'hora' }).then(function (r) { pidiendoHora = null; v = r.v; modo = r.modo; return r; }, function (e) { pidiendoHora = null; throw e; });
+    pidiendoHora = llamar({ accion: 'hora' }).then(function (r) { pidiendoHora = null; modo = r.modo; if (v == null) { v = r.v; tBien = Date.now(); } else if (r.v > v && !enVuelo) otroGuardo(r.v); /* v14.13: al volver al juego, si otro aparato guardó, no se le pisa */ return r; }, function (e) { pidiendoHora = null; throw e; });
     return pidiendoHora;
   }
   function aplicarFix(fix) { if (fix && window.__tkSeg && __tkSeg.aplicar) try { __tkSeg.aplicar(fix); } catch (e) {} }
@@ -52,15 +52,28 @@
      30 guardados por minuto, el servidor contestaba «despacio» y se daba por guardado: al cerrar, la nube tenía la partida vieja.
      Ahora lo último que no se pudo guardar queda pendiente y se manda solo al empezar el minuto siguiente (y al salir del juego). */
   var seq = 0, pend = null, pendSeq = 0, tPend = null, okSeq = 0;
-  function reintentarPend(ms) { if (tPend) return; tPend = setTimeout(function () { tPend = null; var d = pend; if (!d) return; pend = null; guardar(d).catch(function () {}); }, ms); }
+  /* v14.13 (dueño y Felix: «cobré el premio del día y por la tarde lo cobré de nuevo»): con dos guardados a la vez, si el viejo llegaba el último, el
+     servidor decía «conflicto» y se volvía a mandar ENCIMA del nuevo. Ahora un guardado con otro más nuevo detrás nunca se repite,
+     y si el conflicto es de otro aparato en el que se jugó después, manda esa partida (js/tk-aparatos.js). */
+  var enVuelo = 0, tBien = 0;
+  function otroGuardo(nv) { /* true = otro aparato manda y esta copia se para */
+    if (!window.TkAparatos) { v = nv; return Promise.resolve(false); }
+    return TkAparatos.mirar(tBien).then(function (otro) { if (otro) { TkAparatos.pausar(); return true; } v = Math.max(v || 0, nv); return false; });
+  }
+  function esperarMio(nv) { var n = 0; return new Promise(function (ok) { (function m() { if (v != null && v >= nv) ok(true); else if (enVuelo < 2 || ++n > 10) ok(false); else setTimeout(m, 150); })(); }); } /* ¿el que guardó antes fui yo, hace un instante? */
+  function reintentarPend(ms) { if (tPend) return; tPend = setTimeout(function () { tPend = null; var d = pend, s = pendSeq; if (!d) return; pend = null; guardar(d, s).catch(function () {}); }, ms); }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && pend) { if (tPend) { clearTimeout(tPend); tPend = null; } reintentarPend(0); } });
-  function guardar(doc) {
-    var op = opId(), intentos = 0, miSeq = ++seq;
+  function guardar(doc, deAntes) {
+    var op = opId(), intentos = 0, miSeq = deAntes || ++seq;
+    function viejo() { return miSeq < seq; }
     function uno() {
-      intentos++;
-      return llamar({ accion: 'guardar', partida: doc.partida, usuario: doc.usuario, op: op, v: v }).then(function (r) {
-        if (r.ok) { v = r.v; if (miSeq > okSeq) okSeq = miSeq; if (pend && pendSeq <= miSeq) pend = null; aplicarFix(r.fix); return 'servidor'; }
-        if (r.codigo === 'conflicto' && intentos < 3) { v = r.v; return uno(); } /* otro aparato guardó antes: se guarda encima (como antes), las gemas siguen cuadradas */
+      if (window.TkAparatos && TkAparatos.pausado()) return 'servidor';
+      if ((intentos || deAntes) && viejo()) return 'servidor'; /* ya salió uno más nuevo */
+      intentos++; enVuelo++; var fuera = false; function llego() { if (!fuera) { fuera = true; enVuelo--; } }
+      return llamar({ accion: 'guardar', partida: doc.partida, usuario: doc.usuario, op: op, v: v }).then(function (r) { if (r.codigo !== 'conflicto') llego(); return r; }, function (e) { llego(); throw e; }).then(function (r) {
+        if (r.ok) { v = Math.max(v || 0, r.v); tBien = Date.now(); if (miSeq > okSeq) okSeq = miSeq; if (pend && pendSeq <= miSeq) pend = null; aplicarFix(r.fix); return 'servidor'; }
+        if (r.codigo === 'conflicto') { if (viejo()) { llego(); return 'servidor'; }
+          if (intentos < 4) return esperarMio(r.v).then(function (mio) { llego(); return mio ? false : otroGuardo(r.v); }).then(function (parar) { return parar ? 'servidor' : uno(); }); llego(); }
         if (r.codigo === 'despacio') { if (miSeq > okSeq && miSeq >= pendSeq) { pend = doc; pendSeq = miSeq; } reintentarPend(61000 - (Date.now() % 60000)); return 'servidor'; } /* v12.64: queda pendiente y se manda en el minuto siguiente */
         if (r.codigo === 'appcheck') avisoActualizar(); /* fase 5: app vieja o modificada */
         throw new Error(r.codigo || 'no guardado');
@@ -129,5 +142,5 @@
     });
     cargar();
   }
-  window.TkSeguridad = { puesto: puesto, pedir: pedir, guardar: guardar, enviar: enviar, puntos: puntos, donar: donar, hora: hora, panel: panel, modo: function () { return modo; }, _reiniciar: function () { v = null; modo = null; } };
+  window.TkSeguridad = { puesto: puesto, pedir: pedir, guardar: guardar, enviar: enviar, puntos: puntos, donar: donar, hora: hora, panel: panel, modo: function () { return modo; }, _reiniciar: function () { v = null; modo = null; tBien = 0; } };
 })();
