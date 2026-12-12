@@ -4,6 +4,7 @@
   'use strict';
   var DE = window.TK_DE_TEXTOS; if (!DE) return;
   var M = {
+    'You have not launched it in the game yet. If you add it, the winner gets it before anyone else.': 'Noch nicht im Spiel veröffentlicht. Wenn du es hinzufügst, bekommt es der Gewinner vor allen anderen.',
     'Crystals, materials and everything not sold in the shop: tap one and pick how many': 'Kristalle, Materialien und alles, was es nicht im Laden gibt: antippen und Menge wählen', 'Castle and buildings': 'Burg und Gebäude', 'Special troops': 'Spezialtruppen', 'Emblems': 'Embleme', 'Seals': 'Siegel', 'Chests and more': 'Truhen und mehr', 'Other amount (max 5000)': 'Andere Menge (max. 5000)',
     'Saved to your account.': 'In deinem Konto gespeichert.', 'This time graphics are set to ': 'Dieses Mal ist die Grafik auf ', ' because the game closed twice. Your choice is still saved.': ', weil das Spiel zweimal geschlossen wurde. Deine Auswahl bleibt gespeichert.',
     'Chat rules': 'Chatregeln', 'Never share your password or account details. The game team will never ask for them.': 'Gib niemals dein Passwort oder deine Kontodaten weiter. Das Spielteam wird dich nie danach fragen.', 'Respect everyone: no insults, no spam and no links.': 'Respektiere alle: keine Beleidigungen, kein Spam und keine Links.', 'Is someone bothering you? Tap their name to report or block them.': 'Stört dich jemand? Tippe auf den Namen, um ihn zu melden oder zu blockieren.', 'To talk in private, type @Name and your message.': 'Für ein privates Gespräch schreibe @Name und deine Nachricht.',
