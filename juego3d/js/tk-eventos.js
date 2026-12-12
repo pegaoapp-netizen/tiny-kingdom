@@ -77,7 +77,7 @@
   var CANT_REC = [1, 2, 4, 6, 10, 20, 40, 60, 100], MAX_REC = 100;
   function recDe(k) { var m = /^r_(oro|comida|madera|piedra)_([1-9][0-9]{0,2})$/.exec(k); return m && +m[2] <= MAX_REC ? { r: m[1], n: +m[2] } : null; }
   function txtRec(n) { return n === 1 ? '500k' : String(n / 2).replace('.', L(',', '.')) + ' M'; }
-  function infoEx(k) { var c = recDe(k); if (!c) return EXTRAS[k]; var t = RECS[c.r]; return [txtRec(c.n) + ' de ' + t[0].toLowerCase(), txtRec(c.n) + ' ' + t[1].toLowerCase(), t[2]]; }
+  function infoEx(k) { var mt = matDe(k); if (mt) { var nm = nomObj(mt.k); return [nm[0] + ' ×' + mt.n, nm[1] + ' ×' + mt.n, OBJETOS[mt.k].icono || '🎁']; } var c = recDe(k); if (!c) return EXTRAS[k]; var t = RECS[c.r]; return [txtRec(c.n) + ' de ' + t[0].toLowerCase(), txtRec(c.n) + ' ' + t[1].toLowerCase(), t[2]]; }
   function recsDe(e) { var o = {}; extrasDe(e).l.forEach(function (k) { var c = recDe(k); if (c) o[c.r] = c.n; }); return o; }
   function ponerRec(cual, n) { /* cual: 'oro'… o 'todos' */
     var ex = extrasDe(form), q = cual === 'todos' ? Object.keys(RECS) : [cual]; n = Math.max(0, Math.min(MAX_REC, Math.round(n) || 0));
@@ -92,7 +92,42 @@
       [0].concat(CANT_REC).map(function (n) { return '<button data-tkev="rec-n" data-n="' + n + '" class="' + (v === n ? 'activo' : '') + '">' + (n ? txtRec(n) : L('Nada', 'None')) + '</button>'; }).join('') + '</div>' +
       '<div class="tkev-fila"><input id="tkev-rec" type="text" inputmode="decimal" autocomplete="off" placeholder="' + L('Otra: millones (máx. 50)', 'Other: millions (max 50)') + '"><button data-tkev="rec-otra">' + L('Poner', 'Set') + '</button></div>';
   }
-  function extrasDe(e) { var t = String((e && e.extra) || ''), h = /^3\|/.test(t) ? 3 : 1, sp = 0; return { hasta: h, l: t.replace(/^3\|/, '').split(',').filter(function (k, i, a) { return k && (EXTRAS[k] || recDe(k)) && a.indexOf(k) === i && !(k === 'mitico' && !(e.fin <= SIN_HEROE)); }).filter(function (k) { return recDe(k) || ++sp <= 8; }) }; }
+  /* v14.07 (dueño: «agregar cristales al torneo para subir el castillo … y así todo lo que no se vende en la tienda, porque de alguna forma lo tienen que conseguir»):
+     MATERIALES con la cantidad que elija el dueño. Clave «m_cristal_encantado_50» = 50 cristales encantados. Van aparte del límite de 8 premios.
+     La lista se arma sola: todo lo que piden los edificios y todo lo que NO está en la TIENDA (un objeto nuevo sale en «Otros»).
+     Fuera: retratos y premio: true (ya tienen botón), tropas y recursos guardados, y los aceleradores de obras (obra_*): los cuenta el guardián del servidor y los recortaría. */
+  var GRUPOS_MAT = { edi: ['🏰', 'Castillo y edificios', 'Castle and buildings'], arm: ['🛡️', 'Armadura', 'Armor'], tro: ['🎖️', 'Tropas especiales', 'Special troops'], her: ['🦸', 'Héroes', 'Heroes'], cab: ['🏇', 'Caballeros', 'Knights'], emb: ['🌟', 'Emblemas', 'Emblems'], sel: ['🌠', 'Sellos', 'Seals'], otr: ['🎁', 'Cofres y otros', 'Chests and more'] };
+  var CANT_MAT = [1, 2, 5, 10, 20, 50, 100, 200, 500], MAX_MAT = 5000, TOPE_MAT = 20;
+  var MATS = (function () {
+    var g = {}, v = {}, O = window.OBJETOS || {}, T = {}; Object.keys(GRUPOS_MAT).forEach(function (k) { g[k] = []; }); (window.TIENDA || []).forEach(function (x) { T[x.id] = 1; });
+    function pon(q, k) { if (O[k] && !v[k]) { v[k] = q; g[q].push(k); } }
+    ['cristal_mistico', 'cristal_encantado', 'cristal_arcano', 'caracola', 'flor_coral', 'estrella_mar', 'caracola_real', 'perla_rey', 'corona_coral', 'elevacion_sol', 'estrella_rey', 'piedra_astral', 'ambar_celeste', 'corazon_estrella'].forEach(function (k) { pon('edi', k); });
+    [window.ESPECIAL_CASTILLO, window.ESPECIAL_EDIFICIO].forEach(function (e) { Object.keys(e || {}).forEach(function (n) { pon('edi', e[n]); }); });
+    Object.keys(O).forEach(function (k) { if (T[k] || O[k].premio || /^(ret_|tr_|res_|obra_)/.test(k)) return;
+      pon(/^(polvo_forja|carmot|piedra_templado)$/.test(k) ? 'arm' : /^(frag_reliquia$|insig_)/.test(k) ? 'tro' : O[k].guia || O[k].expH ? 'her' : /^emb_/.test(k) ? 'emb' : /^sello_/.test(k) ? 'sel' : O[k].cab ? 'cab' : 'otr', k); });
+    return { g: g, de: v };
+  })();
+  function matDe(k) { var m = /^m_([a-z0-9_]+)_([1-9][0-9]{0,3})$/.exec(k); return m && MATS.de[m[1]] && +m[2] <= MAX_MAT ? { k: m[1], n: +m[2] } : null; }
+  function aparte(k) { return recDe(k) || matDe(k); } /* no cuentan en el límite de 8 premios especiales */
+  function nomObj(k) { var n = (window.NOMBRES || {})[k] || { es: k, en: k }; return [n.es, n.en]; }
+  function matsDe(e) { var o = {}; extrasDe(e).l.forEach(function (k) { var c = matDe(k); if (c) o[c.k] = c.n; }); return o; }
+  function ponerMat(k, n) {
+    var ex = extrasDe(form), t = matsDe(form); n = Math.max(0, Math.min(MAX_MAT, Math.round(n) || 0));
+    if (n && !t[k] && Object.keys(t).length >= TOPE_MAT) { J().consejo(L('Ya hay 20 materiales en este torneo. Quita uno primero.', 'There are already 20 materials in this tournament. Remove one first.')); return; }
+    ex.l = ex.l.filter(function (q) { var c = matDe(q); return !c || c.k !== k; }); if (n && MATS.de[k]) ex.l.push('m_' + k + '_' + n);
+    form.extra = (ex.hasta === 3 ? '3|' : '') + ex.l.join(',');
+  }
+  function repintarMat() { var c = document.querySelector('#tkev-dueno .tkev-mats'), y = c ? c.scrollTop : 0; pintarDueno(); c = document.querySelector('#tkev-dueno .tkev-mats'); if (c) c.scrollTop = y; } /* la lista se queda donde estaba */
+  function seccionMateriales() {
+    var t = matsDe(form), g = GRUPOS_MAT[form.matG] ? form.matG : 'edi', sel = MATS.de[form.mat] === g ? form.mat : '', v = sel ? t[sel] || 0 : 0, d = sel && (window.NOMBRES || {})[sel];
+    return '<small class="nota">💠 ' + L('Cristales, materiales y todo lo que no se vende: toca uno y elige cuántos', 'Crystals, materials and everything not sold in the shop: tap one and pick how many') + '</small><div class="tkev-tipos tkev-dias tkev-gmat">' +
+      Object.keys(GRUPOS_MAT).filter(function (q) { return MATS.g[q].length; }).map(function (q) { var c = GRUPOS_MAT[q], n = MATS.g[q].filter(function (k) { return t[k]; }).length; return '<button data-tkev="mat-g" data-g="' + q + '" class="' + (g === q ? 'activo' : '') + '">' + c[0] + ' ' + L(c[1], c[2]) + (n ? ' (' + n + ')' : '') + '</button>'; }).join('') + '</div><div class="tkev-tipos tkev-mats">' +
+      MATS.g[g].map(function (k) { var n = nomObj(k); return '<button data-tkev="mat" data-k="' + k + '" class="' + (t[k] ? 'activo' : '') + (sel === k ? ' eleg' : '') + '"><i>' + (OBJETOS[k].icono || '🎁') + '</i><span>' + esc(L(n[0], n[1])) + '</span><b>' + (t[k] ? '×' + num(t[k]) : '—') + '</b></button>'; }).join('') + '</div>' +
+      (sel ? '<small class="nota"><b>' + esc(L(nomObj(sel)[0], nomObj(sel)[1])) + '</b>' + (d && d.des_es ? ' · ' + esc(L(d.des_es, d.des_en || d.des_es)) : '') + '</small><div class="tkev-tipos tkev-dias tkev-cant">' +
+        [0].concat(CANT_MAT).map(function (n) { return '<button data-tkev="mat-n" data-n="' + n + '" class="' + (v === n ? 'activo' : '') + '">' + (n ? '×' + n : L('Nada', 'None')) + '</button>'; }).join('') + '</div>' +
+        '<div class="tkev-fila"><input id="tkev-mat" type="text" inputmode="numeric" autocomplete="off" placeholder="' + L('Otra cantidad (máx. 5000)', 'Other amount (max 5000)') + '"><button data-tkev="mat-otra">' + L('Poner', 'Set') + '</button></div>' : '');
+  }
+  function extrasDe(e) { var t = String((e && e.extra) || ''), h = /^3\|/.test(t) ? 3 : 1, sp = 0; return { hasta: h, l: t.replace(/^3\|/, '').split(',').filter(function (k, i, a) { return k && (EXTRAS[k] || aparte(k)) && a.indexOf(k) === i && !(k === 'mitico' && !(e.fin <= SIN_HEROE)); }).filter(function (k) { return aparte(k) || ++sp <= 8; }) }; }
   function extraDe(e) { return extrasDe(e).l.join(','); }
   function txtExtras(e) { var x = extrasDe(e); return x.l.map(function (k) { return infoEx(k)[2]; }).join('') + ' ' + x.l.map(function (k) { var i = infoEx(k); return L(i[0], i[1]); }).join(' + ') + (x.hasta === 3 ? L(' al 1.º, 2.º y 3.º', ' for 1st, 2nd and 3rd') : L(' al 1.º', ' for 1st')); }
   function ajustar(p, e, primero) {
@@ -100,6 +135,7 @@
     var g = gemasDe(e); if (g && p.hasta <= 3) q.gemas = Math.round(g * GEMAS_PARTE[p.hasta - 1]); /* v12.75 (dueño: «si quiero sacar algún día gemas … yo tener la opción»): solo el podio */
     if (m > 1) { ['oro', 'botellas', 'reliquia', 'insignias', 'templado'].forEach(function (k) { if (q[k]) q[k] = q[k] * m; }); Object.keys(q.objs || {}).forEach(function (k) { q.objs[k] = q.objs[k] * m; }); }
     var ex = extrasDe(e); if (p.hasta <= ex.hasta) ex.l.forEach(function (x) { q.objs = q.objs || {}; var rc = recDe(x); if (rc) { q.objs[rc.r + '_500k'] = (q.objs[rc.r + '_500k'] || 0) + rc.n; return; } /* v14.01 */
+      var mt = matDe(x); if (mt) { q.objs[mt.k] = (q.objs[mt.k] || 0) + mt.n; return; } /* v14.07: la cantidad exacta que puso el dueño (no se multiplica) */
       if (x === 'mitico' || x === 'heroe') q.mitico = true; else if (x === 'piezas') q.piezas = (q.piezas || 0) + 3;
       else if (x === 'caballero') q.caballero = (q.caballero || 0) + 1; else if (x === 'villa') q.villa = 1; /* v13.93 */
       else if (/^cab_k_\d$/.test(x)) { q.cabsR = (q.cabsR || []).concat([x.slice(4)]); } /* v13.95: el caballero que eligió el dueño */
@@ -299,8 +335,8 @@
       '<small class="nota">💎 ' + L('Gemas para el podio (el 2.º lleva el 60 % y el 3.º el 40 %)', 'Gems for the podium (2nd gets 60 %, 3rd 40 %)') + (form.tipo === 'ali' ? L(' · en Alianza, cada miembro de esas alianzas', ' · in Alliance, every member of those alliances') : '') + '</small><div class="tkev-tipos tkev-dias">' + GEMAS.map(function (g) { return '<button data-tkev="gemas" data-g="' + g + '" class="' + (form.gemas === g ? 'activo' : '') + '">' + (g ? '💎 ' + g : L('Sin gemas', 'No gems')) + '</button>'; }).join('') + '</div>' +
       '<small class="nota">' + L('¿Quién gana los recursos y los premios especiales?', 'Who wins the resources and the special prizes?') + (form.tipo === 'ali' ? L(' · cada miembro de la alianza', ' · every member of the alliance') : '') + '</small>' +
       '<div class="tkev-tipos tkev-dias">' + [['1', L('🥇 Solo el 1.º', '🥇 1st only')], ['3', L('🥇🥈🥉 1.º, 2.º y 3.º', '🥇🥈🥉 1st, 2nd and 3rd')]].map(function (o) { return '<button data-tkev="extra-para" data-h="' + o[0] + '" class="' + (String(extrasDe(form).hasta) === o[0] ? 'activo' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>' +
-      seccionRecursos() + '<small class="nota">🎁 ' + L('Premios especiales: toca los que quieras (puedes marcar varios, hasta 8)', 'Special prizes: tap the ones you want (several allowed, up to 8)') + (form.tipo === 'ali' ? L(' · cada miembro de la alianza', ' · every member of the alliance') : '') + '</small>' +
-      '<div class="tkev-tipos tkev-extras">' + Object.keys(EXTRAS).filter(function (k) { return !EXTRAS[k][4]; }).map(function (k) { var exS = extrasDe(form).l.filter(function (q) { return !recDe(q); }); return '<button data-tkev="extra" data-x="' + k + '" class="' + ((k ? exS.indexOf(k) >= 0 : !exS.length) ? 'activo' : '') + '"><i>' + (EXTRAS[k][3] || EXTRAS[k][2]) + '</i><span>' + esc(L(EXTRAS[k][0], EXTRAS[k][1])) + '</span></button>'; }).join('') + '</div>' +
+      seccionRecursos() + seccionMateriales() + '<small class="nota">🎁 ' + L('Premios especiales: toca los que quieras (puedes marcar varios, hasta 8)', 'Special prizes: tap the ones you want (several allowed, up to 8)') + (form.tipo === 'ali' ? L(' · cada miembro de la alianza', ' · every member of the alliance') : '') + '</small>' +
+      '<div class="tkev-tipos tkev-extras">' + Object.keys(EXTRAS).filter(function (k) { return !EXTRAS[k][4]; }).map(function (k) { var exS = extrasDe(form).l.filter(function (q) { return !aparte(q); }); return '<button data-tkev="extra" data-x="' + k + '" class="' + ((k ? exS.indexOf(k) >= 0 : !exS.length) ? 'activo' : '') + '"><i>' + (EXTRAS[k][3] || EXTRAS[k][2]) + '</i><span>' + esc(L(EXTRAS[k][0], EXTRAS[k][1])) + '</span></button>'; }).join('') + '</div>' +
       '<p class="nota">' + L('El 1.º gana: ', '1st place wins: ') + esc(resumen(premio(form.tipo, 1, form))) + '</p>' +
       (extrasDe(form).hasta === 3 ? '<p class="nota">' + L('El 2.º gana: ', '2nd place wins: ') + esc(resumen(premio(form.tipo, 2, form))) + '</p><p class="nota">' + L('El 3.º gana: ', '3rd place wins: ') + esc(resumen(premio(form.tipo, 3, form))) + '</p>' : '');
   }
@@ -450,10 +486,16 @@
     else if (a === 'gemas') { form.gemas = +b.getAttribute('data-g') || 0; guardarIni(); pintarDueno(); }
     else if (a === 'mult') { form.mult = +b.getAttribute('data-m') || 1; guardarIni(); pintarDueno(); }
     else if (a === 'extra') { var kx = b.getAttribute('data-x') || '', ex = extrasDe(form); /* v13.79: se marcan y desmarcan varios */
-      var esp = ex.l.filter(function (y) { return !recDe(y); }).length; /* los recursos van aparte */
-      if (!kx) ex.l = ex.l.filter(recDe); else if (ex.l.indexOf(kx) >= 0) ex.l = ex.l.filter(function (y) { return y !== kx; }); else if (esp < 8) ex.l.push(kx);
+      var esp = ex.l.filter(function (y) { return !aparte(y); }).length; /* los recursos van aparte */
+      if (!kx) ex.l = ex.l.filter(aparte); else if (ex.l.indexOf(kx) >= 0) ex.l = ex.l.filter(function (y) { return y !== kx; }); else if (esp < 8) ex.l.push(kx);
       form.extra = (ex.hasta === 3 ? '3|' : '') + ex.l.join(','); guardarIni(); pintarDueno(); }
     else if (a === 'extra-para') { var ex2 = extrasDe(form); form.extra = (b.getAttribute('data-h') === '3' ? '3|' : '') + ex2.l.join(','); guardarIni(); pintarDueno(); }
+    else if (a === 'mat-g') { form.matG = b.getAttribute('data-g'); form.mat = ''; guardarIni(); pintarDueno(); } /* v14.07 */
+    else if (a === 'mat') { var km = b.getAttribute('data-k'); form.mat = km; if (!matsDe(form)[km]) ponerMat(km, 5); guardarIni(); repintarMat(); }
+    else if (a === 'mat-n') { if (form.mat) ponerMat(form.mat, +b.getAttribute('data-n')); guardarIni(); repintarMat(); }
+    else if (a === 'mat-otra') { var cm = Math.floor(+String((document.getElementById('tkev-mat') || {}).value || '').replace(/[.,\s]/g, ''));
+      if (!(cm >= 1 && cm <= MAX_MAT)) { J().consejo(L('Escribe una cantidad de 1 a 5000.', 'Type an amount from 1 to 5000.')); return; }
+      ponerMat(form.mat, cm); guardarIni(); repintarMat(); }
     else if (a === 'rec') { form.rec = b.getAttribute('data-r'); guardarIni(); pintarDueno(); } /* v14.01 */
     else if (a === 'rec-n') { ponerRec(form.rec || 'todos', +b.getAttribute('data-n')); guardarIni(); pintarDueno(); }
     else if (a === 'rec-otra') { var mi = parseFloat(String((document.getElementById('tkev-rec') || {}).value || '').replace(',', '.'));
@@ -467,7 +509,7 @@
     else if (a === 'dejar-ed') dejarDeEditar();
     else if (a === 'cancelar') cancelar(b.getAttribute('data-id'));
   });
-  function resumen(p) { var t = (p.gemas ? ['💎 ' + num(p.gemas)] : []).concat(['🪙 ' + num(p.oro)]); Object.keys(p.objs || {}).forEach(function (k) { var o = (window.OBJETOS || {})[k], n = (window.NOMBRES || {})[k]; t.push(n && n.es && !/^[a-z]+_\d/.test(k) ? (o && o.icono ? o.icono + ' ' : '') + L(n.es, n.en) + ' ×' + p.objs[k] : k + ' ×' + p.objs[k]); }); /* v13.77: nombre en vez del código */ if (p.botellas) t.push('🧪 ' + p.botellas); if (p.piezas) t.push('🛡️ ×' + p.piezas); if (p.mitico) t.push('🦸'); if (p.caballero) t.push('🏇 ×' + p.caballero); (p.cabsR || []).forEach(function (r) { var ex = EXTRAS['cab_' + r]; t.push('🏇 ' + (ex ? L(ex[0], ex[1]) : r)); }); if (p.villa) t.push('📜'); return t.join(' · ').replace(/acel_(\w+)/g, '⏩ $1').replace(/oro_500k/g, '🪙 500k').replace(/comida_500k/g, '🌾 500k').replace(/madera_500k/g, '🪵 500k').replace(/piedra_500k/g, '🪨 500k').replace(/cofre_fichas3/g, '🎁 cofre').replace(/ret_([a-z0-9_]+) ×1/g, function (x, id) { var n = (window.NOMBRES_HEROES || {})[id]; return '🖼️ ' + L('Retrato de ', 'Portrait: ') + (n ? L(n.es, n.en) : id); }); }
+  function resumen(p) { var t = (p.gemas ? ['💎 ' + num(p.gemas)] : []).concat(['🪙 ' + num(p.oro)]); Object.keys(p.objs || {}).forEach(function (k) { var o = (window.OBJETOS || {})[k], n = (window.NOMBRES || {})[k]; t.push(n && n.es && (MATS.de[k] || !/^[a-z]+_\d/.test(k)) ? (o && o.icono ? o.icono + ' ' : '') + L(n.es, n.en) + ' ×' + p.objs[k] : k + ' ×' + p.objs[k]); }); /* v13.77: nombre en vez del código */ if (p.botellas) t.push('🧪 ' + p.botellas); if (p.piezas) t.push('🛡️ ×' + p.piezas); if (p.mitico) t.push('🦸'); if (p.caballero) t.push('🏇 ×' + p.caballero); (p.cabsR || []).forEach(function (r) { var ex = EXTRAS['cab_' + r]; t.push('🏇 ' + (ex ? L(ex[0], ex[1]) : r)); }); if (p.villa) t.push('📜'); return t.join(' · ').replace(/acel_(\w+)/g, '⏩ $1').replace(/oro_500k/g, '🪙 500k').replace(/comida_500k/g, '🌾 500k').replace(/madera_500k/g, '🪵 500k').replace(/piedra_500k/g, '🪨 500k').replace(/cofre_fichas3/g, '🎁 cofre').replace(/ret_([a-z0-9_]+) ×1/g, function (x, id) { var n = (window.NOMBRES_HEROES || {})[id]; return '🖼️ ' + L('Retrato de ', 'Portrait: ') + (n ? L(n.es, n.en) : id); }); }
   function guardarIni() { var v = (document.getElementById('tkev-ini') || {}).value; if (v) form.ini = new Date(v).getTime(); }
 
   var CSS = '.tkev-tipos{display:flex;gap:6px;margin:6px 0 8px;flex-wrap:wrap}.tkev-tipos button{flex:1 1 0;min-width:84px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;border:2px solid #8a5a17;background:#3a2610;color:#f5e6c8;font:700 13px system-ui,sans-serif}' +
@@ -477,6 +519,7 @@
     '.tkev-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(138,90,23,.35)}.tkev-item>span{flex:1;min-width:0;display:flex;flex-direction:column}.tkev-item small{opacity:.85}.tkev-item{flex-wrap:wrap}.tkev-item>span{flex:1 1 100%}.tkev-item button.tkev-ed{border-color:#4a7ac0;background:#1c3c6e}' +
     '.tkev-item button{min-height:38px;padding:0 10px;border-radius:8px;border:2px solid #a33;background:#5a1414;color:#fff;font-weight:700}' +
     '.tkev-recs button{flex:1 1 0;min-width:56px;padding:6px 2px}.tkev-recs button i img{display:block;width:30px;height:30px;object-fit:contain}.tkev-recs button b{font-size:13px}.tkev-cant button{flex:1 1 18%;min-width:54px}' +
+    '.tkev-gmat button{flex:1 1 30%;font-size:12px;padding:4px}.tkev-mats{max-height:330px;overflow-y:auto;-webkit-overflow-scrolling:touch}.tkev-mats button{flex:1 1 30%;min-width:92px;padding:6px 3px;font-size:12px}.tkev-mats button i img{display:block;width:34px;height:34px;object-fit:contain}.tkev-mats button.eleg{outline:3px solid #fff;outline-offset:-3px}' +
     '#tkev-dueno .carta>b{display:block;margin-top:6px}.tkev-premios{margin:6px 0}';
   function css() { if (document.getElementById('tkev-css')) return; var s = document.createElement('style'); s.id = 'tkev-css'; s.textContent = CSS; document.head.appendChild(s); }
   css();
