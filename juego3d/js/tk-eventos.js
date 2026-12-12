@@ -95,7 +95,8 @@
   /* v14.07 (dueño: «agregar cristales al torneo para subir el castillo … y así todo lo que no se vende en la tienda, porque de alguna forma lo tienen que conseguir»):
      MATERIALES con la cantidad que elija el dueño. Clave «m_cristal_encantado_50» = 50 cristales encantados. Van aparte del límite de 8 premios.
      La lista se arma sola: todo lo que piden los edificios y todo lo que NO está en la TIENDA (un objeto nuevo sale en «Otros»).
-     Fuera: retratos y premio: true (ya tienen botón), tropas y recursos guardados, y los aceleradores de obras (obra_*): los cuenta el guardián del servidor y los recortaría. */
+     Fuera: retratos y premio: true (ya tienen botón), tropas y recursos guardados.
+     v14.09: + aceleradores de obras (obra_*), con tope de 50: el guardián del servidor da por buenos 60 relojes por hora (objHora, hasta 6 h juntas). */
   var GRUPOS_MAT = { edi: ['🏰', 'Castillo y edificios', 'Castle and buildings'], arm: ['🛡️', 'Armadura', 'Armor'], tro: ['🎖️', 'Tropas especiales', 'Special troops'], her: ['🦸', 'Héroes', 'Heroes'], cab: ['🏇', 'Caballeros', 'Knights'], emb: ['🌟', 'Emblemas', 'Emblems'], sel: ['🌠', 'Sellos', 'Seals'], otr: ['🎁', 'Cofres y otros', 'Chests and more'] };
   var CANT_MAT = [1, 2, 5, 10, 20, 50, 100, 200, 500], MAX_MAT = 5000, TOPE_MAT = 20;
   var MATS = (function () {
@@ -103,16 +104,17 @@
     function pon(q, k) { if (O[k] && !v[k]) { v[k] = q; g[q].push(k); } }
     ['cristal_mistico', 'cristal_encantado', 'cristal_arcano', 'caracola', 'flor_coral', 'estrella_mar', 'caracola_real', 'perla_rey', 'corona_coral', 'elevacion_sol', 'estrella_rey', 'piedra_astral', 'ambar_celeste', 'corazon_estrella'].forEach(function (k) { pon('edi', k); });
     [window.ESPECIAL_CASTILLO, window.ESPECIAL_EDIFICIO].forEach(function (e) { Object.keys(e || {}).forEach(function (n) { pon('edi', e[n]); }); });
-    Object.keys(O).forEach(function (k) { if (T[k] || O[k].premio || /^(ret_|tr_|res_|obra_)/.test(k)) return;
+    Object.keys(O).forEach(function (k) { if (T[k] || O[k].premio || /^(ret_|tr_|res_)/.test(k)) return;
       pon(/^(polvo_forja|carmot|piedra_templado)$/.test(k) ? 'arm' : /^(frag_reliquia$|insig_)/.test(k) ? 'tro' : O[k].guia || O[k].expH ? 'her' : /^emb_/.test(k) ? 'emb' : /^sello_/.test(k) ? 'sel' : O[k].cab ? 'cab' : 'otr', k); });
     return { g: g, de: v };
   })();
-  function matDe(k) { var m = /^m_([a-z0-9_]+)_([1-9][0-9]{0,3})$/.exec(k); return m && MATS.de[m[1]] && +m[2] <= MAX_MAT ? { k: m[1], n: +m[2] } : null; }
+  function topeMat(k) { return /^obra_/.test(k) ? 50 : MAX_MAT; }
+  function matDe(k) { var m = /^m_([a-z0-9_]+)_([1-9][0-9]{0,3})$/.exec(k); return m && MATS.de[m[1]] && +m[2] <= topeMat(m[1]) ? { k: m[1], n: +m[2] } : null; }
   function aparte(k) { return recDe(k) || matDe(k); } /* no cuentan en el límite de 8 premios especiales */
   function nomObj(k) { var n = (window.NOMBRES || {})[k] || { es: k, en: k }; return [n.es, n.en]; }
   function matsDe(e) { var o = {}; extrasDe(e).l.forEach(function (k) { var c = matDe(k); if (c) o[c.k] = c.n; }); return o; }
   function ponerMat(k, n) {
-    var ex = extrasDe(form), t = matsDe(form); n = Math.max(0, Math.min(MAX_MAT, Math.round(n) || 0));
+    var ex = extrasDe(form), t = matsDe(form); n = Math.max(0, Math.min(topeMat(k), Math.round(n) || 0));
     if (n && !t[k] && Object.keys(t).length >= TOPE_MAT) { J().consejo(L('Ya hay 20 materiales en este torneo. Quita uno primero.', 'There are already 20 materials in this tournament. Remove one first.')); return; }
     ex.l = ex.l.filter(function (q) { var c = matDe(q); return !c || c.k !== k; }); if (n && MATS.de[k]) ex.l.push('m_' + k + '_' + n);
     form.extra = (ex.hasta === 3 ? '3|' : '') + ex.l.join(',');
@@ -123,9 +125,9 @@
     return '<small class="nota">💠 ' + L('Cristales, materiales y todo lo que no se vende: toca uno y elige cuántos', 'Crystals, materials and everything not sold in the shop: tap one and pick how many') + '</small><div class="tkev-tipos tkev-dias tkev-gmat">' +
       Object.keys(GRUPOS_MAT).filter(function (q) { return MATS.g[q].length; }).map(function (q) { var c = GRUPOS_MAT[q], n = MATS.g[q].filter(function (k) { return t[k]; }).length; return '<button data-tkev="mat-g" data-g="' + q + '" class="' + (g === q ? 'activo' : '') + '">' + c[0] + ' ' + L(c[1], c[2]) + (n ? ' (' + n + ')' : '') + '</button>'; }).join('') + '</div><div class="tkev-tipos tkev-mats">' +
       MATS.g[g].map(function (k) { var n = nomObj(k); return '<button data-tkev="mat" data-k="' + k + '" class="' + (t[k] ? 'activo' : '') + (sel === k ? ' eleg' : '') + '"><i>' + (OBJETOS[k].icono || '🎁') + '</i><span>' + esc(L(n[0], n[1])) + '</span><b>' + (t[k] ? '×' + num(t[k]) : J().lanzado(k) ? '—' : '🔒') + '</b></button>'; }).join('') + '</div>' +
-      (sel ? '<small class="nota"><b>' + esc(L(nomObj(sel)[0], nomObj(sel)[1])) + '</b>' + (d && d.des_es ? ' · ' + esc(L(d.des_es, d.des_en || d.des_es)) : '') + (J().lanzado(sel) ? '' : '<br>🔒 ' + L('Todavía no lo has lanzado en el juego. Si lo pones, el ganador lo recibe antes que nadie.', 'You have not launched it in the game yet. If you add it, the winner gets it before anyone else.')) + '</small><div class="tkev-tipos tkev-dias tkev-cant">' +
-        [0].concat(CANT_MAT).map(function (n) { return '<button data-tkev="mat-n" data-n="' + n + '" class="' + (v === n ? 'activo' : '') + '">' + (n ? '×' + n : L('Nada', 'None')) + '</button>'; }).join('') + '</div>' +
-        '<div class="tkev-fila"><input id="tkev-mat" type="text" inputmode="numeric" autocomplete="off" placeholder="' + L('Otra cantidad (máx. 5000)', 'Other amount (max 5000)') + '"><button data-tkev="mat-otra">' + L('Poner', 'Set') + '</button></div>' : '');
+      (sel ? '<small class="nota"><b>' + esc(L(nomObj(sel)[0], nomObj(sel)[1])) + '</b>' + (d && d.des_es ? ' · ' + esc(L(d.des_es, d.des_en || d.des_es)) : '') + (J().lanzado(sel) ? '' : '<br>🔒 ' + (/^cofre_/.test(sel) ? L('Todavía no lo has lanzado en el juego. Si lo pones, el ganador lo guarda cerrado hasta que salga.', 'You have not launched it in the game yet. If you add it, the winner keeps it closed until it comes out.') : L('Todavía no lo has lanzado en el juego. Si lo pones, el ganador lo recibe antes que nadie.', 'You have not launched it in the game yet. If you add it, the winner gets it before anyone else.'))) + '</small><div class="tkev-tipos tkev-dias tkev-cant">' +
+        [0].concat(CANT_MAT.filter(function (n) { return n <= topeMat(sel); })).map(function (n) { return '<button data-tkev="mat-n" data-n="' + n + '" class="' + (v === n ? 'activo' : '') + '">' + (n ? '×' + n : L('Nada', 'None')) + '</button>'; }).join('') + '</div>' +
+        '<div class="tkev-fila"><input id="tkev-mat" type="text" inputmode="numeric" autocomplete="off" placeholder="' + L('Otra cantidad (máx. ', 'Other amount (max ') + topeMat(sel) + ')' + '"><button data-tkev="mat-otra">' + L('Poner', 'Set') + '</button></div>' : '');
   }
   function extrasDe(e) { var t = String((e && e.extra) || ''), h = /^3\|/.test(t) ? 3 : 1, sp = 0; return { hasta: h, l: t.replace(/^3\|/, '').split(',').filter(function (k, i, a) { return k && (EXTRAS[k] || aparte(k)) && a.indexOf(k) === i && !(k === 'mitico' && !(e.fin <= SIN_HEROE)); }).filter(function (k) { return aparte(k) || ++sp <= 8; }) }; }
   function extraDe(e) { return extrasDe(e).l.join(','); }
@@ -494,7 +496,7 @@
     else if (a === 'mat') { var km = b.getAttribute('data-k'); form.mat = km; if (!matsDe(form)[km]) ponerMat(km, 5); guardarIni(); repintarMat(); }
     else if (a === 'mat-n') { if (form.mat) ponerMat(form.mat, +b.getAttribute('data-n')); guardarIni(); repintarMat(); }
     else if (a === 'mat-otra') { var cm = Math.floor(+String((document.getElementById('tkev-mat') || {}).value || '').replace(/[.,\s]/g, ''));
-      if (!(cm >= 1 && cm <= MAX_MAT)) { J().consejo(L('Escribe una cantidad de 1 a 5000.', 'Type an amount from 1 to 5000.')); return; }
+      if (!(cm >= 1 && cm <= topeMat(form.mat))) { J().consejo(L('Escribe una cantidad de 1 a ', 'Type an amount from 1 to ') + topeMat(form.mat) + '.'); return; }
       ponerMat(form.mat, cm); guardarIni(); repintarMat(); }
     else if (a === 'rec') { form.rec = b.getAttribute('data-r'); guardarIni(); pintarDueno(); } /* v14.01 */
     else if (a === 'rec-n') { ponerRec(form.rec || 'todos', +b.getAttribute('data-n')); guardarIni(); pintarDueno(); }

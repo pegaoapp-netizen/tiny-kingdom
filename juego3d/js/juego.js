@@ -5698,6 +5698,16 @@
   function sortearInsignias(p) { if (!p || !p.insignias || p.insigs) return p; p = JSON.parse(JSON.stringify(p)); p.insigs = {};
     var lz = ESPECIALES.filter(function (k) { return tropasLanzadas.indexOf(k) >= 0; }); if (!lz.length) { delete p.insignias; return p; } /* hasta que salga alguna especial no hay insignias */
     for (var i = 0; i < p.insignias; i++) { var k = lz[Math.floor(Math.random() * lz.length)]; p.insigs[k] = (p.insigs[k] || 0) + 1; } return p; }
+  /* v14.09: el emblema que le sirve: el del siguiente múltiplo de 5 del caballero con más nivel estelar (Estelar; si no está lanzado, Corona) */
+  function emblemaPara() {
+    var est = 0; cabs().forEach(function (c) { if (c && (c.estN || 0) > est) est = c.estN; });
+    var n = Math.min(ESTELAR_MAX, (Math.floor(est / 5) + 1) * 5), l = ['emb_estrella_' + n, 'emb_corona_' + n].filter(function (k) { return OBJETOS[k] && objCabLanzado(k); });
+    return l[0] || null;
+  }
+  function premioParaTi(p) {
+    if (!p || !p.emblemas) return p; p = JSON.parse(JSON.stringify(p)); var k = emblemaPara();
+    if (k) { p.cab = p.cab || {}; p.cab[k] = (p.cab[k] || 0) + p.emblemas; } delete p.emblemas; return p;
+  }
   function itemsEspecial(p) { var it = []; Object.keys(p.objs || {}).forEach(function (k) { if (OBJETOS[k]) it.push({ ico: OBJETOS[k].icono, n: p.objs[k], nom: N(k) }); }); /* v11.50 */ if (p.reliquia) it.push({ ico: '🧩', n: p.reliquia, nom: N('frag_reliquia') }); Object.keys(cabPremio(p.cab)).forEach(function (k) { if (OBJETOS[k]) it.push({ ico: OBJETOS[k].icono, n: p.cab[k], nom: N(k) }); }); /* v10.64 */ Object.keys(p.insigs || {}).forEach(function (k) { it.push({ ico: '🎖️', n: p.insigs[k], nom: N('insig_' + k) }); }); return it; }
   function avisoEdificioTropa(tipo) { return faltaTropa(tipo) || ''; }
   // recursos que el almacén protege de los saqueos
@@ -7847,16 +7857,19 @@
   /* v13.99 (dueño: «quítame los héroes de todos los torneos, que salgan solo cuando yo los ponga»): sin héroe mítico fijo en el podio */
   /* v14.08 (dueño: cristales en el torneo semanal y «fíjate qué más se necesita que no se vende en la tienda»): + cristales para subir edificios en todos los rangos
      y más Guías de héroe: la del Ocaso solo la ganaba el 3.º, y sin ella ningún héroe pasa del Nv 80. No cambia nada del servidor (oro, aceleradores y gemas siguen igual). */
+  /* v14.09 (dueño: «lo que no se venda en la tienda ponlo en torneo, y que haya oportunidad para todos, menos que el 3.º pero que se puedan ganar algo»):
+     TODO lo que no está en la TIENDA sale aquí, en cada puesto un poco menos. Sellos, códices y cofres de temporada solo en el podio; los retratos los pone el dueño en sus torneos.
+     emblemas: n = Emblemas Estelares del número que le toca al caballero más avanzado del que cobra (premioParaTi). Lo que no está lanzado no sale (cabPremio). */
   var PREMIOS_TORNEO = PREMIOS_TORNEO_SIN([
-    { hasta: 1, gemas: 500, oro: 300000, objeto: 'acel_15m', objs: { fortaleza_eterna: 5, corazon_titan: 2, oro_500k: 12, comida_500k: 12, madera_500k: 10, piedra_500k: 10, acel_1h: 20, acel_8h: 5, acel_24h: 2, cofre_fichas3: 2, cristal_mistico: 10, cristal_encantado: 20, cristal_arcano: 10 }, piezas: 3, botellas: 80, reliquia: 4000, insignias: 60, cab: { codice_255: 1, emb_estrella_10: 1, esc_luna_255: 5, sello_30: 1, medalla_dorada: 20, guia_ocaso: 2, guia_tormenta: 2, guia_trono: 2 } },
-    { hasta: 2, gemas: 300, oro: 200000, objs: { fortaleza_eterna: 4, corazon_titan: 1, oro_500k: 10, comida_500k: 10, madera_500k: 8, piedra_500k: 8, acel_1h: 16, acel_8h: 4, acel_24h: 1, cofre_fichas3: 1, cristal_mistico: 8, cristal_encantado: 15, cristal_arcano: 7 }, piezas: 2, botellas: 60, reliquia: 3000, insignias: 45, cab: { codice_250: 1, emb_corona_10: 1, esc_luna_255: 3, sello_20: 1, medalla_dorada: 15, guia_ocaso: 1, guia_tormenta: 2, guia_trono: 1 } },
-    { hasta: 3, gemas: 200, oro: 150000, objs: { fortaleza_eterna: 3, corazon_titan: 1, oro_500k: 8, comida_500k: 8, madera_500k: 6, piedra_500k: 6, acel_1h: 12, acel_8h: 3, acel_24h: 1, cofre_fichas2: 2, cristal_mistico: 6, cristal_encantado: 12, cristal_arcano: 5 }, piezas: 2, botellas: 50, reliquia: 2200, insignias: 35, cab: { emb_corona_5: 1, esc_luna_250: 3, sello_10: 1, medalla_dorada: 10, guia_ocaso: 1, guia_tormenta: 1 } },
-    { hasta: 5, oro: 100000, objs: { fortaleza_eterna: 2, oro_500k: 6, comida_500k: 6, madera_500k: 5, piedra_500k: 5, acel_1h: 10, acel_8h: 2, cofre_fichas2: 1, cristal_mistico: 5, cristal_encantado: 8, cristal_arcano: 3 }, piezas: 1, botellas: 40, reliquia: 1500, insignias: 20, cab: { esc_luna_250: 2, medalla_dorada: 8, guia_alba: 1, guia_ocaso: 1, guia_tormenta: 1 } },
-    { hasta: 10, oro: 70000, objs: { fortaleza_eterna: 1, oro_500k: 5, comida_500k: 5, madera_500k: 4, piedra_500k: 4, acel_1h: 8, acel_8h: 1, cofre_fichas1: 2, cristal_mistico: 4, cristal_encantado: 6, cristal_arcano: 2 }, piezas: 1, botellas: 30, reliquia: 1000, insignias: 15, cab: { esc_luna_245: 2, medalla_dorada: 5, guia_alba: 1, guia_ocaso: 1 } },
-    { hasta: 20, oro: 40000, objs: { oro_500k: 4, comida_500k: 4, madera_500k: 3, piedra_500k: 3, acel_1h: 6, cofre_fichas1: 1, cristal_mistico: 3, cristal_encantado: 4 }, piezas: 1, botellas: 22, reliquia: 600, insignias: 10, cab: { esc_luna_245: 1, medalla_dorada: 3, guia_alba: 1, guia_ocaso: 1 } },
-    { hasta: 50, oro: 25000, objs: { oro_500k: 3, comida_500k: 3, madera_500k: 2, piedra_500k: 2, acel_1h: 4, cristal_mistico: 2, cristal_encantado: 2 }, piezas: 1, botellas: 15, reliquia: 350, insignias: 5, cab: { esc_luna_240: 1, medalla_dorada: 2, guia_alba: 1 } }, /* v10.75 (dueño): Sellos Estelares solo en el podio */
-    { hasta: 100, oro: 12000, objs: { oro_500k: 2, comida_500k: 2, madera_500k: 1, piedra_500k: 1, acel_1h: 2, cristal_mistico: 1, cristal_encantado: 1 }, botellas: 10, reliquia: 200, insignias: 2, cab: { medalla_dorada: 1 } },
-    { hasta: 1e9, oro: 5000, objs: { oro_500k: 1, acel_15m: 2, cristal_mistico: 1 }, botellas: 5, reliquia: 100 }
+    { hasta: 1, gemas: 500, oro: 300000, objeto: 'acel_15m', objs: { fortaleza_eterna: 5, corazon_titan: 2, oro_500k: 12, comida_500k: 12, madera_500k: 10, piedra_500k: 10, acel_1h: 20, acel_8h: 5, acel_24h: 2, cofre_fichas3: 2, cristal_mistico: 10, cristal_encantado: 20, cristal_arcano: 10, polvo_forja: 60, carmot: 20, piedra_templado: 10, insignia_camp: 150, cofre_galeon: 3, obra_3h: 8, obra_1h: 10 }, piezas: 3, botellas: 80, reliquia: 4000, insignias: 60, emblemas: 3, cab: { codice_255: 1, esc_luna_255: 5, sello_30: 1, medalla_dorada: 20, guia_alba: 3, guia_ocaso: 3, guia_tormenta: 3, guia_trono: 3, cofre_dragon: 2, cofre_noel: 1, cofre_nieve: 1 } },
+    { hasta: 2, gemas: 300, oro: 200000, objs: { fortaleza_eterna: 4, corazon_titan: 1, oro_500k: 10, comida_500k: 10, madera_500k: 8, piedra_500k: 8, acel_1h: 16, acel_8h: 4, acel_24h: 1, cofre_fichas3: 1, cristal_mistico: 8, cristal_encantado: 15, cristal_arcano: 7, polvo_forja: 45, carmot: 15, piedra_templado: 7, insignia_camp: 100, cofre_galeon: 2, obra_3h: 6, obra_1h: 8 }, piezas: 2, botellas: 60, reliquia: 3000, insignias: 45, emblemas: 2, cab: { codice_250: 1, esc_luna_255: 3, sello_20: 1, medalla_dorada: 15, guia_alba: 3, guia_ocaso: 2, guia_tormenta: 2, guia_trono: 2, cofre_dragon: 1, cofre_noel: 1, cofre_nieve: 1 } },
+    { hasta: 3, gemas: 200, oro: 150000, objs: { fortaleza_eterna: 3, corazon_titan: 1, oro_500k: 8, comida_500k: 8, madera_500k: 6, piedra_500k: 6, acel_1h: 12, acel_8h: 3, acel_24h: 1, cofre_fichas2: 2, cristal_mistico: 6, cristal_encantado: 12, cristal_arcano: 5, polvo_forja: 35, carmot: 12, piedra_templado: 5, insignia_camp: 80, cofre_galeon: 2, obra_3h: 5, obra_1h: 6 }, piezas: 2, botellas: 50, reliquia: 2200, insignias: 35, emblemas: 2, cab: { codice_250: 1, esc_luna_250: 4, sello_10: 1, medalla_dorada: 10, guia_alba: 2, guia_ocaso: 2, guia_tormenta: 2, guia_trono: 2, cofre_dragon: 1, cofre_noel: 1, cofre_nieve: 1 } },
+    { hasta: 5, oro: 100000, objs: { fortaleza_eterna: 2, oro_500k: 6, comida_500k: 6, madera_500k: 5, piedra_500k: 5, acel_1h: 10, acel_8h: 2, cofre_fichas2: 1, cristal_mistico: 5, cristal_encantado: 8, cristal_arcano: 3, polvo_forja: 25, carmot: 9, piedra_templado: 4, insignia_camp: 50, cofre_galeon: 1, obra_3h: 3, obra_1h: 5 }, piezas: 1, botellas: 40, reliquia: 1500, insignias: 20, emblemas: 1, cab: { esc_luna_250: 2, medalla_dorada: 8, guia_alba: 1, guia_ocaso: 1, guia_tormenta: 1, guia_trono: 1 } },
+    { hasta: 10, oro: 70000, objs: { fortaleza_eterna: 1, oro_500k: 5, comida_500k: 5, madera_500k: 4, piedra_500k: 4, acel_1h: 8, acel_8h: 1, cofre_fichas1: 2, cristal_mistico: 4, cristal_encantado: 6, cristal_arcano: 2, polvo_forja: 20, carmot: 7, piedra_templado: 3, insignia_camp: 40, cofre_galeon: 1, obra_3h: 2, obra_1h: 4 }, piezas: 1, botellas: 30, reliquia: 1000, insignias: 15, emblemas: 1, cab: { esc_luna_245: 2, medalla_dorada: 5, guia_alba: 1, guia_ocaso: 1, guia_tormenta: 1, guia_trono: 1 } },
+    { hasta: 20, oro: 40000, objs: { oro_500k: 4, comida_500k: 4, madera_500k: 3, piedra_500k: 3, acel_1h: 6, cofre_fichas1: 1, cristal_mistico: 3, cristal_encantado: 4, cristal_arcano: 1, polvo_forja: 15, carmot: 5, piedra_templado: 2, insignia_camp: 25, obra_3h: 1, obra_1h: 3 }, piezas: 1, botellas: 22, reliquia: 600, insignias: 10, emblemas: 1, cab: { esc_luna_245: 1, medalla_dorada: 3, guia_alba: 1, guia_ocaso: 1, guia_tormenta: 1 } },
+    { hasta: 50, oro: 25000, objs: { oro_500k: 3, comida_500k: 3, madera_500k: 2, piedra_500k: 2, acel_1h: 4, cristal_mistico: 2, cristal_encantado: 2, cristal_arcano: 1, polvo_forja: 10, carmot: 3, piedra_templado: 1, insignia_camp: 15, obra_1h: 3 }, piezas: 1, botellas: 15, reliquia: 350, insignias: 5, emblemas: 1, cab: { esc_luna_240: 1, medalla_dorada: 2, guia_alba: 1, guia_ocaso: 1 } }, /* v10.75 (dueño): Sellos Estelares solo en el podio */
+    { hasta: 100, oro: 12000, objs: { oro_500k: 2, comida_500k: 2, madera_500k: 1, piedra_500k: 1, acel_1h: 2, cristal_mistico: 2, cristal_encantado: 1, cristal_arcano: 1, polvo_forja: 8, carmot: 2, piedra_templado: 1, insignia_camp: 10, obra_1h: 2 }, botellas: 10, reliquia: 200, insignias: 3, cab: { esc_luna_240: 1, medalla_dorada: 1, guia_alba: 1 } },
+    { hasta: 1e9, oro: 5000, objs: { oro_500k: 1, acel_15m: 2, cristal_mistico: 1, cristal_encantado: 1, polvo_forja: 5, carmot: 1, insignia_camp: 5, obra_15m: 2 }, botellas: 5, reliquia: 100, insignias: 1, cab: { medalla_dorada: 1 } }
   ]);
   GEMAS_PODIO.forEach(function (g, k) { if (PREMIOS_TORNEO[k]) PREMIOS_TORNEO[k].gemas = g; });
   function semanaActual() { return Math.floor((Date.now() / 86400000 + 3) / 7); } // la semana empieza el lunes
@@ -7900,7 +7913,7 @@
       if (t.cobrada === sem) return;
       if (q.ya) { t.cobrada = sem; t.semana = semanaActual(); t.puntos = 0; guardar(true); return; } /* ya se cobró en otro aparato */
       var lista = q.lista, pos = q.pos; if (q.puntos != null) t.puntos = q.puntos; /* los puntos que valen son los del servidor */
-      var p = sortearInsignias(premioTorneo(pos)); /* v10.52 */
+      var p = premioParaTi(sortearInsignias(premioTorneo(pos))); /* v10.52 · v14.09 */
       t.cobrada = sem; t.semana = semanaActual(); var hechos = t.puntos; t.puntos = 0; guardar(true);
       if (p.gemas && hechos < MIN_GEMAS_TORNEO) { p = JSON.parse(JSON.stringify(p)); delete p.gemas; } // v8.38: las gemas solo con 30.000 puntos o más
       var items = (p.gemas ? [{ ico: '💎', n: p.gemas, nom: L('Gemas', 'Gems') }] : []).concat([{ ico: '🪙', n: p.oro, nom: T('r_oro') }]); // v8.07: sin línea de gemas vacía
@@ -7941,6 +7954,7 @@
     if (p.objeto && OBJETOS[p.objeto]) h += caja(ico(p.objeto), '×1', N(p.objeto));
     Object.keys(p.objs || {}).forEach(function (k) { if (OBJETOS[k]) h += caja(ico(k), '×' + formatoNumero(p.objs[k]), N(k)); });
     Object.keys(cabPremio(p.cab)).forEach(function (k) { if (OBJETOS[k]) h += caja('<i>' + OBJETOS[k].icono + '</i>', '×' + p.cab[k], N(k)); }); /* v10.64 */
+    if (p.emblemas && emblemaPara()) h += caja('<i>🌟</i>', '×' + p.emblemas, L('Emblema para tu caballero', 'Emblem for your knight')); /* v14.09 */
     if (p.botellas) h += caja('<i>🧪</i>', '×' + p.botellas, N('botella'));
     if (p.templado && OBJETOS.piedra_templado) h += caja('<i>' + OBJETOS.piedra_templado.icono + '</i>', '×' + p.templado, N('piedra_templado'));
     if (p.reliquia) h += caja('<i>🧩</i>', '×' + formatoNumero(p.reliquia), N('frag_reliquia'));
@@ -10722,7 +10736,7 @@
      Hasta ese día no salen en el Torneo, los jefes de la Campaña ni el Azar premium. El dueño los tiene siempre para probarlos. */
   var cabFechas = {};
   function objCabLanzado(k) { return !OBJETOS[k] || !OBJETOS[k].cab || !!(cabFechas[k] && cabFechas[k] <= Date.now()); }
-  function cabPremio(m) { var o = {}; Object.keys(m || {}).forEach(function (k) { if (objCabLanzado(k)) o[k] = m[k]; }); return o; }
+  function cabPremio(m) { var o = {}; Object.keys(m || {}).forEach(function (k) { if (objCabLanzado(k) && (!/^cofre_(dragon|noel|nieve)$/.test(k) || armaduraLanzada(setDeCofre(k)))) o[k] = m[k]; }); return o; } /* v14.09: + cofres de temporada, solo si el dueño ya sacó ese juego */
   function azarPremLista() { return PREMIOS_AZAR_PREMIUM.filter(function (q) { return objCabLanzado(q[0]); }); }
   function tropaLanzada(k) { return !TROPAS[k] || !TROPAS[k].lanzable || tropasLanzadas.indexOf(k) >= 0 || estado.dueno || cuentaTipo(k) > 0; }
   function avisarLanzados() {

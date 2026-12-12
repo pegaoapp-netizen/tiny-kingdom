@@ -4,6 +4,7 @@
   'use strict';
   var DE = window.TK_DE_TEXTOS; if (!DE) return;
   var M = {
+    'Emblem for your knight': 'Emblem für deinen Ritter', 'You have not launched it in the game yet. If you add it, the winner keeps it closed until it comes out.': 'Noch nicht im Spiel veröffentlicht. Der Gewinner behält es verschlossen, bis es erscheint.', 'Other amount (max ': 'Andere Menge (max. ', 'Type an amount from 1 to ': 'Gib eine Menge ein von 1 bis ',
     'You have not launched it in the game yet. If you add it, the winner gets it before anyone else.': 'Noch nicht im Spiel veröffentlicht. Wenn du es hinzufügst, bekommt es der Gewinner vor allen anderen.',
     'Crystals, materials and everything not sold in the shop: tap one and pick how many': 'Kristalle, Materialien und alles, was es nicht im Laden gibt: antippen und Menge wählen', 'Castle and buildings': 'Burg und Gebäude', 'Special troops': 'Spezialtruppen', 'Emblems': 'Embleme', 'Seals': 'Siegel', 'Chests and more': 'Truhen und mehr', 'Other amount (max 5000)': 'Andere Menge (max. 5000)',
     'Saved to your account.': 'In deinem Konto gespeichert.', 'This time graphics are set to ': 'Dieses Mal ist die Grafik auf ', ' because the game closed twice. Your choice is still saved.': ', weil das Spiel zweimal geschlossen wurde. Deine Auswahl bleibt gespeichert.',
