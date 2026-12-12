@@ -16729,11 +16729,14 @@ function abrirCompensar() {
   /* v13.76 (dueño: «a la vez que yo abra el chat, ya se tienen que quitar los números»): el numerito del botón del chat solo cuenta lo que llegó
      DESPUÉS de la última vez que abriste el chat. Dentro, cada pestaña sigue marcando lo suyo sin leer. */
   function burbujaChat() { if (chat.burbuja == null) { try { chat.burbuja = +localStorage.getItem('tk_chat_burbuja') || 0; } catch (e) { chat.burbuja = 0; } } return chat.burbuja; }
-  function chatAbiertoAhora() { chat.burbuja = Date.now(); try { localStorage.setItem('tk_chat_burbuja', String(chat.burbuja)); } catch (e) {} }
+  function chatAbiertoAhora() { var ya = Date.now(), tope = ya + 600000; chat.burbuja = ya; Object.keys(chat.msgs).forEach(function (c) { (chat.msgs[c] || []).forEach(function (m) { if (m.fecha > chat.burbuja && m.fecha < tope) chat.burbuja = m.fecha; }); }); /* v14.17: el reloj de otro teléfono puede ir unos minutos adelantado */ try { localStorage.setItem('tk_chat_burbuja', String(chat.burbuja)); } catch (e) {} }
   function actualizarBadgeChat() {
     if (panelActual && panelActual.tipo === 'chat' && !$('panel').classList.contains('oculto')) chatAbiertoAhora(); /* v13.76 */
     var bz = burbujaChat(), n = nuevosEn('global', bz) + (canalAlianza() ? nuevosEn(canalAlianza(), bz) : 0) + (canalMando() ? nuevosEn(canalMando(), bz) : 0) + (chat.privados || []).filter(function (c) { return c.nuevo && (+c.fecha || 0) > bz && bloqueados().indexOf(c.uid) < 0; }).length;
     ponerBadge('badge-chat', n ? (n > 9 ? '9+' : n) : '');
+    /* v14.17 (dueño: «eso sigue saliendo aunque toques el global o el chat de la alianza»): el globo de la barra del chat es el mismo número y se borra igual.
+       Antes contaba aparte y solo se repintaba al llegar otro mensaje a Global, por eso se quedaba en 9+ después de leer. */
+    var bd = $('cb-badge'), t = n ? (n > 9 ? '9+' : String(n)) : ''; if (bd && bd.textContent !== t) bd.textContent = t;
   }
   function marcarVistoChat(c) {
     var l = chat.msgs[c] || []; if (!l.length) return;
@@ -16972,7 +16975,7 @@ function abrirCompensar() {
       return '<div class="cb-m' + (m.uid === 'ia-reino' ? ' cb-ia' : '') + '"><span class="cb-mundo">' + (m.uid === 'ia-reino' ? '🧙' : '🌍') + '</span><b>' + escaparHTML(m.uid === 'ia-reino' ? L('Sabio', 'Sage') : m.nombre) + ':</b> <span class="cb-t">' + escaparHTML(filtrarTexto(m.texto)) + '</span><small>' + hh + '</small></div>';
     }).join('') : '<div class="cb-m cb-vacio">' + (hayCuenta() ? T('chat_vacio') : T('chat_cuenta')) + '</div>';
     if (box.dataset.h !== h) { box.innerHTML = h; box.dataset.h = h; }
-    var bd = $('cb-badge'), n = nuevosEn('global'); if (bd) bd.textContent = n ? (n > 9 ? '9+' : n) : '';
+    actualizarBadgeChat(); /* v14.17: un solo número para los dos globos */
   }
   function enviarMensaje(inpOpt, canalOpt) {
     var inp = inpOpt && inpOpt.nodeType ? inpOpt : $('chat-texto'); if (!inp) return;
