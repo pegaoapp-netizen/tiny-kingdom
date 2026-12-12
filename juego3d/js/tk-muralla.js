@@ -12,10 +12,11 @@
   function est() { return R() && R().estado(); }
   function num(n) { return J() ? J().num(n) : String(Math.floor(n)); }
 
+  /* v14.03 (dueño: «el límite es muy bajo»): topes ×3 (antes 1000/500/250). Si se cambian, cambia también el 54000 de nube/functions/seguridad/obras.js */
   var GRUPOS = [
-    { id: 'g1', es: 'Defensas ligeras', en: 'Light defenses', desde: 1, tope: 1000, est: 1 },
-    { id: 'g2', es: 'Defensas pesadas', en: 'Heavy defenses', desde: 8, tope: 500, est: 2 },
-    { id: 'g3', es: 'Defensas reales', en: 'Royal defenses', desde: 16, tope: 250, est: 3 }
+    { id: 'g1', es: 'Defensas ligeras', en: 'Light defenses', desde: 1, tope: 3000, est: 1 },
+    { id: 'g2', es: 'Defensas pesadas', en: 'Heavy defenses', desde: 8, tope: 1500, est: 2 },
+    { id: 'g3', es: 'Defensas reales', en: 'Royal defenses', desde: 16, tope: 750, est: 3 }
   ];
   var CONTRA = { cab: ['la caballería', 'cavalry'], inf: ['la infantería', 'infantry'], ase: ['el asedio', 'siege'], tod: ['todos', 'everyone'] };
   var TIPOS = [
