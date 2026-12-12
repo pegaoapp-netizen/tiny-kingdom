@@ -39,7 +39,7 @@ var BK_CONTACTO = {
     pie.innerHTML = (tiendas ? '<div class="bk-tiendas">' + tiendas + '</div>' : '') + (redes ? '<div class="bk-redes">' + redes + '</div>' : '') +
       '<nav class="bk-pie-enl">' + enl('bienvenida.html', 'Inicio', 'Home') + enl('faq.html', 'Preguntas frecuentes', 'FAQ') + enl('soporte.html', 'Soporte', 'Support') +
       enl('terminos.html', 'Términos', 'Terms') + enl('privacidad.html', 'Privacidad', 'Privacy') + enl('acerca.html', 'Acerca de', 'About') + '</nav>' +
-      '<p>© 2026 WalkCheck Holdings LLC · Brother Kingdom</p>';
+      '<p>© 2026 Pegao App LLC · Brother Kingdom</p>';
     b.appendChild(pie);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintarPie); else pintarPie();
