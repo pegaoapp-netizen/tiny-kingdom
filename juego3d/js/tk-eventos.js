@@ -184,7 +184,7 @@
     if (!forzar && Date.now() - leido < 300000) return Promise.resolve(evs);
     leido = Date.now();
     cargando = db().collection('config').doc('eventos').get().then(function (d) {
-      cargando = null; evs = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido); listaLeida = true; recordar(); try { aplicarPendientes(); } catch (x) {} if (J() && J().dueno() && !tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 3000); /* v13.82 */ avisar(); return evs;
+      cargando = null; evs = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido); listaLeida = true; recordar(); try { aplicarPendientes(); } catch (x) {} if (J() && J().dueno() && !tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 3000); /* v13.82 */ avisar(); programar(); return evs;
     }, function () { cargando = null; leido = Date.now() - 290000; return evs; });
     var esta = cargando; setTimeout(function () { if (cargando === esta) { cargando = null; leido = Date.now() - 290000; } }, 12000); /* v14.00: si la conexión se queda colgada, se vuelve a pedir */
     return cargando;
@@ -199,7 +199,7 @@
     if (!J() || !J().listo()) return;
     var d = datos(), cambio = false, ahora = Date.now();
     evs.forEach(function (e) {
-      if (estadoDe(e, ahora) === 'fin' || mio(e.id).visto) return;
+      if (estadoDe(e, ahora) === 'fin' || (e.auto && estadoDe(e, ahora) === 'prox') || mio(e.id).visto) return; /* v14.12: las repeticiones avisan cuando empiezan */
       mio(e.id).visto = 1; cambio = true; var c = TIPOS[e.tipo];
       J().correo('correo', c.ico + ' ' + L('¡Nuevo torneo! ', 'New tournament! ') + nombre(e), L('Torneos', 'Tournaments'),
         '<p><b>' + esc(nombre(e)) + '</b></p><p>' + esc(desDe(e)) + '</p>' + J().informe([[L('Empieza', 'Starts'), esc(fecha(e.ini))], [L('Termina', 'Ends'), esc(fecha(e.fin))]]) +
@@ -273,7 +273,7 @@
      (primero los que están en marcha); grupo(true) da los terminados, que juego.js pone al final de toda la lista */
   function grupo(terminados) {
     deMemoria(); /* v14.00 */
-    var ahora = Date.now(), l = evs.filter(function (e) { return ahora - e.fin < DIA && (estadoDe(e, ahora) === 'fin') === !!terminados; })
+    var ahora = Date.now(), l = visibles(evs, ahora).filter(function (e) { return ahora - e.fin < DIA && (estadoDe(e, ahora) === 'fin') === !!terminados; })
       .sort(function (a, b) { var ya = (estadoDe(b, ahora) === 'ya') - (estadoDe(a, ahora) === 'ya'); return ya || (terminados ? b.fin - a.fin : a.ini - b.ini); });
     if (!l.length) return null;
     return { fin: !!terminados, titulo: terminados ? '🔒 ' + L('Torneos terminados', 'Finished tournaments') : L('Torneos especiales', 'Special tournaments'), items: l.map(function (e) {
@@ -420,11 +420,13 @@
     if (sacando || !form.edit) return; var id = form.edit, st = TIPOS[form.tipo].sinTabla, x = extrasDe(form);
     var nuevo = { mult: form.mult, gemas: st ? 0 : form.gemas, extra: st || !x.l.length ? '' : (x.hasta === 3 ? '3|' : '') + x.l.join(',') }, paso = false;
     sacando = true; J().consejo('⏳ ' + L('Guardando los premios…', 'Saving the prizes…'));
-    guardarLista(function (l) { l = l.map(function (q) { if (q.id !== id || q.fin <= Date.now()) return q; paso = true; return Object.assign({}, q, nuevo); }); return paso ? l : null; })
+    guardarLista(function (l) { var ed = l.filter(function (q) { return q.id === id; })[0]; l = l.map(function (q) { if (ed && q.id !== id && q.tipo === ed.tipo && q.ini > ed.ini && TkRepetir.libre(q, Date.now())) return Object.assign({}, q, nuevo, { gemas: 0 }); /* v14.12: y las repeticiones que siguen */ if (q.id !== id || q.fin <= Date.now()) return q; paso = true; return Object.assign({}, q, nuevo); }); return paso ? l : null; })
       .then(function (l) { sacando = false; if (!l) { J().consejo(L('Ese torneo ya terminó o se quitó.', 'That tournament already ended or was removed.')); dejarDeEditar(); return; }
         J().sonar('listo'); J().consejo('✅ ' + L('Premios cambiados.', 'Prizes changed.')); avisar(); dejarDeEditar(); })
       .catch(function (er) { sacando = false; J().consejo('⚠️ ' + L('No se pudo guardar: ', 'Could not save: ') + (er && er.message || er)); });
   }
+  /* v14.12: de las repeticiones que no han empezado solo se ve la próxima de cada tipo */
+  function visibles(l, ahora) { var ya = {}; return l.slice().sort(function (a, b) { return a.ini - b.ini; }).filter(function (e) { if (!e.auto || e.ini <= ahora) return true; if (ya[e.tipo]) return false; return (ya[e.tipo] = true); }); }
   function pintarDueno() {
     if (form.edit) { pintarEditar(); return; }
     var ahora = Date.now(), srv = window.TK_SRV && TK_SRV.nombre ? TK_SRV.nombre() : '';
@@ -437,14 +439,41 @@
       '<small class="nota">' + esc(desDe({ tipo: form.tipo, modo: form.modo })) + '</small>' +
       '<b>' + L('2. Empieza', '2. Starts') + '</b><div class="tkev-fila"><input type="datetime-local" id="tkev-ini" value="' + aLocal(ini) + '"><button data-tkev="ahora">' + L('Ahora', 'Now') + '</button></div>' +
       '<b>' + L('3. Dura', '3. Lasts') + '</b><div class="tkev-tipos tkev-dias">' + DURAS.map(function (h) { return '<button data-tkev="horas" data-h="' + h + '" class="' + (form.horas === h ? 'activo' : '') + '">' + txtDura(h) + '</button>'; }).join('') + '</div>' +
-      seccionPremios() +
+      seccionPremios() + seccionRepetir() +
       '<button class="comprar naranja tkev-sacar" data-tkev="sacar">🏆 ' + L('Sacar torneo', 'Release tournament') + '</button>' +
       '<button class="tkev-sacar tkev-pj" data-tkev="premiosjuegos">🎁 ' + L('Premios de Ruleta y Azar', 'Wheel & Lucky prizes') + '</button></div>' + /* v13.09 */
-      '<div class="carta"><b>' + L('Torneos sacados', 'Released tournaments') + '</b>' + (evs.length ? evs.slice().sort(function (a, b) { return b.ini - a.ini; }).map(function (e) { var st = estadoDe(e, ahora);
-        return '<div class="tkev-item"><span>' + TIPOS[e.tipo].ico + ' <b>' + esc(nombre(e)) + '</b><small>' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small><small>' + esc(txtPremios(e)) + '</small><small>' + (st === 'prox' ? '⏳ ' + L('Próximo', 'Upcoming') : st === 'ya' ? '🟢 ' + L('En marcha', 'Running') : '✔️ ' + L('Terminado', 'Finished')) + '</small></span>' +
+      cartaRepetir() + '<div class="carta"><b>' + L('Torneos sacados', 'Released tournaments') + '</b>' + (evs.length ? visibles(evs, ahora).sort(function (a, b) { return b.ini - a.ini; }).map(function (e) { var st = estadoDe(e, ahora);
+        return '<div class="tkev-item"><span>' + TIPOS[e.tipo].ico + ' <b>' + esc(nombre(e)) + '</b><small>' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small><small>' + esc(txtPremios(e)) + '</small><small>' + (st === 'prox' ? '⏳ ' + L('Próximo', 'Upcoming') + (e.auto ? ' · 🔁' : '') : st === 'ya' ? '🟢 ' + L('En marcha', 'Running') : '✔️ ' + L('Terminado', 'Finished')) + '</small></span>' +
           (st !== 'fin' && e.tipo !== 'cof' ? '<button class="tkev-ed" data-tkev="editar" data-id="' + esc(e.id) + '">✏️ ' + L('Cambiar premios', 'Change prizes') + '</button>' : '') +
           (st !== 'fin' ? '<button data-tkev="cancelar" data-id="' + esc(e.id) + '">✖ ' + (st === 'ya' ? L('Quitar', 'Remove') : L('Cancelar', 'Cancel')) + '</button>' : '') /* v12.92: también los que están en marcha */ + '</div>'; }).join('') : '<p class="nota">' + L('Todavía no has sacado ninguno.', 'None released yet.') + '</p>') + '</div></div>';
     J().abrirPanelDueno('🏆 ' + L('Sacar torneo', 'Release tournament'), h);
+  }
+  /* v14.12 (dueño: «cuando se acabe un torneo que salga al otro día»): su juego deja programadas las repeticiones (cuentas en js/tk-repetir.js) */
+  var programando = false;
+  function programar() {
+    if (!J() || !J().dueno() || !window.TkRepetir || programando || sacando || !TkRepetir.completar(evs, Date.now())) return; programando = true;
+    guardarLista(function (l) { return TkRepetir.completar(l, Date.now()); }).then(function (l) { programando = false; if (l && !form.edit && document.getElementById('tkev-dueno')) { guardarIni(); repintarDueno(); } }, function () { programando = false; });
+  }
+  function repintarDueno() { var c = document.getElementById('tkev-dueno'), q = c; while (q && !(q.scrollTop > 0)) q = q.parentElement; var y = q ? q.scrollTop : 0, id = q && q.id; pintarDueno(); q = id && document.getElementById(id); if (q) q.scrollTop = y; }
+  function repActivo() { return form.rep === undefined ? !TIPOS[form.tipo].sinTabla : !!form.rep; } /* los torneos se repiten si no dices que no; las ofertas, solo si lo marcas */
+  function seccionRepetir() {
+    var si = repActivo();
+    return '<b>' + L('5. ¿Se repite?', '5. Repeat?') + '</b><small class="nota">' + L('Si se repite, cuando termine sale otro igual al otro día, a la misma hora y con los mismos premios (sin gemas).', 'If it repeats, when it ends another one just like it comes out the next day, at the same time and with the same prizes (no gems).') + '</small><div class="tkev-tipos tkev-dias">' +
+      '<button data-tkev="rep" data-r="1" class="' + (si ? 'activo' : '') + '">🔁 ' + L('Sí, al otro día', 'Yes, the next day') + '</button><button data-tkev="rep" data-r="0" class="' + (si ? '' : 'activo') + '">' + L('No, solo una vez', 'No, just once') + '</button></div>';
+  }
+  function cartaRepetir() {
+    var ts = TkRepetir.tipos(evs); if (!ts.length) return '';
+    return '<div class="carta"><b>🔁 ' + L('Torneos que se repiten solos', 'Tournaments that repeat on their own') + '</b><small class="nota">' + L('Con «Sí», cuando se acabe sale otro igual al otro día. El juego programa la semana cuando entras con tu cuenta.', 'With «Yes», when it ends another one comes out the next day. The game schedules the week when you log in with your account.') + '</small>' +
+      ts.map(function (t) { var si = TkRepetir.activo(evs, t), c = TIPOS[t]; return '<div class="tkev-item tkev-rep"><span>' + c.ico + ' <b>' + esc(L(c.es, c.en)) + '</b></span><button data-tkev="rep-tipo" data-t="' + t + '" class="' + (si ? 'si' : '') + '">' + (si ? '🔁 ' + L('Sí, se repite', 'Yes, repeats') : L('No se repite', 'Does not repeat')) + '</button></div>'; }).join('') + '</div>';
+  }
+  function cambiarRep(t) {
+    if (sacando || programando) return; var si = TkRepetir.activo(evs, t), n = L(TIPOS[t].es, TIPOS[t].en), ahora = Date.now(), g = !si && TkRepetir.ultimo(evs, t);
+    if (!window.confirm(si ? L('¿Que ya no se repita ', 'Stop repeating ') + n + '?' + L('\nSe quitan los que están programados y no han empezado. El que está en marcha sigue.', '\nScheduled ones that have not started are removed. The running one goes on.')
+      : L('¿Repetir ', 'Repeat ') + n + '?' + L('\nEl próximo sale el ', '\nNext one starts ') + fecha(TkRepetir.cuando(g, ahora)) + L(', con los mismos premios del último (sin gemas):\n', ', with the same prizes as the last one (no gems):\n') + txtPremios(Object.assign({}, g, { gemas: 0 })))) return;
+    sacando = true; J().consejo('⏳ ' + L('Guardando… espera un momento.', 'Saving… please wait.'));
+    guardarLista(function (l) { return (si ? TkRepetir.parar : TkRepetir.seguir)(l, t, ahora); })
+      .then(function (l) { sacando = false; if (!l) return; J().sonar('listo'); J().consejo(si ? L('Ya no se repite.', 'No longer repeats.') : '🔁 ' + L('Listo: saldrá solo al otro día de terminar.', 'Done: it will come out the day after it ends.')); repintarDueno(); })
+      .catch(function (x) { sacando = false; J().consejo('⚠️ ' + L('No se pudo guardar: ', 'Could not save: ') + (x && x.message || x)); });
   }
   function guardarLista(cambiar) {
     var ref = db().collection('config').doc('eventos');
@@ -452,7 +481,7 @@
       var l = (d.exists && Array.isArray(d.data().lista) ? d.data().lista : []).filter(valido), ahora = Date.now();
       l = l.filter(function (e) { return ahora - e.fin < 14 * DIA; }); /* los terminados hace más de 2 semanas se borran solos */
       l = cambiar(l); if (!l) return null;
-      return ref.set({ lista: l.slice(-20), fecha: Date.now() }).then(function () { evs = l.slice(-20); leido = Date.now(); recordar(); return l; });
+      l = l.slice(-TkRepetir.MAX); return ref.set({ lista: l, fecha: Date.now() }).then(function () { evs = l; leido = Date.now(); recordar(); return l; });
     });
   }
   var sacando = false;
@@ -462,24 +491,25 @@
     if (!(ini > 0)) { J().consejo(L('Elige el día y la hora.', 'Pick the day and time.')); return; }
     if (ini < Date.now() - 300000) { J().consejo(L('Esa hora ya pasó. Toca «Ahora» o elige otra.', 'That time has passed. Tap «Now» or pick another.')); return; }
     ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.horas * 3600000, mult: form.mult, extra: TIPOS[form.tipo].sinTabla || !extrasDe(form).l.length ? '' : (extrasDe(form).hasta === 3 ? '3|' : '') + extrasDe(form).l.join(','), gemas: TIPOS[form.tipo].sinTabla ? 0 : form.gemas };
-    if (form.tipo === 'ali' && MODOS_AL[form.modo] && form.modo) e.modo = form.modo; /* v13.80 */
-    var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n' + txtPremios(e) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
+    if (form.tipo === 'ali' && MODOS_AL[form.modo] && form.modo) e.modo = form.modo; /* v13.80 */ e.rep = repActivo() ? 1 : 0; /* v14.12 */
+    var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n' + txtPremios(e) + '\n' + (e.rep ? '🔁 ' + L('Se repite: al terminar sale otro al otro día (sin gemas).', 'Repeats: when it ends another comes out the next day (no gems).') : L('Solo una vez: no se repite.', 'Just once: does not repeat.')) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
     if (!window.confirm(txt)) return;
     sacando = true; J().consejo('⏳ ' + L('Sacando el torneo… espera un momento.', 'Releasing the tournament… please wait.')); /* v12.93 (dueño: «se tardó y no reaccionó y le volví a dar»): se ve que está trabajando */
-    guardarLista(function (l) { if (l.some(function (x) { return x.id === e.id; })) { J().consejo(L('Ya hay uno igual a esa hora.', 'There is already one at that time.')); return null; }
+    guardarLista(function (l) { l = TkRepetir.quitarCopias(l, e.tipo, Date.now()); /* v14.12: el nuevo toma el sitio de las repeticiones */ if (l.some(function (x) { return x.id === e.id; })) { J().consejo(L('Ya hay uno igual a esa hora.', 'There is already one at that time.')); return null; }
       /* v12.92 (dueño: salieron dos Liquidación a la vez por tocar dos veces): no se puede sacar uno del mismo tipo que coincida en fechas */
       var choca = l.filter(function (x) { return x.tipo === e.tipo && x.ini < e.fin && e.ini < x.fin; })[0];
       if (choca) { J().consejo('⚠️ ' + L('Ya hay un ' + nombre(choca) + ' en esas fechas (' + fecha(choca.ini) + ' → ' + fecha(choca.fin) + '). Quítalo primero o elige otras fechas.', 'There is already a ' + nombre(choca) + ' on those dates. Remove it first or pick other dates.')); return null; }
-      if (l.length >= 20) { J().consejo(L('Hay 20 torneos en la lista. Espera a que terminen.', 'There are 20 tournaments listed. Wait for them to finish.')); return null; } return l.concat([e]); })
+      if (l.length >= TkRepetir.MAX) { J().consejo(L('Hay demasiados torneos en la lista. Espera a que terminen.', 'There are too many tournaments listed. Wait for them to finish.')); return null; } l = l.concat([e]); return TkRepetir.completar(l, Date.now()) || l; })
       .then(function (l) { sacando = false; if (!l) return; J().sonar('listo'); J().consejo('🏆 ' + L('¡Torneo sacado!', 'Tournament released!')); avisar(); pintarDueno(); })
       .catch(function (x) { sacando = false; J().consejo('⚠️ ' + L('No se pudo guardar: ', 'Could not save: ') + (x && x.message || x)); });
   }
   function cancelar(id) {
     var e = evs.filter(function (x) { return x.id === id; })[0]; if (!e) return;
+    var rep = TkRepetir.libre(e, Date.now()); /* v14.12: quitar una repetición = que ya no se repita */
     var yaEmpezo = e.ini <= Date.now(); /* v12.92: también se puede quitar uno en marcha (avisando) */
-    if (!window.confirm(L('¿Quitar ', 'Remove ') + nombre(e) + ' (' + fecha(e.ini) + ')?' + (yaEmpezo ? L('\n\nYa empezó: desaparece de Clasificación, los puntos que lleven no cuentan y no habrá premios de este torneo.', '\n\nIt already started: it disappears from Ranking, points do not count and there will be no prizes.') : ''))) return;
+    if (!window.confirm(L('¿Quitar ', 'Remove ') + nombre(e) + ' (' + fecha(e.ini) + ')?' + (yaEmpezo ? L('\n\nYa empezó: desaparece de Clasificación, los puntos que lleven no cuentan y no habrá premios de este torneo.', '\n\nIt already started: it disappears from Ranking, points do not count and there will be no prizes.') : '') + (rep ? L('\n\nEs una repetición: si la quitas, este torneo deja de repetirse.', '\n\nThis is a repeat: if you remove it, this tournament stops repeating.') : ''))) return;
     J().consejo('⏳ ' + L('Quitando… espera un momento.', 'Removing… please wait.'));
-    guardarLista(function (l) { return l.filter(function (q) { return q.id !== id; }); })
+    guardarLista(function (l) { if (rep) l = TkRepetir.parar(l, e.tipo, Date.now()); return l.filter(function (q) { return q.id !== id; }); })
       .then(function (l) { if (l) { J().consejo(L('Quitado.', 'Removed.')); pintarDueno(); } })
       .catch(function (x) { J().consejo('⚠️ ' + (x && x.message || x)); });
   }
@@ -511,6 +541,8 @@
     else if (a === 'rec-otra') { var mi = parseFloat(String((document.getElementById('tkev-rec') || {}).value || '').replace(',', '.'));
       if (!(mi >= 0.5 && mi <= 50)) { J().consejo(L('Escribe los millones, de 0,5 a 50. Por ejemplo: 7,5', 'Type the millions, from 0.5 to 50. For example: 7.5')); return; }
       ponerRec(form.rec || 'todos', mi * 2); guardarIni(); pintarDueno(); }
+    else if (a === 'rep') { form.rep = b.getAttribute('data-r') === '1' ? 1 : 0; guardarIni(); repintarDueno(); } /* v14.12 */
+    else if (a === 'rep-tipo') cambiarRep(b.getAttribute('data-t'));
     else if (a === 'ahora') { form.ini = Date.now(); pintarDueno(); }
     else if (a === 'sacar') sacar();
     else if (a === 'premiosjuegos') { if (J().abrirPremiosJuegos) J().abrirPremiosJuegos(); }
@@ -530,6 +562,7 @@
     '.tkev-item button{min-height:38px;padding:0 10px;border-radius:8px;border:2px solid #a33;background:#5a1414;color:#fff;font-weight:700}' +
     '.tkev-recs button{flex:1 1 0;min-width:56px;padding:6px 2px}.tkev-recs button i img{display:block;width:30px;height:30px;object-fit:contain}.tkev-recs button b{font-size:13px}.tkev-cant button{flex:1 1 18%;min-width:54px}' +
     '.tkev-gmat button{flex:1 1 30%;font-size:12px;padding:4px}.tkev-mats{max-height:330px;overflow-y:auto;-webkit-overflow-scrolling:touch}.tkev-mats button{flex:1 1 30%;min-width:92px;padding:6px 3px;font-size:12px}.tkev-mats button i img{display:block;width:34px;height:34px;object-fit:contain}.tkev-mats button.eleg{outline:3px solid #fff;outline-offset:-3px}' +
+    '.tkev-rep.tkev-item{flex-wrap:nowrap}.tkev-rep.tkev-item>span{flex:1 1 auto;display:block}.tkev-rep.tkev-item button{border-color:#8a5a17;background:#3a2610;color:#f5e6c8;flex:0 0 auto}.tkev-rep.tkev-item button.si{border-color:#2f7a3a;background:#1c5a2a;color:#fff}' +
     '#tkev-dueno .carta>b{display:block;margin-top:6px}.tkev-premios{margin:6px 0}';
   function css() { if (document.getElementById('tkev-css')) return; var s = document.createElement('style'); s.id = 'tkev-css'; s.textContent = CSS; document.head.appendChild(s); }
   css();
