@@ -5708,7 +5708,7 @@
     if (!p || !p.emblemas) return p; p = JSON.parse(JSON.stringify(p)); var k = emblemaPara();
     if (k) { p.cab = p.cab || {}; p.cab[k] = (p.cab[k] || 0) + p.emblemas; } delete p.emblemas; return p;
   }
-  function itemsEspecial(p) { var it = []; Object.keys(p.objs || {}).forEach(function (k) { if (OBJETOS[k]) it.push({ ico: OBJETOS[k].icono, n: p.objs[k], nom: N(k) }); }); /* v11.50 */ if (p.reliquia) it.push({ ico: '🧩', n: p.reliquia, nom: N('frag_reliquia') }); Object.keys(cabPremio(p.cab)).forEach(function (k) { if (OBJETOS[k]) it.push({ ico: OBJETOS[k].icono, n: p.cab[k], nom: N(k) }); }); /* v10.64 */ Object.keys(p.insigs || {}).forEach(function (k) { it.push({ ico: '🎖️', n: p.insigs[k], nom: N('insig_' + k) }); }); return it; }
+  function itemsEspecial(p) { var it = []; Object.keys(p.objs || {}).forEach(function (k) { if (OBJETOS[k]) it.push({ ico: OBJETOS[k].icono, n: p.objs[k], nom: N(k) }); }); /* v11.50 */ if (p.reliquia) it.push({ ico: '🧩', n: p.reliquia, nom: N('frag_reliquia') }); Object.keys(p.frags || {}).forEach(function (h) { if (HEROE[h]) it.push({ ico: '🧩', n: p.frags[h], nom: L('Fragmentos de ', 'Fragments of ') + NH(h) }); }); /* v14.10 */ Object.keys(cabPremio(p.cab)).forEach(function (k) { if (OBJETOS[k]) it.push({ ico: OBJETOS[k].icono, n: p.cab[k], nom: N(k) }); }); /* v10.64 */ Object.keys(p.insigs || {}).forEach(function (k) { it.push({ ico: '🎖️', n: p.insigs[k], nom: N('insig_' + k) }); }); return it; }
   function avisoEdificioTropa(tipo) { return faltaTropa(tipo) || ''; }
   // recursos que el almacén protege de los saqueos
   // v7.31: el almacén protege un PORCENTAJE de cada recurso: 5 % por nivel (nivel 16 = 80 %). Con varios almacenes cuenta el de más nivel.
@@ -7958,6 +7958,7 @@
     if (p.botellas) h += caja('<i>🧪</i>', '×' + p.botellas, N('botella'));
     if (p.templado && OBJETOS.piedra_templado) h += caja('<i>' + OBJETOS.piedra_templado.icono + '</i>', '×' + p.templado, N('piedra_templado'));
     if (p.reliquia) h += caja('<i>🧩</i>', '×' + formatoNumero(p.reliquia), N('frag_reliquia'));
+    Object.keys(p.frags || {}).forEach(function (k) { if (HEROE[k]) h += caja(RETRATOS_IMG['h_' + k] ? IMG(RETRATOS_IMG['h_' + k]) : '<i>🧩</i>', '🧩 ×' + formatoNumero(p.frags[k]), L('Fragmentos de ', 'Fragments of ') + NH(k)); }); /* v14.10 */
     if (p.insignias) h += caja('<i>🎖️</i>', '×' + p.insignias, L('Insignias de tropa especial', 'Special troop badges'));
     if (p.piezas) h += caja(IMG('q_pechera_sol'), '×' + p.piezas, L('Pieza de armadura mítica', 'Mythic armor piece'));
     if (p.caballero) h += caja(IMG('k_1'), '×' + p.caballero, L('Caballero listo', 'Ready knight')); /* v13.93 */
@@ -10587,7 +10588,7 @@
         '<div class="el-fila"><span class="el-ico">👑<small>' + L('Máximo', 'Max') + '</small></span><p>' + L('Sube el nivel máximo hasta el nivel ' + nuevoTope + '.', 'Raises the max level to ' + nuevoTope + '.') + '<br>' + L('Sube la habilidad máxima hasta el nivel ' + Math.min(HAB_MAX, e.estrellas + 1) + '.', 'Raises the max skill to level ' + Math.min(HAB_MAX, e.estrellas + 1) + '.') + '</p></div>' +
         '<div class="el-fila"><span class="el-ico">⚡<small>' + L('Habilidades', 'Skills') + '</small></span><p>' + (e.estrellas === 1 ? L('Abre su Talento.', 'Unlocks its Talent.') : L('Su Talento sube un nivel.', 'Its Talent goes up a level.')) + '</p></div>') + '</div>' +
       (max ? '' : '<div class="el-sec"><div class="el-cinta">' + L('Requisitos', 'Requirements') + '</div>' +
-        '<div class="el-req"><span class="el-med">' + fotoHTML('h_' + id, '🦸') + '<i>🧩</i>' + (okF ? '<b class="el-ok">✓</b>' : '') + '</span><div><small>' + L('Fragmentos de ', 'Fragments of ') + NH(id) + '</small><em class="' + (okF ? '' : 'falta') + '">' + L('Tienes: ', 'You have: ') + e.frag + '/' + nf + '</em><p>' + L('Se ganan jugando: campaña, cofres y Azar.', 'Earned by playing: campaign, chests and Lucky draw.') + '</p></div></div>' +
+        '<div class="el-req"><span class="el-med">' + fotoHTML('h_' + id, '🦸') + '<i>🧩</i>' + (okF ? '<b class="el-ok">✓</b>' : '') + '</span><div><small>' + L('Fragmentos de ', 'Fragments of ') + NH(id) + '</small><em class="' + (okF ? '' : 'falta') + '">' + L('Tienes: ', 'You have: ') + e.frag + '/' + nf + '</em><p>' + L('Se ganan jugando: campaña, cofres, Azar y torneos especiales.', 'Earned by playing: campaign, chests, Lucky draw and special tournaments.') + '</p></div></div>' +
         '<div class="el-req"><span class="el-med">⭐' + (okN ? '<b class="el-ok">✓</b>' : '') + '</span><div><small>' + L('Nivel del héroe', 'Hero level') + '</small><em class="' + (okN ? '' : 'falta') + '">' + L('Tienes: ', 'You have: ') + e.nivel + '/' + tope + '</em><p>' + L('Llévalo a su nivel máximo con libros de experiencia.', 'Take it to its max level with experience books.') + '</p></div></div></div>' +
         (ok ? '<button class="el-boton" data-el="si">' + L('Elevar', 'Raise') + '</button>' : '<p class="el-no">' + L('Aún no puedes elevar a este héroe.', 'You cannot raise this hero yet.') + '</p>')) + '</div>';
     document.body.appendChild(d);
@@ -12807,7 +12808,8 @@
     premioCorreo: function (t, de, cuerpo, items, dar, datos) { nuevoCorreo('correo', t, de, cuerpo); premioAlCorreo(items, dar, datos); }, /* v13.11 */
     premiosTX: PREMIOS_TX, premiosHTML: premiosHTML, sortear: sortearInsignias, itemsEspecial: itemsEspecial,
     objeto: function (k) { return OBJETOS[k] ? { ico: OBJETOS[k].icono, n: 1, nom: N(k) } : null; },
-    lanzado: function (k) { if (/^insig_/.test(k)) return tropasLanzadas.indexOf(k.slice(6)) >= 0; var s = { cofre_dragon: 'dragon', cofre_noel: 'noel', cofre_nieve: 'nieve' }[k]; return s ? armaduraLanzada(s) : objCabLanzado(k); }, /* v14.08: candado en «Sacar torneo» */
+    medallasPara: function (h) { return medallasPara(h); },
+    lanzado: function (k) { if (/^fh_/.test(k)) return lanzado(k.slice(3)); /* v14.10: fragmentos de héroe */ if (/^insig_/.test(k)) return tropasLanzadas.indexOf(k.slice(6)) >= 0; var s = { cofre_dragon: 'dragon', cofre_noel: 'noel', cofre_nieve: 'nieve' }[k]; return s ? armaduraLanzada(s) : objCabLanzado(k); }, /* v14.08: candado en «Sacar torneo» */
     recompensas: function (t, items, cb) { mostrarRecompensas(t, items, cb); },
     darPremio: function (p) { p = Object.assign({}, p);
       var nCab = (p.caballero || 0) + (p.cabsR || []).length; /* v13.95: también los caballeros elegidos; hace falta sitio para todos */
@@ -13133,6 +13135,8 @@
     if (p.botellas) estado.mochila.botella = (estado.mochila.botella || 0) + p.botellas; // v9.05: botellas de campaña
     if (p.objs) Object.keys(p.objs).forEach(function (k) { var q = Math.max(0, Math.floor(+p.objs[k] || 0)); if (OBJETOS[k] && q) estado.mochila[k] = (estado.mochila[k] || 0) + q; }); /* v11.50: cofres de recursos y aceleradores de los torneos */
     if (p.reliquia) estado.mochila.frag_reliquia = (estado.mochila.frag_reliquia || 0) + p.reliquia; /* v10.52 */
+    /* v14.10: fragmentos de un héroe (quien no lo tiene los junta como medallas hasta desbloquearlo) */
+    if (p.frags) Object.keys(p.frags).forEach(function (h) { var nf = Math.max(0, Math.min(5000, Math.floor(+p.frags[h] || 0))), rf = nf ? darMedallas(h, nf) : null; if (rf) consejoTemporal(textoMedallas(rf)); });
     if (p.cab) Object.keys(cabPremio(p.cab)).forEach(function (k) { if (OBJETOS[k]) estado.mochila[k] = (estado.mochila[k] || 0) + p.cab[k]; }); /* v10.64 */
     if (p.insigs) Object.keys(p.insigs).forEach(function (k) { estado.mochila['insig_' + k] = (estado.mochila['insig_' + k] || 0) + p.insigs[k]; });
     // v8.19: las tropas de premio (torneos, cofres, misiones) van a tu reserva: nunca se pierden aunque estés en el Mundo o el cuartel esté lleno
