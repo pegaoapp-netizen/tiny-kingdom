@@ -24,7 +24,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://brotherkingdom.com/">
 <meta name="theme-color" content="#120a05">
-<link rel="preload" as="image" href="iconos/ui/portada.jpg?v=893" fetchpriority="high">
+<link rel="preload" as="image" href="iconos/ui/portada.jpg?v=893" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="iconos/web/portada_ancha.jpg?v=1416" media="(min-aspect-ratio: 1001/1000)" fetchpriority="high">
 <link rel="stylesheet" href="web/sitio.css?v=1">
 <link rel="icon" href="iconos/icono-192.png">
 <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
@@ -88,6 +89,19 @@ footer a { color: #cbb58a; }
 .mas-nov { display: block; margin: 16px auto 0; background: transparent; border: 1px solid var(--borde); color: var(--suave); border-radius: 20px; padding: 8px 18px; font: 700 14px system-ui, sans-serif; cursor: pointer; }
 .mas-nov[hidden] { display: none; }
 
+.novedades li { grid-template-columns: 40px 1fr; gap: 2px 12px; }
+.novedades .nov-ico { grid-row: span 2; align-self: center; font-size: 28px; text-align: center; }
+.novedades .nov-tit { font: 800 17px Georgia, serif; color: #ffe6a6; }
+.novedades .txt { color: var(--suave); }
+.te-invitaron { display: inline-block; margin: 0 0 14px; padding: 10px 18px; border-radius: 14px; background: #1f4a12; border: 2px solid #8fd06c; color: #fff; font: 700 16px/1.35 system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+.te-invitaron[hidden] { display: none; }
+/* v14.16: en la computadora (pantalla más ancha que alta) la portada ocupa todo el ancho, sin franjas negras */
+@media (min-aspect-ratio: 1001/1000) {
+  .portada { background: url(iconos/web/portada_ancha.jpg?v=1416) center top / cover no-repeat, #120a05; }
+  .portada::after { height: 100%; background: linear-gradient(180deg, transparent 52%, rgba(18,10,5,.78) 82%, var(--fondo) 100%); }
+  .portada .dentro { max-width: 720px; }
+  .portada p { font-size: 22px; }
+}
 .historia { padding-top: 40px; }
 .hist-caja { max-width: 640px; margin: 0 auto; padding: 18px 20px; border-radius: 16px; border: 1px solid var(--borde); background: linear-gradient(180deg, #2c1a0d, var(--tarjeta)); font-size: 17px; }
 .hist-caja p { margin: 0 0 10px; }
@@ -103,9 +117,10 @@ footer a { color: #cbb58a; }
   <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Brother Kingdom · Reinos del Caribe</h1>
   <div class="portada">
     <div class="dentro">
+      <div class="te-invitaron" id="te-invitaron" hidden>🤝 <span data-es>Un amigo te invitó: hay premio para los dos.</span><span data-en>A friend invited you: there is a prize for you both.</span></div>
       <p><span data-es>Levanta tu castillo, entrena tu ejército y conquista el Caribe.</span><span data-en>Raise your castle, train your army and conquer the Caribbean.</span></p>
       <a class="boton jugar" href="/?jugar=1">⚔️ <span data-es>Jugar gratis</span><span data-en>Play free</span></a>
-      <div class="nota"><span data-es>Se juega en el navegador, en el teléfono o en la computadora.</span><span data-en>Plays in your browser, on phone or computer.</span></div>
+      <div class="nota"><span data-es>Sin descargar nada y sin crear cuenta para empezar.</span><span data-en>Nothing to download, no account needed to start.</span></div>
     </div>
   </div>
 
@@ -169,7 +184,7 @@ footer a { color: #cbb58a; }
     <div class="envoltura">
       <h2><span data-es>Cómo se juega</span><span data-en>How to play</span></h2>
       <ol class="pasos">
-        <li><span data-es><b>Entra gratis.</b> Toca «Jugar gratis», crea tu cuenta y ponle nombre a tu reino.</span><span data-en><b>Join free.</b> Tap “Play free”, create your account and name your kingdom.</span></li>
+        <li><span data-es><b>Entra gratis.</b> Toca «Jugar gratis» y empieza al momento. Cuando quieras guardar tu reino, crea tu cuenta.</span><span data-en><b>Join free.</b> Tap “Play free” and start right away. Create your account when you want to save your kingdom.</span></li>
         <li><span data-es><b>Junta recursos.</b> Granjas, aserraderos, canteras y minas te dan comida, madera, piedra y hierro. Recoge tus campos seguido.</span><span data-en><b>Gather resources.</b> Farms, sawmills, quarries and mines give food, wood, stone and iron. Collect often.</span></li>
         <li><span data-es><b>Sube tu castillo.</b> Cada nivel abre edificios nuevos, más tropas y más villas.</span><span data-en><b>Level up your castle.</b> Every level unlocks new buildings, more troops and more villages.</span></li>
         <li><span data-es><b>Entrena y elige bien.</b> La infantería gana a la caballería, la caballería a los de distancia y los de distancia a la infantería. Pon un héroe al frente.</span><span data-en><b>Train and choose well.</b> Infantry beats cavalry, cavalry beats ranged, ranged beats infantry. Put a hero in front.</span></li>
@@ -181,10 +196,9 @@ footer a { color: #cbb58a; }
 
   <section id="novedades-sec">
     <div class="envoltura">
-      <h2><span data-es>Novedades</span><span data-en>News</span></h2>
-      <p class="intro"><span data-es>Lo último que le hemos puesto al juego.</span><span data-en>The latest updates to the game.</span></p>
+      <h2><span data-es>Lo nuevo en el reino</span><span data-en>New in the realm</span></h2>
+      <p class="intro"><span data-es>El juego crece cada semana.</span><span data-en>The game grows every week.</span></p>
       <ul class="novedades" id="novedades"></ul>
-      <button class="mas-nov" id="mas-nov" type="button" hidden><span data-es>Ver más</span><span data-en>Show more</span></button>
     </div>
   </section>
 
@@ -203,21 +217,20 @@ footer a { color: #cbb58a; }
   /* el idioma lo lleva web/sitio.js (botón EN/ES del menú); aquí solo se repintan las novedades */
   var idi = document.documentElement.lang === 'en' ? 'en' : 'es';
   document.addEventListener('bk-idioma', function (ev) { idi = ev.detail === 'en' ? 'en' : 'es'; pintarNov(); });
-  /* novedades: salen solas de la lista del juego (js/datos.js) */
-  var cuantas = 3; /* v8.98 (dueño): la lista larga estaba de más; solo las 3 últimas, sin números de versión */
-  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /* v14.16 (dueño): lo que lee un jugador nuevo, escrito A MANO: solo cosas que den ganas de jugar, nunca arreglos. Para cambiarlas edita DESTACADAS
+     (icono, título y texto en español e inglés). Antes salían solas de js/datos.js y lo primero que se leía era un error del cofre. */
+  var DESTACADAS = [
+    ['🏆', 'Torneos cada semana', 'Hay premio para todos los puestos, con fragmentos para hacer más fuerte a tu héroe.', 'Weekly tournaments', 'Every place wins a prize, with fragments to make your hero stronger.'],
+    ['🤝', 'Invita y ganen los dos', 'Cuando tu amigo haga crecer su castillo, los dos reciben premio en el Correo.', 'Invite and you both win', 'When your friend grows their castle, you both get a prize in your Mail.'],
+    ['🧱', 'Murallas gigantes', 'Ahora caben el triple de defensas: prepara tu reino para los ataques grandes.', 'Giant walls', 'They now hold three times the defenses: get your kingdom ready for big attacks.']
+  ];
   function pintarNov() {
-    var l = window.NOVEDADES_VER || [], ul = document.getElementById('novedades'), mb = document.getElementById('mas-nov');
-    if (!ul || !l.length) return;
-    ul.innerHTML = l.slice(0, cuantas).map(function (n) {
-      var f = '';
-      try { f = n[1] ? new Date(n[1] + 'T12:00:00').toLocaleDateString(idi === 'es' ? 'es' : 'en', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; } catch (e) { f = n[1] || ''; }
-      return '<li><span class="fecha">' + esc(f) + '</span><span class="txt">' + esc(idi === 'es' ? n[2] : (n[3] || n[2])) + '</span></li>';
-    }).join('');
-    mb.hidden = true;
+    var ul = document.getElementById('novedades'); if (!ul) return;
+    ul.innerHTML = DESTACADAS.map(function (n) { var e = idi === 'es' ? 1 : 3; return '<li><span class="nov-ico" aria-hidden="true">' + n[0] + '</span><b class="nov-tit">' + n[e] + '</b><span class="txt">' + n[e + 1] + '</span></li>'; }).join('');
   }
-  document.getElementById('mas-nov').addEventListener('click', function () { cuantas += 10; pintarNov(); });
-  var sd = document.createElement('script'); sd.src = 'js/datos.js?v=' + Math.floor(Date.now() / 600000); sd.onload = pintarNov; document.body.appendChild(sd);
+  pintarNov();
+  /* v14.16: quien llega con el enlace de un amigo lo ve arriba (el código lo guardó index.html en bk_inv) */
+  try { if (/^[A-Z0-9]{7}$/.test(localStorage.getItem('bk_inv') || '')) document.getElementById('te-invitaron').hidden = false; } catch (e) {}
   /* «Jugar» recuerda que ya entraste: lo hace web/sitio.js */
 })();
 </script>

@@ -13,7 +13,7 @@
   'use strict';
   var CLAVE = 'bk_servidor', ID_OK = /^(s0|reino-[1-9][0-9]{0,2})$/;
   /* lo que es del teléfono y no de la partida: se comparte entre servidores */
-  var GLOBALES = { tinykingdom_pref: 1, tinykingdom_dock: 1, tk_ayuda_cam: 1, tkc_ayuda: 1, tk_portada_n: 1, tinykingdom_novedades: 1, tk_dueno: 1, bk_servidor: 1, bk_srv_elegido: 1, bk_srv_info: 1, bk_inv: 1, bk_aparato: 1 };
+  var GLOBALES = { tinykingdom_pref: 1, tinykingdom_dock: 1, tk_ayuda_cam: 1, tkc_ayuda: 1, tk_portada_n: 1, tinykingdom_novedades: 1, tk_dueno: 1, bk_servidor: 1, bk_srv_elegido: 1, bk_srv_info: 1, bk_inv: 1, bk_aparato: 1, bk_idioma: 1 };
   var SP = window.Storage && Storage.prototype, ls = null;
   try { ls = window.localStorage; } catch (e) {}
   var gI = SP && SP.getItem, sI = SP && SP.setItem, rI = SP && SP.removeItem;
@@ -73,7 +73,7 @@
   }
   instalarFirestore();
 
-  function L(a, b) { try { return (window.__juego && __juego.idioma && __juego.idioma() === 'en') ? b : a; } catch (e) {} try { return JSON.parse(leer('tinykingdom_pref') || '{}').idioma === 'en' ? b : a; } catch (e) { return a; } }
+  function L(a, b) { try { return (window.__juego && __juego.idioma && __juego.idioma() === 'en') ? b : a; } catch (e) {} try { var i = JSON.parse(leer('tinykingdom_pref') || '{}').idioma || leer('bk_idioma') || ((navigator.language || '').toLowerCase().indexOf('es') === 0 ? 'es' : 'en'); return i === 'en' ? b : a; } catch (e) { return a; } }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   /* llamada a la función servidoresV2 */

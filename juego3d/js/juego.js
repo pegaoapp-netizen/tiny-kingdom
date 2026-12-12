@@ -88,7 +88,11 @@
     } catch (e) { return null; }
   }
   // El idioma y el sonido se recuerdan aunque no haya partida
-  (function () { var p = leerPref(); estado.idioma = p.idioma || 'es'; estado.sonido = p.sonido !== false; })();
+  (function () { var p = leerPref();
+    /* v14.16: un jugador nuevo ve el juego en el idioma de la página web (o de su teléfono). Donde ya se jugó sin elegir idioma sigue en español, como siempre */
+    if (!p.idioma) { var nuevoT = true, w = ''; try { for (var iq = 0; iq < localStorage.length; iq++) if ((localStorage.key(iq) || '').indexOf('tinykingdom_v1') >= 0) nuevoT = false; w = localStorage.getItem('bk_idioma') || ''; } catch (e) {}
+      if (nuevoT) p.idioma = w === 'es' || w === 'en' ? w : (navigator.language || '').toLowerCase().indexOf('es') === 0 ? 'es' : 'en'; }
+    estado.idioma = p.idioma || 'es'; estado.sonido = p.sonido !== false; })();
 
   function T(k, vars) {
     var s = (TEXTOS[estado.idioma] || TEXTOS.es)[k] || TEXTOS.es[k] || k;
@@ -1170,6 +1174,7 @@
   function mejorarCastillo() {
     var n = estado.castillo || 1;
     if (estado.obraCastillo || n >= CASTILLO_MAX) return;
+    if (window.TkEmpezar && TkEmpezar.frena(n + 1)) return; /* v14.16 */
     var fc = faltaObra('castillo', n + 1); if (fc) { consejoTemporal('🔒 ' + fc); sonar('error'); return; }
     var pendC = trabajosPendientes('castillo', n + 1); if (pendC.length) { avisoTrabajos(pendC); return; }
     if (colaLlena()) return; /* v12.85 */
@@ -8391,7 +8396,7 @@
   function hayGemas(g) { return estado.gemasInfinitas || estado.dueno || (estado.gemas || 0) >= g; }
   function construirYa(i, tipo) { var fqc = faltaObra(tipo, 1); if (fqc) { consejoTemporal('🔒 ' + fqc); sonar('error'); return; } /* v8.02 */  var g = gemasParaTerminar(EDIFICIOS[tipo].tiempo[0] * (1 - bono('obras')) / velObras()); if (!hayGemas(g)) { consejoTemporal(T('sin_gemas')); sonar('error'); return; } if (!pedirGemas(g)) return; construir(i, tipo); if (slots[i].obra) terminarConGemas('obra:' + i); }
   function mejorarYa(i) { var sq = slots[i], fqe = sq && sq.edificio ? faltaObra(sq.edificio.tipo, sq.edificio.nivel + 1) || (trabajosPendientes(sq.edificio.tipo, sq.edificio.nivel + 1).length ? L('Faltan trabajos', 'Tasks missing') : '') : ''; if (fqe) { consejoTemporal('🔒 ' + fqe); sonar('error'); return; } /* v8.02 */  var s = slots[i]; if (!s || !s.edificio) return; var g = gemasParaTerminar(EDIFICIOS[s.edificio.tipo].tiempo[s.edificio.nivel] * (1 - bono('obras')) / velObras()); if (!hayGemas(g)) { consejoTemporal(T('sin_gemas')); sonar('error'); return; } if (!pedirGemas(g)) return; mejorar(i); if (slots[i].obra) terminarConGemas('obra:' + i); }
-  function castilloYa() { var nq = (estado.castillo || 1) + 1, fq = faltaObra('castillo', nq) || (trabajosPendientes('castillo', nq).length ? L('Faltan trabajos', 'Tasks missing') : ''); if (fq) { consejoTemporal('🔒 ' + fq); sonar('error'); return; } /* v8.02 */  var n = estado.castillo || 1, g = gemasParaTerminar(tiempoCastillo(n + 1) / velObras()); if (!hayGemas(g)) { consejoTemporal(T('sin_gemas')); sonar('error'); return; } if (!pedirGemas(g)) return; mejorarCastillo(); if (estado.obraCastillo) terminarConGemas('castillo'); }
+  function castilloYa() { if (window.TkEmpezar && !estado.obraCastillo && TkEmpezar.frena((estado.castillo || 1) + 1)) return; /* v14.16 */ var nq = (estado.castillo || 1) + 1, fq = faltaObra('castillo', nq) || (trabajosPendientes('castillo', nq).length ? L('Faltan trabajos', 'Tasks missing') : ''); if (fq) { consejoTemporal('🔒 ' + fq); sonar('error'); return; } /* v8.02 */  var n = estado.castillo || 1, g = gemasParaTerminar(tiempoCastillo(n + 1) / velObras()); if (!hayGemas(g)) { consejoTemporal(T('sin_gemas')); sonar('error'); return; } if (!pedirGemas(g)) return; mejorarCastillo(); if (estado.obraCastillo) terminarConGemas('castillo'); }
   // detalle de un edificio antes de construirlo (desde la lista de Construir)
   var tipoAConstruir = null;
   function abrirDetalleConstruir(tipo) {
@@ -12807,6 +12812,13 @@
   }
   setTimeout(regaloBotellas, 12000); setInterval(regaloBotellas, 600000);
   // v12.72: puente de los TORNEOS QUE SACA EL DUEÑO (js/tk-eventos.js). Nunca da gemas.
+  /* v14.16: puente de la entrada de jugadores nuevos (js/tk-empezar.js) */
+  window.__tkEmp = {
+    L: L, preguntar: confirmarJuego, castillo: castilloPrincipal, hayReino: function () { return !!cargar(); },
+    sinCuenta: function () { return !!(window.Cuentas && Cuentas.disponible() && !Cuentas.usuario()); },
+    tranquilo: function () { return !enMenu && !oleadaActiva && !enBatallaVista() && !modoColocar && !panelActual && !$('confirmar-juego') && !$('recompensas') && !$('cofre-bienvenida') && !$('tk-historia') && !$('nivel-nuevo'); },
+    crear: function () { guardar(); modoInvitado = false; guardarPreferencias(true); modoCrear = true; errorCuenta = ''; pantallaCuenta(); }
+  };
   /* v14.15: puente de «Invitar amigos» (js/tk-invitar.js) */
   window.__tkInv = {
     L: L, sonar: sonar, aviso: consejoTemporal, premios: function (p) { return premiosHTML(p); }, cuenta: hayCuenta,
@@ -15807,7 +15819,7 @@ function abrirCompensar() {
   var pantallaModo = 'inicio';
   function mostrarPantalla(logo, titulo, texto, botones, formulario) {
     enMenu = true;
-    $('pantalla').classList.remove('bk-login', 'bk-crear'); /* v8.98: el diseño nuevo solo en la pantalla de entrar */
+    $('pantalla').classList.remove('bk-login', 'bk-crear', 'bk-nuevo'); var hvQ = $('pantalla-hist'); if (hvQ) hvQ.remove(); /* v8.98: el diseño nuevo solo en la pantalla de entrar */
     $('pantalla-logo').textContent = logo;
     $('pantalla-titulo').textContent = titulo;
     $('pantalla-texto').textContent = texto;
@@ -15830,9 +15842,9 @@ function abrirCompensar() {
     /* v9.40 (dueño): la pantalla de «Cargando…» (la que se ve igual que la portada) espera a que el castillo esté puesto, como mucho 10 s */
     var pP = $('pantalla'); if (pP && pP.classList.contains('como-portada') && window.__castilloListo === false && !(ocultarPantalla.desde && Date.now() - ocultarPantalla.desde > 10000)) { ocultarPantalla.desde = ocultarPantalla.desde || Date.now(); clearTimeout(ocultarPantalla.tm); ocultarPantalla.tm = setTimeout(ocultarPantalla, 150); return; }
     ocultarPantalla.desde = 0;
-    $('pantalla').classList.remove('bk-login', 'bk-crear'); $('pantalla').classList.add('oculto'); enMenu = false; cambiarPausa(false); }
+    $('pantalla').classList.remove('bk-login', 'bk-crear', 'bk-nuevo'); $('pantalla').classList.add('oculto'); enMenu = false; cambiarPausa(false); }
 
-  var habiaUsuario = false, duenoPorCuenta = false, modoInvitado = !!leerPref().invitado, modoCrear = false, partidaNube = null, cargandoNube = false, errorCuenta = '';
+  var habiaUsuario = false, duenoPorCuenta = false, modoInvitado = !!leerPref().invitado, modoCrear = false, modoEntrar = false, partidaNube = null, cargandoNube = false, errorCuenta = '';
   function botonIdioma() {
     return { texto: estado.idioma === 'es' ? 'English' : 'Español', clase: 'morado', accion: function () {
       estado.idioma = estado.idioma === 'es' ? 'en' : 'es'; guardarPreferencias(); aplicarIdioma();
@@ -15940,21 +15952,28 @@ function abrirCompensar() {
       campoBK('campo-clave', T('contrasena'), icoC, 'type="password" autocomplete="' + (modoCrear ? 'new-password' : 'current-password') + '" placeholder="' + L('Ingresa tu contraseña', 'Enter your password') + '"', true) +
       (modoCrear ? campoBK('campo-clave2', T('repetir'), icoC, 'type="password" autocomplete="new-password" placeholder="' + T('repetir') + '"', true) : '') +
       '<p class="nota aviso-rojo" id="error-cuenta">' + escaparHTML(errorCuenta) + '</p>';
-    if (window.TKHistoria) f = TKHistoria.cortaHTML(estado.idioma) + f; /* v11.08 (dueño): la historia corta de los tres hermanos en la portada */
-    var botones = modoCrear ? [
+    var nuevoAqui = !modoCrear && !modoEntrar && window.TkEmpezar && !TkEmpezar.huboCuenta(); /* v14.16: primera vez en este teléfono */
+    if (nuevoAqui) f = TkEmpezar.formulario(); else if (modoCrear && window.TkEmpezar) { TkEmpezar.css(); f = TkEmpezar.cartaInv() + f; }
+    var botones = nuevoAqui ? [
+      { texto: '⚔️ ' + (cargar() ? L('Seguir mi reino', 'Continue my kingdom') : L('Empezar ahora', 'Start now')), clase: 'naranja', accion: function () { modoInvitado = true; errorCuenta = ''; guardarPreferencias(); pantallaInicio(); } },
+      { texto: L('Crear cuenta', 'Create account'), clase: 'morado', accion: function () { modoCrear = true; errorCuenta = ''; pantallaCuenta(); } },
+      { texto: T('tengo_cuenta'), clase: 'morado', accion: function () { modoEntrar = true; errorCuenta = ''; pantallaCuenta(); } }
+    ] : modoCrear ? [
       { texto: T('crear_cuenta'), clase: 'naranja', accion: function () { enviarCuenta(true); } },
-      { texto: T('tengo_cuenta'), clase: 'morado', accion: function () { modoCrear = false; errorCuenta = ''; pantallaCuenta(); } }
+      { texto: T('tengo_cuenta'), clase: 'morado', accion: function () { modoCrear = false; modoEntrar = true; errorCuenta = ''; pantallaCuenta(); } }
     ] : [
       { texto: T('entrar_btn'), accion: function () { enviarCuenta(false); } },
       { texto: T('crear_cuenta'), clase: 'naranja', accion: function () { modoCrear = true; errorCuenta = ''; pantallaCuenta(); } }
     ];
-    botones.push({ texto: T('invitado'), clase: 'morado', accion: function () { modoInvitado = true; errorCuenta = ''; guardarPreferencias(); pantallaInicio(); } });
+    if (!nuevoAqui) botones.push({ texto: T('invitado'), clase: 'morado', accion: function () { modoInvitado = true; errorCuenta = ''; guardarPreferencias(); pantallaInicio(); } });
     botones.push(botonIdioma());
     mostrarPantalla('🏰', NOMBRE_JUEGO, modoCrear ? T('crear_txt') : T('login_txt'), botones, f);
     try { /* v8.98: diseño nuevo de la pantalla de entrar */
-      var PB = $('pantalla'); PB.classList.add('bk-login'); PB.classList.toggle('bk-crear', !!modoCrear);
+      var PB = $('pantalla'); PB.classList.add('bk-login'); PB.classList.toggle('bk-nuevo', !!nuevoAqui);
+      /* v11.08 (dueño): la historia corta de los tres hermanos en la portada · v14.16: va DEBAJO de los botones, para que entrar y crear cuenta se vean sin bajar */
+      var hv = $('pantalla-hist'); if (hv) hv.remove(); if (window.TKHistoria) { hv = document.createElement('div'); hv.id = 'pantalla-hist'; hv.className = 'emp-hist'; hv.innerHTML = TKHistoria.cortaHTML(estado.idioma); $('pantalla-botones').parentNode.appendChild(hv); } PB.classList.toggle('bk-crear', !!modoCrear);
       $('pantalla-logo').innerHTML = '<img src="iconos/web/escudo_sol.webp" alt="">';
-      $('pantalla-titulo').textContent = modoCrear ? L('Crear cuenta', 'Create account') : L('Iniciar sesión', 'Sign in');
+      $('pantalla-titulo').textContent = nuevoAqui ? (cargar() ? L('Tu reino te espera', 'Your kingdom awaits') : L('Tu reino empieza hoy', 'Your kingdom starts today')) : modoCrear ? L('Crear cuenta', 'Create account') : L('Iniciar sesión', 'Sign in');
       var bts = $('pantalla-botones').children; if (bts.length) { bts[0].classList.add('bk-prin'); bts[bts.length - 1].classList.add('bk-idioma'); }
       Array.prototype.forEach.call(PB.querySelectorAll('.bk-ojo'), function (o) { o.addEventListener('click', function () { var i = o.parentNode.querySelector('input'); if (!i) return; var ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; o.classList.toggle('activo', ver); }); });
     } catch (e) {}
