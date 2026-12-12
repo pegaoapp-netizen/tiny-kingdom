@@ -142,5 +142,5 @@
     });
     cargar();
   }
-  window.TkSeguridad = { puesto: puesto, pedir: pedir, guardar: guardar, enviar: enviar, puntos: puntos, donar: donar, hora: hora, panel: panel, modo: function () { return modo; }, _reiniciar: function () { v = null; modo = null; tBien = 0; } };
+  window.TkSeguridad = { llamar: llamar, puesto: puesto, pedir: pedir, guardar: guardar, enviar: enviar, puntos: puntos, donar: donar, hora: hora, panel: panel, modo: function () { return modo; }, _reiniciar: function () { v = null; modo = null; tBien = 0; } };
 })();

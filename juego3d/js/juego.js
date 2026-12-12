@@ -3005,7 +3005,7 @@
     [['btn-misiones', '📜', L('Misiones', 'Quests'), 'badge-misiones'], ['btn-buzon', '📬', L('Correo', 'Mail'), 'badge-buzon'],
       ['mg-entrenar', '⚔️', L('Cuartel', 'Barracks')], ['mg-reunion', '🚩', L('Punto de reunión', 'Rally point')], /* v9.59 */
       ['mg-azar', '🎲', L('Azar', 'Lucky')], ['mg-reliquia', '🏺', L('Reliquia', 'Relic')],
-      ['mg-investigar', '📚', L('Investigación', 'Research')], ['btn-ranking', '🏆', L('Clasificación', 'Ranking')], ['btn-ajustes', '⚙️', L('Ajustes', 'Settings')], ['mg-publicar', '📣', L('Publicar', 'Share')], ['mg-equipo', '🛡️', L('Equipo', 'Gear')], ['mg-soporte', '🛟', L('Soporte', 'Support')]].concat(esCuentaDueno() ? [['mg-compensar', '📨', L('Compensación', 'Compensation')], ['mg-eventos', '🏆', L('Sacar torneo', 'Release tournament')] /* v12.72 */, ['mg-lanzar', '🏘️', L('Lanzar villas, héroes y armaduras', 'Release villages, heroes & armor')]] : (esCuentaSocio() || esEquipoSoporte()) ? [['mg-compensar', '📨', L('Compensación', 'Compensation')]] : []) /* v9.63: los socios fundadores también compensan */
+      ['mg-investigar', '📚', L('Investigación', 'Research')], ['btn-ranking', '🏆', L('Clasificación', 'Ranking')], ['btn-ajustes', '⚙️', L('Ajustes', 'Settings')], ['mg-publicar', '📣', L('Invitar', 'Invite')], ['mg-equipo', '🛡️', L('Equipo', 'Gear')], ['mg-soporte', '🛟', L('Soporte', 'Support')]].concat(esCuentaDueno() ? [['mg-compensar', '📨', L('Compensación', 'Compensation')], ['mg-eventos', '🏆', L('Sacar torneo', 'Release tournament')] /* v12.72 */, ['mg-lanzar', '🏘️', L('Lanzar villas, héroes y armaduras', 'Release villages, heroes & armor')]] : (esCuentaSocio() || esEquipoSoporte()) ? [['mg-compensar', '📨', L('Compensación', 'Compensation')]] : []) /* v9.63: los socios fundadores también compensan */
       .forEach(function (q) { var bd = q[3] ? $(q[3]) : null, io = MENU_IMG[q[0]] ? '<img class="mg-img" src="iconos/ui/' + MENU_IMG[q[0]] + '.webp" alt="">' : (window.ICONOS_ORO && ICONOS_ORO[ICONO_MENU[q[0]]]); items.push({ id: q[0], ico: io ? io : q[1].indexOf('img:') === 0 ? '<img class="mg-img" src="iconos/ui/' + q[1].slice(4) + '.webp" alt="">' : '<span class="mg-emoji">' + q[1] + '</span>', txt: q[2], n: bd ? bd.textContent : '' }); });
     m.innerHTML = '<div class="mg-cab"><b>' + L('Menú', 'Menu') + '</b><button id="mg-cerrar" aria-label="Cerrar">▼</button></div><div class="mg-rejilla">' + items.map(function (it) {
       return '<button class="mg-item" data-mg="' + it.id + '"><span class="mg-ico">' + it.ico + (it.n ? '<span class="mg-n">' + escaparHTML(it.n) + '</span>' : '') /* v9.62: el número va pegado arriba de su botón */ + '</span><span class="mg-txt">' + escaparHTML(it.txt) + '</span></button>';
@@ -12807,6 +12807,15 @@
   }
   setTimeout(regaloBotellas, 12000); setInterval(regaloBotellas, 600000);
   // v12.72: puente de los TORNEOS QUE SACA EL DUEÑO (js/tk-eventos.js). Nunca da gemas.
+  /* v14.15: puente de «Invitar amigos» (js/tk-invitar.js) */
+  window.__tkInv = {
+    L: L, sonar: sonar, aviso: consejoTemporal, premios: function (p) { return premiosHTML(p); }, cuenta: hayCuenta,
+    listo: function () { return !enMenu && !!(estado && estado.mochila) && !!(Cuentas.nubeLeida && Cuentas.nubeLeida()); }, uid: function () { return Cuentas.usuario().uid; }, castillo: castilloPrincipal,
+    abrir: function (t, h) { abrirPanel(t, h, { tipo: 'invitar' }); }, abierto: function () { return !!(panelActual && panelActual.tipo === 'invitar' && !$('panel').classList.contains('oculto')); }, pintar: function (h) { $('panel-cuerpo').innerHTML = h; },
+    mirarCorreo: function () { revisarCompensaciones(); },
+    copiar: function (url, txt) { var mal = function () { consejoTemporal(L('Comparte esta dirección: ', 'Share this address: ') + url.replace('https://', '')); }; try { navigator.clipboard.writeText(txt + ' ' + url).then(function () { consejoTemporal(L('Enlace copiado: compártelo con tus amigos.', 'Link copied: share it with your friends.')); }, mal); } catch (e) { mal(); } },
+    compartir: function (url, txt) { if (navigator.share) navigator.share({ title: 'Brother Kingdom', text: txt, url: url }).catch(function () {}); else this.copiar(url, txt); }
+  };
   window.__tkEv = {
     L: L, sonar: sonar, consejo: consejoTemporal, num: formatoNumero, fmtLargo: fmtLargo, nombreAl: htmlNombreAl, informe: htmlInforme,
     listo: function () { return !enMenu && !!(estado && estado.mochila); },
@@ -13516,15 +13525,16 @@
   function revisarCompensaciones() {
     if (!hayCuenta() || !Cuentas.misCompensaciones) return;
     Cuentas.misCompensaciones().then(function (l) {
-      var vistas = estado.compVistas || (estado.compVistas = {}), hubo = false;
+      var vistas = estado.compVistas || (estado.compVistas = {}), hubo = false, soloInv = 0, otras = 0;
       l.sort(function (a, b) { return a.fecha - b.fecha; }).forEach(function (c) {
         if (!vistas[c.id] && esCompDeAntes(c)) { vistas[c.id] = 1; return; } /* v12.40 */
         if (vistas[c.id] || (c.vence && c.vence < Date.now())) return; vistas[c.id] = 1; hubo = true;
         if (window.TkSeguridad && TkSeguridad.pedir) TkSeguridad.pedir({ accion: 'compensacion', id: c.id }).catch(function () {}); /* mejora-seguridad: el servidor apunta lo que llega */
-        nuevoCorreo('sistema', '🎁 ' + String(c.titulo || L('Compensación', 'Compensation')).slice(0, 80), c.deNombre || 'Brother Kingdom', '<p>' + escaparHTML(c.texto || '') + '</p>', c.premio || {}, (function () { var ex = { comp: true, vence: Math.min(c.vence || Infinity, Date.now() + 10 * 86400000) }, ig = (String(c.titulo || '') + ' ' + String(c.texto || '')).match(/instagram\.com\/([A-Za-z0-9_.]{1,30})/i); if (ig) ex.ig = ig[1]; return ex; /* v11.93: también si el enlace va en el título */ })()); /* v11.70: con enlace de Instagram, primero se abre el perfil */
+        if (c.inv) soloInv++; else otras++; var enC = estado.idioma === 'en'; /* v14.15: premios por invitar, en el idioma del jugador */
+        nuevoCorreo('sistema', '🎁 ' + String((enC && c.tituloEn) || c.titulo || L('Compensación', 'Compensation')).slice(0, 80), c.deNombre || 'Brother Kingdom', '<p>' + escaparHTML((enC && c.textoEn) || c.texto || '') + '</p>', c.premio || {}, (function () { var ex = { comp: true, vence: Math.min(c.vence || Infinity, Date.now() + 10 * 86400000) }, ig = (String(c.titulo || '') + ' ' + String(c.texto || '')).match(/instagram\.com\/([A-Za-z0-9_.]{1,30})/i); if (ig) ex.ig = ig[1]; return ex; /* v11.93: también si el enlace va en el título */ })()); /* v11.70: con enlace de Instagram, primero se abre el perfil */
       });
       var ks = Object.keys(vistas); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(function (k) { delete vistas[k]; });
-      if (hubo) { guardar(true); sonar('moneda'); consejoTemporal('📨 ' + L('Te llegó una compensación al Correo.', 'You got a compensation in your Mail.')); }
+      if (hubo) { guardar(true); sonar('moneda'); consejoTemporal('📨 ' + (soloInv && !otras ? L('Te llegó un premio por invitar al Correo.', 'An invitation prize arrived in your Mail.') : L('Te llegó una compensación al Correo.', 'You got a compensation in your Mail.'))); }
     }).catch(function () {});
   }
   setTimeout(revisarCompensaciones, 15000); setInterval(function () { if (!enMenu) revisarCompensaciones(); }, 180000);
@@ -15629,7 +15639,7 @@ function abrirCompensar() {
     if (id === 'mg-entrenar') { sonar('click'); var sc = edificiosDe('cuartel')[0]; if (!sc) { consejoTemporal(L('Primero construye un Cuartel.', 'Build a Barracks first.')); return; } pestCuartel = 'entrenar'; tropaDetalle = null; slotElegido = sc.i; abrirPanelEdificio(sc.i); return; }
     if (id === 'mg-reunion') { sonar('click'); var sr = edificiosDe('relevo')[0]; if (!sr) { consejoTemporal(L('Primero construye un Punto de reunión.', 'Build a Rally point first.')); return; } slotElegido = sr.i; abrirReunion(sr.i, 'tropas'); return; } /* v9.59 */
     if (id === 'mg-equipo') { sonar('click'); pestHerreria = 'equipo'; abrirPanelHerreria(); return; } /* v9.57 (dueño): Equipo abre la Herrería › Equipo (todas tus piezas por tipo) */
-    if (id === 'mg-publicar') { sonar('click'); var urlJ = 'https://brotherkingdom.com/', txtJ = L('🏰 ¡Juega conmigo a Brother Kingdom! Es gratis y se juega desde el teléfono, sin descargar nada.', '🏰 Play Brother Kingdom with me! It is free and runs on your phone, nothing to download.'); /* v14.14: la dirección buena */ if (navigator.share) navigator.share({ title: 'Brother Kingdom', text: txtJ, url: urlJ }).catch(function () {}); else { var malC = function () { consejoTemporal(L('Comparte esta dirección: ', 'Share this address: ') + 'brotherkingdom.com'); }; try { navigator.clipboard.writeText(txtJ + ' ' + urlJ).then(function () { consejoTemporal(L('Enlace copiado: compártelo con tus amigos.', 'Link copied: share it with your friends.')); }, malC); } catch (e) { malC(); } } return; }
+    if (id === 'mg-publicar') { sonar('click'); if (window.TkInvitar) TkInvitar.abrir(); return; } /* v14.15: Invitar amigos (js/tk-invitar.js) */
     if (id === 'mg-ciudad') irAVista('ciudad'); else if (id === 'mg-campos') irAVista('campos'); else if (id === 'mg-investigar') { sonar('click'); abrirPanelInvestigacion(ramaInv); } else if (id === 'mg-procesos') { sonar('click'); abrirPanelVigia(); } else if ($(id)) $(id).click();
   });
   $('barra-acciones').addEventListener('click', function (ev) { var b = ev.target.closest('[data-ba]'); if (b) accionBarra(b.getAttribute('data-ba')); });

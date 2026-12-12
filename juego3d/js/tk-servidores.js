@@ -13,7 +13,7 @@
   'use strict';
   var CLAVE = 'bk_servidor', ID_OK = /^(s0|reino-[1-9][0-9]{0,2})$/;
   /* lo que es del teléfono y no de la partida: se comparte entre servidores */
-  var GLOBALES = { tinykingdom_pref: 1, tinykingdom_dock: 1, tk_ayuda_cam: 1, tkc_ayuda: 1, tk_portada_n: 1, tinykingdom_novedades: 1, tk_dueno: 1, bk_servidor: 1, bk_srv_elegido: 1, bk_srv_info: 1 };
+  var GLOBALES = { tinykingdom_pref: 1, tinykingdom_dock: 1, tk_ayuda_cam: 1, tkc_ayuda: 1, tk_portada_n: 1, tinykingdom_novedades: 1, tk_dueno: 1, bk_servidor: 1, bk_srv_elegido: 1, bk_srv_info: 1, bk_inv: 1, bk_aparato: 1 };
   var SP = window.Storage && Storage.prototype, ls = null;
   try { ls = window.localStorage; } catch (e) {}
   var gI = SP && SP.getItem, sI = SP && SP.setItem, rI = SP && SP.removeItem;
