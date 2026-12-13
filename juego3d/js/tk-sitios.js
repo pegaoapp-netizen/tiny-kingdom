@@ -7,16 +7,21 @@
 (function () {
   function db() { return window.firebase && firebase.apps && firebase.apps.length ? firebase.firestore() : null; }
   function uid() { try { var u = firebase.auth().currentUser; return u ? u.uid : null; } catch (e) { return null; } }
-  function id(x, y) { return Math.floor(x) + '_' + Math.floor(y); }
-  function dueno(x, y) { var d = db(); if (!d) return Promise.reject(new Error('sin nube')); return d.collection('sitios').doc(id(x, y)).get().then(function (s) { return s.exists ? s.data().uid : null; }); }
+  function id(x, y) { return 'm800_' + Math.floor(x) + '_' + Math.floor(y); } /* v14.19: coordenadas del mapa de 800 */
+  /* la misma casilla en el mapa de 300 (hoy el centro del de 800). Mientras su dueño no entre, su reserva vieja le guarda el sitio */
+  function idViejo(x, y) { var a = Math.floor(x) - 250, b = Math.floor(y) - 250; return a < 0 || b < 0 || a > 299 || b > 299 ? null : a + '_' + b; }
+  function leer(d, i) { return i ? d.collection('sitios').doc(i).get().then(function (s) { return s.exists ? s.data().uid : null; }) : Promise.resolve(null); }
+  function dueno(x, y) { var d = db(); if (!d) return Promise.reject(new Error('sin nube')); return leer(d, id(x, y)).then(function (u) { return u || leer(d, idViejo(x, y)); }); }
+  function quitar(d, i, yo) { return leer(d, i).then(function (u) { if (u && u === yo) return d.collection('sitios').doc(i).delete(); }).catch(function () {}); }
   function reservar(x, y, tipo) {
     var d = db(), yo = uid(); if (!d || !yo) return Promise.reject(new Error('sin cuenta'));
     var ref = d.collection('sitios').doc(id(x, y));
-    return d.runTransaction(function (t) {
-      return t.get(ref).then(function (s) { if (s.exists) return s.data().uid === yo; t.set(ref, { uid: yo, tipo: tipo === 'villa' ? 'villa' : 'castillo', t: Date.now() }); return true; });
+    return leer(d, idViejo(x, y)).then(function (v) {
+      return d.runTransaction(function (t) {
+        return t.get(ref).then(function (s) { if (s.exists) return s.data().uid === yo; if (v && v !== yo) return false; t.set(ref, { uid: yo, tipo: tipo === 'villa' ? 'villa' : 'castillo', t: Date.now() }); return true; });
+      }).then(function (ok) { if (ok && v === yo) return quitar(d, idViejo(x, y), yo).then(function () { return true; }); return ok; }); /* la vieja ya no hace falta */
     }).catch(function (e) { /* si otro la creó justo a la vez, las reglas rechazan la nuestra: se mira de quién quedó */ return dueno(x, y).then(function (u) { if (u == null) throw e; return u === yo; }); });
   }
-  function soltar(x, y) { var d = db(), yo = uid(); if (!d || !yo) return Promise.resolve(); var ref = d.collection('sitios').doc(id(x, y));
-    return ref.get().then(function (s) { if (s.exists && s.data().uid === yo) return ref.delete(); }).catch(function () {}); }
+  function soltar(x, y) { var d = db(), yo = uid(); if (!d || !yo) return Promise.resolve(); return Promise.all([quitar(d, id(x, y), yo), quitar(d, idViejo(x, y), yo)]); }
   window.TkSitios = { reservar: reservar, soltar: soltar, dueno: dueno, id: id };
 })();

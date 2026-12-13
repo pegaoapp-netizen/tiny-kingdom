@@ -30,7 +30,7 @@ var Cuentas = (function () {
 
   // v6.54: el Mundo mide MAPA_TAM × MAPA_TAM casillas y cada reino guarda su casilla exacta.
   // Los reinos guardados con el mapa viejo (coordenadas 0 a 99, sin el campo "mapa") se pasan a su lugar en el mapa nuevo.
-  var MAPA_TAM = 300;
+  var MAPA_TAM = 800; /* v14.19 (dueño): 800 × 800, con el mapa de 300 de antes en el centro. Va junto con TAM_MUNDO y las reglas: ver js/tk-mapa800.js */
   // v7.40: la partida en la nube no puede pasar de ~1 MB. El correo (informes de batalla con su detalle) es lo que más pesa:
   // si la partida es muy grande, a la nube va con el correo recortado (en el teléfono se queda completo).
   var nubeLeida = false, errorGuardar = '', TOPE_PARTIDA = 700000;
@@ -46,10 +46,7 @@ var Cuentas = (function () {
     if (t.length >= TOPE_PARTIDA) { c.buzon = c.buzon.filter(importantes).map(function (m) { var x = {}; for (var j in m) x[j] = m[j]; x.cuerpo = ''; return x; }); t = JSON.stringify(c); }
     return t;
   }
-  function normAldea(x) {
-    if (x && x.mapa !== MAPA_TAM && typeof x.x === 'number') { var tv = x.mapa || 100; /* v13.90: un reino guardado con el mapa de 500 vuelve a su sitio en vez de irse al borde */ x.x = Math.min(MAPA_TAM - 1, Math.floor((x.x + 0.5) * MAPA_TAM / tv)); x.y = Math.min(MAPA_TAM - 1, Math.floor((x.y + 0.5) * MAPA_TAM / tv)); x.mapa = MAPA_TAM; }
-    return x;
-  }
+  function normAldea(x) { return TkMapa800.aldea(x); } /* v14.19: los reinos guardados con un mapa viejo, a su casilla del mapa de 800 (js/tk-mapa800.js) */
   function correoDe(texto) {
     var t = String(texto || '').trim().toLowerCase();
     return t.indexOf('@') >= 0 ? t : t + '@' + DOMINIO;
@@ -191,7 +188,7 @@ var Cuentas = (function () {
     lugar: function () {
       var s = usuario ? usuario.uid : 'x', h = 0;
       for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-      return { x: 20 + (h % (MAPA_TAM - 40)), y: 20 + (Math.floor(h / (MAPA_TAM - 40)) % (MAPA_TAM - 40)) };
+      return { x: 250 + 20 + (h % 260), y: 250 + 20 + (Math.floor(h / 260) % 260) }; /* v14.19: el mismo sitio de siempre, corrido al centro del mapa de 800 */
     },
     publicarAldea: function (d) {
       if (!usuario) return Promise.resolve();
@@ -224,10 +221,10 @@ var Cuentas = (function () {
     // v6.94: reinos alrededor de unas coordenadas (aunque no estén entre los 150 más fuertes)
     aldeasCerca: function (x, y, r) {
       r = r || 4;
-      return db.collection('aldeas').where('x', '>=', x - r).where('x', '<=', x + r).limit(300).get().then(function (q) {
-        return q.docs.map(function (d) { var a = d.data(); if (a.mapa !== MAPA_TAM && a.mapa !== 500) return null; /* v13.90: los guardados con el mapa de 500 también se ven */ var z = normAldea(a); z.uid = d.id; return z; })
-          .filter(function (a) { return a && Math.abs(a.y - y) <= r; });
-      });
+      /* v14.19: los que ya guardaron en el mapa de 800 y los que siguen con las coordenadas del de 300 */
+      function pedir(x0, vale) { return db.collection('aldeas').where('x', '>=', x0 - r).where('x', '<=', x0 + r).limit(300).get().then(function (q) { return q.docs.map(function (d) { var a = d.data(); if (!vale(a.mapa)) return null; a.uid = d.id; return normAldea(a); }); }); }
+      var l = [pedir(x, function (m) { return m === MAPA_TAM; })], xv = x - 250; if (xv > -r && xv < 300 + r) l.push(pedir(xv, function (m) { return m === 300; }).catch(function () { return []; }));
+      return Promise.all(l).then(function (p) { return p[0].concat(p[1] || []).filter(function (a) { return a && Math.abs(a.y - y) <= r; }); });
     },
     aldeas: function () {
       // v6.94: los 150 más fuertes + los 150 que jugaron hace poco (así salen también los reinos nuevos)
@@ -251,7 +248,7 @@ var Cuentas = (function () {
     },
     // v6.34: ranking de todos los jugadores por poder
     rankingLiquidacion: function () {
-      return db.collection('aldeas').orderBy('kp', 'desc').limit(100).get().then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.uid = d.id; return x; }); });
+      return db.collection('aldeas').orderBy('kp', 'desc').limit(100).get().then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.uid = d.id; return normAldea(x); }); });
     },
     ranking: function () {
       return db.collection('aldeas').orderBy('poder', 'desc').limit(100).get().then(function (q) {
@@ -375,7 +372,7 @@ var Cuentas = (function () {
     quitarPedido: function () { return usuario ? db.collection('pedidos').doc(usuario.uid).delete() : Promise.resolve(); },
     pedidos: function (tag) {
       return db.collection('pedidos').where('alianza', '==', tag).limit(60).get()
-        .then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; x.uid = x.uid || d.id; return x; }); });
+        .then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; x.uid = x.uid || d.id; if (x.destino && x.fecha < 1797140000000 && typeof x.destino.x === 'number') { x.destino.x += 250; x.destino.y += 250; } /* v14.19: los pedidos hechos justo antes del cambio de mapa */ return x; }); });
     },
     // pedidos nuevos (v5.4): uno de tropas (_t) y uno de recursos (_r) por jugador
     crearPedido: function (sufijo, datos) { if (!usuario) return Promise.reject(new Error('sin usuario')); datos.uid = usuario.uid; return db.collection('pedidos').doc(usuario.uid + '_' + sufijo).set(datos); },
@@ -383,10 +380,15 @@ var Cuentas = (function () {
     donarPedido: function (id, n, nombre, porRecurso) { var FV = firebase.firestore.FieldValue, u = { recibido: FV.increment(n), donantes: FV.arrayUnion(String(nombre).slice(0, 20) + '|' + n + '|' + Date.now()) }; Object.keys(porRecurso || {}).forEach(function (r) { if (porRecurso[r] > 0) u['recibidos.' + r] = FV.increment(Math.floor(porRecurso[r])); }); return db.collection('pedidos').doc(id).update(u); }, // v7.98: recibidos por recurso
     // casillas del mapa conquistadas (id 'x_y')
     casillas: function () {
-      return db.collection('casillas').limit(500).get().then(function (q) { return q.docs.map(function (d) { var x = d.data(); x.id = d.id; if (x.mapa !== MAPA_TAM) { var p = d.id.split('_'), tc = x.mapa || 80; /* v13.90 */ x.id = Math.min(MAPA_TAM - 1, Math.floor((+p[0] + 0.5) * MAPA_TAM / tc)) + '_' + Math.min(MAPA_TAM - 1, Math.floor((+p[1] + 0.5) * MAPA_TAM / tc)); } return x; }); });
+      /* v14.19: las del mapa de 800 («m800_x_y») y las que sus dueños aún no han pasado (mapa viejo); si hay dos en la misma, vale la nueva */
+      return db.collection('casillas').limit(1500).get().then(function (q) {
+        var por = {}; q.docs.forEach(function (d) { var x = d.data(), nueva = d.id.indexOf('m800_') === 0; x.id = nueva ? d.id.slice(5) : TkMapa800.clave(d.id, x.mapa || 80); x.vieja = !nueva; if (!por[x.id] || nueva) por[x.id] = x; });
+        return Object.keys(por).map(function (k) { return por[k]; });
+      });
     },
-    tomarCasilla: function (id, datos) { var dd = {}; for (var k in datos) dd[k] = datos[k]; dd.mapa = MAPA_TAM; return db.collection('casillas').doc(id).set(dd); },
-    soltarCasilla: function (id) { return db.collection('casillas').doc(id).delete(); },
+    tomarCasilla: function (id, datos) { var dd = {}; for (var k in datos) dd[k] = datos[k]; dd.mapa = MAPA_TAM; return db.collection('casillas').doc('m800_' + id).set(dd); } /* v14.19: «m800_» para que no choque con las del mapa viejo */,
+    soltarCasilla: function (id) { return Promise.all([db.collection('casillas').doc('m800_' + id).delete(), this.soltarCasillaVieja(id)]); },
+    soltarCasillaVieja: function (id) { var p = id.split('_'), x = +p[0] - 250, y = +p[1] - 250; return x < 0 || y < 0 || x > 299 || y > 299 ? Promise.resolve() : db.collection('casillas').doc(x + '_' + y).delete().catch(function () {}); },
     // envíos de recursos dentro de la hermandad
     enviarRecursos: function (e) { /* mejora-seguridad fase 2: el envío lo crea el servidor (comprueba que tienes lo que mandas) */
       function directo() { return db.collection('envios').add(e); }

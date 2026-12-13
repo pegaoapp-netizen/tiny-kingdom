@@ -36,6 +36,7 @@
       estado.guardados = slots.map(function (s) { return Math.floor(s.guardado || 0); });
       estado.mapa2 = true;
       estado.tamMundo = TAM_MUNDO; // v6.54: la partida ya usa el mapa de 100 × 100
+      TkMapa800.sellar(estado); /* v14.19 */
       estado.mapaCuadricula = true;
       estado.obraMuralla = obraMuralla ? { nivel: obraMuralla.nivel, t: obraMuralla.t, total: obraMuralla.total } : null;
       var t = {};
@@ -1831,9 +1832,14 @@
   //  MAPA DEL MUNDO EN CUADRÍCULA (3D): casillas de llanura, bosque, colina, lago y montaña
   // ------------------------------------------------------------------
   // v6.54: Mundo más grande: 100 × 100 casillas (antes 80 × 80). Las coordenadas guardadas (0 a 99) siguen sirviendo igual.
-  var TAM_MUNDO = 300, CELDA_M = 2, TAM_MUNDO_VIEJO = 80;
+  /* v14.19 (dueño: «800-800»): el mapa de 300 × 300 de antes queda en el centro (corrido DESP casillas), igual que estaba; alrededor, tierra nueva.
+     NO cambiar este número solo: va junto con MAPA_TAM (cuentas.js) y las reglas de la nube. Ver js/tk-mapa800.js */
+  var TAM_MUNDO = 800, DESP = 250, TAM_CENTRO = 300, CELDA_M = 2;
+  function enCentro(x, y) { return x >= DESP && y >= DESP && x < DESP + TAM_CENTRO && y < DESP + TAM_CENTRO; }
+  /* lo difícil que es una zona (0 fácil · 1 difícil): en el mapa de antes, según lo lejos del centro; en la tierra nueva, por comarcas, para que haya de todos los niveles */
+  function durezaM(x, y) { return enCentro(x, y) ? Math.hypot(x - TAM_MUNDO / 2, y - TAM_MUNDO / 2) / (TAM_CENTRO * 0.7) : Math.max(0, Math.min(1, (ruidoM(x / 30 + 11, y / 30 + 5) - 0.1) * 1.25)); }
   // los campamentos de la lista base estaban en coordenadas 0 a 99: pasan a casillas del mapa nuevo
-  CAMPAMENTOS.forEach(function (cm) { cm.x = Math.min(TAM_MUNDO - 1, Math.floor((cm.x + 0.5) * TAM_MUNDO / 100)); cm.y = Math.min(TAM_MUNDO - 1, Math.floor((cm.y + 0.5) * TAM_MUNDO / 100)); });
+  CAMPAMENTOS.forEach(function (cm) { cm.x = DESP + Math.min(TAM_CENTRO - 1, Math.floor((cm.x + 0.5) * TAM_CENTRO / 100)); cm.y = DESP + Math.min(TAM_CENTRO - 1, Math.floor((cm.y + 0.5) * TAM_CENTRO / 100)); });
   var TIPOS_CASILLA = {
     llanura: { r: 'comida', color: 0xa9b86c, icono: '🌾' },
     bosque: { r: 'madera', color: 0x748f4a, icono: '🌲' },
@@ -1850,15 +1856,16 @@
   // el mismo mapa para todos los jugadores (sale de una fórmula, no se guarda)
   function casillaMundo(x, y) {
     // v6.88: mapa más despejado: ~70% llanura, bosques y lagos en manchas pequeñas y sueltas, pocas colinas y montañas
-    var n = ruidoM(x / 9, y / 9) * 0.7 + ruidoM(x / 3 + 50, y / 3 + 50) * 0.3, hz = hashM(x * 1.7 + 3, y * 2.3 + 9);
+    var u = x - DESP, v = y - DESP; /* v14.19: la fórmula usa las coordenadas de antes, así el terreno del centro no cambia */
+    var n = ruidoM(u / 9, v / 9) * 0.7 + ruidoM(u / 3 + 50, v / 3 + 50) * 0.3, hz = hashM(u * 1.7 + 3, v * 2.3 + 9);
     var tipo = n < 0.27 ? 'lago' : n < 0.6 ? 'llanura' : n < 0.74 ? 'bosque' : n < 0.84 ? 'colina' : 'montana';
     if (tipo === 'lago' && n > 0.23 && hz < 0.4) tipo = 'llanura';
     if (tipo === 'bosque' && hz < 0.28) tipo = 'llanura';
     if (tipo === 'colina' && hz < 0.3) tipo = 'llanura';
     if (tipo === 'montana' && hz < 0.3) tipo = 'colina';
     if (tipo === 'llanura' && hz > 0.965) tipo = 'bosque';
-    var lejos = Math.hypot(x - TAM_MUNDO / 2, y - TAM_MUNDO / 2) / (TAM_MUNDO * 0.7);
-    var nivel = Math.max(1, Math.min(10, 1 + Math.floor(hashM(x + 7, y + 13) * 4 + lejos * 6))); /* v13.98 (dueño): niveles 1-10 (antes 1-5), más altos lejos del centro */
+    var lejos = durezaM(x, y);
+    var nivel = Math.max(1, Math.min(10, 1 + Math.floor(hashM(u + 7, v + 13) * 4 + lejos * 6))); /* v13.98 (dueño): niveles 1-10 (antes 1-5), más altos lejos del centro */
     return { id: x + '_' + y, x: x, y: y, tipo: tipo, nivel: nivel };
   }
   function celdaDe(px, py) { return { x: Math.max(0, Math.min(TAM_MUNDO - 1, Math.floor(px))), y: Math.max(0, Math.min(TAM_MUNDO - 1, Math.floor(py))) }; } // v6.54: las coordenadas ya son la casilla
@@ -1867,12 +1874,12 @@
   (function () {
     var usadas = []; CAMPAMENTOS.forEach(function (cm) { usadas.push(celdaDe(cm.x, cm.y)); });
     for (var i = 0, n = 0; i < 9000 && n < 700; i++) {
-      var x = 2 + Math.floor(hashM(i * 5.31 + 2, 3.7) * (TAM_MUNDO - 4)), y = 2 + Math.floor(hashM(9.1, i * 4.13 + 1) * (TAM_MUNDO - 4)), c = casillaMundo(x, y);
+      var x = DESP + 2 + Math.floor(hashM(i * 5.31 + 2, 3.7) * (TAM_CENTRO - 4)), y = DESP + 2 + Math.floor(hashM(9.1, i * 4.13 + 1) * (TAM_CENTRO - 4)), c = casillaMundo(x, y);
       if (c.tipo === 'lago' || c.tipo === 'montana') continue;
       if (usadas.some(function (q) { return Math.abs(q.x - x) + Math.abs(q.y - y) < 5; })) continue;
       usadas.push({ x: x, y: y }); n++;
-      var d = Math.hypot(x - TAM_MUNDO / 2, y - TAM_MUNDO / 2) / (TAM_MUNDO * 0.7);
-      CAMPAMENTOS.push({ x: aCoord(x), y: aCoord(y), nivel: Math.max(1, Math.min(12, 1 + Math.floor(d * d * 10 + hashM(x, y) * 1.6))) });
+      var d = durezaM(x, y);
+      CAMPAMENTOS.push({ x: aCoord(x), y: aCoord(y), nivel: Math.max(1, Math.min(12, 1 + Math.floor(d * d * 10 + hashM(x - DESP, y - DESP) * 1.6))) });
     }
   })();
   // v7.01: VILLAS del mapa: reinos sin dueño con nombre propio, repartidos por todo el Mundo (los mismos para todos los jugadores),
@@ -1887,13 +1894,13 @@
     function cercaDeOtra(x, y) { for (var dx = -2; dx <= 2; dx++) for (var dy = -2; dy <= 2; dy++) if (Math.abs(dx) + Math.abs(dy) < 3 && usadas[(x + dx) + '_' + (y + dy)]) return true; return false; }
     CAMPAMENTOS.forEach(function (cm) { marcar(celdaDe(cm.x, cm.y)); });
     for (var i = 0, n = 0; i < 40000 && n < 1400; i++) {
-      var x = 3 + Math.floor(hashM(i * 7.77 + 11, 5.3) * (TAM_MUNDO - 6)), y = 3 + Math.floor(hashM(13.7, i * 3.91 + 7) * (TAM_MUNDO - 6)), c = casillaMundo(x, y);
+      var x = DESP + 3 + Math.floor(hashM(i * 7.77 + 11, 5.3) * (TAM_CENTRO - 6)), y = DESP + 3 + Math.floor(hashM(13.7, i * 3.91 + 7) * (TAM_CENTRO - 6)), c = casillaMundo(x, y);
       if (c.tipo === 'lago' || c.tipo === 'montana') continue;
       if (cercaDeOtra(x, y)) continue;
       marcar({ x: x, y: y });
       var nom = PRE[Math.floor(hashM(x * 1.3, y * 2.1) * PRE.length)] + ' ' + NOM[Math.floor(hashM(y * 3.7, x * 0.9) * NOM.length)];
       if (nombres[nom]) { nombres[nom]++; nom += ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][Math.min(10, nombres[nom] - 2)] + (nombres[nom] > 12 ? ' ' + nombres[nom] : ''); } else nombres[nom] = 1;
-      var d = Math.hypot(x - TAM_MUNDO / 2, y - TAM_MUNDO / 2) / (TAM_MUNDO * 0.7);
+      var d = durezaM(x, y);
       var hz = hashM(x + 3, y + 5), lv = Math.max(1, Math.min(16, 1 + Math.floor(hz * hz * hz * 15 + d * 2))); // v7.01: casi todas de nivel bajo, algunas fuertes
       VILLAS.push({ uid: 'villa_' + n, bot: true, nombre: nom, x: x, y: y, nivel: 3 * lv + Math.floor(hashM(x, y + 9) * 3), poder: Math.round(1800 * Math.pow(lv, 2.6) * (0.8 + hashM(y, x) * 0.5)),
         alianza: null, escudo: 0, defensa: Math.round(defensaCampamento(lv) * 1.4), nivelVilla: lv,
@@ -1907,11 +1914,18 @@
     var ocup = {}; CAMPAMENTOS.forEach(function (cm) { var q = celdaDe(cm.x, cm.y); ocup[q.x + '_' + q.y] = 1; });
     function libre(x, y) { for (var dx = -2; dx <= 2; dx++) for (var dy = -2; dy <= 2; dy++) if (Math.abs(dx) + Math.abs(dy) < 3 && ocup[(x + dx) + '_' + (y + dy)]) return false; return true; }
     for (var i = 0, n = 0; i < 30000 && n < 1800; i++) {
-      var x = 2 + Math.floor(hashM(i * 6.17 + 31, 8.3) * (TAM_MUNDO - 4)), y = 2 + Math.floor(hashM(17.9, i * 5.03 + 3) * (TAM_MUNDO - 4)), c = casillaMundo(x, y);
+      var x = DESP + 2 + Math.floor(hashM(i * 6.17 + 31, 8.3) * (TAM_CENTRO - 4)), y = DESP + 2 + Math.floor(hashM(17.9, i * 5.03 + 3) * (TAM_CENTRO - 4)), c = casillaMundo(x, y);
       if (c.tipo === 'lago' || c.tipo === 'montana' || !libre(x, y)) continue;
       ocup[x + '_' + y] = 1; n++;
-      var d = Math.hypot(x - TAM_MUNDO / 2, y - TAM_MUNDO / 2) / (TAM_MUNDO * 0.7);
-      CAMPAMENTOS.push({ x: aCoord(x), y: aCoord(y), nivel: Math.max(1, Math.min(12, 1 + Math.floor(d * d * 10 + hashM(y + 4, x + 2) * 1.6))) });
+      var d = durezaM(x, y);
+      CAMPAMENTOS.push({ x: aCoord(x), y: aCoord(y), nivel: Math.max(1, Math.min(12, 1 + Math.floor(d * d * 10 + hashM(y - DESP + 4, x - DESP + 2) * 1.6))) });
+    }
+    /* v14.19: la tierra nueva, con tantas aldeas por terreno como el centro. Siempre AL FINAL (los tiempos de espera van por número) */
+    for (var i2 = 0, n2 = 0; i2 < 90000 && n2 < 13000; i2++) {
+      var xn = 2 + Math.floor(hashM(i2 * 2.91 + 7, 41.3) * (TAM_MUNDO - 4)), yn = 2 + Math.floor(hashM(23.7, i2 * 3.37 + 19) * (TAM_MUNDO - 4)); if (enCentro(xn, yn)) continue;
+      var cn = casillaMundo(xn, yn); if (cn.tipo === 'lago' || cn.tipo === 'montana' || !libre(xn, yn)) continue;
+      ocup[xn + '_' + yn] = 1; n2++; var dn = durezaM(xn, yn);
+      CAMPAMENTOS.push({ x: xn, y: yn, nivel: Math.max(1, Math.min(12, 1 + Math.floor(dn * dn * 10 + hashM(yn + 4, xn + 2) * 1.6))) });
     }
   })();
   // pone las villas junto a los reinos de verdad (sin repetir y sin tapar a un jugador)
@@ -2588,16 +2602,27 @@
     var t = new THREE.CanvasTexture(c); cacheEstandarte[k] = t; return t;
   }
   var CERCA_COSAS = 20;
+  /* v14.19: con 28.000 aldeas y bestias, apuntarlas todas cada vez que se arrastra el mapa daba tirones. Las que no cambian se apuntan
+     UNA vez aquí, y ocupadasMundo se apoya en esta lista: lo que cambia (reinos, terrenos, bestias vencidas) se escribe encima */
+  var ocupBase = null;
+  function baseOcupadas() {
+    if (ocupBase) return ocupBase; ocupBase = {};
+    listaBestias().forEach(function (b, i) { ocupBase[b.x + '_' + b.y] = { bestia: i }; });
+    CAMPAMENTOS.forEach(function (cm, i) { ocupBase[cm.x + '_' + cm.y] = { campamento: i }; });
+    return ocupBase;
+  }
   function ponerCosasMundo(lista, yo) {
     if (!M3) crearMundo3D();
     while (M3.cosas.children.length) M3.cosas.remove(M3.cosas.children[0]);
-    ocupadasMundo = {};
+    ocupadasMundo = Object.create(baseOcupadas());
+    Object.keys(estado.bestias || {}).forEach(function (id) { if (bestiaMuerta({ id: id })) { var q = ocupadasMundo[id.slice(1)]; if (q && q.bestia !== undefined) ocupadasMundo[id.slice(1)] = undefined; } });
+    [casillasNube, estado.casillas || {}].forEach(function (o) { for (var kc in o) { var q = ocupadasMundo[kc]; if (q && q.bestia !== undefined) ocupadasMundo[kc] = undefined; } });
     M3.ultimaLista = lista; M3.ultimoYo = yo;
     var cc0 = { x: Math.floor(M3.obj.x / CELDA_M + TAM_MUNDO / 2), y: Math.floor(M3.obj.z / CELDA_M + TAM_MUNDO / 2) }; M3.centroCosas = cc0;
     function cerca(x, y) { return Math.abs(x - cc0.x) <= CERCA_COSAS && Math.abs(y - cc0.y) <= CERCA_COSAS; }
     CAMPAMENTOS.forEach(function (cm, i) {
+      if (!cerca(cm.x, cm.y)) return;
       var c = celdaDe(cm.x, cm.y);
-      if (!cerca(c.x, c.y)) { ocupadasMundo[c.x + '_' + c.y] = { campamento: i }; return; }
       var p = posCelda(c.x, c.y), g = new THREE.Group();
       if (M3.plano2d) g.add(MAPA2D.sprite('campamento', 0.9 + Math.min(12, cm.nivel) * 0.02));
       else { var ab = aldeaBarbara(cm.nivel); ab.scale.setScalar(1.35); g.add(ab); }
@@ -2643,9 +2668,8 @@
       ocupadasMundo[e.x + '_' + e.y] = { miVilla: i };
     });
     listaBestias().forEach(function (b, i) {
-      if (bestiaMuerta(b)) return;
-      var k = b.x + '_' + b.y; if (ocupadasMundo[k] || casillasNube[k] || (estado.casillas || {})[k]) return;
-      if (!cerca(b.x, b.y)) { ocupadasMundo[k] = { bestia: i }; return; }
+      if (!cerca(b.x, b.y) || bestiaMuerta(b)) return;
+      var k = b.x + '_' + b.y, oc = ocupadasMundo[k]; if (!oc || oc.bestia !== i) return; /* hay un reino, una aldea o un terreno conquistado */
       var g = modeloBestia(b), p = posCelda(b.x, b.y); g.position.copy(p); M3.cosas.add(g);
       ocupadasMundo[k] = { bestia: i };
     });
@@ -2659,7 +2683,7 @@
     if (deco.children.length) M3.cosas.add(M.fusionar(deco));
     var nodos = [];
     // v6.54: caminos, carretas y humo solo cerca de donde mira la cámara
-    CAMPAMENTOS.forEach(function (cm) { var q = celdaDe(cm.x, cm.y); if (cerca(q.x, q.y)) nodos.push(q); });
+    CAMPAMENTOS.forEach(function (cm) { if (cerca(cm.x, cm.y)) nodos.push(celdaDe(cm.x, cm.y)); });
     lista.forEach(function (a) { var q = celdaDe(a.x, a.y); if (cerca(q.x, q.y)) nodos.push(q); });
     var hechos = {}, segs = [];
     nodos.forEach(function (n, i) {
@@ -2690,7 +2714,7 @@
     });
     M3.humo = [];
     var fuegos = [];
-    CAMPAMENTOS.forEach(function (cm) { var c = celdaDe(cm.x, cm.y); if (!cerca(c.x, c.y)) return; var p = posCelda(c.x, c.y); fuegos.push(new V3(p.x, p.y + 0.2, p.z)); });
+    CAMPAMENTOS.forEach(function (cm) { if (!cerca(cm.x, cm.y)) return; var c = celdaDe(cm.x, cm.y); var p = posCelda(c.x, c.y); fuegos.push(new V3(p.x, p.y + 0.2, p.z)); });
     lista.forEach(function (a) { var c = celdaDe(a.x, a.y); if (!cerca(c.x, c.y)) return; var p = posCelda(c.x, c.y); fuegos.push(new V3(p.x + 0.35, p.y + 0.9, p.z - 0.2)); });
     fuegos.forEach(function (f, i) {
       for (var h = 0; h < 2; h++) {
@@ -2785,12 +2809,18 @@
     if (bestiasCache) return bestiasCache;
     var l = [], usadas = {};
     for (var i = 0; i < 5000 && l.length < 1800; i++) {
-      var x = Math.floor(hashM(i * 3.17 + 1, 7.7) * TAM_MUNDO), y = Math.floor(hashM(11.3, i * 2.71 + 5) * TAM_MUNDO), c = casillaMundo(x, y), k = x + '_' + y;
+      var x = DESP + Math.floor(hashM(i * 3.17 + 1, 7.7) * TAM_CENTRO), y = DESP + Math.floor(hashM(11.3, i * 2.71 + 5) * TAM_CENTRO), c = casillaMundo(x, y), k = x + '_' + y;
       if (c.tipo === 'lago' || c.tipo === 'montana' || usadas[k]) continue;
       usadas[k] = 1;
-      var lejos = Math.hypot(x - TAM_MUNDO / 2, y - TAM_MUNDO / 2) / (TAM_MUNDO * 0.7), nivel = Math.max(1, Math.min(10, 1 + Math.floor(hashM(x + 3, y + 9) * 4 + lejos * 6)));
-      l.push({ id: 'b' + k, x: x, y: y, nivel: nivel, tipo: c.tipo === 'llanura' ? 'jabali' : c.tipo === 'bosque' ? 'lobo' : 'oso' });
+      poner(x, y, c, k);
     }
+    /* v14.19: las de la tierra nueva, después de las de siempre (las marchas guardadas van por número) */
+    for (var i2 = 0, n2 = 0; i2 < 60000 && n2 < 11000; i2++) {
+      var xn = Math.floor(hashM(i2 * 2.33 + 3, 17.9) * TAM_MUNDO), yn = Math.floor(hashM(31.1, i2 * 3.71 + 13) * TAM_MUNDO), kn = xn + '_' + yn; if (enCentro(xn, yn) || usadas[kn]) continue;
+      var cn = casillaMundo(xn, yn); if (cn.tipo === 'lago' || cn.tipo === 'montana') continue;
+      usadas[kn] = 1; n2++; poner(xn, yn, cn, kn);
+    }
+    function poner(x, y, c, k) { l.push({ id: 'b' + k, x: x, y: y, nivel: Math.max(1, Math.min(10, 1 + Math.floor(hashM(x - DESP + 3, y - DESP + 9) * 4 + durezaM(x, y) * 6))), tipo: c.tipo === 'llanura' ? 'jabali' : c.tipo === 'bosque' ? 'lobo' : 'oso' }); }
     return (bestiasCache = l);
   }
   function bestiaMuerta(b) { return ((estado.bestias || {})[b.id] || 0) > Date.now(); }
@@ -3144,7 +3174,8 @@
     var yo = celdaDe(miLugar().x, miLugar().y), cands = [], t = busqueda.tipo, n = busqueda.nivel;
     if (t === 'bestia') listaBestias().forEach(function (b) { var ob = ocupadasMundo[b.x + '_' + b.y]; if (ob && ob.bestia !== undefined && !bestiaMuerta(b) && (!n || b.nivel === n)) cands.push({ x: b.x, y: b.y, nivel: b.nivel }); });
     else if (t === 'campamento') CAMPAMENTOS.forEach(function (cm) { var c = celdaDe(cm.x, cm.y); if (!n || cm.nivel === n) cands.push({ x: c.x, y: c.y, nivel: cm.nivel }); });
-    else for (var y = 0; y < TAM_MUNDO; y++) for (var x = 0; x < TAM_MUNDO; x++) { var c2 = casillaMundo(x, y); if (c2.tipo === t && (!n || c2.nivel === n) && !ocupadasMundo[x + '_' + y]) cands.push({ x: x, y: y, nivel: c2.nivel }); }
+    /* v14.19: se mira primero alrededor de tu reino y solo si no hay se busca más lejos (recorrer las 640.000 casillas trababa el teléfono) */
+    else for (var rb = 60; rb <= 960 && !cands.length; rb *= 4) for (var y = Math.max(0, yo.y - rb); y <= Math.min(TAM_MUNDO - 1, yo.y + rb); y++) for (var x = Math.max(0, yo.x - rb); x <= Math.min(TAM_MUNDO - 1, yo.x + rb); x++) { var c2 = casillaMundo(x, y); if (c2.tipo === t && (!n || c2.nivel === n) && !ocupadasMundo[x + '_' + y]) cands.push({ x: x, y: y, nivel: c2.nivel }); }
     if (!cands.length) { $('bus-info').textContent = L('No hay ninguno de ese nivel.', 'None at that level.'); sonar('error'); return; }
     cands.sort(function (a, b) { return Math.hypot(a.x - yo.x, a.y - yo.y) - Math.hypot(b.x - yo.x, b.y - yo.y); });
     var e = cands[0];
@@ -3289,7 +3320,7 @@
       var mia = celdaDe(miLugar().x, miLugar().y);
       if (celdaLibre(mia.x, mia.y) && lejos(mia.x, mia.y, 8)) { estado.juntado = true; guardar(true); listo(); return; } /* su sitio de siempre ya está solo */
       for (var d = 8; d >= 3; d -= 5) for (var i = 0; i < 400; i++) {
-        var x = 10 + Math.floor(Math.random() * (TAM_MUNDO - 20)), y = 10 + Math.floor(Math.random() * (TAM_MUNDO - 20));
+        var x = DESP + 10 + Math.floor(Math.random() * (TAM_CENTRO - 20)), y = DESP + 10 + Math.floor(Math.random() * (TAM_CENTRO - 20)); /* v14.19: los nuevos salen en el centro, donde están los demás */
         if (celdaLibre(x, y) && lejos(x, y, d)) { estado.lugar = { x: x, y: y }; estado.juntado = true; aldeasCache.forEach(function (a) { if (a.uid === yo) { a.x = x; a.y = y; } }); guardar(true); listo(); return; }
       }
       listo();
@@ -3321,14 +3352,14 @@
       });
     }, function () { listo(); }); /* sin conexión: se intenta la próxima vez */
   }
-  function miLugar() { return estado.lugar || (hayCuenta() ? Cuentas.lugar() : { x: 50, y: 50 }); }
+  function miLugar() { return estado.lugar || (hayCuenta() ? Cuentas.lugar() : { x: 300, y: 300 }); }
   function aCoord(c) { return Math.max(0, Math.min(TAM_MUNDO - 1, Math.round(c))); } // v6.54: la coordenada es la casilla
   function celdaLibre(x, y) {
     if (x < 1 || y < 1 || x > TAM_MUNDO - 2 || y > TAM_MUNDO - 2) return false;
     var c = casillaMundo(x, y), k = x + '_' + y;
     if (c.tipo === 'lago' || c.tipo === 'montana') return false;
     if (ocupadasMundo[k] && !ocupadasMundo[k].libre) return false;
-    if (CAMPAMENTOS.some(function (cm) { var q = celdaDe(cm.x, cm.y); return q.x === x && q.y === y; })) return false;
+    if (CAMPAMENTOS.some(function (cm) { return cm.x === x && cm.y === y; })) return false;
     if (aldeasCache.some(function (a) { var q = celdaDe(a.x, a.y); return q.x === x && q.y === y; })) return false;
     if (villaEn(x, y) >= 0) return false;
     return true;
@@ -3409,7 +3440,7 @@
   function portalAlAzar() {
     var actual = celdaDe(miLugar().x, miLugar().y);
     for (var i = 0; i < 600; i++) {
-      var x = 2 + Math.floor(Math.random() * (TAM_MUNDO - 4)), y = 2 + Math.floor(Math.random() * (TAM_MUNDO - 4));
+      var x = 150 + Math.floor(Math.random() * 500), y = 150 + Math.floor(Math.random() * 500); /* v14.19: el centro y lo que lo rodea, no una esquina vacía */
       if (Math.hypot(x - actual.x, y - actual.y) > 5 && celdaLibre(x, y) && casillaMundo(x, y).tipo === 'llanura') return teletransportar(x, y, 'portal_azar');
     }
     return false;
@@ -5869,7 +5900,7 @@
   }
   // segundos de viaje entre dos puntos del mapa (coordenadas 0..99)
   // v8.01: las carretas tardan lo mismo que una marcha de ataque al mismo sitio (60 s + 2,2 s por casilla del mapa), con el bono de Caminos de la alianza
-  function segViaje(de, a) { var c0 = celdaDe(de.x || 0, de.y || 0), c1 = celdaDe(a.x || 0, a.y || 0); return Math.round((60 + Math.hypot(c0.x - c1.x, c0.y - c1.y) * 2.2) * (1 - 0.06 * tecAl('carretas'))); }
+  function segViaje(de, a) { var c0 = celdaDe(de.x || 0, de.y || 0), c1 = celdaDe(a.x || 0, a.y || 0); return Math.round((60 + Math.min(424, Math.hypot(c0.x - c1.x, c0.y - c1.y)) * 2.2 /* v14.19: como mucho, lo que se tardaba en cruzar el mapa de antes */) * (1 - 0.06 * tecAl('carretas'))); }
   function salirCarretas(tipo, de, a, recursos, n, nombre) {
     var seg = segViaje(de, a), ahora = Date.now(); // v8.01: el mismo tiempo que ve el que recibe
     var v = { id: 'v' + ahora + Math.floor(Math.random() * 1000), tipo: tipo, de: de, a: a, sale: ahora, llega: ahora + seg * 1000, vuelve: ahora + 2 * seg * 1000, recursos: recursos, n: n, nombre: nombre || '' };
@@ -8457,7 +8488,7 @@
   function lugarVilla(i) {
     var v = misVillas(); if (i === v.activa) return miLugar();
     var e = v.lista[i]; if (!e) return null;
-    if (i === 0) return (e.datos && e.datos.lugar) || (hayCuenta() ? Cuentas.lugar() : { x: 50, y: 50 });
+    if (i === 0) return (e.datos && e.datos.lugar) || (hayCuenta() ? Cuentas.lugar() : { x: 300, y: 300 });
     return { x: e.x, y: e.y };
   }
   // poder de las villas que no se ven (para que el Poder total no baje al cambiar de villa)
@@ -16146,7 +16177,22 @@ function abrirCompensar() {
   // v6.55: el letrero de mover la cámara se va en cuanto el jugador toca o arrastra
   var yaMovioCam = false;
   ['pointerdown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (!yaMovioCam) { yaMovioCam = true; mostrarConsejo(); } }, { capture: true, passive: true }); });
+  /* v14.19: mis terrenos del mapa de antes pasan a la nube con sus coordenadas nuevas (una vez cada uno). Si otro ya conquistó uno, es suyo */
+  function pasarCasillasNube() {
+    var mias = misCasillas().filter(function (k) { return estado.casillas[k] && !estado.casillas[k].n8; }); if (!mias.length || !hayCuenta()) return;
+    var yo = Cuentas.usuario().uid;
+    Cuentas.casillas().then(function (l) {
+      var nube = {}; l.forEach(function (q) { nube[q.id] = q; });
+      mias.forEach(function (k) {
+        var q = nube[k], c = estado.casillas[k]; if (!c) return;
+        if (q && q.dueno !== yo) { llamarGuarnicion(k, true); delete estado.casillas[k]; Cuentas.soltarCasillaVieja(k); return; }
+        if (q && !q.vieja) { c.n8 = 1; return; }
+        Cuentas.tomarCasilla(k, { dueno: yo, nombre: Cuentas.nombrePublico(), alianza: estado.alianza || '', fecha: Date.now() }).then(function () { if (estado.casillas[k]) estado.casillas[k].n8 = 1; return Cuentas.soltarCasillaVieja(k); }).catch(function () {}); /* si falla, se intenta la próxima vez */
+      });
+    }).catch(function () {});
+  }
   function empezarPartida(g) {
+    if (g) TkMapa800.migrar(g); /* v14.19: una partida del mapa de antes pasa al de 800 */
     // limpiar todo
     limpiarEnemigos();
     tropas.slice().forEach(function (u) { escena.remove(u.m.grupo); escena.remove(u.barra); });
@@ -16195,24 +16241,10 @@ function abrirCompensar() {
       estado.reclutaGratis = g.reclutaGratis || '';
       estado.ofertaFrag = g.ofertaFrag || '';
       estado.casillas = g.casillas || {};
-      // v6.54: las casillas conquistadas en el mapa viejo (80 × 80) pasan a su lugar en el mapa nuevo (100 × 100)
-      var tamViejo = g.tamMundo || TAM_MUNDO_VIEJO;
-      if (tamViejo !== TAM_MUNDO) {
-        var nuevas = {}, cambios = [];
-        Object.keys(estado.casillas).forEach(function (k) {
-          var p = k.split('_'), x0 = +p[0], y0 = +p[1];
-          var x1 = Math.min(TAM_MUNDO - 1, Math.floor((x0 + 0.5) * TAM_MUNDO / tamViejo)), y1 = Math.min(TAM_MUNDO - 1, Math.floor((y0 + 0.5) * TAM_MUNDO / tamViejo)), k1 = x1 + '_' + y1;
-          nuevas[k1] = estado.casillas[k]; if (k1 !== k) cambios.push([k, k1]);
-        });
-        estado.casillas = nuevas;
-        if (cambios.length && hayCuenta()) setTimeout(function () { cambios.forEach(function (c) { Cuentas.soltarCasilla(c[0]).catch(function () {}); Cuentas.tomarCasilla(c[1], { dueno: Cuentas.usuario().uid, nombre: Cuentas.nombrePublico(), alianza: estado.alianza || '', fecha: Date.now() }).catch(function () {}); }); }, 3000);
-      }
-      // el lugar guardado estaba en coordenadas 0 a 99
-      if (tamViejo !== TAM_MUNDO && estado.lugar) estado.lugar = { x: Math.min(TAM_MUNDO - 1, Math.floor((estado.lugar.x + 0.5) * TAM_MUNDO / 100)), y: Math.min(TAM_MUNDO - 1, Math.floor((estado.lugar.y + 0.5) * TAM_MUNDO / 100)) };
       estado.tamMundo = TAM_MUNDO;
+      if (hayCuenta()) setTimeout(pasarCasillasNube, 5000); /* v14.19 */
       estado.armas = g.armas || {};
-      estado.lugar = g.lugar || null;
-      if (estado.lugar && g.tamMundo && g.tamMundo !== TAM_MUNDO) estado.lugar = { x: Math.min(TAM_MUNDO - 1, Math.floor((estado.lugar.x + 0.5) * TAM_MUNDO / g.tamMundo)), y: Math.min(TAM_MUNDO - 1, Math.floor((estado.lugar.y + 0.5) * TAM_MUNDO / g.tamMundo)) }; /* v13.90: el castillo guardado con el mapa de 500 vuelve a su sitio en el de 300 */
+      estado.lugar = g.lugar || null; estado.avisoMapa8 = g.avisoMapa8 || null;
       estado.bloqueados = g.bloqueados || [];
       estado.eqItems = g.eqItems || [];
       estado.eqItems.forEach(function (p) { if (p && p.h && !puedeLlevar(p.h, p)) p.h = null; }); /* v10.47: la que no es de su tipo vuelve al inventario */
@@ -16383,6 +16415,8 @@ function abrirCompensar() {
     if (typeof estado.pobRegalo !== 'number') { estado.pobRegalo = Math.max(0, tropasOcupadas() + 200 - POB_BASE); guardar(); }
     setTimeout(actualizarHUD, 300);
     setTimeout(cofreAlEntrar, 2200);
+    if (estado.avisoMapa8) setTimeout(function () { if (!estado.avisoMapa8) return; var l8 = celdaDe(lugarVilla(0).x, lugarVilla(0).y); estado.avisoMapa8 = null; /* v14.19 */
+      nuevoCorreo('informes', '🗺️ ' + L('El mapa del Mundo es más grande', 'The World map is bigger'), L('Mundo', 'World'), '<p>' + L('El Mundo pasa de 300 × 300 a 800 × 800. Tu castillo, tus villas y tus terrenos siguen igual y con los mismos vecinos; solo cambian los números.', 'The World grows from 300 × 300 to 800 × 800. Your castle, villages and lands stay the same, with the same neighbors; only the numbers change.') + '</p><p>📍 ' + L('Tu castillo está ahora en ', 'Your castle is now at ') + '<b>X ' + l8.x + ' · Y ' + l8.y + '</b>.</p><p>' + L('¿Tenías apuntadas unas coordenadas viejas? Súmales 250 a la X y 250 a la Y.', 'Did you write down old coordinates? Add 250 to X and 250 to Y.') + '</p>'); guardar(true); actualizarHUD(); }, 7000);
     setTimeout(revisarTorneo, 4000); setTimeout(revisarTemporada, 6000); setTimeout(cobrarCompras, 5000); // v7.92: compras pagadas pendientes de entregar
     if (estado.fundando) setTimeout(completarFundacion, Math.max(2500, (estado.fundando.llega || 0) - Date.now())); // v7.82: los colonos llegan aunque se haya cerrado el juego
   }
@@ -16893,7 +16927,7 @@ function abrirCompensar() {
       if (!(x >= 0 && y >= 0 && x < 1000 && y < 1000)) { errAyuda(L('Pon unas coordenadas válidas.', 'Enter valid coordinates.')); return; }
       var msg = String(($('aa-msg') || {}).value || '').replace(/[\[\]]/g, '').slice(0, 80);
       b.disabled = true;
-      Cuentas.enviarChat(canal, { uid: uid, nombre: nom, texto: ('⚔️[MAR:' + x + ',' + y + ',' + ayuda.mtipo + '] ' + filtrarTexto(msg)).slice(0, 200), fecha: Date.now() }).then(fin).catch(falla);
+      Cuentas.enviarChat(canal, { uid: uid, nombre: nom, texto: ('⚔️[MAR8:' + x + ',' + y + ',' + ayuda.mtipo + '] ' + filtrarTexto(msg)).slice(0, 200), fecha: Date.now() }).then(fin).catch(falla);
     }
   }
   function htmlTarjetaVarios(id, p, yo) {
@@ -16939,7 +16973,7 @@ function abrirCompensar() {
       var mp = /^📦\[PED:([A-Za-z0-9_]+)\]/.exec(String(m.texto || '')); if (mp) return '<div class="chat-m' + (mio ? ' mio' : '') + '">' + htmlTarjetaPedido(mp[1], m) + '</div>'; // v7.88
       var mr = /^🛡️\[REF:([A-Za-z0-9_]+)\]/.exec(String(m.texto || '')); if (mr) return '<div class="chat-m' + (mio ? ' mio' : '') + '">' + htmlTarjetaRefuerzo(mr[1], m) + '</div>'; // v7.98
       var mi = /^📜\[INF:([A-Za-z0-9_]+)\]\s?([\s\S]*)$/.exec(String(m.texto || '')); if (mi) return '<div class="chat-m' + (mio ? ' mio' : '') + '"><div class="chat-inf"><b>' + (mio ? T('chat_tu') : escaparHTML(m.nombre)) + ' · ' + hh + '</b><p>📜 ' + escaparHTML(mi[2] || L('Informe de batalla', 'Battle report')) + '</p><button class="az-b azul" data-accion="chat-inf" data-id="' + mi[1] + '">' + L('Ver informe', 'View report') + '</button></div></div>'; /* v10.38 */
-      var mm = /^⚔️\[MAR:(\d+),(\d+),([a-z]+)\]\s?([\s\S]*)$/.exec(String(m.texto || '')); if (mm) return '<div class="chat-m' + (mio ? ' mio' : '') + '">' + htmlTarjetaMarcha(mm, m) + '</div>';
+      var mm = /^⚔️\[MAR8?:(\d+),(\d+),([a-z]+)\]\s?([\s\S]*)$/.exec(String(m.texto || '')); if (mm && String(m.texto).indexOf('[MAR:') >= 0) { mm[1] = +mm[1] + DESP; mm[2] = +mm[2] + DESP; } /* v14.19: las de antes, a sus coordenadas de ahora */ if (mm) return '<div class="chat-m' + (mio ? ' mio' : '') + '">' + htmlTarjetaMarcha(mm, m) + '</div>';
       if (m.uid === 'ia-reino') return '<div class="chat-m chat-ia"><b class="chat-quien-ia">🧙 ' + L('Sabio del Reino', 'Kingdom Sage') + '</b><span class="chat-hora">' + hh + '</span><div class="chat-t">' + escaparHTML(m.texto) + '</div></div>'; /* v12.19: respuesta de la IA (no se puede bloquear ni susurrar) */
       return '<div class="chat-m' + (mio ? ' mio' : '') + (window.TkRetratos ? ' con-ret' : '') + (String(m.texto || '').indexOf('📣') === 0 ? ' megafono' : '') + '">' + (window.TkRetratos ? TkRetratos.chat(m) : '') /* v13.11: retrato y VIP */ + '<button class="chat-quien" data-accion="chat-quien" data-uid="' + m.uid + '" data-id="' + m.id + '" data-n="' + escaparHTML(m.nombre) + '">' + (mio ? T('chat_tu') : escaparHTML(m.nombre)) + '</button>' + chipSocio(m.uid) /* v9.63 */ + '<span class="chat-hora">' + hh + '</span><div class="chat-t">' + escaparHTML(filtrarTexto(m.texto)) + '</div></div>';
     });

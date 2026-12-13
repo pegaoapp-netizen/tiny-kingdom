@@ -175,6 +175,10 @@ try {
   fr.errores.forEach(err); if (fr.nota) console.log('  ' + fr.nota);
 } catch (e) { avi('No se pudo revisar el freno: ' + e.message); }
 
+// 12b) MAPA (v14.19): el tamaño del Mundo va igual en juego.js, cuentas.js y las reglas, y las partidas viejas pasan bien al mapa de 800.
+//      (El 11-dic el mapa de 500 se deshizo al juntar dos ramas y los castillos salieron fuera de su sitio.)
+try { require('child_process').execFileSync(process.execPath, [path.join(RAIZ, 'pruebas', 'mapa800.js')], { stdio: 'pipe' }); }
+catch (e) { err('MAPA: ' + String((e.stderr || e.message || '')).split('\n').filter((l) => /Error|[+-] /.test(l)).slice(0, 3).join(' ') + ' → corre: node pruebas/mapa800.js'); }
 // 13) SERVIDORES (dic 2026): las reglas de cada servidor salen de nube/firestore.rules. Si cambiaste las reglas,
 //     vuelve a generarlas con  node nube/servidores-reglas.js  (si no, el candado de los servidores se quedaría viejo).
 try {
