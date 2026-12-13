@@ -13,7 +13,7 @@
   'use strict';
   var CLAVE = 'bk_servidor', ID_OK = /^(s0|reino-[1-9][0-9]{0,2})$/;
   /* lo que es del teléfono y no de la partida: se comparte entre servidores */
-  var GLOBALES = { tinykingdom_pref: 1, tinykingdom_dock: 1, tk_ayuda_cam: 1, tkc_ayuda: 1, tk_portada_n: 1, tinykingdom_novedades: 1, tk_dueno: 1, bk_servidor: 1, bk_srv_elegido: 1, bk_srv_info: 1, bk_inv: 1, bk_aparato: 1, bk_idioma: 1 };
+  var GLOBALES = { tinykingdom_pref: 1, tinykingdom_dock: 1, tk_ayuda_cam: 1, tkc_ayuda: 1, tk_portada_n: 1, tinykingdom_novedades: 1, tk_dueno: 1, bk_servidor: 1, bk_srv_elegido: 1, bk_srv_info: 1, bk_inv: 1, bk_aparato: 1, bk_idioma: 1, bk_usuario: 1, bk_ajustes: 1, bk_sesion: 1, tk_premium: 1 }; /* v14.20: el usuario, el sonido y la calidad son del teléfono, no de cada reino */
   var SP = window.Storage && Storage.prototype, ls = null;
   try { ls = window.localStorage; } catch (e) {}
   var gI = SP && SP.getItem, sI = SP && SP.setItem, rI = SP && SP.removeItem;
@@ -35,6 +35,7 @@
   /* 2) lo guardado en el teléfono, por servidor. s0 usa las claves de siempre (así se conserva todo lo que ya había). */
   var pref = srv === 's0' ? '' : 'srv:' + srv + ':';
   if (pref && SP && ls) {
+    try { var pv = leer(pref + 'tk_premium'); if (pv) { escribir('tk_premium', pv); rI.call(ls, pref + 'tk_premium'); } } catch (e) {} /* v14.20: la calidad que ya habías elegido en este reino */
     var k2 = function (st, k) { k = String(k); return st === ls && !GLOBALES[k] && k.indexOf('srv:') !== 0 ? pref + k : k; };
     SP.getItem = function (k) { return gI.call(this, k2(this, k)); };
     SP.setItem = function (k, v) { return sI.call(this, k2(this, k), v); };

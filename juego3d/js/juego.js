@@ -15985,7 +15985,7 @@ function abrirCompensar() {
       campoBK('campo-clave', T('contrasena'), icoC, 'type="password" autocomplete="' + (modoCrear ? 'new-password' : 'current-password') + '" placeholder="' + L('Ingresa tu contraseña', 'Enter your password') + '"', true) +
       (modoCrear ? campoBK('campo-clave2', T('repetir'), icoC, 'type="password" autocomplete="new-password" placeholder="' + T('repetir') + '"', true) : '') +
       '<p class="nota aviso-rojo" id="error-cuenta">' + escaparHTML(errorCuenta) + '</p>';
-    var nuevoAqui = !modoCrear && !modoEntrar && window.TkEmpezar && !TkEmpezar.huboCuenta(); /* v14.16: primera vez en este teléfono */
+    var nuevoAqui = !modoCrear && !modoEntrar && window.TkEmpezar && !TkEmpezar.huboCuenta() && !(window.TkRecordar && TkRecordar.usuario()); /* v14.16: primera vez en este teléfono */
     if (nuevoAqui) f = TkEmpezar.formulario(); else if (modoCrear && window.TkEmpezar) { TkEmpezar.css(); f = TkEmpezar.cartaInv() + f; }
     var botones = nuevoAqui ? [
       { texto: '⚔️ ' + (cargar() ? L('Seguir mi reino', 'Continue my kingdom') : L('Empezar ahora', 'Start now')), clase: 'naranja', accion: function () { modoInvitado = true; errorCuenta = ''; guardarPreferencias(); pantallaInicio(); } },
@@ -16010,6 +16010,7 @@ function abrirCompensar() {
       var bts = $('pantalla-botones').children; if (bts.length) { bts[0].classList.add('bk-prin'); bts[bts.length - 1].classList.add('bk-idioma'); }
       Array.prototype.forEach.call(PB.querySelectorAll('.bk-ojo'), function (o) { o.addEventListener('click', function () { var i = o.parentNode.querySelector('input'); if (!i) return; var ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; o.classList.toggle('activo', ver); }); });
     } catch (e) {}
+    if (!modoCrear && window.TkRecordar && $('campo-usuario') && !$('campo-usuario').value) $('campo-usuario').value = TkRecordar.usuario(); /* v14.20 */
     var cl = $(modoCrear ? 'campo-clave2' : 'campo-clave');
     if (cl) cl.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') enviarCuenta(modoCrear); });
   }
@@ -17256,6 +17257,15 @@ function abrirCompensar() {
     ponerCalidad: function (q) { if (q !== 'alta' && q !== 'baja') return; calidad = q; aplicarCalidad(); guardarPreferencias(); },
     pref: function () { return leerPref(); }, guardarPref: function (k, v) { try { var p = leerPref(); p[k] = v; localStorage.setItem(CLAVE_PREF, JSON.stringify(p)); } catch (e) {} },
     consejo: function (t) { consejoTemporal(t); }, L: L,
+    /* v14.20: sonido, música y volúmenes, para guardarlos en tu cuenta (js/tk-recordar.js) */
+    sonidos: function () { var p = leerPref(); return { s: !!estado.sonido, m: !!musicaOn, vm: p.musicaVol || 'medio', ve: p.efectosVol || 'alto' }; },
+    ponerSonidos: function (a) {
+      estado.sonido = !!a.s; musicaOn = !!a.m;
+      try { var p = leerPref(); if (VOL_MUSICA[a.vm]) p.musicaVol = a.vm; if (VOL_EFECTOS[a.ve]) p.efectosVol = a.ve; localStorage.setItem(CLAVE_PREF, JSON.stringify(p)); } catch (e) {}
+      guardarPreferencias(true); if (!estado.sonido || !musicaOn) pararMusica(); volumenMusica();
+      if (efectosBus && audio) efectosBus.gain.setTargetAtTime(volEfectos(), audio.currentTime, 0.05);
+      $('btn-sonido').innerHTML = iconoSonido(); pintarMuteRapido();
+    },
     lugaresLuciernagas: function () { return LUGARES_LUCIERNAGAS; }, // v9.28: para js/tk-luciernagas.js (solo lectura)
     // v9.91: datos de solo lectura para js/tk-premium.js (gráficos premium). No cambia reglas ni guardado.
     ciudad: {

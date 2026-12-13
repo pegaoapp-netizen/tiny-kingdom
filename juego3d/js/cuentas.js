@@ -80,10 +80,11 @@ var Cuentas = (function () {
       if (window.TkSeguridad) { TkSeguridad._reiniciar(); if (u) TkSeguridad.hora().catch(function () {}); } /* mejora-seguridad: hora del servidor al entrar */
       usuario = u;
       listo = true;
+      try { if (u) localStorage.setItem('bk_sesion', '1'); else localStorage.removeItem('bk_sesion'); } catch (e) {}
       avisar(u);
     });
     // si la cuenta no contesta en 9 segundos, se sigue igual (sale la pantalla de entrar); si contesta después, entra sola
-    setTimeout(function () { if (!listo) { listo = true; avisar(null); } }, 9000);
+    setTimeout(function () { if (!listo) { listo = true; avisar(null); } }, (function () { try { return localStorage.getItem('bk_sesion') ? 20000 : 9000; } catch (e) { return 9000; } })()); /* v14.20: si ya habías entrado en este teléfono, se espera más antes de pedirte el usuario otra vez */
   } else listo = true;
 
   return {
@@ -116,7 +117,7 @@ var Cuentas = (function () {
       return u.reauthenticateWithCredential(cred)
         .then(function () { return db.collection('aldeas').doc(u.uid).delete().catch(function () {}); })
         .then(function () { return db.collection('jugadores').doc(u.uid).delete(); })
-        .then(function () { try { localStorage.removeItem('tinykingdom_v1_' + u.uid); } catch (e) {} return u.delete(); });
+        .then(function () { try { localStorage.removeItem('tinykingdom_v1_' + u.uid); localStorage.removeItem('bk_usuario'); } catch (e) {} return u.delete(); });
     },
     salir: function () { return this.guardarYa().catch(function () {}).then(function () { return auth.signOut(); }); },
 
