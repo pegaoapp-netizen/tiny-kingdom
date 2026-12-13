@@ -16764,7 +16764,7 @@ function abrirCompensar() {
     return s;
   }
   /* v14.24: puente de js/tk-chat-limpio.js (al volver, el chat empieza limpio) */
-  window.__tkChat = { visto: function () { return chat.visto; }, reiniciar: function () { Object.keys(chat.escucha).forEach(function (c) { if (c.indexOf('pv_') === 0) return; try { chat.escucha[c](); } catch (e) {} delete chat.escucha[c]; delete chat.msgs[c]; }); iniciarChat(); if (panelActual && panelActual.tipo === 'chat' && $('chat-lista')) pintarMensajes(true); pintarBarraChat(); } };
+  window.__tkChat = { reiniciar: function () { Object.keys(chat.escucha).forEach(function (c) { if (chat.pv && c === chat.pv.canal && panelActual && panelActual.tipo === 'chat' && chat.canal === c) return; /* la charla privada que tienes abierta */ try { chat.escucha[c](); } catch (e) {} delete chat.escucha[c]; delete chat.msgs[c]; }); iniciarChat(); if (panelActual && panelActual.tipo === 'chat' && $('chat-lista')) pintarMensajes(true); pintarBarraChat(); } };
   function canalAlianza() { return estado.alianza ? 'al_' + estado.alianza : null; }
   /* v12.58 (dueño y Felix: «un lugar donde el canciller, oficiales y vicecanciller puedan organizar estrategias sin que los demás miembros estén»):
      canal mando_TAG solo para Canciller, Vicecanciller, Mariscal y Oficial. Lo protege nube/firestore.rules (enCanal), no solo el botón. */
@@ -16788,9 +16788,9 @@ function abrirCompensar() {
       }, window.TkChatLimpio ? TkChatLimpio.desde(c) : 0);
     });
     // v6.57: lista de conversaciones privadas (para el numerito de nuevos)
-    if (!chat.escPv) chat.escPv = Cuentas.escucharPrivados(function (l) { chat.privados = l; actualizarBadgeChat(); if (panelActual && panelActual.tipo === 'chat' && chat.canal === 'pv') abrirPanelChat('pv'); });
+    if (!chat.escPv) chat.escPv = Cuentas.escucharPrivados(function (l) { chat.privados = l; if (window.TkChatLimpio) TkChatLimpio.listaPv(l); /* v14.25: apunta lo que ya estaba leído al entrar */ actualizarBadgeChat(); if (panelActual && panelActual.tipo === 'chat' && chat.canal === 'pv') abrirPanelChat('pv'); });
     // la conversación privada abierta
-    if (chat.pv && !chat.escucha[chat.pv.canal]) { var cp = chat.pv.canal; chat.escucha[cp] = Cuentas.escucharChat(cp, function (lista) { chat.msgs[cp] = lista || []; if (panelActual && panelActual.tipo === 'chat' && chat.canal === cp) pintarMensajes(true); }); }
+    if (chat.pv && !chat.escucha[chat.pv.canal]) { var cp = chat.pv.canal, otroPv = chat.pv.uid; chat.escucha[cp] = Cuentas.escucharChat(cp, function (lista) { chat.msgs[cp] = (window.TkChatLimpio ? TkChatLimpio.mensajesPv(otroPv, lista) : lista) || []; /* v14.25 */ if (panelActual && panelActual.tipo === 'chat' && chat.canal === cp) pintarMensajes(true); }); }
     // si cambió de hermandad, deja el canal viejo
     Object.keys(chat.escucha).forEach(function (c) { if (c !== 'global' && c !== canalAlianza() && c !== canalMando() && !(chat.pv && c === chat.pv.canal)) { try { chat.escucha[c](); } catch (e) {} delete chat.escucha[c]; delete chat.msgs[c]; } });
   }
@@ -16835,7 +16835,7 @@ function abrirCompensar() {
     if (!hayCuenta()) html += '<p class="nota">' + T('chat_cuenta') + '</p>';
     else if (chat.canal === 'pv') {
       // lista de conversaciones privadas
-      var lp = (chat.privados || []).filter(function (c) { return bloqueados().indexOf(c.uid) < 0; });
+      var lp = (window.TkChatLimpio ? TkChatLimpio.listaPv(chat.privados || []) : chat.privados || []).filter(function (c) { return bloqueados().indexOf(c.uid) < 0; }); /* v14.25: lo ya leído no vuelve a salir */
       /* v12.60 (dueño y Felix: «los susurros que vayan al privado» · «dar la posibilidad de hablar con alguien en privado»): escribir a cualquiera por su nombre desde Privado */
       html += '<div class="pv-nuevo"><input id="pv-buscar" maxlength="30" autocomplete="off" placeholder="' + L('✉️ Escribe el nombre de un jugador', '✉️ Type a player name') + '"><button class="comprar naranja" data-accion="chat-pv-buscar">' + L('Buscar', 'Search') + '</button></div><div id="pv-res"></div>';
       html += '<div class="pv-lista">' + (lp.length ? lp.map(function (c) { var f = new Date(c.fecha), fs = ('0' + f.getDate()).slice(-2) + '/' + ('0' + (f.getMonth() + 1)).slice(-2) + ' ' + ('0' + f.getHours()).slice(-2) + ':' + ('0' + f.getMinutes()).slice(-2);
@@ -17116,7 +17116,8 @@ function abrirCompensar() {
   function abrirPrivado(uid, nombre) {
     if (!hayCuenta() || !uid) return;
     var c = Cuentas.canalPrivado(uid); chat.pv = { uid: uid, nombre: nombre || '?', canal: c };
-    var cv = (chat.privados || []).filter(function (x) { return x.uid === uid; })[0]; if (cv && cv.nuevo) Cuentas.privadoVisto(uid).catch(function () {});
+    var cv = (chat.privados || []).filter(function (x) { return x.uid === uid; })[0]; if (window.TkChatLimpio) TkChatLimpio.abrePv(uid, !!(cv && cv.nuevo));
+    if (cv && cv.nuevo) Cuentas.privadoVisto(uid).catch(function () {});
     abrirPanelChat(c);
   }
   // v6.57: Perfil del jugador (tocar su nombre en el chat)

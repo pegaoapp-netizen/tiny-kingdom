@@ -55,7 +55,7 @@
  "chat": {
   "perfilJugador": "3e49d3531649fa9b",
   "opcionesChat": "b8c5fbfd4163c6cc",
-  "abrirPanelChat": "2d81374a4e3915e3"
+  "abrirPanelChat": "a9e7f0732c8864b7"
  },
  "reglas": {
   "nube/firestore.rules": "33888ace0d909384"

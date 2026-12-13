@@ -1,36 +1,38 @@
-/* Brother Kingdom · CHAT LIMPIO (v14.24)
- * Dueño: «una vez que te desconectas, que no te deje las conversaciones grabadas; así ahorramos memoria».
- * Global, Alianza y Oficiales: al volver al juego ya no se bajan los mensajes que ya leíste; solo lo que llegó después (máximo 60). Lo no leído nunca se pierde.
- * «Desconectarse» = cerrar sesión, o 5 minutos con el juego cerrado o escondido (menos de eso no: el iPhone recarga la página solo y cortaría una charla).
- * Las tarjetas de ayuda de la alianza (recursos y refuerzos) siguen 24 horas, porque otros todavía las pueden atender. El Privado no cambia: tiene su botón Vaciar.
- * Aquí no se borra nada de la nube: solo se deja de pedir.
+/* Brother Kingdom · CHAT LIMPIO (v14.24; v14.25 según el dueño: «cuando yo entro, que me pongo online, no debo ver nada»)
+ * Al entrar al juego, el chat empieza VACÍO: Global, Alianza y Oficiales. Solo se ve lo que se escribe mientras estás conectado. Al salir y volver, otra vez vacío.
+ * Se considera salir: cerrar o recargar el juego, cerrar sesión, o tenerlo escondido 5 minutos (un vistazo a otra app no corta la charla).
+ * Cómo: lo primero que manda la nube al conectar es lo que ya estaba escrito; eso se tapa (por su id, sin depender del reloj del teléfono) y se enseña lo que llega después.
+ * Privado: las conversaciones ya leídas también desaparecen. Un mensaje privado SIN leer sí espera a su dueño (si no, los saludos a los nuevos no llegarían nunca).
+ * Aquí no se borra nada de la nube: solo se deja de enseñar y casi no se baja (los últimos 10 minutos).
  */
 (function () {
   'use strict';
-  var CLAVE = 'tk_chat_sesion', FUERA = 5 * 60000, DIA = 86400000, ses = null, visible = Date.now();
-  function leer() { try { return JSON.parse(localStorage.getItem(CLAVE)) || null; } catch (e) { return null; } }
-  function anotar() { if (!ses) return; ses.t = Date.now(); try { localStorage.setItem(CLAVE, JSON.stringify(ses)); } catch (e) {} }
+  var FUERA = 5 * 60000, MARGEN = 10 * 60000, ses = null, escondido = 0;
   function uid() { try { var u = window.Cuentas && Cuentas.usuario(); return u ? u.uid : ''; } catch (e) { return ''; } }
+  function nueva() { return { u: uid(), t: Date.now(), v: {}, pv: {}, l: null }; }
+  function sesion() { if (!ses || ses.u !== uid()) ses = nueva(); return ses; }
   function limpia(c) { return c === 'global' || /^(al|mando)_/.test(c); }
-  function sesion() {
-    var u = uid(); if (ses && ses.u === u) return ses;
-    var g = ses ? null : leer(); ses = g && g.u === u && g.c && Date.now() - g.t < FUERA && g.t <= Date.now() + 60000 ? g : { u: u, t: Date.now(), c: {} };
-    anotar(); return ses;
-  }
-  /* desde qué momento se enseña cada pestaña: lo último que leíste antes de esta visita (en un teléfono nuevo, el último día) */
-  function corte(c) { var s = sesion(); if (s.c[c] == null) { var v = +(window.__tkChat.visto()[c]) || 0; s.c[c] = v || Date.now() - DIA; anotar(); } return s.c[c]; }
-  function tarjeta(m) { return /\[(PED|REF):/.test(String(m.texto || '').slice(0, 12)) && m.fecha > Date.now() - DIA; }
   window.TkChatLimpio = {
-    desde: function (c) { if (!limpia(c)) return 0; var x = corte(c); return c === 'global' ? x : Math.min(x, Date.now() - DIA); },
-    filtrar: function (c, l) { if (!l || !limpia(c)) return l; var x = corte(c); return l.filter(function (m) { return m.fecha > x || tarjeta(m); }); }
+    desde: function (c) { return limpia(c) ? sesion().t - MARGEN : 0; },
+    filtrar: function (c, l) {
+      if (!l || !limpia(c)) return l; var s = sesion();
+      if (!s.v[c]) { s.v[c] = {}; l.forEach(function (m) { s.v[c][m.id] = 1; }); }
+      return l.filter(function (m) { return !s.v[c][m.id]; });
+    },
+    /* Privado: se abre la charla con «otro»; nuevo = tenía algo sin leer */
+    abrePv: function (otro, nuevo) { var s = sesion(); if (nuevo || !s.pv[otro]) s.pv[otro] = { sin: !!nuevo, v: (s.pv[otro] || {}).v || null }; },
+    mensajesPv: function (otro, l) {
+      if (!l) return l; var s = sesion(), p = s.pv[otro] || (s.pv[otro] = { sin: false, v: null });
+      if (!p.v) { p.v = {}; var corta = !p.sin; for (var i = l.length - 1; i >= 0; i--) { if (l[i].uid !== otro) corta = true; if (corta && l[i].fecha <= s.t) p.v[l[i].id] = 1; } } /* sin leer = lo último que escribió el otro */
+      return l.filter(function (m) { return !p.v[m.id]; });
+    },
+    listaPv: function (l) {
+      var s = sesion(); if (!s.l) { s.l = {}; l.forEach(function (c) { if (!c.nuevo) s.l[c.uid] = c.fecha; }); }
+      return l.filter(function (c) { return c.nuevo || s.l[c.uid] !== c.fecha; });
+    }
   };
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { visible = Date.now(); anotar(); return; }
-    if (ses && Date.now() - visible >= FUERA) { ses = { u: uid(), t: Date.now(), c: {} }; anotar(); try { window.__tkChat.reiniciar(); } catch (e) {} }
+    if (document.hidden) { escondido = Date.now(); return; }
+    if (ses && escondido && Date.now() - escondido >= FUERA) { ses = nueva(); try { window.__tkChat.reiniciar(); } catch (e) {} }
   });
-  window.addEventListener('pagehide', function () { if (!document.hidden) anotar(); });
-  setInterval(function () {
-    if (document.hidden) return;
-    if (uid()) anotar(); else if (window.Cuentas && Cuentas.listo && Cuentas.listo()) { ses = null; try { localStorage.removeItem(CLAVE); } catch (e) {} } /* cerró sesión */
-  }, 20000);
 })();
