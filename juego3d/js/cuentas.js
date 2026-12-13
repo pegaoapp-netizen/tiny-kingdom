@@ -400,9 +400,9 @@ var Cuentas = (function () {
     },
     borrarEnvio: function (id) { return db.collection('envios').doc(id).delete(); },
     // chat: canal 'global' o 'al_TAG' (cada canal guarda sus mensajes)
-    escucharChat: function (canal, fn) {
+    escucharChat: function (canal, fn, desde) { /* desde (v14.24): solo lo posterior a esa hora; ahorra lecturas */
       if (!usuario) return function () {};
-      return db.collection('canales').doc(canal).collection('mensajes').orderBy('fecha', 'desc').limit(60)
+      var ms = db.collection('canales').doc(canal).collection('mensajes'); return (desde ? ms.where('fecha', '>', desde) : ms).orderBy('fecha', 'desc').limit(60)
         .onSnapshot({ includeMetadataChanges: true }, function (q) { if (q.metadata.fromCache) return; /* solo lo que confirma el servidor (no la caché de otra cuenta) */ fn(q.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }).reverse()); }, function () { fn(null); });
     },
     // v6.57: chat privado: canal pv_<uidA>_<uidB> y una lista de conversaciones por jugador (privados/{uid}/conv/{otro})

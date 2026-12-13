@@ -16763,6 +16763,8 @@ function abrirCompensar() {
     GROSERIAS.forEach(function (w) { s = s.replace(new RegExp('(^|[^a-záéíóúñü])(' + w + ')(?=$|[^a-záéíóúñü])', 'gi'), function (m, a, b) { return a + b.charAt(0) + new Array(b.length).join('*'); }); });
     return s;
   }
+  /* v14.24: puente de js/tk-chat-limpio.js (al volver, el chat empieza limpio) */
+  window.__tkChat = { visto: function () { return chat.visto; }, reiniciar: function () { Object.keys(chat.escucha).forEach(function (c) { if (c.indexOf('pv_') === 0) return; try { chat.escucha[c](); } catch (e) {} delete chat.escucha[c]; delete chat.msgs[c]; }); iniciarChat(); if (panelActual && panelActual.tipo === 'chat' && $('chat-lista')) pintarMensajes(true); pintarBarraChat(); } };
   function canalAlianza() { return estado.alianza ? 'al_' + estado.alianza : null; }
   /* v12.58 (dueño y Felix: «un lugar donde el canciller, oficiales y vicecanciller puedan organizar estrategias sin que los demás miembros estén»):
      canal mando_TAG solo para Canciller, Vicecanciller, Mariscal y Oficial. Lo protege nube/firestore.rules (enCanal), no solo el botón. */
@@ -16779,11 +16781,11 @@ function abrirCompensar() {
       if (!c || chat.escucha[c]) return;
       chat.escucha[c] = Cuentas.escucharChat(c, function (lista) {
         if (lista === null) { chat.msgs[c] = []; return; }
-        chat.msgs[c] = lista;
+        chat.msgs[c] = window.TkChatLimpio ? TkChatLimpio.filtrar(c, lista) : lista; /* v14.24 */
         if (panelActual && panelActual.tipo === 'chat' && chat.canal === c) pintarMensajes(true);
         actualizarBadgeChat(); if (c === 'global') pintarBarraChat();
         if (c !== 'global' && panelActual && panelActual.tipo === 'alianza' && alTab === 'muro' && !alSeccion) pintarHubAlianza();
-      });
+      }, window.TkChatLimpio ? TkChatLimpio.desde(c) : 0);
     });
     // v6.57: lista de conversaciones privadas (para el numerito de nuevos)
     if (!chat.escPv) chat.escPv = Cuentas.escucharPrivados(function (l) { chat.privados = l; actualizarBadgeChat(); if (panelActual && panelActual.tipo === 'chat' && chat.canal === 'pv') abrirPanelChat('pv'); });
