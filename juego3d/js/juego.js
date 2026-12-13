@@ -1884,9 +1884,13 @@
     if (tipo === 'colina' && hz < 0.3) tipo = 'llanura';
     if (tipo === 'montana' && hz < 0.3) tipo = 'colina';
     if (tipo === 'llanura' && hz > 0.965) tipo = 'bosque';
+    /* v14.26 (dueño: «esos lagos, la mitad se puede cambiar por otra cosa, hay demasiados»): la mitad pasa a bosque, llanura, colina o montaña.
+       agua = aquí había lago: las aldeas y las bestias se reparten con eso, para que ninguna cambie de sitio ni de número. El lago que ya conquistaste sigue siendo lago. */
+    var agua = tipo === 'lago';
+    if (agua) { var hl = hashM(u * 2.9 + 17, v * 4.1 + 23), mia = (estado.casillas || {})[x + '_' + y]; if (hl >= 0.5 && !(mia && mia.tipo === 'lago')) tipo = hl < 0.67 ? 'bosque' : hl < 0.84 ? 'llanura' : hl < 0.95 ? 'colina' : 'montana'; }
     var lejos = durezaM(x, y);
     var nivel = Math.max(1, Math.min(10, 1 + Math.floor(hashM(u + 7, v + 13) * 4 + lejos * 6))); /* v13.98 (dueño): niveles 1-10 (antes 1-5), más altos lejos del centro */
-    return { id: x + '_' + y, x: x, y: y, tipo: tipo, nivel: nivel };
+    return { id: x + '_' + y, x: x, y: y, tipo: tipo, nivel: nivel, agua: agua };
   }
   function celdaDe(px, py) { return { x: Math.max(0, Math.min(TAM_MUNDO - 1, Math.floor(px))), y: Math.max(0, Math.min(TAM_MUNDO - 1, Math.floor(py))) }; } // v6.54: las coordenadas ya son la casilla
 
@@ -1895,7 +1899,7 @@
     var usadas = []; CAMPAMENTOS.forEach(function (cm) { usadas.push(celdaDe(cm.x, cm.y)); });
     for (var i = 0, n = 0; i < 9000 && n < 700; i++) {
       var x = DESP + 2 + Math.floor(hashM(i * 5.31 + 2, 3.7) * (TAM_CENTRO - 4)), y = DESP + 2 + Math.floor(hashM(9.1, i * 4.13 + 1) * (TAM_CENTRO - 4)), c = casillaMundo(x, y);
-      if (c.tipo === 'lago' || c.tipo === 'montana') continue;
+      if (c.agua || c.tipo === 'montana') continue;
       if (usadas.some(function (q) { return Math.abs(q.x - x) + Math.abs(q.y - y) < 5; })) continue;
       usadas.push({ x: x, y: y }); n++;
       var d = durezaM(x, y);
@@ -1915,7 +1919,7 @@
     CAMPAMENTOS.forEach(function (cm) { marcar(celdaDe(cm.x, cm.y)); });
     for (var i = 0, n = 0; i < 40000 && n < 1400; i++) {
       var x = DESP + 3 + Math.floor(hashM(i * 7.77 + 11, 5.3) * (TAM_CENTRO - 6)), y = DESP + 3 + Math.floor(hashM(13.7, i * 3.91 + 7) * (TAM_CENTRO - 6)), c = casillaMundo(x, y);
-      if (c.tipo === 'lago' || c.tipo === 'montana') continue;
+      if (c.agua || c.tipo === 'montana') continue;
       if (cercaDeOtra(x, y)) continue;
       marcar({ x: x, y: y });
       var nom = PRE[Math.floor(hashM(x * 1.3, y * 2.1) * PRE.length)] + ' ' + NOM[Math.floor(hashM(y * 3.7, x * 0.9) * NOM.length)];
@@ -1935,7 +1939,7 @@
     function libre(x, y) { for (var dx = -2; dx <= 2; dx++) for (var dy = -2; dy <= 2; dy++) if (Math.abs(dx) + Math.abs(dy) < 3 && ocup[(x + dx) + '_' + (y + dy)]) return false; return true; }
     for (var i = 0, n = 0; i < 30000 && n < 1800; i++) {
       var x = DESP + 2 + Math.floor(hashM(i * 6.17 + 31, 8.3) * (TAM_CENTRO - 4)), y = DESP + 2 + Math.floor(hashM(17.9, i * 5.03 + 3) * (TAM_CENTRO - 4)), c = casillaMundo(x, y);
-      if (c.tipo === 'lago' || c.tipo === 'montana' || !libre(x, y)) continue;
+      if (c.agua || c.tipo === 'montana' || !libre(x, y)) continue;
       ocup[x + '_' + y] = 1; n++;
       var d = durezaM(x, y);
       CAMPAMENTOS.push({ x: aCoord(x), y: aCoord(y), nivel: Math.max(1, Math.min(12, 1 + Math.floor(d * d * 10 + hashM(y - DESP + 4, x - DESP + 2) * 1.6))) });
@@ -1943,7 +1947,7 @@
     /* v14.19: la tierra nueva, con tantas aldeas por terreno como el centro. Siempre AL FINAL (los tiempos de espera van por número) */
     for (var i2 = 0, n2 = 0; i2 < 90000 && n2 < 13000; i2++) {
       var xn = 2 + Math.floor(hashM(i2 * 2.91 + 7, 41.3) * (TAM_MUNDO - 4)), yn = 2 + Math.floor(hashM(23.7, i2 * 3.37 + 19) * (TAM_MUNDO - 4)); if (enCentro(xn, yn)) continue;
-      var cn = casillaMundo(xn, yn); if (cn.tipo === 'lago' || cn.tipo === 'montana' || !libre(xn, yn)) continue;
+      var cn = casillaMundo(xn, yn); if (cn.agua || cn.tipo === 'montana' || !libre(xn, yn)) continue;
       ocup[xn + '_' + yn] = 1; n2++; var dn = durezaM(xn, yn);
       CAMPAMENTOS.push({ x: xn, y: yn, nivel: Math.max(1, Math.min(12, 1 + Math.floor(dn * dn * 10 + hashM(yn + 4, xn + 2) * 1.6))) });
     }
@@ -2830,14 +2834,14 @@
     var l = [], usadas = {};
     for (var i = 0; i < 5000 && l.length < 1800; i++) {
       var x = DESP + Math.floor(hashM(i * 3.17 + 1, 7.7) * TAM_CENTRO), y = DESP + Math.floor(hashM(11.3, i * 2.71 + 5) * TAM_CENTRO), c = casillaMundo(x, y), k = x + '_' + y;
-      if (c.tipo === 'lago' || c.tipo === 'montana' || usadas[k]) continue;
+      if (c.agua || c.tipo === 'montana' || usadas[k]) continue;
       usadas[k] = 1;
       poner(x, y, c, k);
     }
     /* v14.19: las de la tierra nueva, después de las de siempre (las marchas guardadas van por número) */
     for (var i2 = 0, n2 = 0; i2 < 60000 && n2 < 11000; i2++) {
       var xn = Math.floor(hashM(i2 * 2.33 + 3, 17.9) * TAM_MUNDO), yn = Math.floor(hashM(31.1, i2 * 3.71 + 13) * TAM_MUNDO), kn = xn + '_' + yn; if (enCentro(xn, yn) || usadas[kn]) continue;
-      var cn = casillaMundo(xn, yn); if (cn.tipo === 'lago' || cn.tipo === 'montana') continue;
+      var cn = casillaMundo(xn, yn); if (cn.agua || cn.tipo === 'montana') continue;
       usadas[kn] = 1; n2++; poner(xn, yn, cn, kn);
     }
     function poner(x, y, c, k) { l.push({ id: 'b' + k, x: x, y: y, nivel: Math.max(1, Math.min(10, 1 + Math.floor(hashM(x - DESP + 3, y - DESP + 9) * 4 + durezaM(x, y) * 6))), tipo: c.tipo === 'llanura' ? 'jabali' : c.tipo === 'bosque' ? 'lobo' : 'oso' }); }
