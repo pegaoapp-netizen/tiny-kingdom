@@ -1219,24 +1219,37 @@
   }
   // ---------- MISIÓN GUÍA arriba: siempre dice qué hacer ahora ----------
   function hayEdif(t, n) { return edificiosDe(t).length >= (n || 1); }
+  /* v14.21 (dueño): la guía se atascaba en «Gana 1 misión de la Campaña», que se abre en el nivel 15, y «Únete a una alianza» era la última.
+     Ahora cada misión tiene su nombre (id) y se apunta la que ya cobraste (estado.misGuia): una que todavía no se puede hacer no frena a las demás.
+     b = el botón que señala la flecha; cuando() = false la deja para más tarde. MIS_ANTES es el orden viejo: sirve para pasar las partidas (estado.mision era un número). */
+  function campanaCerrada() { return !cuentaDelEquipo() && !!bloqueo('campana'); }
   var MISIONES = [
-    { es: 'Construye un Almacén en una parcela libre', en: 'Build a Storehouse on a free plot', ok: function () { return hayEdif('almacen'); }, p: { oro: 200, madera: 300 } }, // v7.78
-    { es: 'Construye una Granja', en: 'Build a Farm', ok: function () { return hayEdif('granja'); }, p: { oro: 200, comida: 300 } },
-    { es: 'Construye un Aserradero', en: 'Build a Sawmill', ok: function () { return hayEdif('aserradero'); }, p: { oro: 200, madera: 300 } },
-    { es: 'Construye una Cantera', en: 'Build a Quarry', ok: function () { return hayEdif('cantera'); }, p: { oro: 200, piedra: 300 } },
-    { es: 'Construye un Cuartel', en: 'Build a Barracks', ok: function () { return hayEdif('cuartel'); }, p: { oro: 300, comida: 300 } },
-    { es: 'Entrena 10 tropas', en: 'Train 10 troops', ok: function () { return logro('tropas') >= 10; }, p: { comida: 500 } },
-    { es: 'Gana 1 misión de la Campaña', en: 'Win 1 Campaign mission', ok: function () { return oleadasGanadas() > 0; }, p: { oro: 400 } },
-    { es: 'Construye una Mina de oro', en: 'Build a Gold mine', ok: function () { return hayEdif('mina'); }, p: { oro: 400 } },
-    { es: 'Recolecta tus campos 5 veces', en: 'Collect your fields 5 times', ok: function () { return logro('recolectas') >= 5; }, p: { madera: 500, piedra: 500 } },
-    { es: 'Sube el Castillo a nivel 2', en: 'Upgrade the Castle to level 2', ok: function () { return (estado.castillo || 1) >= 2; }, p: { oro: 600 } },
-    { es: 'Construye 2 Granjas', en: 'Build 2 Farms', ok: function () { return hayEdif('granja', 2); }, p: { comida: 800 } },
-    { es: 'Construye la Academia', en: 'Build the Academy', ok: function () { return hayEdif('academia'); }, p: { oro: 800 } },
-    { es: 'Mejora la Muralla a nivel 1', en: 'Upgrade the Wall to level 1', ok: function () { return (estado.muralla || 0) >= 1; }, p: { piedra: 1000 } },
-    { es: 'Vence un campamento en el Mundo', en: 'Beat a camp in the World', ok: function () { return logro('campamentos') >= 1; }, p: { oro: 1000 } },
-    { es: 'Sube el Castillo a nivel 3', en: 'Upgrade the Castle to level 3', ok: function () { return (estado.castillo || 1) >= 3; }, p: { oro: 1500 } },
-    { es: 'Únete a una alianza', en: 'Join an alliance', ok: function () { return !!estado.alianza; }, p: { oro: 1000 } }
+    { id: 'almacen', b: 'btn-construir', es: 'Construye un Almacén en una parcela libre', en: 'Build a Storehouse on a free plot', ok: function () { return hayEdif('almacen'); }, p: { oro: 200, madera: 300 } },
+    { id: 'alianza', b: 'btn-alianza', es: 'Únete a una alianza', en: 'Join an alliance', ok: function () { return !!estado.alianza; }, p: { oro: 1000 }, cuando: function () { return hayCuenta() && !estado.alPedida && (estado.castillo || 1) < 3; } },
+    { id: 'granja', b: 'btn-construir', es: 'Construye una Granja', en: 'Build a Farm', ok: function () { return hayEdif('granja'); }, p: { oro: 200, comida: 300 } },
+    { id: 'aserradero', b: 'btn-construir', es: 'Construye un Aserradero', en: 'Build a Sawmill', ok: function () { return hayEdif('aserradero'); }, p: { oro: 200, madera: 300 } },
+    { id: 'cuartel', b: 'btn-construir', es: 'Construye un Cuartel', en: 'Build a Barracks', ok: function () { return hayEdif('cuartel'); }, p: { oro: 300, comida: 300 } },
+    { id: 'tropas', b: 'btn-menu-mas', es: 'Entrena 10 tropas', en: 'Train 10 troops', ok: function () { return logro('tropas') >= 10; }, p: { comida: 500 } },
+    { id: 'cantera', b: 'btn-construir', es: 'Construye una Cantera', en: 'Build a Quarry', ok: function () { return hayEdif('cantera'); }, p: { oro: 200, piedra: 300 } },
+    { id: 'campamento', b: 'btn-vista', es: 'Vence un campamento en el Mundo', en: 'Beat a camp in the World', ok: function () { return logro('campamentos') >= 1; }, p: { oro: 1000 } },
+    { id: 'mina', b: 'btn-construir', es: 'Construye una Mina de oro', en: 'Build a Gold mine', ok: function () { return hayEdif('mina'); }, p: { oro: 400 } },
+    { id: 'recolecta', b: 'btn-vista', es: 'Recolecta tus campos 5 veces', en: 'Collect your fields 5 times', ok: function () { return logro('recolectas') >= 5; }, p: { madera: 500, piedra: 500 } },
+    { id: 'cast2', es: 'Sube el Castillo a nivel 2', en: 'Upgrade the Castle to level 2', ok: function () { return (estado.castillo || 1) >= 2; }, p: { oro: 600 } },
+    { id: 'granja2', b: 'btn-construir', es: 'Construye 2 Granjas', en: 'Build 2 Farms', ok: function () { return hayEdif('granja', 2); }, p: { comida: 800 } },
+    { id: 'academia', b: 'btn-construir', es: 'Construye la Academia', en: 'Build the Academy', ok: function () { return hayEdif('academia'); }, p: { oro: 800 } },
+    { id: 'muralla', es: 'Mejora la Muralla a nivel 1', en: 'Upgrade the Wall to level 1', ok: function () { return (estado.muralla || 0) >= 1; }, p: { piedra: 1000 } },
+    { id: 'cast3', es: 'Sube el Castillo a nivel 3', en: 'Upgrade the Castle to level 3', ok: function () { return (estado.castillo || 1) >= 3; }, p: { oro: 1500 } },
+    { id: 'campana', b: 'btn-conquista', es: 'Gana 1 misión de la Campaña', en: 'Win 1 Campaign mission', ok: function () { return oleadasGanadas() > 0; }, p: { oro: 400 }, cuando: function () { return !campanaCerrada(); } }
   ];
+  var MIS_ANTES = ['almacen', 'granja', 'aserradero', 'cantera', 'cuartel', 'tropas', 'campana', 'mina', 'recolecta', 'cast2', 'granja2', 'academia', 'muralla', 'campamento', 'cast3', 'alianza'];
+  function misGuia() { if (!estado.misGuia || typeof estado.misGuia !== 'object') { estado.misGuia = {}; MIS_ANTES.slice(0, estado.mision || 0).forEach(function (k) { estado.misGuia[k] = 1; }); } return estado.misGuia; }
+  /* la que toca: primero una ya cumplida (para cobrarla), luego la primera que se puede hacer ahora; las de «más tarde», al final (la Campaña, solo cuando se abre) */
+  function misionGuia() {
+    var y = misGuia(), p = null, luego = null;
+    for (var i = 0; i < MISIONES.length; i++) { var m = MISIONES[i]; if (y[m.id]) continue; if (m.ok()) return m; if (m.cuando && !m.cuando()) { if (m.id !== 'campana' && (m.id !== 'alianza' || hayCuenta()) && !luego) luego = m; } else if (!p) p = m; }
+    return p || luego;
+  }
+  function cobrarGuia(m) { misGuia()[m.id] = 1; estado.mision = Object.keys(estado.misGuia).length; }
   // ---------- PANEL DE MISIONES: grupos, misión diaria, recomendada y recompensa a la vista ----------
   var pestMis = 'misiones';
   function sumaInvest() { var n = 0, iv = estado.invest || {}; for (var k in iv) n += iv[k] || 0; return n; }
@@ -1280,41 +1293,47 @@
       tm('r_mina3', 'Aumenta la producción: Mina de oro nivel 3', 'Boost production: Gold mine level 3', nvEd('mina'), 3, { oro: 3000, gemas: 10 })
     ] }
   ];
-  var LOGROS_DIA = ['recolectas', 'tropas', 'oleadas', 'acel'];
+  var LOGROS_DIA = ['recolectas', 'tropas', 'oleadas', 'acel', 'campamentos'];
   function valorLogro(k) { return k === 'oleadas' ? oleadasGanadas() : logro(k); }
   function misDia() {
     var d = estado.misDia;
     if (!d || d.dia !== hoy()) { d = estado.misDia = { dia: hoy(), base: {}, hechas: {} }; LOGROS_DIA.forEach(function (k) { d.base[k] = valorLogro(k); }); }
+    if (d.base.campamentos === undefined) d.base.campamentos = valorLogro('campamentos'); /* v14.21: el día que sale la mejora */
     return d;
   }
   function deHoy(k) { return function () { return Math.max(0, valorLogro(k) - (misDia().base[k] || 0)); }; }
   var MIS_DIA = [
     tm('d_rec', 'Recolecta tus campos 3 veces', 'Collect your fields 3 times', deHoy('recolectas'), 3, { madera: 600, piedra: 600 }),
     tm('d_trop', 'Entrena 10 tropas', 'Train 10 troops', deHoy('tropas'), 10, { comida: 800 }),
-    tm('d_ole', 'Gana 1 misión de la Campaña', 'Win 1 Campaign mission', deHoy('oleadas'), 1, { oro: 800 }),
+    (function () { var c = tm('d_ole', '', '', function () { return (campanaCerrada() ? deHoy('campamentos') : deHoy('oleadas'))(); }, 1, { oro: 800 });
+      Object.defineProperty(c, 'es', { get: function () { return campanaCerrada() ? 'Vence un campamento o una bestia en el Mundo' : 'Gana 1 misión de la Campaña'; } });
+      Object.defineProperty(c, 'en', { get: function () { return campanaCerrada() ? 'Beat a camp or a beast in the World' : 'Win 1 Campaign mission'; } });
+      return c; })(),
     tm('d_acel', 'Usa 1 acelerador', 'Use 1 speed-up', deHoy('acel'), 1, { oro: 500 }),
     tm('d_todo', 'Completa las 4 misiones del día', 'Finish the 4 daily quests', function () { var h = misDia().hechas; return ['d_rec', 'd_trop', 'd_ole', 'd_acel'].filter(function (id) { return h[id]; }).length; }, 4, { gemas: 15, objeto: 'acel_15m' })
   ];
+  /* v14.21: las misiones de la Campaña dicen en qué nivel se abre; la del día se cambia por un campamento mientras esté cerrada */
+  function misCerrada(t) { return t.v === oleadasGanadas && campanaCerrada(); }
   function misHecha(t, dia) { return dia ? !!misDia().hechas[t.id] : !!(estado.misHechas && estado.misHechas[t.id]); }
   function misLista(t, dia) { return !misHecha(t, dia) && t.v() >= t.n; }
   function misPorReclamar(soloDia) {
     var n = 0;
-    if (!soloDia) { GRUPOS_MIS.forEach(function (g) { g.t.forEach(function (t) { if (misLista(t)) n++; }); }); var m = MISIONES[estado.mision || 0]; if (m && m.ok()) n++; }
+    if (!soloDia) { GRUPOS_MIS.forEach(function (g) { g.t.forEach(function (t) { if (misLista(t)) n++; }); }); n += MISIONES.filter(function (m) { return !misGuia()[m.id] && m.ok(); }).length; }
     if (soloDia !== false) MIS_DIA.forEach(function (t) { if (misLista(t, true)) n++; });
     return n;
   }
   function misRecomendada() {
-    var m = MISIONES[estado.mision || 0];
+    var m = misionGuia();
     if (m) return { id: '_guia', es: m.es, en: m.en, ok: m.ok(), p: m.p };
     var lista = null, pend = null;
-    GRUPOS_MIS.forEach(function (g) { g.t.forEach(function (t) { if (misHecha(t)) return; if (t.v() >= t.n) { if (!lista) lista = t; } else if (!pend) pend = t; }); });
+    GRUPOS_MIS.forEach(function (g) { g.t.forEach(function (t) { if (misHecha(t) || misCerrada(t)) return; if (t.v() >= t.n) { if (!lista) lista = t; } else if (!pend) pend = t; }); });
     var t = lista || pend;
     return t ? { id: t.id, es: t.es, en: t.en, ok: t.v() >= t.n, p: t.p, v: t.v(), n: t.n } : null;
   }
   function filaMision(t, dia) {
     var v = Math.min(t.v(), t.n), ok = v >= t.n, hecha = misHecha(t, dia);
     return '<div class="mis-fila' + (hecha ? ' hecha' : ok ? ' lista' : '') + '"><span class="mis-check">' + (hecha ? '✅' : ok ? '☑️' : '⬜') + '</span><div class="mis-txt"><b>' + escaparHTML(estado.idioma === 'en' ? t.en : t.es) + '</b>' +
-      (hecha ? '' : '<span class="mis-prog"><i style="width:' + Math.round(v / t.n * 100) + '%"></i></span>') + '<small>' + formatoNumero(v) + ' / ' + formatoNumero(t.n) + ' · ' + textoPremio(t.p) + '</small></div>' +
+      (hecha ? '' : '<span class="mis-prog"><i style="width:' + Math.round(v / t.n * 100) + '%"></i></span>') + '<small>' + formatoNumero(v) + ' / ' + formatoNumero(t.n) + ' · ' + textoPremio(t.p) + '</small>' + (!hecha && !ok && misCerrada(t) ? '<small>🔒 ' + L('La Campaña se abre en el nivel ' + DESBLOQUEO.campana.jugador, 'The Campaign opens at level ' + DESBLOQUEO.campana.jugador) + '</small>' : '') + '</div>' +
       (hecha ? '<span class="mis-ok">' + L('Completada', 'Done') + '</span>' : ok ? '<button class="comprar verde mini mis-btn" data-accion="mis-reclamar" data-id="' + t.id + '">' + L('Aceptar', 'Accept') + '</button>' : '<span class="mis-curso">' + L('En curso', 'In progress') + '</span>') + '</div>';
   }
   function abrirPanelMisiones() {
@@ -1360,8 +1379,8 @@
       MIS_DIA.forEach(function (t) { if (!misLista(t, true)) return; misDia().hechas[t.id] = 1; darPremio(t.p); junta(premioAItems(t.p)); xp += 10; n++; });
     } else {
       for (var vuelta = 0; vuelta < 50; vuelta++) { // la misión guía puede encadenar varias ya cumplidas
-        var m = MISIONES[estado.mision || 0]; if (!m || !m.ok()) break;
-        darPremio(m.p); junta(premioAItems(m.p)); estado.mision = (estado.mision || 0) + 1; xp += 30; n++;
+        var m = misionGuia(); if (!m || !m.ok()) break;
+        darPremio(m.p); junta(premioAItems(m.p)); cobrarGuia(m); xp += 30; n++;
       }
       estado.misHechas = estado.misHechas || {};
       GRUPOS_MIS.forEach(function (g) { g.t.forEach(function (t) { if (!misLista(t)) return; estado.misHechas[t.id] = 1; darPremio(t.p); junta(premioAItems(t.p)); xp += 20; n++; }); });
@@ -1371,22 +1390,22 @@
     if (panelActual && panelActual.tipo === 'misiones') abrirPanelMisiones();
     mostrarRecompensas(L('Cobraste ' + n + (n === 1 ? ' misión' : ' misiones'), 'Claimed ' + n + (n === 1 ? ' quest' : ' quests')), items);
   }
-  var badgeMisT = 0;
+  var badgeMisT = 0, misBrillo = null;
   function actualizarMision() {
     var bm = $('badge-misiones'), ahora = performance.now();
     if (bm && ahora - badgeMisT > 800) { badgeMisT = ahora; var nm = misPorReclamar(), tx = nm ? String(nm) : ''; if (bm.textContent !== tx) bm.textContent = tx; }
     var b = $('mision'); if (!b) return;
-    var i = estado.mision || 0, m = MISIONES[i];
+    var m = misionGuia();
     if (!m || enMenu || enMundo) { b.classList.add('oculto'); return; }
     var lista = m.ok(), txt = '📜 ' + (estado.idioma === 'en' ? m.en : m.es) + (lista ? ' <b class="mis-listo">' + L('¡Reclamar!', 'Claim!') + '</b>' : '');
     b.classList.remove('oculto'); b.classList.toggle('listo', lista);
     if (b.dataset.h !== txt) { b.innerHTML = txt; b.dataset.h = txt; }
   }
   function tocarMision() {
-    var m = MISIONES[estado.mision || 0];
+    var m = misionGuia();
     if (!m || !m.ok()) { sonar('click'); abrirPanelMisiones(); return; }
     darPremio(m.p);
-    estado.mision = (estado.mision || 0) + 1; sumarXP(30 * (1 + nivelJugador() / 5));
+    cobrarGuia(m); sumarXP(30 * (1 + nivelJugador() / 5));
     sonar('victoria'); actualizarHUD(); guardar(true); actualizarMision();
     if (panelActual && panelActual.tipo === 'misiones') abrirPanelMisiones();
     mostrarRecompensas(L('Misión cumplida', 'Quest complete') + ': ' + (estado.idioma === 'en' ? m.en : m.es), premioAItems(m.p));
@@ -12369,11 +12388,10 @@
   }
 
   // ---------- misión recomendada: una flecha que salta encima del botón que hay que tocar ----------
-  var BOTON_MISION = ['btn-construir', 'btn-construir', 'btn-construir', 'btn-construir', 'btn-heroes', 'btn-oleada', 'btn-construir', 'btn-vista', '', 'btn-construir', 'btn-construir', '', 'btn-vista', '', 'btn-alianza'];
   function actualizarFlechaMision() {
     var fl = $('flecha-mision');
     if (!fl) { fl = document.createElement('div'); fl.id = 'flecha-mision'; fl.textContent = '▼'; document.body.appendChild(fl); }
-    var i = estado.mision || 0, m = MISIONES[i], id = BOTON_MISION[i], b = id && $(id);
+    var m = misionGuia(), b = m && m.b && $(m.b); /* v14.21: el botón va con la misión (antes, una lista aparte que iba corrida un puesto) */
     var ver = !!(m && b && !m.ok() && !enMenu && !enMundo && !panelActual && !oleadaActiva && !modoColocar && b.offsetParent);
     fl.style.display = ver ? '' : 'none';
     if (!ver) return;
@@ -16261,7 +16279,7 @@ function abrirCompensar() {
       estado.burbujaHasta = Math.min(g.burbujaHasta || 0, Date.now() + BURBUJA.dias * 86400000); // v6.54: nunca más de 7 días
       estado.buzon = Array.isArray(g.buzon) ? g.buzon : [];
       if (!g.misAlmacen) { g.mision = (g.mision || 0) + 1; g.misAlmacen = true; } // v7.78: la nueva primera misión (Almacén) no les hace repetir las ya hechas
-      estado.mision = g.mision || 0;
+      estado.mision = g.mision || 0; estado.misGuia = g.misGuia || null; misGuia(); /* v14.21 */
       estado.misHechas = g.misHechas || {};
       estado.misDia = g.misDia || null;
       estado.regresos = g.regresos || [];
@@ -17202,7 +17220,8 @@ function abrirCompensar() {
     nubes.forEach(function (n) { var a = Math.atan2(n.position.z, n.position.x) + n.userData.v * dtReal / n.userData.r, r = n.userData.r; n.position.x = Math.cos(a) * r; n.position.z = Math.sin(a) * r; });
     // brillo de terrenos libres
     var b = (Math.sin(performance.now() / 250) + 1) / 2;
-    var mG = MISIONES[estado.mision || 0], pideConstruir = !!(mG && /^Construye/.test(mG.es) && !mG.ok());
+    if (!misBrillo || performance.now() - misBrillo.t > 500) misBrillo = { t: performance.now(), m: misionGuia() }; /* no hace falta mirarlo en cada fotograma */
+    var mG = misBrillo.m, pideConstruir = !!(mG && /^Construye/.test(mG.es) && !mG.ok());
     slots.forEach(function (s, i) {
       var libre = !s.edificio && !s.obra;
       var on = (modoColocar && libre && modoColocar !== 'barricada' && parcelaAcepta(s, modoColocar) && !cerrada(s)) || slotElegido === i;
