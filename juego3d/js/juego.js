@@ -3059,7 +3059,7 @@
     [['btn-misiones', '📜', L('Misiones', 'Quests'), 'badge-misiones'], ['btn-buzon', '📬', L('Correo', 'Mail'), 'badge-buzon'],
       ['mg-entrenar', '⚔️', L('Cuartel', 'Barracks')], ['mg-reunion', '🚩', L('Punto de reunión', 'Rally point')], /* v9.59 */
       ['mg-azar', '🎲', L('Azar', 'Lucky')], ['mg-reliquia', '🏺', L('Reliquia', 'Relic')],
-      ['mg-investigar', '📚', L('Investigación', 'Research')], ['btn-ranking', '🏆', L('Clasificación', 'Ranking')], ['btn-ajustes', '⚙️', L('Ajustes', 'Settings')], ['mg-publicar', '📣', L('Invitar', 'Invite')], ['mg-equipo', '🛡️', L('Equipo', 'Gear')], ['mg-soporte', '🛟', L('Soporte', 'Support')]].concat(esCuentaDueno() ? [['mg-compensar', '📨', L('Compensación', 'Compensation')], ['mg-eventos', '🏆', L('Sacar torneo', 'Release tournament')] /* v12.72 */, ['mg-lanzar', '🏘️', L('Lanzar villas, héroes y armaduras', 'Release villages, heroes & armor')]] : (esCuentaSocio() || esEquipoSoporte()) ? [['mg-compensar', '📨', L('Compensación', 'Compensation')]] : []) /* v9.63: los socios fundadores también compensan */
+      ['mg-investigar', '📚', L('Investigación', 'Research')], ['btn-ranking', '🏆', L('Clasificación', 'Ranking')], ['btn-ajustes', '⚙️', L('Ajustes', 'Settings')], ['mg-publicar', '📣', L('Invitar', 'Invite')], ['mg-equipo', '🛡️', L('Equipo', 'Gear')], ['mg-soporte', '🛟', L('Soporte', 'Support')]].concat(esCuentaDueno() ? [['mg-compensar', '📨', L('Compensación', 'Compensation')], ['mg-eventos', '🏆', L('Sacar torneo', 'Release tournament')] /* v12.72 */, ['mg-bienvenida', '🤝', L('Bienvenida', 'Welcome')] /* v14.22 */, ['mg-lanzar', '🏘️', L('Lanzar villas, héroes y armaduras', 'Release villages, heroes & armor')]] : (esCuentaSocio() || esEquipoSoporte()) ? [['mg-compensar', '📨', L('Compensación', 'Compensation')]] : []) /* v9.63: los socios fundadores también compensan */
       .forEach(function (q) { var bd = q[3] ? $(q[3]) : null, io = MENU_IMG[q[0]] ? '<img class="mg-img" src="iconos/ui/' + MENU_IMG[q[0]] + '.webp" alt="">' : (window.ICONOS_ORO && ICONOS_ORO[ICONO_MENU[q[0]]]); items.push({ id: q[0], ico: io ? io : q[1].indexOf('img:') === 0 ? '<img class="mg-img" src="iconos/ui/' + q[1].slice(4) + '.webp" alt="">' : '<span class="mg-emoji">' + q[1] + '</span>', txt: q[2], n: bd ? bd.textContent : '' }); });
     m.innerHTML = '<div class="mg-cab"><b>' + L('Menú', 'Menu') + '</b><button id="mg-cerrar" aria-label="Cerrar">▼</button></div><div class="mg-rejilla">' + items.map(function (it) {
       return '<button class="mg-item" data-mg="' + it.id + '"><span class="mg-ico">' + it.ico + (it.n ? '<span class="mg-n">' + escaparHTML(it.n) + '</span>' : '') /* v9.62: el número va pegado arriba de su botón */ + '</span><span class="mg-txt">' + escaparHTML(it.txt) + '</span></button>';
@@ -4519,7 +4519,7 @@
   }
   function pintarListaAlianzas(lista) {
     pintarListaAlianzas.ultima = lista; lista = lista || []; contarMiembrosAl(lista.slice(0, 25)); lista = lista.slice().sort(function (a1, b1) { var pa = alPoderN[a1.tag], pb = alPoderN[b1.tag]; return (pb === undefined ? -1 : pb) - (pa === undefined ? -1 : pa); }); /* v8.79: por poder */
-    var h = '<div class="carta"><h3>🛡️ ' + T('al_crear') + '</h3>' +
+    var h = (window.TkBienvenida && !pintarListaAlianzas.busqueda ? TkBienvenida.carta() : '') /* v14.22 */ + '<div class="carta"><h3>🛡️ ' + T('al_crear') + '</h3>' +
       '<input class="campo" id="al-nombre" maxlength="24" placeholder="' + T('al_nombre') + '" style="margin-top:6px">' +
       '<input class="campo" id="al-tag" maxlength="4" placeholder="' + T('al_tag') + '" style="margin-top:6px;text-transform:uppercase">' +
       '<p class="nota al-tag-ayuda">' + L('La etiqueta es corta (2 a 4 letras o números, por ejemplo CR7) y sale junto al nombre de cada miembro. Se rellena sola con el nombre; puedes cambiarla.', 'The tag is short (2 to 4 letters or numbers, e.g. CR7) and shows next to each member. It fills in by itself from the name; you can change it.') + '</p>' + /* v11.91 (Felix: «el nombre de la alianza te pide 4 letras, sería muy difícil») */
@@ -4557,14 +4557,14 @@
       setTimeout(abrirPanelAlianza, 600);
     }).catch(function () { b.disabled = false; err('al_existe'); });
   }
-  function unirseAlianza(tag, b) {
+  function unirseAlianza(tag, b, alEntrar) { /* alEntrar (v14.22): lo usa la invitación de bienvenida; entonces no se abre la ventana de Alianza */
     b.disabled = true;
     Cuentas.alianza(tag).then(function (al) {
       if (!al) { consejoTemporal(T('al_borrada')); abrirPanelAlianza(); return; }
       var yoA = Cuentas.usuario().uid, aceptadoA = (al.aceptados || {})[yoA] || 0; /* v12.21 */
       if (al.cerrada && !aceptadoA) { /* alianza «solo con permiso»: se manda la solicitud */
         if (estado.alPedida && estado.alPedida !== tag) TkAlRecl.quitar(estado.alPedida);
-        TkAlRecl.pedir(tag, calcularPoder()).then(function () { estado.alPedida = tag; guardar(true); sonar('listo'); consejoTemporal('📨 ' + L('Solicitud enviada a ', 'Request sent to ') + '[' + escaparHTML(tag) + ']. ' + L('Entrarás cuando el Canciller te acepte.', 'You will join when the Chancellor accepts you.')); b.textContent = '⏳ ' + L('Solicitud enviada', 'Request sent'); })
+        TkAlRecl.pedir(tag, calcularPoder()).then(function () { estado.alPedida = tag; guardar(true); sonar('listo'); if (alEntrar) alEntrar(); consejoTemporal('📨 ' + L('Solicitud enviada a ', 'Request sent to ') + '[' + escaparHTML(tag) + ']. ' + L('Entrarás cuando el Canciller te acepte.', 'You will join when the Chancellor accepts you.')); b.textContent = '⏳ ' + L('Solicitud enviada', 'Request sent'); })
           .catch(function () { b.disabled = false; sonar('error'); consejoTemporal(T('mundo_error')); });
         return;
       }
@@ -4572,6 +4572,7 @@
       estado.alianza = tag; estado.alUnion = Date.now(); estado.alPedida = null; guardar(true);
       publicarAldea(true);
       consejoTemporal(T('al_unido', { t: tag })); sonar('listo');
+      if (alEntrar) { alEntrar(); return; }
       setTimeout(abrirPanelAlianza, 600);
     }).catch(function () { b.disabled = false; sonar('error'); });
   }
@@ -12870,6 +12871,14 @@
     tranquilo: function () { return !enMenu && !oleadaActiva && !enBatallaVista() && !modoColocar && !panelActual && !$('confirmar-juego') && !$('recompensas') && !$('cofre-bienvenida') && !$('tk-historia') && !$('nivel-nuevo'); },
     crear: function () { guardar(); modoInvitado = false; guardarPreferencias(true); modoCrear = true; errorCuenta = ''; pantallaCuenta(); }
   };
+  /* v14.22: puente de la alianza de bienvenida (js/tk-bienvenida.js) */
+  window.__tkBienv = {
+    L: L, esc: escaparHTML, num: formatoNumero, sonar: sonar, consejo: consejoTemporal, estado: function () { return estado; }, guardar: function () { guardar(true); }, castillo: castilloPrincipal,
+    listo: function () { return !enMenu && hayCuenta() && !!(estado && estado.mochila) && !!(Cuentas.nubeLeida && Cuentas.nubeLeida()); }, tranquilo: function () { return window.__tkEmp.tranquilo(); }, enMundo: function () { return enMundo; },
+    dueno: function () { return esCuentaDueno(); }, equipo: cuentaDelEquipo, socios: function () { return (SOCIOS.nombres || []).slice(); }, privados: function () { return chat.privados || []; }, privado: function (u, n) { abrirPrivado(u, n); },
+    unirse: unirseAlianza, items: function (p) { return premioAItems(p); }, darPremio: function (p) { p = Object.assign({}, p); delete p.gemas; darPremio(p); }, recompensas: function (t, p) { mostrarRecompensas(t, premioAItems(p)); },
+    abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'bienvenida' }); }, pintar: function (h) { if (panelActual && panelActual.tipo === 'bienvenida') $('panel-cuerpo').innerHTML = h; }
+  };
   /* v14.15: puente de «Invitar amigos» (js/tk-invitar.js) */
   window.__tkInv = {
     L: L, sonar: sonar, aviso: consejoTemporal, premios: function (p) { return premiosHTML(p); }, cuenta: hayCuenta,
@@ -12899,7 +12908,7 @@
       (p.cabsR || []).slice(0, 7).forEach(function (r) { window.__tkPaq.nuevoCab(r); }); /* v13.95: con la cara (y la figura) que eligió el dueño */
       if (p.villa) { var kv = null; for (var iv = Math.max(2, misVillas().lista.length + 1); iv <= 5 && !kv; iv++) if (OBJETOS[escrituraDe(iv)] && !((estado.mochila || {})[escrituraDe(iv)] > 0)) kv = escrituraDe(iv); /* v13.93: la escritura de su próxima villa (si ya las tiene todas, 10 aceleradores de 24 h) */
         if (kv) estado.mochila[kv] = (estado.mochila[kv] || 0) + 1; else estado.mochila.acel_24h = (estado.mochila.acel_24h || 0) + 10; } },
-    ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || window.__tkCampanaAbierta); },
+    ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || $('tk-bienv') || window.__tkCampanaAbierta); },
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'ranking' }); },
     darCofreFichas: function (n) { var fp = OBJETOS.cofre_fichas3 && OBJETOS.cofre_fichas3.fichasPack; return fp ? darFichasN(fp, n) : null; },
     abrirPanelDueno: function (t, h) { abrirPanel(t, h, { tipo: 'eventos' }); },
@@ -12919,7 +12928,7 @@
     nombre: function (k) { return OBJETOS[k] ? N(k) : String(k); },
     dar: function (k, n) { if (!OBJETOS[k] || !(n > 0)) return false; estado.mochila[k] = (estado.mochila[k] || 0) + n; return true; },
     recompensas: function (t, items, cb) { mostrarRecompensas(t, items, cb); },
-    ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || window.__tkCampanaAbierta); }
+    ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || $('tk-bienv') || window.__tkCampanaAbierta); }
   };
   // v8.27: puente con la Campaña en batalla (js/tk-campana.js)
   /* heroes-v2 (rama mejora-heroes-v2): puente para la Fortaleza de héroes nueva (js/tk-heroes2.js). Solo da acceso a lo que ya existe en el juego. */
@@ -15696,6 +15705,7 @@ function abrirCompensar() {
     if (id === 'mg-azar') { sonar('click'); abrirAzar('normal'); return; }
     if (id === 'mg-compensar') { sonar('click'); abrirCompensar(); return; }
     if (id === 'mg-eventos') { sonar('click'); if (window.TkEventos && esCuentaDueno()) TkEventos.panelDueno(); return; } /* v12.72 */
+    if (id === 'mg-bienvenida') { sonar('click'); if (window.TkBienvenida) TkBienvenida.panelDueno(); return; } /* v14.22 */
     if (id === 'mg-lanzar') { sonar('click'); abrirLanzarHeroes(); return; } // v8.40
     if (id === 'mg-soporte') { sonar('click'); abrirSoporte('escribir'); return; }
     if (id === 'mg-reliquia') { sonar('click'); abrirTiendaGemas(); return; }
