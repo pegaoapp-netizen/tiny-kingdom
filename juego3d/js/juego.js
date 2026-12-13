@@ -1210,6 +1210,7 @@
     if (n > NIVEL_MAX) lista = [['❤', L('+' + MEJORA_CASTILLO.vida + ' de vida y +' + MEJORA_CASTILLO.dano + ' de daño del castillo', '+' + MEJORA_CASTILLO.vida + ' castle health and +' + MEJORA_CASTILLO.dano + ' damage')], ['🚩', L('Puedes tener ' + n + ' casillas en el mundo', 'You can hold ' + n + ' world tiles')]];
     if ([3, 6, 9, 12].indexOf(n) >= 0) lista.unshift(['🏰', L(n === 12 ? '¡Castillo ULTRA: cúpula de oro, magia azul y 14 torres!' : '¡Tu castillo cambió de forma y es más grande!', n === 30 ? 'ULTRA castle: golden dome, blue magic and 14 towers!' : 'Your castle changed shape and is bigger!')]);
     if (n === 5) lista.push(['🫧', L('Termina la burbuja de protección', 'The protection bubble ends')]);
+    if (window.TkPoco) lista = lista.concat(TkPoco.abre(n)); /* v14.23 */
     var d = document.createElement('div'); d.id = 'nivel-nuevo';
     d.innerHTML = '<div class="nn-caja"><div class="nn-cinta">' + L('¡Felicidades!', 'Congratulations!') + '</div><h3>🏰 ' + L('Castillo nivel ', 'Castle level ') + txtNv(n) + '</h3><p class="nota"><b>' + L('Desbloqueado', 'Unlocked') + '</b></p>' +
       lista.map(function (q) { return '<div class="nn-fila"><span>' + q[0] + '</span><span>' + q[1] + '</span></div>'; }).join('') + '<button class="comprar naranja boton-oleada-grande" id="nn-ok">OK</button></div>';
@@ -3060,6 +3061,7 @@
       ['mg-entrenar', '⚔️', L('Cuartel', 'Barracks')], ['mg-reunion', '🚩', L('Punto de reunión', 'Rally point')], /* v9.59 */
       ['mg-azar', '🎲', L('Azar', 'Lucky')], ['mg-reliquia', '🏺', L('Reliquia', 'Relic')],
       ['mg-investigar', '📚', L('Investigación', 'Research')], ['btn-ranking', '🏆', L('Clasificación', 'Ranking')], ['btn-ajustes', '⚙️', L('Ajustes', 'Settings')], ['mg-publicar', '📣', L('Invitar', 'Invite')], ['mg-equipo', '🛡️', L('Equipo', 'Gear')], ['mg-soporte', '🛟', L('Soporte', 'Support')]].concat(esCuentaDueno() ? [['mg-compensar', '📨', L('Compensación', 'Compensation')], ['mg-eventos', '🏆', L('Sacar torneo', 'Release tournament')] /* v12.72 */, ['mg-bienvenida', '🤝', L('Bienvenida', 'Welcome')] /* v14.22 */, ['mg-lanzar', '🏘️', L('Lanzar villas, héroes y armaduras', 'Release villages, heroes & armor')]] : (esCuentaSocio() || esEquipoSoporte()) ? [['mg-compensar', '📨', L('Compensación', 'Compensation')]] : []) /* v9.63: los socios fundadores también compensan */
+      .filter(function (q) { return !(window.TkPoco && TkPoco.tapa(q[0])); }) /* v14.23 */
       .forEach(function (q) { var bd = q[3] ? $(q[3]) : null, io = MENU_IMG[q[0]] ? '<img class="mg-img" src="iconos/ui/' + MENU_IMG[q[0]] + '.webp" alt="">' : (window.ICONOS_ORO && ICONOS_ORO[ICONO_MENU[q[0]]]); items.push({ id: q[0], ico: io ? io : q[1].indexOf('img:') === 0 ? '<img class="mg-img" src="iconos/ui/' + q[1].slice(4) + '.webp" alt="">' : '<span class="mg-emoji">' + q[1] + '</span>', txt: q[2], n: bd ? bd.textContent : '' }); });
     m.innerHTML = '<div class="mg-cab"><b>' + L('Menú', 'Menu') + '</b><button id="mg-cerrar" aria-label="Cerrar">▼</button></div><div class="mg-rejilla">' + items.map(function (it) {
       return '<button class="mg-item" data-mg="' + it.id + '"><span class="mg-ico">' + it.ico + (it.n ? '<span class="mg-n">' + escaparHTML(it.n) + '</span>' : '') /* v9.62: el número va pegado arriba de su botón */ + '</span><span class="mg-txt">' + escaparHTML(it.txt) + '</span></button>';
@@ -12871,6 +12873,8 @@
     tranquilo: function () { return !enMenu && !oleadaActiva && !enBatallaVista() && !modoColocar && !panelActual && !$('confirmar-juego') && !$('recompensas') && !$('cofre-bienvenida') && !$('tk-historia') && !$('nivel-nuevo'); },
     crear: function () { guardar(); modoInvitado = false; guardarPreferencias(true); modoCrear = true; errorCuenta = ''; pantallaCuenta(); }
   };
+  /* v14.23: puente de «poco a poco» (js/tk-poco.js) */
+  window.__tkPoco = { L: L, sonar: sonar, consejo: consejoTemporal, estado: function () { return estado; }, guardar: function () { guardar(true); }, equipo: cuentaDelEquipo, castillo: castilloPrincipal, villa: function () { return villaActiva(); }, hay: function (t) { return edificiosDe(t).length > 0; }, campanaCerrada: campanaCerrada, listo: function () { return !enMenu && !!(estado && estado.mochila); }, tranquilo: function () { return window.__tkEmp.tranquilo(); } };
   /* v14.22: puente de la alianza de bienvenida (js/tk-bienvenida.js) */
   window.__tkBienv = {
     L: L, esc: escaparHTML, num: formatoNumero, sonar: sonar, consejo: consejoTemporal, estado: function () { return estado; }, guardar: function () { guardar(true); }, castillo: castilloPrincipal,
@@ -15983,6 +15987,7 @@ function abrirCompensar() {
     var hayPartida = g && typeof g.monedas === 'number'; // v6.92 ARREGLO: antes, sin edificios hechos, cada recarga empezaba un reino nuevo (y regalaba todo otra vez)
     empezarPartida(hayPartida ? g : null);
     setTimeout(function () { try { repararGemasTorneo(); } catch (e) {} }, 5000); /* v13.57 */
+    if (!hayPartida) estado.poco = { t: Date.now() }; /* v14.23: reino nuevo: los botones avanzados salen poco a poco (js/tk-poco.js) */
     if (!hayPartida) estado.regaloBienvenidaReclamado = false; // reino nuevo: el cofre espera aunque recargue antes de reclamarlo
     if (!estado.regaloBienvenidaReclamado) setTimeout(mostrarCofreBienvenida, 1800); // v7.95: Cofre Real de Bienvenida, una sola vez
     if (nube && Cuentas.usuario()) consejoTemporal(T('hola', { n: Cuentas.nombre() }) + (esCuentaDueno() ? ' 👑' : ''));
