@@ -98,8 +98,8 @@ service cloud.firestore {
         && request.resource.data.nivel is int && request.resource.data.nivel >= 1 && request.resource.data.nivel <= 100000
         && request.resource.data.poder is int && request.resource.data.poder >= 0 && request.resource.data.poder <= 1000000000000000
         && poderPosible(uid, request.resource.data.poder) /* mejora-seguridad fase 4: el poder del mapa y el ranking no pasa de lo que el servidor sabe */
-        && request.resource.data.x is int && request.resource.data.x >= 0 && request.resource.data.x < 300
-        && request.resource.data.y is int && request.resource.data.y >= 0 && request.resource.data.y < 300
+        && request.resource.data.x is int && request.resource.data.x >= 0 && request.resource.data.x < 800 /* v14.19: mapa de 800 × 800 */
+        && request.resource.data.y is int && request.resource.data.y >= 0 && request.resource.data.y < 800
         && request.resource.data.actualizado is int
         && (request.resource.data.alianza == null
             || (request.resource.data.alianza is string
@@ -246,7 +246,7 @@ service cloud.firestore {
       allow read: if acceso() && (request.auth != null
         );
       allow create: if acceso() && (request.auth != null
-        && id.matches('^[0-9]{1,3}_[0-9]{1,3}$')
+        && id.matches('^(m800_)?[0-9]{1,3}_[0-9]{1,3}$') /* v14.19: «m800_» = coordenadas del mapa de 800; sin eso, del mapa de 300 */
         && request.resource.data.keys().hasOnly(['uid', 'tipo', 't'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.tipo in ['castillo', 'villa']
@@ -261,7 +261,7 @@ service cloud.firestore {
       allow read: if acceso() && (request.auth != null
         );
       allow create, update: if acceso() && (request.auth != null
-        && id.matches('^[0-9]{1,3}_[0-9]{1,3}$')
+        && id.matches('^(m800_)?[0-9]{1,3}_[0-9]{1,3}$') /* v14.19: «m800_» = coordenadas del mapa de 800; sin eso, del mapa de 300 */
         && request.resource.data.keys().hasOnly(['dueno', 'nombre', 'alianza', 'fecha', 'mapa'])
         && request.resource.data.dueno == request.auth.uid
         && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 30
