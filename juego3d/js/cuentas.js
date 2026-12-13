@@ -216,6 +216,7 @@ var Cuentas = (function () {
         if (e.san) es.san = 1; /* v10.34 (auditoría): Defensa en OFF (antes se perdía y el servidor peleaba con todas tus tropas) */
         if (e.esc != null && isFinite(+e.esc)) es.esc = Math.round(Math.max(0.5, Math.min(4, +e.esc)) * 1000) / 1000; /* v10.34: investigación y armaduras del defensor */
         if (e.hd && typeof e.hd === 'object') { es.hd = { h: String(e.hd.h || '').slice(0, 30) }; ['n', 'c', 'a', 'v', 'fa', 'fv', 's'].forEach(function (k) { var v = +e.hd[k]; if (isFinite(v)) es.hd[k] = Math.max(-1e6, Math.min(1e6, Math.round(v * 10) / 10)); }); }
+        try { var rt = window.TkRetratos && TkRetratos.mio(); if (rt) es.ret = rt; } catch (eR) {} /* v14.18: el retrato, para la tarjeta del mapa */
         doc.espia = es;
       }
       return db.collection('aldeas').doc(usuario.uid).set(doc);

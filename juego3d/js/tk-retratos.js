@@ -32,6 +32,12 @@
     var m = l.filter(function (x) { return x.id === idMsg; })[0] || l[l.length - 1];
     return m ? src(m.ret) : '';
   }
+  /* v14.18 (dueño: «el retrato puede salir ahí también»): la tarjeta del reino en el Mapa. El de los demás viaja en su ficha pública (espia.ret);
+     si todavía no la han vuelto a publicar, sale de sus mensajes del chat. '' = sin retrato (se queda la letra) */
+  function deAldea(a, esMio, msgs) {
+    if (esMio) return src(mio()); if (!a) return '';
+    var r = a.espia && a.espia.ret; return valido(r) ? src(r) : deJugador(a.uid, null, msgs);
+  }
   function perfil() { return cuadro(mio(), 0, 'tkret-perfil'); }
   /* lo que va en cada mensaje del chat (las reglas solo aceptan esto) */
   function datosChat() { var r = mio(), o = { vip: vip() }; if (r) o.ret = r; return o; }
@@ -65,7 +71,7 @@
     var b = ev.target.closest && ev.target.closest('[data-tkret]'); if (!b || !J()) return;
     var id = b.getAttribute('data-tkret'), e = est(); if (!e) return;
     if (id && !tengo(id)) { J().sonar('error'); J().consejo('🔒 ' + L('Este retrato se gana en los torneos.', 'This portrait is won in tournaments.')); return; }
-    e.retrato = id || ''; J().guardar(); J().sonar('click'); abrir();
+    e.retrato = id || ''; J().guardar(); if (J().publicar) J().publicar(); /* v14.18: que los demás lo vean ya en el mapa */ J().sonar('click'); abrir();
   });
 
   var st = document.createElement('style');
@@ -77,6 +83,7 @@
     'html body .chat-lista .chat-m.con-ret.mio{padding-left:10px !important;padding-right:62px !important}' +
     '.tkret-chat{position:absolute !important;left:7px;top:6px}.chat-m.mio .tkret-chat{left:auto;right:7px}' +
     '#perfil-jugador .pj-av.pj-av-ret{overflow:hidden;padding:0;background:#3a2610}#perfil-jugador .pj-av-ret img{width:100%;height:100%;object-fit:cover;display:block}' +
+    '#ficha-ciudad .fc-retrato.fc-con-ret{padding:0;background:#3a2610}#ficha-ciudad .fc-con-ret img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:50% 18%;display:block;border-radius:3px}#ficha-ciudad .fc-retrato.fc-mio{cursor:pointer;overflow:visible}#ficha-ciudad .fc-retrato .pf2-cambia{top:auto;right:-8px;bottom:-8px;color:#4a3420 !important}' +
     '.tkret-perfil{width:100%;height:100%;border:0;box-shadow:none;background:none;border-radius:inherit}.tkret-perfil i{font-size:32px}.pf-avatar{cursor:pointer;overflow:hidden}' +
     '.tkret-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:8px}' +
     '.tkret-op{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border-radius:12px;background:rgba(255,248,230,.9);border:2px solid #d8c08a;cursor:pointer;min-height:44px}' +
@@ -107,5 +114,5 @@
     Cuentas.enviarChat.__tkRet = 1;
   }
   setInterval(function () { try { if (J() && J().listo()) revisar(); } catch (e) {} }, 4000);
-  window.TkRetratos = { deJugador: deJugador, abrir: abrir, chat: chat, perfil: perfil, datosChat: datosChat, revisar: revisar, valido: valido };
+  window.TkRetratos = { mio: mio, deAldea: deAldea, deJugador: deJugador, abrir: abrir, chat: chat, perfil: perfil, datosChat: datosChat, revisar: revisar, valido: valido };
 })();

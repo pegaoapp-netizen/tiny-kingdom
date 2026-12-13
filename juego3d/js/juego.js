@@ -11188,9 +11188,10 @@
     var c = celdaDe(a.x, a.y); if (M3 && M3.verde) { var pv = posCelda(c.x, c.y); M3.verde.position.set(pv.x, 0.09, pv.z); M3.verde.visible = true; }
     var dp = diplomacia(a), nv = (a.espia && a.espia.nivelJ) || a.nivel || 1, mio = Math.round(calcularPoder()), prot = (a.escudo || 0) > Date.now();
     var mucho = (a.poder || 0) > mio * 1.5;
+    var retF = window.TkRetratos && !a.bot ? TkRetratos.deAldea(a, esMio, [].concat.apply([], Object.keys(chat.msgs).map(function (k) { return chat.msgs[k] || []; }))) : ''; /* v14.18: su retrato en vez de la letra */
     var d = document.createElement('div'); d.id = 'ficha-ciudad';
     d.innerHTML = '<div class="fc-caja"><button class="fc-x" id="fc-x">✕</button>' + (!esMio && a.uid && !a.bot ? '<button class="fc-chat" id="fc-chat" title="' + L('Enviar mensaje', 'Send message') + '">💬</button>' : '') + '<div class="fc-cab">' + escaparHTML(a.nombre) + ' <small>' + c.x + ', ' + c.y + '</small></div>' +
-      '<div class="fc-cuerpo"><div class="fc-retrato">' + escaparHTML(String(a.nombre || '?').charAt(0).toUpperCase()) + '</div><div class="fc-datos">' +
+      '<div class="fc-cuerpo"><div class="fc-retrato' + (retF ? ' fc-con-ret' : '') + (esMio ? ' fc-mio' : '') + '">' + (retF ? '<img src="' + retF + '" alt="" draggable="false">' : escaparHTML(String(a.nombre || '?').charAt(0).toUpperCase())) + (esMio ? '<i class="pf2-cambia">🔄</i>' : '') + '</div><div class="fc-datos">' +
       '<div class="fc-nombre">' + escaparHTML(a.nombre) + ' (' + L('Nv.', 'Lv.') + nv + ')</div>' +
       (a.bot ? '<div class="fc-fila">🏚️ ' + L('Villa sin dueño', 'Ownerless village') + '</div>' : '<div class="fc-fila">🏰 ' + (esMio ? escaparHTML(nombreVilla(villaActiva())) : L('Villa Principal', 'Main Village')) + ' · ' + L('Castillo Nv ', 'Castle Lv ') + txtNv((esMio ? estado.castillo : (a.espia && a.espia.castillo)) || 1) + ' · ' + L('Muralla Nv ', 'Wall Lv ') + txtNv((esMio ? estado.muralla : (a.espia && a.espia.muralla)) || 0) + '</div>') + // v8.30: qué villa es y cómo está fortificada
       '<div class="fc-fila">' + L('Poder', 'Power') + ': ' + formatoNumero(a.poder || 0) + '</div>' + (a.bot ? '' : '<div class="fc-fila">⚔️ ' + L('Liquidación', 'Kills') + ': ' + formatoNumero(esMio ? (estado.kpTotal || 0) : (a.kp || 0)) + '</div>') +
@@ -11203,6 +11204,7 @@
       '<button class="comprar azul" id="fc-espiar"' + (prot ? ' disabled' : '') + '>' + L('Espiar', 'Scout') + '</button><button class="comprar rojo" id="fc-atacar"' + (prot ? ' disabled' : '') + '>' + L('Atacar', 'Attack') + '</button>') + '</div></div>';
     if (esMio) { var fb = d.querySelector('.fc-botones'); if (fb) fb.innerHTML = '<button class="comprar azul" id="fc-entrar">' + L('Entrar a mi ciudad', 'Enter my city') + '</button>'; d.querySelectorAll('.fc-aviso').forEach(function (x) { x.remove(); }); }
     $('mundo').appendChild(d);
+    if (esMio && window.TkRetratos) d.querySelector('.fc-retrato').addEventListener('click', function () { sonar('click'); cerrarFicha(); cerrarMundo(); TkRetratos.abrir(); }); /* v14.18: tocar tu foto la cambia */
     var fe = $('fc-entrar'); if (fe) fe.addEventListener('click', function () { sonar('click'); cerrarFicha(); entrarCiudad(); });
     $('fc-x').addEventListener('click', function () { sonar('click'); cerrarFicha(); });
     // v6.54: si tiene alianza, se muestra su nombre completo (no solo la etiqueta)
@@ -12198,7 +12200,7 @@
   function vip() { if (!estado.vip) estado.vip = { pts: 0, ultimo: '', racha: 0 }; return estado.vip; }
   function vipNivel() { var p = vip().pts, n = 0; for (var i = 0; i < VIP_PUNTOS.length; i++) if (p >= VIP_PUNTOS[i]) n = i + 1; return n; }
   /* v13.11: puente para js/tk-retratos.js (foto de perfil con los héroes más fuertes y el VIP en el chat) */
-  window.__tkRet = { L: L, sonar: sonar, consejo: consejoTemporal, vip: function () { return vipNivel(); }, estado: function () { return estado; }, guardar: function () { guardar(true); },
+  window.__tkRet = { publicar: function () { publicarAldea(true); }, L: L, sonar: sonar, consejo: consejoTemporal, vip: function () { return vipNivel(); }, estado: function () { return estado; }, guardar: function () { guardar(true); },
     listo: function () { return !enMenu && !!(estado && estado.mochila); }, abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'retratos' }); } };
   /* v13.33: lo que necesita tk-muralla.js (defensas de muralla) */
   function puntosTropasInv(n, pw) { n = Math.max(0, Math.floor(+n || 0)); if (!n) return; sumarLogro('tropas', n, pw != null ? Math.max(0, Math.round(+pw || 0)) : null); sumarTemporada('entrenar', n, 1); ptsTropasYa(); } /* v13.43 (dueño): las tropas que sacas del Inventario cuentan en los torneos como entrenadas */
@@ -17069,7 +17071,7 @@ function abrirCompensar() {
     }
     var buscado = false, alGuardada = null;
     pintar(null); document.body.appendChild(d);
-    Cuentas.leerAldea(uid).then(function (al) { buscado = true; alGuardada = al; if (!document.body.contains(d)) return; if (!al) { pintar(null); return; } pintar(al, ''); if (al.alianza) Cuentas.alianza(al.alianza).then(function (x) { if (x && x.nombre && document.body.contains(d)) pintar(al, x.nombre); }).catch(function () {}); }).catch(function () {});
+    Cuentas.leerAldea(uid).then(function (al) { buscado = true; alGuardada = al; if (!document.body.contains(d)) return; if (!al) { pintar(null); return; } if (!retPj && window.TkRetratos) retPj = TkRetratos.deAldea(al, uid === yo, []); /* v14.18 */ pintar(al, ''); if (al.alianza) Cuentas.alianza(al.alianza).then(function (x) { if (x && x.nombre && document.body.contains(d)) pintar(al, x.nombre); }).catch(function () {}); }).catch(function () {});
     d.addEventListener('click', function (ev) {
       var o = ev.target.closest('[data-pj]');
       if (ev.target === d || (o && o.getAttribute('data-pj') === 'cerrar')) { d.remove(); return; }
