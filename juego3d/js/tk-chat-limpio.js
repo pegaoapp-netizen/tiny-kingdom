@@ -5,8 +5,10 @@
  * Privado: las conversaciones ya leídas también desaparecen. Un mensaje privado SIN leer sí espera a su dueño (si no, los saludos a los nuevos no llegarían nunca).
  * Aquí no se borra nada de la nube: solo se deja de enseñar y casi no se baja (los últimos 10 minutos).
  */
+/* v14.30: APAGADO por el dueño: «No quiero que se borren las conversaciones». El chat vuelve a enseñar los últimos mensajes al entrar. */
 (function () {
   'use strict';
+  var APAGADO = true; if (APAGADO) return;
   var FUERA = 5 * 60000, MARGEN = 10 * 60000, ses = null, escondido = 0;
   function uid() { try { var u = window.Cuentas && Cuentas.usuario(); return u ? u.uid : ''; } catch (e) { return ''; } }
   function nueva() { return { u: uid(), t: Date.now(), v: {}, pv: {}, l: null }; }
