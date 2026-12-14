@@ -6200,7 +6200,11 @@
     var d = EDIFICIOS[s.edificio.tipo];
     return d.produce[s.edificio.nivel - 1] * (1 + bono({ comida: 'cosecha', madera: 'lenadores', piedra: 'canteros' }[d.recurso] || '') + bonoCasillas(d.recurso) + (buffActivo('prod_' + d.recurso) ? 0.25 : 0)) * factorFelicidad() / d.cada;
   }
-  function capacidadCampo(s) { return s.edificio && esCampo(s.edificio.tipo) ? Math.min(TOPE_CAMPO, ritmoCampo(s) * HORAS_ALMACEN * 3600) : 0; }
+  function capacidadCampo(s) { return s.edificio && esCampo(s.edificio.tipo) ? guardaCampo(s.edificio.tipo, s.edificio.nivel, ritmoCampo(s)) : 0; }
+  /* v14.29: el cartel de recoger sale con el 10 % lleno o con una hora de producción, lo que llegue antes */
+  function listoCampo(s) { return Math.max(1, Math.min(capacidadCampo(s) * 0.1, ritmoCampo(s) * 3600)); }
+  /* v14.29: suma lo producido; si ya tenía más de lo que cabe (subidas o bajadas de bonos), no pierde nada salvo lo que pase del tope */
+  function llenarCampo(s, seg) { var g = s.guardado || 0; s.guardado = Math.max(Math.min(g, TOPE_CAMPO), Math.min(capacidadCampo(s), g + ritmoCampo(s) * seg)); }
   /* v13.06 (jugador lur): tocar un campo con su burbuja recoge TODOS los campos que tengan algo guardado */
   function recolectarTodos(s0) {
     var n = 0; slots.forEach(function (s) { if (s && s.edificio && !s.obra && esCampo(s.edificio.tipo) && (s.guardado || 0) >= 1) { recolectarCampo(s, true); n++; } });
@@ -6876,7 +6880,7 @@
       var ed = s.edificio, d = EDIFICIOS[ed.tipo];
       // granja: produce monedas
       if (d.recurso) {
-        s.guardado = Math.min(capacidadCampo(s), (s.guardado || 0) + ritmoCampo(s) * dt);
+        llenarCampo(s, dt);
         if (s.modelo.userData.aspas) s.modelo.userData.aspas.rotation.z += dt * 1.8;
         if (s.modelo.userData.sierra) s.modelo.userData.sierra.rotation.y += dt * 9;
         if (s.modelo.userData.rueda) s.modelo.userData.rueda.rotation.x -= dt * 1.4;
@@ -7654,7 +7658,7 @@
       return;
     }
     // v7.35: si el campo tiene su burbuja de cosecha, el toque SOLO recolecta (sin mover la cámara ni abrir la ventana); el siguiente toque entra al edificio
-    if (s.edificio && !s.obra && esCampo(s.edificio.tipo) && (s.guardado || 0) >= Math.max(1, capacidadCampo(s) * 0.1)) {
+    if (s.edificio && !s.obra && esCampo(s.edificio.tipo) && (s.guardado || 0) >= listoCampo(s)) {
       if (menuEdif.slot !== null || menuEdif.castillo) cerrarMenuEdif();
       if (panelActual) cerrarPanel();
       var nTodos = recolectarTodos(s);
@@ -8481,7 +8485,7 @@
   }
   function statsEdificio(tipo, nivel) {
     var d = EDIFICIOS[tipo], i = nivel - 1;
-    if (d.recurso) return '<span>' + ICONO_RECURSO[d.recurso] + ' ' + T('produce_txt', { n: d.produce[i], r: T('r_' + d.recurso), s: d.cada }) + '</span><span>📦 ' + T('guarda_hasta', { n: formatoNumero(Math.min(TOPE_CAMPO, Math.round(d.produce[i] * HORAS_ALMACEN * 3600 / d.cada))) }) + '</span>';
+    if (d.recurso) return '<span>' + ICONO_RECURSO[d.recurso] + ' ' + T('produce_txt', { n: formatoNumero(Math.round(d.produce[i] * 3600 / d.cada)), r: T('r_' + d.recurso) }) + '</span><span>📦 ' + T('guarda_hasta', { n: formatoNumero(Math.round(guardaCampo(tipo, nivel, d.produce[i] / d.cada))) }) + '</span>';
     if (tipo === 'cuartel') return '<span>⚔️ ' + T('sin_tope') + '</span>' + (d.rapidez[i] > 1 ? '<span>' + T('velocidad_ent') + ' x' + d.rapidez[i] + '</span>' : '');
     if (tipo === 'enfermeria') return '<span>🛏️ ' + T('camas') + ': ' + d.capacidad[i] + '</span>';
     if (tipo === 'almacen') return '<span>🔒 ' + L('Protege el ' + pctAlmacenNivel(nivel) + ' % de cada recurso de los saqueos', 'Protects ' + pctAlmacenNivel(nivel) + '% of each resource from raids') + '</span>';
@@ -11167,7 +11171,7 @@
         if (!s.edificio || !esCampo(s.edificio.tipo)) return;
         if (s.grupo && !s.grupo.visible) return; // v10.05: campo escondido (Ciudad de la 2.ª villa): sin cartel de cosecha encima del castillo
         var cap = capacidadCampo(s);
-        if ((s.guardado || 0) >= Math.max(1, cap * 0.1)) ponerReloj('rec' + s.i, s.pos.clone().setY(4.2 * ESCALA_TRAMO[tramoNivel(s.edificio.nivel)]), ICONO_RECURSO[EDIFICIOS[s.edificio.tipo].recurso] + ' ' + corto(Math.floor(s.guardado)) + (s.guardado >= cap ? ' ✔' : ''));
+        if ((s.guardado || 0) >= listoCampo(s)) ponerReloj('rec' + s.i, s.pos.clone().setY(4.2 * ESCALA_TRAMO[tramoNivel(s.edificio.nivel)]), ICONO_RECURSO[EDIFICIOS[s.edificio.tipo].recurso] + ' ' + corto(Math.floor(s.guardado)) + (s.guardado >= cap ? ' ✔' : ''));
       });
       if (!oleadaActiva) cuartelesListos().forEach(function (c) {
         var n = tropasDentroDe(c);
@@ -16383,9 +16387,9 @@ function abrirCompensar() {
       // tiempo que pasó con el juego cerrado (máximo 14 días)
       var desdeC = g.villaDesde || g.actualizado; estado.villaDesde = 0; // v7.82: la villa a la que llegas avanzó todo el tiempo que no la viste
       var cerrado = desdeC ? Math.max(0, Math.min(14 * 86400, (Date.now() - desdeC) / 1000)) : 0;
-      (g.guardados || []).forEach(function (n, i) { if (slots[i] && slots[i].edificio && esCampo(slots[i].edificio.tipo) && g.mapa2) slots[i].guardado = Math.min(capacidadCampo(slots[i]), n || 0); });
+      (g.guardados || []).forEach(function (n, i) { if (slots[i] && slots[i].edificio && esCampo(slots[i].edificio.tipo) && g.mapa2) slots[i].guardado = Math.min(TOPE_CAMPO, n || 0); });
       // lo que produjeron los campos con el juego cerrado (hasta llenarse)
-      slots.forEach(function (s) { if (s.edificio && esCampo(s.edificio.tipo)) s.guardado = Math.min(capacidadCampo(s), (s.guardado || 0) + ritmoCampo(s) * cerrado); });
+      slots.forEach(function (s) { if (s.edificio && esCampo(s.edificio.tipo)) llenarCampo(s, cerrado); });
       obs.forEach(function (o, i) {
         if (!o || !slots[i] || !EDIFICIOS[o.tipo]) return;
         empezarObra(slots[i], o.tipo, o.nivel);
