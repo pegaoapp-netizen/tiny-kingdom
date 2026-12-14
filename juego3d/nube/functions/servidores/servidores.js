@@ -60,6 +60,7 @@ function puedeEntrar(c, id, uid, correo) {
   const s = c.lista[id] || (id === 's0' ? INICIALES.s0 : null);
   if (!s) return { ok: false, motivo: 'no-existe' };
   if (esEquipo(c, uid, correo)) return { ok: true, s: s, equipo: true };
+  if (id === 's0') return { ok: false, motivo: 'privado', s: s }; /* 13-dic-2026 (dueño): en el de pruebas solo el dueño y sus socios; las cuentas autorizadas no valen aquí */
   if ((s.autorizados || []).indexOf(String(uid)) >= 0) return { ok: true, s: s };
   if (s.estado === 'abierto') return { ok: true, s: s };
   return { ok: false, motivo: s.estado || 'cerrado', s: s };
@@ -188,6 +189,7 @@ async function accion(uid, correo, d, ahora) {
   }
   if (que === 'autorizar' || que === 'quitar') {
     const s = existe(id);
+    if (id === 's0' && que === 'autorizar') no('failed-precondition', 'En el servidor de pruebas solo entran el dueño y sus socios.');
     let u = String(d.uid || '');
     let nombre = String(d.nombre || '').trim();
     if (!u) { /* por nombre de usuario de la cuenta */

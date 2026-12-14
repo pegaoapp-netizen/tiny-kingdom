@@ -2,7 +2,7 @@
  * Se ejecuta en GitHub Actions (.github/workflows/servidores-pruebas.yml) con:
  *   firebase emulators:exec --only firestore,auth --project demo-bk "node ../pruebas/servidores-nube.js"
  * Comprueba:
- *   A) reglas del servidor privado (firestore.s0.rules): un jugador cualquiera no lee ni escribe NADA; dueño, socios y autorizados sí.
+ *   A) reglas del servidor privado (firestore.s0.rules): un jugador cualquiera no lee ni escribe NADA; solo el dueño y los socios (13-dic-2026: una cuenta autorizada tampoco).
  *   B) reglas de los reinos (firestore.reinos.rules): cerrado/preparando/mantenimiento = fuera; abierto = como siempre; nadie toca la partida de otro.
  *   C) funciones (servidores/servidores.js): registro, permisos, autorizar por nombre, interruptores, ajustes copiados, salud,
  *      y que los datos de s0 y reino-1 están en bases distintas (lo de una no aparece en la otra).
@@ -49,7 +49,7 @@ async function reglasS0() {
   await prueba('S0: un socio NO lee la partida de otro (las reglas de siempre siguen)', () => RUT.assertFails(getDoc(doc(soc, 'jugadores/jugador1'))));
   await prueba('S0: cuenta aún no autorizada NO entra', () => RUT.assertFails(getDoc(doc(aut, 'jugadores/autor1'))));
   await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'config/servidor'), { id: 's0', estado: 'privado', autorizados: ['autor1'], equipo: [] }); });
-  await prueba('S0: cuenta autorizada desde el panel SÍ entra', () => RUT.assertSucceeds(getDoc(doc(aut, 'jugadores/autor1'))));
+  await prueba('S0: una cuenta autorizada de antes YA NO entra (13-dic-2026)', () => RUT.assertFails(getDoc(doc(aut, 'jugadores/autor1'))));
   await prueba('S0: el dueño NO puede pisar config/servidor desde el teléfono', () => RUT.assertFails(setDoc(doc(due, 'config/servidor'), { lanzados: [], fecha: 1 })));
   await prueba('S0: un jugador del público sigue fuera', () => RUT.assertFails(getDoc(doc(jug, 'jugadores/jugador1'))));
   await env.cleanup();
@@ -119,9 +119,14 @@ async function funciones() {
   await prueba('Funciones: la lista del público no enseña s0 ni Reino 1 en preparación', async () => { const l = await S.accion('jugador1', 'jugador1@jugador.tinykingdom.app', { accion: 'lista' }, T); assert.strictEqual(l.lista.length, 0); });
   await prueba('Funciones: s0 no se puede abrir al público', () => falla(S.accion('dueno1', C, { accion: 'estado', id: 's0', estado: 'abierto', confirmo: true }, T), 'failed-precondition'));
   await prueba('Funciones: abrir pide confirmación', () => falla(S.accion('dueno1', C, { accion: 'estado', id: 'reino-1', estado: 'abierto' }, T), 'failed-precondition'));
-  await prueba('Funciones: autorizar una cuenta por su nombre', async () => { const r = await S.accion('dueno1', C, { accion: 'autorizar', id: 's0', nombre: 'CristhianT' }, T); assert.deepStrictEqual(r.servidor.autorizados, [u.uid]); });
-  await prueba('Funciones: la cuenta autorizada entra en s0', async () => { S.limpiarCache(); const r = await S.resolver(req(u.uid, 's0'), T); assert.strictEqual(r.id, 's0'); });
-  await prueba('Funciones: autorizar un nombre que no existe → aviso', () => falla(S.accion('dueno1', C, { accion: 'autorizar', id: 's0', nombre: 'NoExisteNadie' }, T), 'not-found'));
+  await prueba('Funciones: autorizar una cuenta por su nombre', async () => { const r = await S.accion('dueno1', C, { accion: 'autorizar', id: 'reino-1', nombre: 'CristhianT' }, T); assert.deepStrictEqual(r.servidor.autorizados, [u.uid]); });
+  await prueba('Funciones: la cuenta autorizada entra en Reino 1 aunque no esté abierto', async () => { S.limpiarCache(); const r = await S.resolver(req(u.uid, 'reino-1'), T); assert.strictEqual(r.id, 'reino-1'); });
+  await prueba('Funciones: en s0 no se puede autorizar a nadie', () => falla(S.accion('dueno1', C, { accion: 'autorizar', id: 's0', nombre: 'CristhianT' }, T), 'failed-precondition'));
+  await s0.collection('servidores').doc('s0').set({ autorizados: [u.uid], autorizadosNombres: ['CristhianT'] }, { merge: true }); S.limpiarCache();
+  await prueba('Funciones: una cuenta autorizada de antes YA NO entra en s0 ni lo ve', async () => { await falla(S.resolver(req(u.uid, 's0'), T), 'permission-denied'); const l = await S.accion(u.uid, 'cristhiant@jugador.tinykingdom.app', { accion: 'lista' }, T); assert.ok(!l.lista.some((x) => x.id === 's0')); });
+  await prueba('Funciones: el dueño sí entra en s0', async () => { const r = await S.resolver(req('dueno1', 's0', C), T); assert.strictEqual(r.equipo, true); });
+  await prueba('Funciones: el dueño puede quitar una cuenta de la lista vieja de s0', async () => { const r = await S.accion('dueno1', C, { accion: 'quitar', id: 's0', uid: u.uid }, T); assert.deepStrictEqual(r.servidor.autorizados, []); S.limpiarCache(); });
+  await prueba('Funciones: autorizar un nombre que no existe → aviso', () => falla(S.accion('dueno1', C, { accion: 'autorizar', id: 'reino-1', nombre: 'NoExisteNadie' }, T), 'not-found'));
   await S.accion('dueno1', C, { accion: 'estado', id: 'reino-1', estado: 'abierto', confirmo: true }, T); S.limpiarCache();
   await prueba('Funciones: con Reino 1 abierto el jugador entra', async () => { const r = await S.resolver(req('jugador1', 'reino-1'), T); assert.strictEqual(r.db, r1); });
   await prueba('Funciones: aislamiento: lo escrito en Reino 1 no aparece en s0', async () => {

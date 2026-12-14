@@ -3,8 +3,8 @@
  *
  * Se sigue editando UN solo archivo: nube/firestore.rules (como siempre).
  * Este programa saca de él las reglas de cada tipo de servidor, con un candado delante de TODAS las reglas:
- *   - firestore.s0.rules     → base (default) = servidor privado de pruebas: solo el dueño, los socios (config/socios)
- *                              y las cuentas autorizadas en config/servidor.
+ *   - firestore.s0.rules     → base (default) = servidor privado de pruebas: solo el dueño y los socios
+ *                              (config/socios). Las cuentas autorizadas no valen aquí (13-dic-2026).
  *   - firestore.reinos.rules → bases reino-1, reino-2…: el dueño y el equipo siempre; los jugadores solo si el
  *                              servidor está «abierto» (o su cuenta está autorizada). Cerrado / mantenimiento = fuera.
  * El candado está en las reglas de Firestore, no solo en la pantalla: aunque alguien tenga una app vieja o trucada, no lee ni escribe nada.
@@ -52,11 +52,9 @@ const CFG = '/databases/$(database)/documents/config/servidor';
 const ACCESO = {
   s0: [
     '    // ===== SERVIDORES: candado del servidor PRIVADO de pruebas (generado por nube/servidores-reglas.js; NO editar aquí) =====',
-    '    // Solo el dueño, los socios del equipo (config/socios) y las cuentas autorizadas desde el panel del dueño.',
+    '    // Solo el dueño y los socios del equipo (config/socios). Nadie más, tampoco con cuenta autorizada (13-dic-2026, dueño).',
     '    function acceso() {',
-    '      return esDueno() || esSocio()',
-    '        || (request.auth != null && exists(' + CFG + ')',
-    '            && request.auth.uid in get(' + CFG + ').data.get(\'autorizados\', []));',
+    '      return esDueno() || esSocio();',
     '    }'
   ].join('\n'),
   reinos: [

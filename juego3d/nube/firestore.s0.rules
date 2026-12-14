@@ -4,11 +4,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ===== SERVIDORES: candado del servidor PRIVADO de pruebas (generado por nube/servidores-reglas.js; NO editar aquí) =====
-    // Solo el dueño, los socios del equipo (config/socios) y las cuentas autorizadas desde el panel del dueño.
+    // Solo el dueño y los socios del equipo (config/socios). Nadie más, tampoco con cuenta autorizada (13-dic-2026, dueño).
     function acceso() {
-      return esDueno() || esSocio()
-        || (request.auth != null && exists(/databases/$(database)/documents/config/servidor)
-            && request.auth.uid in get(/databases/$(database)/documents/config/servidor).data.get('autorizados', []));
+      return esDueno() || esSocio();
     }
 
 
