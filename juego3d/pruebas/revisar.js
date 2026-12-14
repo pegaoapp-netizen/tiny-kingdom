@@ -179,6 +179,9 @@ try {
 //      (El 11-dic el mapa de 500 se deshizo al juntar dos ramas y los castillos salieron fuera de su sitio.)
 try { require('child_process').execFileSync(process.execPath, [path.join(RAIZ, 'pruebas', 'mapa800.js')], { stdio: 'pipe' }); }
 catch (e) { err('MAPA: ' + String((e.stderr || e.message || '')).split('\n').filter((l) => /Error|[+-] /.test(l)).slice(0, 3).join(' ') + ' → corre: node pruebas/mapa800.js'); }
+/* v14.27 · todos entran en Génesis; al servidor de pruebas solo pasa el equipo */
+try { require('child_process').execFileSync(process.execPath, [path.join(RAIZ, 'pruebas', 'servidor-genesis.js')], { stdio: 'pipe' }); }
+catch (e) { err('SERVIDORES: ' + String(e.stderr || e.message || '').split('\n')[0] + ' → corre: node pruebas/servidor-genesis.js'); }
 // 13) SERVIDORES (dic 2026): las reglas de cada servidor salen de nube/firestore.rules. Si cambiaste las reglas,
 //     vuelve a generarlas con  node nube/servidores-reglas.js  (si no, el candado de los servidores se quedaría viejo).
 try {

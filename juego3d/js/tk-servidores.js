@@ -2,7 +2,10 @@
  * Un solo código y las mismas cuentas; cada servidor guarda todo en su propia base de datos de Firestore:
  *   s0 = servidor privado de pruebas (la base de siempre), reino-1, reino-2… = servidores de jugadores.
  * Este archivo va justo después de firebase-firestore-compat.js y ANTES de cuentas.js:
- *   1) elige el servidor (lo guardado en este teléfono; si no hay, Reino 1);
+ *   1) elige el servidor (lo guardado en este teléfono; si no hay, Reino 1 = Génesis);
+ *      v14.27 (dueño): TODOS entran en Génesis, también el equipo. Al servidor de pruebas (s0) solo se llega tocando «Entrar» desde Génesis
+ *      con una cuenta del equipo (dueño y socios). Ese permiso (bk_srv_permiso = uid) vale para esa cuenta en ese teléfono: al cerrar sesión
+ *      o entrar con otra cuenta se pierde y se vuelve a Génesis.
  *   2) separa lo guardado en el teléfono por servidor (la partida de s0 nunca se mezcla con la de Reino 1);
  *   3) hace que firebase.firestore() devuelva la base del servidor elegido (sin tocar el resto del juego);
  *   4) añade «_srv» a cada llamada a las funciones del servidor (la nube comprueba que puedes estar ahí);
@@ -13,7 +16,7 @@
   'use strict';
   var CLAVE = 'bk_servidor', ID_OK = /^(s0|reino-[1-9][0-9]{0,2})$/;
   /* lo que es del teléfono y no de la partida: se comparte entre servidores */
-  var GLOBALES = { tinykingdom_pref: 1, tinykingdom_dock: 1, tk_ayuda_cam: 1, tkc_ayuda: 1, tk_portada_n: 1, tinykingdom_novedades: 1, tk_dueno: 1, bk_servidor: 1, bk_srv_elegido: 1, bk_srv_info: 1, bk_inv: 1, bk_aparato: 1, bk_idioma: 1, bk_usuario: 1, bk_ajustes: 1, bk_sesion: 1, tk_premium: 1 }; /* v14.20: el usuario, el sonido y la calidad son del teléfono, no de cada reino */
+  var GLOBALES = { tinykingdom_pref: 1, tinykingdom_dock: 1, tk_ayuda_cam: 1, tkc_ayuda: 1, tk_portada_n: 1, tinykingdom_novedades: 1, tk_dueno: 1, bk_servidor: 1, bk_srv_elegido: 1, bk_srv_permiso: 1, bk_srv_info: 1, bk_inv: 1, bk_aparato: 1, bk_idioma: 1, bk_usuario: 1, bk_ajustes: 1, bk_sesion: 1, tk_premium: 1 }; /* v14.20: el usuario, el sonido y la calidad son del teléfono, no de cada reino */
   var SP = window.Storage && Storage.prototype, ls = null;
   try { ls = window.localStorage; } catch (e) {}
   var gI = SP && SP.getItem, sI = SP && SP.setItem, rI = SP && SP.removeItem;
@@ -21,14 +24,10 @@
   function escribir(k, v) { try { if (ls) sI.call(ls, k, v); } catch (e) {} }
 
   /* ?servidor=reino-1 en la dirección cambia de servidor (útil para el dueño) */
-  try { var q = /[?&]servidor=([a-z0-9-]+)/.exec(location.search); if (q && ID_OK.test(q[1])) { escribir(CLAVE, q[1]); escribir('bk_srv_elegido', '1'); } } catch (e) {}
+  try { var q = /[?&]servidor=([a-z0-9-]+)/.exec(location.search); if (q && ID_OK.test(q[1]) && q[1] !== 's0') { escribir(CLAVE, q[1]); escribir('bk_srv_elegido', '1'); } } catch (e) {}
   var srv = leer(CLAVE);
-  if (!ID_OK.test(srv || '')) {
-    /* sin elegir: si este teléfono ya tenía una partida del juego de siempre, es el servidor de pruebas (s0); si no, Reino 1 */
-    srv = 'reino-1';
-    try { for (var i = 0; ls && i < ls.length; i++) { var kk = ls.key(i) || ''; if (kk.indexOf('tinykingdom_v1') === 0) { srv = 's0'; break; } } } catch (e) {}
-  }
-  var elegido = leer('bk_srv_elegido') === '1';
+  var permiso = leer('bk_srv_permiso') || '';
+  if (!ID_OK.test(srv || '') || (srv === 's0' && !permiso)) srv = 'reino-1';
   var info = null; try { info = JSON.parse(leer('bk_srv_info') || 'null'); } catch (e) {}
   if (!info || info.id !== srv) info = { id: srv, nombre: srv === 's0' ? 'Servidor de pruebas' : srv.replace('reino-', 'Reino '), estado: '', funciones: {}, eventos: {} };
 
@@ -92,13 +91,18 @@
 
   function cambiar(id) {
     if (!ID_OK.test(id)) return;
+    if (id === 's0') { /* v14.27: solo el equipo, y con su cuenta abierta */
+      var yo = null; try { yo = firebase.auth().currentUser; } catch (e) {}
+      if (!yo || !esEquipo) return;
+      escribir('bk_srv_permiso', yo.uid);
+    } else soltarPermiso();
     escribir(CLAVE, id); escribir('bk_srv_elegido', '1');
     try { location.href = location.pathname + location.search.replace(/([?&])servidor=[a-z0-9-]+&?/, '$1').replace(/[?&]$/, '') + location.hash; } catch (e) { location.reload(); }
   }
 
-  /* v14.02 (dueño): un jugador nuevo siempre acaba en Génesis. Si este teléfono apuntaba al servidor de pruebas (tenía el juego viejo
-     o lo usó alguien del equipo) y la cuenta no es del equipo, pasa sola al primer reino abierto. No se marca como «elegido»:
-     si luego entra el dueño o un socio en este teléfono, vuelve a su servidor de pruebas. */
+  var esEquipo = false; /* lo dice la nube al entrar o al pedir la lista */
+  function soltarPermiso() { try { rI.call(ls, 'bk_srv_permiso'); } catch (e) {} }
+  /* v14.02 (dueño): un jugador siempre acaba en Génesis: si este teléfono apuntaba a otro sitio donde no puede estar, pasa solo al reino abierto. */
   function reinoAbierto(lista) {
     var l = (lista || []).filter(function (x) { return x.id !== 's0' && x.puedes && x.estado === 'abierto'; }).sort(function (a, b) { return (a.orden || 0) - (b.orden || 0); });
     return l[0] || null;
@@ -108,7 +112,7 @@
     (function listo() { /* recién creada la cuenta, su nombre tarda un instante en guardarse: se espera para no perderlo */
       if (!u.displayName && Date.now() - t0 < 3000) { setTimeout(listo, 150); return; }
       setTimeout(function () {
-        escribir(CLAVE, id); try { rI.call(ls, 'bk_srv_elegido'); } catch (e) {}
+        escribir(CLAVE, id); soltarPermiso(); try { rI.call(ls, 'bk_srv_elegido'); } catch (e) {}
         try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])servidor=[a-z0-9-]+&?/, '$1').replace(/[?&]$/, '')); } catch (e) {}
         location.reload();
       }, 250);
@@ -172,7 +176,8 @@
     var tab = 'todos';
     el.innerHTML = '<p class="bks-cargando">⏳</p>';
     llamar({ accion: 'lista' }).then(function (r) {
-      var l = r.lista || [];
+      esEquipo = !!r.equipo;
+      var l = (r.lista || []).filter(function (x) { return x.id !== 's0' || esEquipo; }); /* v14.27: el de pruebas solo lo ve el equipo */
       var pinta = function () {
         var mios = l.filter(function (x) { return x.mio || x.id === srv; }), ver = tab === 'mios' ? mios : l;
         el.innerHTML = (arriba || '') + '<div class="bks-tabs"><button data-tab="todos" class="' + (tab === 'todos' ? 'on' : '') + '">' + L('Todos', 'All') + ' (' + l.length + ')</button><button data-tab="mios" class="' + (tab === 'mios' ? 'on' : '') + '">' + L('Mis reinos', 'My realms') + ' (' + mios.length + ')</button></div>' +
@@ -198,15 +203,22 @@
   }
 
   /* 5) al entrar con la cuenta: ¿puedo jugar en este servidor? */
-  var comprobado = null;
+  var comprobado = null, yendo = false;
+  function aGenesis(u) {
+    if (yendo) return; yendo = true;
+    try { caja('🏰 ' + L('Génesis', 'Genesis'), true).innerHTML = '<p class="bks-vacio">⏳ ' + L('Entrando en ', 'Entering ') + '<b>' + L('Génesis', 'Genesis') + '</b>…</p>'; } catch (e) {}
+    pasarA(u || { displayName: '-' }, 'reino-1');
+  }
   function comprobar(u) {
-    if (!u || comprobado === u.uid) return; comprobado = u.uid;
+    /* v14.27: en el servidor de pruebas solo puede estar la cuenta del equipo que pasó aquí desde Génesis */
+    if (srv === 's0' && (!u || u.uid !== permiso)) { esEquipo = false; aGenesis(u); return; }
+    if (!u) { comprobado = null; esEquipo = false; return; }
+    if (comprobado === u.uid) return; comprobado = u.uid;
     llamar({ accion: 'entrar', srv: srv }).then(function (r) {
       info = { id: srv, nombre: r.nombre, estado: r.estado, funciones: r.funciones || {}, eventos: r.eventos || {}, equipo: !!r.equipo };
       escribir('bk_srv_info', JSON.stringify(info));
-      /* el equipo, la primera vez, va solo al servidor privado (donde está su progreso de siempre) */
-      var s0 = (r.lista || []).filter(function (x) { return x.id === 's0' && x.puedes; })[0];
-      if (!elegido && srv !== 's0' && s0) { cambiar('s0'); return; }
+      esEquipo = !!r.equipo;
+      if (srv === 's0' && !r.equipo) { aGenesis(u); return; }
       if (!r.ok) {
         var ab = !r.equipo && (srv === 's0' || r.motivo === 'no-existe') ? reinoAbierto(r.lista) : null;
         if (ab) { caja('🏰 ' + esc(ab.nombre), true).innerHTML = '<p class="bks-vacio">⏳ ' + L('Entrando en ', 'Entering ') + '<b>' + esc(ab.nombre) + '</b>…</p>'; pasarA(u, ab.id); return; }
@@ -276,9 +288,9 @@
         '<div class="bks-fila">' + est.map(function (e) { return '<button class="bks-b' + (s.estado === e ? ' v' : '') + '" data-estado="' + e + '">' + etiqueta(e) + '</button>'; }).join('') + '</div>' +
         '<input class="bks-in" id="bks-aviso" maxlength="300" placeholder="' + L('Mensaje para los jugadores (opcional)', 'Message for players (optional)') + '" value="' + esc(s.aviso || '') + '">' +
         '<h3>📊 ' + L('Jugadores y rendimiento', 'Players and performance') + '</h3><div id="bks-salud"><button class="bks-b" data-salud="1">🔄 ' + L('Consultar', 'Check') + '</button></div>' +
-        '<h3>🔑 ' + L('Cuentas autorizadas', 'Authorized accounts') + '</h3><p><small>' + (s.id === 's0' ? L('Además, el dueño y los socios del equipo entran siempre.', 'The owner and team partners can always enter.') : L('Pueden jugar aunque el servidor esté cerrado. El dueño y el equipo entran siempre.', 'They can play even when closed. The owner and team can always enter.')) + '</small></p>' +
+        '<h3>🔑 ' + L('Cuentas autorizadas', 'Authorized accounts') + '</h3><p><small>' + (s.id === 's0' ? L('Aquí solo entran el dueño y los socios del equipo.', 'Only the owner and team partners can enter here.') : L('Pueden jugar aunque el servidor esté cerrado. El dueño y el equipo entran siempre.', 'They can play even when closed. The owner and team can always enter.')) + '</small></p>' +
         ((s.autorizados || []).map(function (u, i) { return '<span class="bks-chip">' + esc((s.autorizadosNombres || [])[i] || u) + '<button data-quitar="' + esc(u) + '">✕</button></span>'; }).join('') || '<small>' + L('Ninguna', 'None') + '</small>') +
-        '<div class="bks-fila"><input class="bks-in" id="bks-cuenta" placeholder="' + L('nombre de usuario de la cuenta', 'account username') + '" autocapitalize="none" style="flex:1 1 160px"><button class="bks-b v" data-autorizar="1">' + L('Autorizar', 'Authorize') + '</button></div>' +
+        (s.id === 's0' ? '' : '<div class="bks-fila"><input class="bks-in" id="bks-cuenta" placeholder="' + L('nombre de usuario de la cuenta', 'account username') + '" autocapitalize="none" style="flex:1 1 160px"><button class="bks-b v" data-autorizar="1">' + L('Autorizar', 'Authorize') + '</button></div>') +
         '<h3>🧪 ' + L('Funciones (actualizaciones)', 'Features (updates)') + '</h3><p><small>' + L('Las mejoras nuevas se encienden primero en el servidor de pruebas; cuando funcionan, se pasan aquí sin tocar el progreso de nadie.', 'New features are switched on first on the test server; when they work, they are passed here without touching anyone\'s progress.') + '</small></p>' + inter('funciones', fun) +
         (s.id !== 's0' ? '<div class="bks-fila"><button class="bks-b" data-copiar="1">⬇️ ' + L('Copiar funciones del servidor de pruebas', 'Copy features from the test server') + '</button></div>' : '') +
         '<h3>🎉 ' + L('Eventos', 'Events') + '</h3>' + inter('eventos', evs) +
