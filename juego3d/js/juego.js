@@ -6200,7 +6200,7 @@
     var d = EDIFICIOS[s.edificio.tipo];
     return d.produce[s.edificio.nivel - 1] * (1 + bono({ comida: 'cosecha', madera: 'lenadores', piedra: 'canteros' }[d.recurso] || '') + bonoCasillas(d.recurso) + (buffActivo('prod_' + d.recurso) ? 0.25 : 0)) * factorFelicidad() / d.cada;
   }
-  function capacidadCampo(s) { return s.edificio && esCampo(s.edificio.tipo) ? ritmoCampo(s) * HORAS_ALMACEN * 3600 : 0; }
+  function capacidadCampo(s) { return s.edificio && esCampo(s.edificio.tipo) ? Math.min(TOPE_CAMPO, ritmoCampo(s) * HORAS_ALMACEN * 3600) : 0; }
   /* v13.06 (jugador lur): tocar un campo con su burbuja recoge TODOS los campos que tengan algo guardado */
   function recolectarTodos(s0) {
     var n = 0; slots.forEach(function (s) { if (s && s.edificio && !s.obra && esCampo(s.edificio.tipo) && (s.guardado || 0) >= 1) { recolectarCampo(s, true); n++; } });
@@ -8481,7 +8481,7 @@
   }
   function statsEdificio(tipo, nivel) {
     var d = EDIFICIOS[tipo], i = nivel - 1;
-    if (d.recurso) return '<span>' + ICONO_RECURSO[d.recurso] + ' ' + T('produce_txt', { n: d.produce[i], r: T('r_' + d.recurso), s: d.cada }) + '</span><span>📦 ' + T('guarda_hasta', { n: Math.round(d.produce[i] * HORAS_ALMACEN * 3600 / d.cada) }) + '</span>';
+    if (d.recurso) return '<span>' + ICONO_RECURSO[d.recurso] + ' ' + T('produce_txt', { n: d.produce[i], r: T('r_' + d.recurso), s: d.cada }) + '</span><span>📦 ' + T('guarda_hasta', { n: formatoNumero(Math.min(TOPE_CAMPO, Math.round(d.produce[i] * HORAS_ALMACEN * 3600 / d.cada))) }) + '</span>';
     if (tipo === 'cuartel') return '<span>⚔️ ' + T('sin_tope') + '</span>' + (d.rapidez[i] > 1 ? '<span>' + T('velocidad_ent') + ' x' + d.rapidez[i] + '</span>' : '');
     if (tipo === 'enfermeria') return '<span>🛏️ ' + T('camas') + ': ' + d.capacidad[i] + '</span>';
     if (tipo === 'almacen') return '<span>🔒 ' + L('Protege el ' + pctAlmacenNivel(nivel) + ' % de cada recurso de los saqueos', 'Protects ' + pctAlmacenNivel(nivel) + '% of each resource from raids') + '</span>';
