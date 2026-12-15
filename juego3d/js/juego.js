@@ -12369,7 +12369,7 @@
           (vMax ? '' : '<div class="pf-vip-l sig"><b>' + L('En VIP ', 'At VIP ') + (vn + 1) + L(' desbloqueas', ' you unlock') + '</b>' + vipLista(vn + 1).filter(function (x) { return vipLista(vn).indexOf(x) < 0; }).map(function (x) { return '<span>🔒 ' + x + '</span>'; }).join('') + '</div>') +
           '<p class="nota">' + L('Más puntos VIP: fichas «+100 Puntos VIP» en la Tienda y los cofres de campamentos y villas.', 'More VIP points: "+100 VIP points" tokens in the Shop and camp/village chests.') + '</p></div>' +
         '</details><details class="pf2-mas"><summary>💪 ' + L('Detalle del poder', 'Power details') + '</summary>' +
-        '<div class="carta">' + fila(L('Poder', 'Power'), formatoNumero(calcularPoder())) + fila('🛡️ ' + T('poder_tropas'), formatoNumero(dp.tropas)) + fila('🏠 ' + T('poder_edificios'), formatoNumero(dp.edificios)) + fila('📜 ' + L('Investigación', 'Research'), formatoNumero(dp.invest)) + fila('🎽 ' + L('Equipo', 'Gear'), formatoNumero(dp.equipo)) + (dp.caballeros ? fila('🌟 ' + L('Caballeros estelares', 'Star knights'), formatoNumero(dp.caballeros)) : '') + fila('⚔️ ' + T('poder_oleadas'), formatoNumero(dp.oleadas)) + '</div></details>';
+        '<div class="carta">' + fila(L('Poder', 'Power'), formatoNumero(calcularPoder())) + fila('🛡️ ' + T('poder_tropas'), formatoNumero(dp.tropas)) + fila('🏠 ' + T('poder_edificios'), formatoNumero(dp.edificios)) + fila('📜 ' + L('Investigación', 'Research'), formatoNumero(dp.invest)) + fila('🎽 ' + L('Equipo', 'Gear'), formatoNumero(dp.equipo)) + (dp.caballeros ? fila('🌟 ' + L('Caballeros estelares', 'Star knights'), formatoNumero(dp.caballeros)) : '') + (dp.oleadas ? fila('⚔️ ' + T('poder_oleadas'), formatoNumero(dp.oleadas)) : '') + '</div></details>';
     } else if (pestPerfil === 'reino') {
       var lg = miLugar(), cn = $('tk-ciudad-n'), ciudad = cn && cn.textContent ? cn.textContent : L('Mi reino', 'My kingdom'), c = cargos();
       cuerpo = '<div class="carta">' + fila(L('Reino', 'Kingdom'), escaparHTML(ciudad) + ' (' + lg.x + ', ' + lg.y + ')') + fila(L('Castillo', 'Castle'), L('Nivel ', 'Level ') + (estado.castillo || 1)) +
@@ -15637,7 +15637,7 @@ function abrirCompensar() {
     guardian: 24, caballeria_pesada: 24, arquero_largo: 24, ariete: 24, catapulta: 24, torre_asedio: 46, tirador_elite: 72, centinela_real: 1, oraculo_carmesi: 1, sombra_silenciosa: 1, arqueras_alba: 1, saetas_nocturnas: 1, carro_hierro: 72, torre_brecha: 72, lanzallamas_real: 72, carro_cuchillas: 144, muro_escudos: 144, trabuco_brasas: 144, paladin_abismo: 576, guerrero_abismo: 576, dragon_asedio: 576 };
   function poderUnidad(k, d) { if (PODER_TIER[k] != null) return PODER_TIER[k]; d = d || TROPAS[k]; return d ? Math.round(d.vida * 2 + d.dano * 25) : 0; }
   function desglosePoder() {
-    var d = { tropas: 0, edificios: 0, invest: 0, equipo: 0, oleadas: ((estado.oleada || 1) - 1) * 1000 };
+    var d = { tropas: 0, edificios: 0, invest: 0, equipo: 0, oleadas: 0 }; /* v14.31 (dueño: «hacer campaña no debe dar poder»): antes cada misión ganada daba +1000 */
     tropas.forEach(function (u) { d.tropas += poderUnidad(u.tipo, u.d); });
     var rv = reserva(); for (var kr in rv) if (TROPAS[kr]) d.tropas += (rv[kr] || 0) * poderUnidad(kr);
     SUMINISTRO_ORDEN.forEach(function (t) { d.tropas += cuentaSum(t) * (PODER_SUM[t] || 0); }); /* v10.50: cada carreta da 1 de poder */
