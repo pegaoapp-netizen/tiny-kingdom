@@ -10991,12 +10991,15 @@
     });
     abrirPanel(T('p_investigar'), html + '</div>', { tipo: 'investigacion', rama: ramaInv, lista: true });
   }
+  /* v14.32 (Félix: «para investigar te está pidiendo hierro … no se consigue en ningún lado»): investigar ya no pide hierro.
+     La tabla de datos.js (y la del servidor, tablas.json) sigue igual: así no hay que publicar nada en la nube; el servidor solo apunta de más un gasto de hierro. */
+  function costoInvSinHierro(L) { var c = Object.assign({}, costoInvestigacion(L)); delete c.hierro; return c; }
   // v7.97: botón Investigar con la Amatista rúnica que pide el nivel (desde el 11); sin bastante, bloqueado y dice cuánto falta
   function botonInvestigar(sig, id, bloq, txt) {
     cobrarAmatista();
     var am = amatistaInvestigacion(sig), tengo = estado.amatista || 0, falta = am && !estado.gemasInfinitas ? Math.max(0, am - tengo) : 0;
     var lin = am ? '<div class="inv-amatista' + (falta ? ' falta' : '') + '">🔮 ' + L('Amatista rúnica: ', 'Runic amethyst: ') + '<b>' + formatoNumero(tengo) + ' / ' + formatoNumero(am) + '</b>' + (falta ? ' · ' + L('te faltan ', 'missing ') + '<b>' + formatoNumero(falta) + '</b>' : ' ✅') + '</div>' : '';
-    return lin + botonCosto(costoInvestigacion(sig), 'investigar', 'data-id="' + id + '"' + (bloq || falta ? ' disabled' : ''), falta ? '🔒 ' + L('Falta Amatista', 'Need Amethyst') + ' ' : txt);
+    return lin + botonCosto(costoInvSinHierro(sig), 'investigar', 'data-id="' + id + '"' + (bloq || falta ? ' disabled' : ''), falta ? '🔒 ' + L('Falta Amatista', 'Need Amethyst') + ' ' : txt);
   }
   function empezarInvestigacion(id) {
     cobrarAmatista();
@@ -11005,7 +11008,7 @@
     var bqi = bloqueoFila(id); if (bqi) { consejoTemporal(textoBloqueoFila(bqi)); sonar('error'); return; }
     var sig = (estado.invest[id] || 0) + 1, am = amatistaInvestigacion(sig);
     if (am && (estado.amatista || 0) < am && !estado.gemasInfinitas) { consejoTemporal('🔮 ' + L('Te faltan ' + formatoNumero(am - (estado.amatista || 0)) + ' de Amatista rúnica. Se gana en torneos, cofres de mejora III/IV y combates de nivel alto.', 'You need ' + formatoNumero(am - (estado.amatista || 0)) + ' more Runic amethyst. Win it in tournaments, upgrade chests III/IV and high-level battles.')); sonar('error'); return; }
-    if (!pagar(costoInvestigacion(sig))) return;
+    if (!pagar(costoInvSinHierro(sig))) return;
     if (am && !estado.gemasInfinitas) estado.amatista -= am; // v7.97
     estado.investigando = { id: id, nivel: sig, t: 0, total: Math.max(1, Math.round(tiempoInvestigacion(sig) / (1 + bonoCargo('ciencia')))), ultimo: Date.now() }; /* v10.68: Sabio Mayor */
     sonar('martillo');
