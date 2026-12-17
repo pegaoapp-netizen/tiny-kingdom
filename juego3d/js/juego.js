@@ -529,7 +529,7 @@
   //  Cada edificio ocupa 1 cuadro y deja 2 cuadros de pasto entre el siguiente.
   // ------------------------------------------------------------------
   // v7.79: VILLA MÁS JUNTA (como juegos clásicos): las filas de fuera se acercan; lo pegado a la colina y al foso no se mueve
-  var JUNTA_K = /[?&]vista=antes\b/.test(location.search) ? 1 : 0.86;
+  var JUNTA_K = /[?&]vista=antes\b/.test(location.search) ? 1 : 1; /* v14.34 (dueño: «agrandar un poquito la ciudad para que se vean más separados los edificios», con su dibujo de parcelas parejas): antes 0.86 */
   function juntaEje(v, piv) { var m = Math.abs(v); return m <= piv ? v : Math.sign(v) * (piv + (m - piv) * JUNTA_K); }
   function juntaA(a) { return juntaEje(a, 8); }
   function juntaB(b) { return juntaEje(b, 18); }
@@ -549,14 +549,16 @@
       if (FIJOS_IDX[ip]) { var fp = FIJO_POS[FIJOS_IDX[ip]]; puestos.push([fp[0], fp[1], FIJOS_IDX[ip]]); }
       else { var bp = nG % 2 === 0 ? barrioL[nG >> 1] : barrioR[nG >> 1]; puestos.push([bp[0], bp[1], '']); nG++; }
     }
-    var ciudad = [], fijo = [];
-    puestos.forEach(function (p) { ciudad.push(aMundo(juntaA(p[0]), juntaB(p[1]))); fijo.push(p[2] || ''); });
+    var ciudad = [], fijo = [], viejo = [];
+    /* v14.34: el orden en que el castillo abre parcelas se calcula con el plano de antes (0.86), para que no cambie al separar la ciudad */
+    var juntaVieja = function (v, piv) { var m = Math.abs(v); return m <= piv ? v : Math.sign(v) * (piv + (m - piv) * 0.86); };
+    puestos.forEach(function (p) { var m = p; viejo.push(aMundo(juntaVieja(p[0], 8), juntaVieja(p[1], 18))); ciudad.push(aMundo(juntaA(m[0]), juntaB(m[1]))); fijo.push(p[2] || ''); });
     var campos = [];
     for (var fa = -2.5; fa <= 2.5; fa++) for (var fb = -3; fb <= 3; fb++) campos.push(aMundo(CAMPOS_RECT.a + fa * 10, CAMPOS_RECT.b + fb * 10)); // v6.87: 42 parcelas
     campos.sort(function (p, q) { return Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]); });
     var nCiudad = ciudad.length;
     var orden = ciudad.map(function (_, i) { return i; }).sort(function (i, j) {
-      return Math.hypot(ciudad[i][0], ciudad[i][1]) - Math.hypot(ciudad[j][0], ciudad[j][1]);
+      return Math.hypot(viejo[i][0], viejo[i][1]) - Math.hypot(viejo[j][0], viejo[j][1]); /* v14.34: con el plano de antes */
     });
     /* v11.06 (dueño: «con la Fortaleza necesitamos más espacio»): 3 parcelas nuevas de ciudad. Van AL FINAL de la lista (después de los campos)
        para que ninguna partida guardada cambie de sitio sus edificios. Se abren con el Castillo nivel 10 (las 30 de antes, al 9). */
@@ -5438,7 +5440,7 @@
     if (tipo === 'torre') s.modelo.scale.multiplyScalar(0.78);
 
     if (!s.campo && !s.modelo.userData.es2D) {
-      var TOPE = 11; // v7.79: llenan la parcela hasta la calle (antes 9.4)
+      var TOPE = 10; /* v14.34 (dueño): un poco de pasto entre parcela y parcela (antes 11) */ // v7.79: llenan la parcela hasta la calle (antes 9.4)
       if (s.grande) TOPE = PARCELA_GRANDE.lado + 0.5; /* v11.10: la Fortaleza llena su parcela grande */
       s.modelo.updateMatrixWorld(true);
       var bxT = new THREE.Box3().setFromObject(s.modelo);
