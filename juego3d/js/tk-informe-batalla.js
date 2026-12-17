@@ -185,7 +185,8 @@
     if (o.brecha) l.push('🚪 ' + L('La puerta cayó en la ronda ' + o.brecha + ': desde ahí los defensores perdieron el bono de la muralla.', 'The gate fell in round ' + o.brecha + ': defenders lost the wall bonus from then on.'));
     var top = null; ['A', 'D'].forEach(function (s) { var m = s === 'A' ? o.matasA : o.matasD; Object.keys(m || {}).forEach(function (k) { if (!top || m[k] > top.n) top = { s: s, k: k, n: m[k] }; }); });
     if (top && top.n > 0) l.push('🏅 ' + L('La tropa que más bajas causó: ', 'Top killer: ') + nomTropa(top.k) + ' (' + (top.s === 'A' ? L('atacante', 'attacker') : L('defensor', 'defender')) + ', ' + num(top.n) + ').');
-    if (R >= 1) l.push('🎯 ' + L('En la ronda 1 dispara primero el defensor (con sus bonos normales).', 'In round 1 the defender shoots first (with its normal bonuses).'));
+    if (R >= 1 && f && f.igual) l.push('⚖️ ' + L('Mismas reglas para los dos: en la ronda 1 disparan a la vez y nadie tiene vida extra por estar en casa.', 'Same rules for both: in round 1 they shoot at the same time and nobody gets extra health for being at home.'));
+    else if (R >= 1) l.push('🎯 ' + L('En la ronda 1 dispara primero el defensor (con sus bonos normales).', 'In round 1 the defender shoots first (with its normal bonuses).'));
     return '<div class="bk-card bk-porque"><h4>' + L('Por qué', 'Why') + '</h4><ul>' + l.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
   }
   function tablaTropas(B, tit) {
@@ -241,7 +242,7 @@
     var out = [];
     for (var i = 0; i < reg.length; i++) { var x = reg[i]; if (x.r === 0) continue; var p = reg[i - 1] || x, dA = Math.max(0, (p.a || 0) - (x.a || 0)), dD = Math.max(0, (p.d || 0) - (x.d || 0));
       var ev = (x.ev || []).map(function (e) { if (e.t === 'brecha') return '🚪 ' + L('¡Cayó la puerta!', 'The gate fell!'); if (e.t === 'hab') return (e.l === 'A' ? L('Habilidad del atacante: ', 'Attacker skill: ') : L('Habilidad del defensor: ', 'Defender skill: ')) + nomHab(e.h); return ''; }).filter(Boolean);
-      if (x.r === 1) ev.unshift('🎯 ' + L('Dispara primero el defensor', 'Defender shoots first'));
+      if (x.r === 1) ev.unshift(o && o.factores && o.factores.igual ? '⚖️ ' + L('Disparan los dos a la vez', 'Both sides shoot at once') : '🎯 ' + L('Dispara primero el defensor', 'Defender shoots first'));
       out.push('<li><b>' + L('R', 'R') + x.r + '</b><span class="ln">⚔️ ' + num(x.a) + (dA ? ' <span style="color:#ff8a70">(−' + num(dA) + ')</span>' : '') + ' · 🛡️ ' + num(x.d) + (dD ? ' <span style="color:#ff8a70">(−' + num(dD) + ')</span>' : '') + (x.m != null ? ' · 🏰 ' + num(x.m) + ' %' : '') + '</span><span class="ev">' + (ev.join(' · ') || '&nbsp;') + '</span></li>'); }
     return out.join('');
   }
@@ -328,7 +329,7 @@
   function pestDetalles(o, A, D, yo, H) {
     var mio = yo === 'D' ? D : A, enf = '';
     if (!o.tercero) enf = '<div class="bk-card"><h4>🏥 ' + L('Enfermería', 'Infirmary') + '</h4><p style="margin:0">' + (mio.heridos > 0 ? L('Heridos enviados a tu Enfermería: ', 'Wounded sent to your Infirmary: ') + '<b>' + num(mio.heridos) + '</b>' : L('Ninguno de tus caídos fue a la Enfermería.', 'None of your fallen went to the Infirmary.')) + '</p>' +
-      (yo === 'A' ? '<p class="bk-nota">' + L('Atacando una ciudad las bajas son muertes reales: solo se salva lo que cubra tu set de armadura.', 'Attacking a city, losses are real deaths: only your armor set saves a share.') + '</p>' : '<p class="bk-nota">' + L('Defendiendo, el 30 % de las bajas queda herido (+1 % por nivel de Enfermería, hasta el 40 %) si hay camas.', 'Defending, 30% of losses are wounded (+1% per Infirmary level, up to 40%) if there are beds.') + '</p>') + '</div>';
+      (o.factores && o.factores.igual ? '<p class="bk-nota">' + L('Atacando o defendiendo, el 30 % de las bajas queda herido (+1 % por nivel de Enfermería, hasta el 40 %, más lo que salve tu set de armadura) si hay camas.', 'Attacking or defending, 30% of losses are wounded (+1% per Infirmary level, up to 40%, plus what your armor set saves) if there are beds.') + '</p>' : yo === 'A' ? '<p class="bk-nota">' + L('Atacando una ciudad las bajas son muertes reales: solo se salva lo que cubra tu set de armadura.', 'Attacking a city, losses are real deaths: only your armor set saves a share.') + '</p>' : '<p class="bk-nota">' + L('Defendiendo, el 30 % de las bajas queda herido (+1 % por nivel de Enfermería, hasta el 40 %) si hay camas.', 'Defending, 30% of losses are wounded (+1% per Infirmary level, up to 40%) if there are beds.') + '</p>') + '</div>';
     return defensaInfo(o) + /* v10.39: tropas del defensor, las que pelearon y las que no, con su motivo */ '<div class="bk-card"><h4>' + L('Tropas', 'Troops') + '</h4>' + tablaDetalle(A, '⚔️ ' + L('Atacante', 'Attacker')) + tablaDetalle(D, '🛡️ ' + L('Defensor', 'Defender')) + '</div>' + botin(o, o.tercero ? 'A' : yo, H) + enf;
   }
   function barrasCSS(reg) {

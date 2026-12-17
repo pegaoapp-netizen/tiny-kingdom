@@ -78,7 +78,7 @@
       '<h4>' + L('Qué más cuenta en la batalla', 'What else counts in battle') + '</h4>' +
       '<ul><li>' + L('Lo investigado en la Academia (ataque, vida…).', 'Your Academy research (attack, health…).') + '</li>' +
       '<li>' + L('Tu caballero y sus armaduras, y hasta 3 héroes en la marcha.', 'Your knight and their armor, and up to 3 heroes in the march.') + '</li>' +
-      '<li>' + L('El que defiende dispara primero en la primera ronda, y su muralla también pelea.', 'The defender shoots first in the first round, and their wall fights too.') + '</li>' +
+      '<li>' + L('Los dos disparan a la vez desde la primera ronda. La muralla del que defiende también pelea, y hay que tirarla antes de tocar a sus tropas.', 'Both sides shoot at once from the first round. The defender\'s wall fights too, and it must fall before their troops can be hit.') + '</li>' +
       '<li>' + L('Defensa de tropas: encendida, todas tus tropas en casa defienden. Apagada, no defienden ni mueren, pero te pueden robar recursos.', 'Troop defense: on, all your troops at home defend. Off, they neither defend nor die, but resources can be stolen.') + '</li></ul>';
   }
 

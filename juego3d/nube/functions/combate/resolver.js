@@ -84,7 +84,7 @@ function decidir(ataque, aldea, formDef, defDoc, ahora, h2) {
   if (!Object.keys(atk).length) sim = { gano: false, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
   else if (sinDefensa) sim = { gano: true, rondas: 0, atk: {}, def: {}, perdA: 0, perdD: 0 };
   else {
-    sim = (MOTOR_V2 ? M.simularV2 : M.simularRondas)(atk, def, { casa: !san /* v13.59: bono de casa del defensor */, retirada: ataque.retA == null ? null : ent(ataque.retA, 0, 100), multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: san ? 1 : num(esp.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), /* v10.33: investigación y armaduras del defensor */ fijas: fijas, azar: M.azarDe(id), registro: true,
+    sim = (MOTOR_V2 ? M.simularV2 : M.simularRondas)(atk, def, { igual: !san /* v14.36 (dueño): mismas reglas para los dos (antes casa: +25 % de vida al defensor) */, retirada: ataque.retA == null ? null : ent(ataque.retA, 0, 100), multA: multA, multD: multD, muralla: ent(esp.muralla, 0, 100), escalaA: num(ataque.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), escalaD: san ? 1 : num(esp.esc || 1, TOPE_ESCALA[0], TOPE_ESCALA[1]), /* v10.33: investigación y armaduras del defensor */ fijas: fijas, azar: M.azarDe(id), registro: true,
       formA: deLista(ataque.formA, FORMACIONES), habA: deLista(ataque.habA, HABS), habsA: mezclaHabs(h2 && h2.gA, Array.isArray(ataque.habsA) ? ataque.habsA.slice(0, 6).map(function (h) { return deLista(h, HABS); }).filter(Boolean).slice(0, 3) : null), heroesA: bonosH2(h2 && h2.gA), heroesD: san ? null : bonosH2(h2 && h2.gD), formD: san ? null : deLista(formDef.form, FORMACIONES), habD: san || sinHeroeD ? null : deLista(formDef.hab, HABS), habsD: san ? null : mezclaHabs(h2 && h2.gD, sinHeroeD || !Array.isArray(formDef.habs) ? null : formDef.habs.slice(0, 6).map(function (h) { return deLista(h, HABS); }).filter(Boolean).slice(0, 3)) }); /* v10.28: hasta 3 héroes en defensa */ /* v10.26 */
     /* v1: perder = cae toda la marcha. v2: solo caen las que murieron de verdad; en retirada o empate los supervivientes vuelven */
     if (!sim.gano && sim.v !== 2) Object.keys(sim.atk).forEach(function (k) { sim.atk[k].perdidos = sim.atk[k].ini; sim.atk[k].quedan = 0; }), sim.perdA = Object.keys(sim.atk).length ? 1 : 0;
@@ -110,7 +110,7 @@ function decidir(ataque, aldea, formDef, defDoc, ahora, h2) {
     res.usadas = sim.usadas || { A: [], D: [] }; res.hecho = sim.hecho || {}; res.recibido = sim.recibido || {}; res.factores = sim.factores || null;
     res.bonA = multA ? { a: multA.atk, v: multA.vida, fa: multA.foeAtk, fv: multA.foeVida } : null; res.bonD = multD ? { a: multD.atk, v: multD.vida, fa: multD.foeAtk, fv: multD.foeVida } : null; res.heroeD = esp.hd && esp.hd.h ? String(esp.hd.h).slice(0, 30) : null; }
   /* v10.37 (dueño, paso 1): INFORME CON NÚMEROS REALES para los dos lados (nunca «?» ni NaN) */
-  res.informe = armarInforme(sim, ataque, esp, multA, multD);
+  res.informe = armarInforme(sim, ataque, esp, multA, multD, !san);
   // las torres que caen y lo que le queda al defensor en su ficha pública (para el siguiente que lo ataque)
   const cambiosAldea = {};
   if (fijas && ladoD.defensas) { const fdP = Math.max(0, Math.min(1, (ladoD.defensas.quedan || 0) / 100)); res.torresRotas = Math.round((ladoD.defensas.perdidos || 0) * 100) / 100; /* v14.04: con decimales */ if (fdP < 1) cambiosAldea['espia.fd'] = { a: Math.round(fijas.a * fdP), v: Math.round(fijas.v * fdP), t: fijas.t, m: fijas.m, p: Math.round(fijas.p * fdP) }; }
@@ -123,8 +123,8 @@ function decidir(ataque, aldea, formDef, defDoc, ahora, h2) {
 }
 
 /* v10.37: los datos del informe. Los heridos siguen la misma regla que el teléfono:
-   - atacante (ataque a una ciudad): solo la parte que salve su set de armadura (mhA.he, máx. 60 %)
-   - defensor: 30 % + 1 % por nivel de Enfermería (máx. 40 %), que publica en espia.emb[2], y nunca más que sus camas libres (espia.emb[3]) */
+   - los dos (v14.36): 30 % + 1 % por nivel de Enfermería (máx. 40 %) + lo que salve el set de su caballero (máx. 60 %)
+   - el defensor lo publica en espia.emb[2] y el atacante en espia.emb[4], y nunca más que sus camas libres (espia.emb[3]) */
 function pct(perdidos, lucharon) { return lucharon > 0 ? Number(((perdidos / lucharon) * 100).toFixed(1)) : 0; }
 function ladoInforme(lado, fh, camas) {
   const detalleTropas = []; let lucharon = 0, sobrevivieron = 0, muertos = 0, heridos = 0, libres = camas == null ? Infinity : ent(camas, 0, TOPE_TROPAS);
@@ -137,18 +137,20 @@ function ladoInforme(lado, fh, camas) {
   });
   return { lucharon: lucharon, sobrevivieron: sobrevivieron, muertos: muertos, heridos: heridos, porcentajePerdida: pct(muertos + heridos, lucharon), detalleTropas: detalleTropas };
 }
-function armarInforme(sim, ataque, esp, multA, multD) {
-  const he = num((ataque.mhA || {}).he, 0, 0.6), emb = Array.isArray(esp.emb) ? esp.emb : [];
-  const fhD = emb[2] == null ? 0.3 : num(emb[2], 0.3, 0.4), camasD = emb[3] == null ? null : emb[3];
+function armarInforme(sim, ataque, esp, multA, multD, igual) {
+  /* v14.36: el atacante salva heridos igual que el defensor. ataque.embA = [parte, camas libres] de su ficha pública (lo pone el juez, no el teléfono al atacar) */
+  const eA = Array.isArray(ataque.embA) ? ataque.embA : [], set = num((ataque.mhA || {}).he, 0, 0.6);
+  const he = igual ? Math.min(0.6, (eA[0] == null ? 0.3 : num(eA[0], 0.3, 0.4)) + set) : set, emb = Array.isArray(esp.emb) ? esp.emb : [];
+  const fhD = emb[2] == null ? 0.3 : num(emb[2], 0.3, 0.6), camasD = emb[3] == null ? null : emb[3];
   const cA = (multA && multA.combate) || 0, cD = (multD && multD.combate) || 0;
   const rondas = (sim.registro || []).slice(0, 21).map(function (f) {
     const r = ent(f.r, 0, 20);
-    return { ronda: r, disparaPrimero: r === 0 ? 'inicio' : r === 1 ? 'defensor' : cA > cD ? 'atacante' : cD > cA ? 'defensor' : 'a la vez', atacante: ent(f.a, 0, 1e15), defensor: ent(f.d, 0, 1e15), muralla: f.m == null ? null : ent(f.m, 0, 1e15) };
+    return { ronda: r, disparaPrimero: r === 0 ? 'inicio' : r === 1 && igual ? 'a la vez' : r === 1 ? 'defensor' : cA > cD ? 'atacante' : cD > cA ? 'defensor' : 'a la vez', atacante: ent(f.a, 0, 1e15), defensor: ent(f.d, 0, 1e15), muralla: f.m == null ? null : ent(f.m, 0, 1e15) };
   });
   /* v10.38 (paso 2): lo que se sabe de cada héroe, para la pestaña «Info del héroe» */
   const hd = esp.hd || null;
   const heroes = { A: ataque.heroeA ? { id: String(ataque.heroeA).slice(0, 20) } : null, D: hd ? { nombre: String(hd.h || '').slice(0, 30), nivel: ent(hd.n, 0, 100000), set: ent(hd.s, 0, 6) } : null };
-  return { v: 1, atacante: ladoInforme(sim.atk, he, null), defensor: ladoInforme(sim.def, fhD, camasD), rondas: rondas, heroes: heroes };
+  return { v: 1, fhA: Math.round(he * 1000) / 1000, atacante: ladoInforme(sim.atk, he, eA[1] == null ? null : eA[1]), defensor: ladoInforme(sim.def, fhD, camasD), rondas: rondas, heroes: heroes };
 }
 
 /* Lo hace UNA vez: en una transacción, si nadie lo resolvió ya. Devuelve el ataque resuelto (o el que ya estaba). */
@@ -192,6 +194,7 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     }
     if (cb && cb.fuenteA !== 'telefono') { aJ = Object.assign({}, aJ); if (cb.mhA) aJ.mhA = cb.mhA; else delete aJ.mhA; }
     if (cb && cb.fuenteD !== 'telefono' && aldea && aldea.espia) { aldeaJ = Object.assign({}, aldeaJ, { espia: Object.assign({}, aldeaJ.espia) }); if (cb.hd) aldeaJ.espia.hd = Object.assign({ h: (aldea.espia.hd && aldea.espia.hd.h) || '' }, cb.hd); else delete aldeaJ.espia.hd; }
+    { const eAt = ((daa.exists ? daa.data() : {}).espia || {}).emb; aJ = Object.assign({}, aJ, { embA: Array.isArray(eAt) ? [eAt[4] == null ? null : eAt[4], eAt[3] == null ? null : eAt[3]] : null }); } /* v14.36 */
     const r = decidir(aJ, aldeaJ, dfm.exists ? dfm.data() : null, ddfJ, ahora, h2);
     if (cortes.A.length || cortes.D.length) r.res.segTope = { A: cortes.A.slice(0, 8), D: cortes.D.slice(0, 8), aplicado: segAplica };
     if (cb) r.res.cabJuez = { A: cb.fuenteA, D: cb.fuenteD };

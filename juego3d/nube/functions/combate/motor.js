@@ -286,6 +286,8 @@ var TkCombate2 = (function (raiz) {
     retiradaDefecto: 70,   // % de bajas con el que el atacante se retira (0 = pelea hasta el final)
     retiradaMin: 30,
     distancia: 1500,       // distancia inicial entre ejércitos
+    quitaParte: 0.5,       // v14.36 (dueño): «Quita al rival» baja de verdad el ataque y la vida del otro, a la mitad de lo que dice la pieza (−54 % → −27 %), para los dos lados
+    quitaMax: 60,
     casa: 1.25             // v13.59 (dueño: «la defensa está media bajita»): las tropas que defienden su ciudad tienen +25 % de vida, aunque caiga la puerta
   };
   /* defensa (armadura) por tropa y penetración de armadura de quien dispara */
@@ -337,7 +339,9 @@ var TkCombate2 = (function (raiz) {
   function vacioM() { return { atk: 0, vida: 0, foeAtk: 0, foeVida: 0 }; }
 
   function simular(atk, def, op) {
-    op = op || {}; var azar = op.azar || Math.random, K = op.tabla || (typeof COMBATE_KOC !== 'undefined' ? COMBATE_KOC : raiz.COMBATE_KOC) || {}, RR = REGLAS.rondas;
+    /* v14.36 (dueño: «igual para atacante y defensa»): op.igual (ataques entre jugadores, lo pone el juez) = sin vida extra en casa, los dos disparan
+       a la vez en la ronda 1, el daño que sobra al caer la muralla pasa a las tropas y «Quita al rival» cuenta igual para los dos. Bárbaros y campaña no cambian. */
+    op = op || {}; var igual = !!op.igual, azar = op.azar || Math.random, K = op.tabla || (typeof COMBATE_KOC !== 'undefined' ? COMBATE_KOC : raiz.COMBATE_KOC) || {}, RR = REGLAS.rondas;
     var mA = op.multA || vacioM(), mD = op.multD || vacioM();
     /* heroes-v2: bonos de los HÉROES estrategas por clase de tropa (los calcula el servidor con js/tk-heroes-datos.js, ya con sus topes).
        Van aparte de los del caballero y la investigación; sin héroes (op.heroesA/heroesD vacíos) todo queda igual que antes. */
@@ -349,6 +353,7 @@ var TkCombate2 = (function (raiz) {
       esc = Math.max(0.5, Math.min(4, +esc || 1));
       var fa = Math.min(95, Math.max(0, foe.foeAtk || 0)), fv = Math.min(95, Math.max(0, foe.foeVida || 0));
       var bA = 1 + suave((m.atk || 0) - fa), bV = 1 + suave((m.vida || 0) - fv), se = Math.sqrt(esc);
+      if (igual) { var qp = REGLAS.quitaParte / 100, qm = REGLAS.quitaMax; bA = (1 + suave(m.atk || 0)) * (1 - Math.min(qm, fa) * qp); bV = (1 + suave(m.vida || 0)) * (1 - Math.min(qm, fv) * qp); }
       var xA = bA * se, xV = bV * se, T = REGLAS.topeStat;
       topes[lado] = { atk: Math.round(Math.min(T, xA) * 100) / 100, vida: Math.round(Math.min(T, xV) * 100) / 100, sinTopeAtk: Math.round(xA * 100) / 100, sinTopeVida: Math.round(xV * 100) / 100, tocado: xA > T || xV > T,
         pedidoAtk: Math.round(m.atk || 0), pedidoVida: Math.round(m.vida || 0) };
@@ -436,7 +441,7 @@ var TkCombate2 = (function (raiz) {
            el ariete la golpea primero, los demás después de las tropas */
         var tr = x.enemigos.filter(function (e) { return e.n > 0.5 && e.tipo !== 'defensas'; }).sort(ORDEN_PROPIO[x.tipoAt] || porEscudo); /* v11.29: Sombra y Arqueras del Alba eligen su blanco */
         var mu = x.enemigos.filter(function (e) { return e.n > 0.5 && e.tipo === 'defensas' && Math.abs(e.pos - x.posAt) <= x.rangoAt + 1e-6; });
-        var l = muroCierra(x.ladoAt) ? mu : x.tipoAt === 'ariete' || ROMPE_DEFENSAS[x.tipoAt] ? mu.concat(tr) : tr.concat(mu); /* v13.78: con la muralla en pie, lo que sobra no pasa a las tropas */
+        var l = muroCierra(x.ladoAt) ? (igual ? mu.concat(tr) : mu) : x.tipoAt === 'ariete' || ROMPE_DEFENSAS[x.tipoAt] ? mu.concat(tr) : tr.concat(mu); /* v13.78: con la muralla en pie, lo que sobra no pasa a las tropas */
         return { x: x, l: l, i: 0, dmg: x.dano };
       });
       for (var vuelta = 0; vuelta < 40; vuelta++) {
@@ -464,9 +469,11 @@ var TkCombate2 = (function (raiz) {
       var va = vivos(A), vd = vivos(D); if (!va.length || !vd.length) { r--; break; }
       rActual = r; evR = [];
       usarHab('A', va, vd, r); usarHab('D', vd, va, r); va = vivos(A); vd = vivos(D); if (!va.length || !vd.length) { if (registro) registro.push(fotoRonda(r)); break; }
-      mover(va, vd, 1); mover(vd, va, -1);
+      if (igual) { /* v14.36: los dos avanzan a la vez (antes el defensor se movía el último, viendo ya al atacante más cerca, y pegaba antes) */
+        var p0 = va.map(function (g) { return g.pos; }); mover(va, vd, 1); var p1 = va.map(function (g) { return g.pos; }); va.forEach(function (g, i) { g.pos = p0[i]; }); mover(vd, va, -1); va.forEach(function (g, i) { g.pos = p1[i]; });
+      } else { mover(va, vd, 1); mover(vd, va, -1); }
       var iniA = (mA.combate || 0) > (mD.combate || 0), iniD = (mD.combate || 0) > (mA.combate || 0);
-      if (r === 1) { iniA = false; iniD = true; }
+      if (r === 1) { iniA = false; iniD = !igual; }
       var gA = [], gD = [];
       if (iniA) { disparar(va, vd, gA); aplicar(gA); disparar(vivos(D), va, gD); aplicar(gD); }
       else if (iniD && r === 1) { disparar(vd, va, gD); disparar(va, vd, gA); aplicar(gD); aplicar(gA); } /* v10.82 (dueño): en la ronda 1 dispara primero el defensor, pero los atacantes que estaban a tiro disparan igual aunque caigan en esa descarga */ else if (iniD) { disparar(vd, va, gD); aplicar(gD); disparar(vivos(A), vd, gA); aplicar(gA); }
@@ -498,6 +505,7 @@ var TkCombate2 = (function (raiz) {
       salida.usadas = usadas; salida.hecho = { A: red(hecho.A), D: red(hecho.D) }; salida.recibido = { A: red(recibido.A), D: red(recibido.D) };
       salida.factores = { A: { poder: 1, heroe: 1, esc: Math.round(Math.max(0.5, Math.min(4, +op.escalaA || 1)) * 100) / 100, crit: Math.round(critL.A * 1000) / 10, atkX: topes.A.atk, vidaX: topes.A.vida },
         D: { poder: 1, heroe: 1, esc: Math.round(Math.max(0.5, Math.min(4, +op.escalaD || 1)) * 100) / 100, crit: Math.round(critL.D * 1000) / 10, atkX: topes.D.atk, vidaX: topes.D.vida } };
+      if (igual) salida.factores.igual = 1;
       if (hX.A || hX.D) salida.heroes2 = { A: hX.A ? { cls: hX.A.cls, muro: Math.min(50, +hX.A.muro || 0) } : null, D: hX.D ? { cls: hX.D.cls } : null }; /* heroes-v2: lo que aplicaron los héroes (para el informe) */
     }
     return salida;

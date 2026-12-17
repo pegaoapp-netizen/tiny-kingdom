@@ -2264,9 +2264,12 @@
     return { gano: sim.gano, bajas: Math.min(1, Math.max(0, sim.perdA)), bajasDef: Math.min(1, Math.max(0, sim.perdD)), margen: sim.gano ? Math.min(1, 0.6 + 0.4 * (1 - sim.perdA)) : 0, rondas: sim.rondas, sim: sim, perdidas: perd };
   }
   // heridos o muertos: atacando en el mapa 40 % heridos (+10 % con el juego completo de 6 piezas); defendiendo 10 % + 2 % por nivel de Enfermería (máx. 30 %)
+  function heridosBase() { return Math.min(0.4, 0.3 + 0.01 * (nivelMayor('enfermeria') || 0)); }
   function fraccionHeridos(defensa, ciudad) {
-    if (defensa) return Math.min(0.4, 0.3 + 0.01 * (nivelMayor('enfermeria') || 0)); /* v10.29 (dueño): defendiendo, 30 % de las bajas quedan heridas +1 % por nivel de Enfermería (máx. 40 %); el resto muere */
+    /* v14.36 (dueño): la misma regla para atacar y defender ciudades: 30 % + 1 % por nivel de Enfermería (máx. 40 %) + lo que salve el set del que pelea (máx. 60 %) */
+    if (defensa) { var cdH = cabDefensor(); return Math.min(0.6, heridosBase() + (cdH ? multiplicadoresHeroe(cdH, 'def').heridos || 0 : 0)); } /* v10.29 (dueño): defendiendo, 30 % de las bajas quedan heridas +1 % por nivel de Enfermería (máx. 40 %); el resto muere */
     var m = ultimaBatalla && ultimaBatalla.multA;
+    if (typeof ciudad === 'number') return Math.max(0, Math.min(0.6, ciudad)); /* v14.36: la parte que dijo el juez */
     if (ciudad) return Math.min(0.6, (m && m.heridos) || 0); /* v10.29 (dueño): atacando una ciudad las bajas son muertes reales; solo el set de armadura salva su parte */
     return Math.min(0.6, 0.4 + ((m && m.heridos) || 0));
   }
@@ -11224,7 +11227,7 @@
     var o = { nivelJ: nivelJugador(), castillo: estado.castillo || 1, muralla: estado.muralla || 0, tropas: t, heroes: (estado.equipo || []).length, fd: defensasFijas() || undefined, rec: { comida: Math.floor(estado.comida || 0), oro: Math.floor(estado.monedas || 0), madera: Math.floor(estado.madera || 0), piedra: Math.floor(estado.piedra || 0), hierro: Math.floor(estado.hierro || 0) } }; // v8.31: el espía ve los recursos
     if (estado.tropasDefienden === false) o.san = 1; else { var hd = datosHeroeDef(); if (hd) o.hd = hd; var pd = potDefActivo(); if (pd) o.pd = pd.l.slice(0, 8); } // v7.81 · v13.72: potenciador de defensa
     try { var bE = valorDe(miComposicion()); if (bE > 0) o.esc = Math.round(Math.max(0.5, Math.min(4, fuerzaEjercito() / bE)) * 1000) / 1000; } catch (eE) {} /* v10.33 (dueño): la investigación y las armaduras del defensor también cuentan (antes solo las del atacante) */
-    o.emb = [nivelMayor('embajada'), tropas.filter(function (u) { return u.refuerzo; }).length, fraccionHeridos(true), camasLibresTotal()]; // v7.88: Embajada (nivel, refuerzos alojados). v10.37: + % de heridos al defender y camas libres, para el informe del servidor
+    o.emb = [nivelMayor('embajada'), tropas.filter(function (u) { return u.refuerzo; }).length, fraccionHeridos(true), camasLibresTotal(), heridosBase()]; // v7.88: Embajada (nivel, refuerzos alojados). v10.37: + % de heridos al defender y camas libres, para el informe del servidor
     return o;
   }
   // v8.16: lo que se publica de la villa principal cuando estás en otra villa (todas sus tropas: las que se ven y las de reserva)
@@ -11868,7 +11871,7 @@
       else { ladoNube = {}; var tmN = (((estado.marchaTropas || {})[r.id] || estado.ultimaMarcha || {}).tropas) || {}, frN = Math.max(0, Math.min(1, +r.bajas || 0));
         var escN = (((estado.marchaTropas || {})[r.id] || {}).esc) || {}; /* v10.85: del total de bajas de un tipo, solo cuenta tu parte (el escuadrón del héroe se recupera solo) */
         Object.keys(tmN).forEach(function (k) { var q = Math.max(0, Math.floor(+tmN[k] || 0)); if (q > 0 && COMBATE_KOC[k]) { var pq = r.perdA && r.perdA[k] != null ? Math.min(q, Math.max(0, Math.floor((+r.perdA[k] || 0) * q / (q + (+escN[k] || 0))))) : Math.round(q * frN); ladoNube[k] = { ini: q, perdidos: pq, quedan: q - pq }; } }); /* v10.25: tipo por tipo como lo decidió el servidor */
-        var prN = aplicarPerdidasRondas(ladoNube, false, true); caidas = prN.muertos + prN.heridos; Object.keys(prN.detalle || {}).forEach(function (k) { if (ladoNube[k]) ladoNube[k].heridos = prN.detalle[k].heridos; }); /* v10.32: heridos de verdad, tipo por tipo */ ladoNube.__pr = prN; }
+        var prN = aplicarPerdidasRondas(ladoNube, false, r.informe && typeof r.informe.fhA === 'number' ? r.informe.fhA : true); caidas = prN.muertos + prN.heridos; Object.keys(prN.detalle || {}).forEach(function (k) { if (ladoNube[k]) ladoNube[k].heridos = prN.detalle[k].heridos; }); /* v10.32: heridos de verdad, tipo por tipo */ ladoNube.__pr = prN; }
       var destM = (estado.destinos || {})[r.id] || lugarDe(r.defensor), viajeV = Math.max(30000, ((estado.marchaTropas || {})[r.id] || {}).dur || ((r.llega || Date.now()) - (r.fecha || Date.now())));
       estado.regresos = estado.regresos || [];
       var salioV = Math.min(Date.now(), r.llega || Date.now()); // v8.28: el regreso cuenta desde que llegaron (aunque el juego estuviera cerrado), no desde que lo abriste

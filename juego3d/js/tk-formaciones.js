@@ -23,7 +23,7 @@
   function consejos() {
     var es = ['🗡️ Infantería gana a 🐎 Caballería · 🐎 gana a 🏹 Tiradores · 🏹 gana a 🗡️ (si llevas la misma población: un espadachín ocupa 4 y un arquero 2).',
       '🪵 Contra una ciudad con muralla lleva arietes: cuando rompen la puerta, sus tropas pierden el bono de la muralla.',
-      '🛡️ El defensor dispara primero en la ronda 1. Solo ganas si eliminas a todos los defensores antes de la ronda 20; si no, es empate y tus supervivientes vuelven.',
+      '⚖️ En la ronda 1 disparan los dos a la vez. Solo ganas si eliminas a todos los defensores antes de la ronda 20; si no, es empate y tus supervivientes vuelven.',
       '↩️ Si tu ejército llega al % de bajas que elijas, se retira y los que quedan vuelven a casa (sin botín).',
       '🔺 Formaciones: Cuña gana a Hostigamiento, Hostigamiento a Muro de escudos y Muro de escudos a Cuña.'];
     var ing = ['🗡️ Infantry beats 🐎 Cavalry · 🐎 beats 🏹 Ranged · 🏹 beats 🗡️ (with the same population: a swordsman takes 4, an archer 2).',
