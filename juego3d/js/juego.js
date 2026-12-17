@@ -27,8 +27,16 @@
       sonido: true, dueno: false, correo: '', oroInfinito: false, gemasInfinitas: false, actualizado: 0
     };
   }
+  /* v14.39: CADA REINO ES DE SU CUENTA. El 17/12/2026 ModeradorCaribe cerró sesión, CristhianT entró 9 s después en el mismo teléfono y el reino
+     de ModeradorCaribe (que seguía en pantalla) se guardó encima del de CristhianT. partidaDe = la cuenta del reino que está cargado
+     ('' = sin cuenta, null = aún ninguno). Si no es la de la sesión abierta, ese reino no se guarda ni se publica en ningún sitio. */
+  var partidaDe = null, nubeDe = null; /* nubeDe = la cuenta por la que ya contestó (o falló) la nube */
+  function idSesion() { var u = window.Cuentas && Cuentas.usuario(); return u ? u.uid : ''; }
+  function partidaMia() { return partidaDe !== null && partidaDe === idSesion(); }
   function guardar(ya) {
     if (cambiandoVilla) return; // v7.82
+    if (!partidaMia()) return; /* v14.39 */
+    if (partidaDe) estado.uidP = partidaDe; else delete estado.uidP; /* v14.39: la partida lleva escrito de quién es */
     try {
       // lo que se está construyendo se guarda con su nivel de antes y su obra aparte (con el tiempo que lleva)
       estado.edificios = slots.map(function (s) { return s.edificio ? { tipo: s.edificio.tipo, nivel: s.edificio.nivel } : (s.obra && s.obra.nivel > 1 ? { tipo: s.obra.tipo, nivel: s.obra.nivel - 1 } : null); });
@@ -85,6 +93,7 @@
       var s = localStorage.getItem(claveLocal());
       if (!s) return null;
       var o = JSON.parse(s);
+      if (o && o.uidP && o.uidP !== idSesion()) { console.warn('la copia de este teléfono es de otra cuenta: no se usa'); return null; } /* v14.39 */
       return o && typeof o.monedas === 'number' ? o : null;
     } catch (e) { return null; }
   }
@@ -1697,6 +1706,7 @@
   function defensaObligada() { try { return !!(window.TKSinEquipo && hayCuenta() && TKSinEquipo.atacable(Cuentas.nombrePublico())); } catch (e) { return false; } }
   function avisoDefensaObligada() { sonar('error'); consejoTemporal('🛡️ ' + L('En esta cuenta todas las tropas defienden siempre el castillo.', 'On this account all troops always defend the castle.')); }
   function publicarAldea(forzar) {
+    if (!partidaMia()) return; /* v14.39 */
     if (!hayCuenta()) return;
     // v8.16: aunque estés en otra villa se publica la PRINCIPAL con todas sus tropas (antes se dejaba de publicar y el que te atacaba peleaba contra datos viejos)
     var vp = villaActiva() ? (misVillas().lista[0] || {}).datos : null;
@@ -8549,7 +8559,7 @@
   }
   function enBatallaVista() { return document.body.classList.contains('en-batalla'); }
   function cambiarVilla(k) {
-    var v = misVillas(); if (k === v.activa || !v.lista[k] || !v.lista[k].datos || cambiandoVilla) return;
+    var v = misVillas(); if (k === v.activa || !v.lista[k] || !v.lista[k].datos || cambiandoVilla || !partidaMia()) return;
     var no = puedeCambiarVilla(); if (no) { consejoTemporal('🏘️ ' + no); sonar('error'); return; }
     if (window.TKVillas && !cambiarVilla.cargando) { cambiarVilla.cargando = true; cerrarPanel(); TKVillas.cargando(nombreVilla(k), k, function () { try { cambiarVilla(k); } finally { cambiarVilla.cargando = false; } }); return; } // v10.00: pantalla de carga
     guardar(); // pasa la escena al estado
@@ -16003,7 +16013,32 @@ function abrirCompensar() {
       }, 6000);
     }).catch(function () {});
   }
+  /* v14.39 RESCATE: las tropas entrenadas y las recogidas solo suben. Si la copia de este teléfono tiene bastantes más que la nube, la nube perdió
+     el reino bueno (le guardaron otro encima): antes de usar la de la nube, la de aquí se aparta y se ofrece recuperarla (también en ⚙️ › Recuperar mi reino) */
+  function claveRescate() { return 'tk_rescate_' + idSesion(); }
+  function apartarRescate(g) {
+    if (!g || !partidaNube || g === partidaNube || !idSesion()) return; var a = g.logros || {}, n = partidaNube.logros || {};
+    if (!((+a.tropas || 0) > (+n.tropas || 0) * 1.2 + 100 || (+a.recolectas || 0) > (+n.recolectas || 0) * 1.2 + 50)) return;
+    try { localStorage.setItem(claveRescate(), JSON.stringify({ g: g, t: Date.now(), n: 0 })); } catch (e) {}
+  }
+  function leerRescate() { try { var r = JSON.parse(localStorage.getItem(claveRescate()) || 'null'); return r && r.g && typeof r.g.monedas === 'number' ? r : null; } catch (e) { return null; } }
+  function ofrecerRescate(aMano) {
+    var r = leerRescate(); if (!r || !partidaMia()) return false; if (!aMano && r.n >= 5) return false;
+    if (!aMano) { r.n++; try { localStorage.setItem(claveRescate(), JSON.stringify(r)); } catch (e) {} }
+    var g = r.g, nT = 0; [g.reserva, g.tropas].forEach(function (o) { Object.keys(o || {}).forEach(function (k) { nT += +o[k] || 0; }); });
+    confirmarJuego('♻️ ' + L('Encontramos otro reino tuyo', 'We found another kingdom of yours'), L('En este teléfono hay una copia de tu reino del ', 'This phone has a copy of your kingdom from ') + new Date(g.actualizado || 0).toLocaleString() + ': 🏰 ' + L('Castillo nv ', 'Castle lv ') + castilloPrincipalDe(g) + ' · ⚔️ ' + formatoNumero(nT) + L(' tropas. ¿Quieres volver a ella? (El reino de ahora se reemplaza.)', ' troops. Go back to it? (The current kingdom is replaced.)'), L('Recuperar', 'Restore'), function () {
+      if (!partidaMia()) return; var uid = idSesion(); g.actualizado = Date.now(); g.uidP = uid; cambiandoVilla = true;
+      try { localStorage.setItem(claveLocal(), JSON.stringify(g)); } catch (e) {}
+      window.__tkNubeProg = {}; window.__tkNubeMax = {}; window.__tkNubeRef = {};
+      var listo = false; function irse() { if (listo) return; listo = true; location.reload(); }
+      function bien() { if (!(Cuentas.errorGuardar && Cuentas.errorGuardar())) { try { localStorage.removeItem('tk_rescate_' + uid); } catch (e) {} } irse(); }
+      try { Cuentas.guardarPartida(g, false); Cuentas.guardarYa().then(bien, irse); } catch (e) {}
+      setTimeout(irse, 8000);
+    });
+    return true;
+  }
   function ofrecerRecuperar() {
+    if (ofrecerRescate(true)) return; /* v14.39 */
     if (!respaldo) { consejoTemporal(L('No hay copia de seguridad de tu reino todavía.', 'There is no backup of your kingdom yet.')); return; }
     var g = respaldo.estado;
     confirmarJuego('♻️ ' + L('Recuperar mi reino', 'Restore my kingdom'), L('Encontramos una copia de seguridad de tu reino del ', 'We found a backup of your kingdom from ') + new Date(respaldo.actualizado).toLocaleString() + ': 🏰 ' + L('Castillo nv ', 'Castle lv ') + castilloPrincipalDe(g) + ' · ' + (g.edificios || []).filter(Boolean).length + L(' edificios. ¿La recupero? (El reino de ahora se reemplaza.)', ' buildings. Restore it? (The current kingdom is replaced.)'), L('Recuperar', 'Restore'), function () {
@@ -16030,7 +16065,7 @@ function abrirCompensar() {
     pantallaModo = 'inicio';
     var nube = window.Cuentas && Cuentas.disponible();
     // 1) Esperando a saber si hay sesión
-    if (nube && (!Cuentas.listo() || cargandoNube)) { mostrarPantalla('🏰', NOMBRE_JUEGO, T('cargando'), []); return; }
+    if (nube && (!Cuentas.listo() || cargandoNube || (Cuentas.usuario() && nubeDe !== idSesion()))) { /* v14.39: con sesión abierta no empieza ningún reino hasta que la nube conteste por ESTA cuenta */ mostrarPantalla('🏰', NOMBRE_JUEGO, T('cargando'), []); return; }
     // 2) Sin sesión y sin elegir invitado: formulario de cuenta
     if (nube && !Cuentas.usuario() && !modoInvitado) { pantallaCuenta(); return; }
     var g = cargar();
@@ -16042,11 +16077,11 @@ function abrirCompensar() {
       ]);
       return;
     }
-    if (window.Cuentas && Cuentas.usuario() && partidaNube && g && (g.actualizado || 0) >= (partidaNube.actualizado || 0) && esMenorQue(g, partidaNube)) { console.warn('la copia del teléfono es menor que la de la nube: se usa la de la nube'); g = partidaNube; } /* v10.59 */
+    if (window.Cuentas && Cuentas.usuario() && partidaNube && g && (g.actualizado || 0) >= (partidaNube.actualizado || 0) && esMenorQue(g, partidaNube)) { console.warn('la copia del teléfono es menor que la de la nube: se usa la de la nube'); apartarRescate(g); g = partidaNube; } /* v10.59 */
     if (window.Cuentas && Cuentas.usuario() && partidaNube && (!g || (partidaNube.actualizado || 0) > (g.actualizado || 0))) {
       // v7.40: si la copia de este teléfono va MUCHO más adelantada que la de la nube (la nube quedó vieja o se borró), se recupera la del teléfono
       if (g && typeof g.monedas === 'number' && progresoPartida(g) > progresoPartida(partidaNube) * 1.5 + 20 && !esMenorQue(g, partidaNube)) { g.actualizado = Date.now(); setTimeout(function () { consejoTemporal(L('♻️ Recuperamos tu reino guardado en este teléfono.', '♻️ We restored the kingdom saved on this phone.')); }, 2500); }
-      else g = partidaNube;
+      else { apartarRescate(g); g = partidaNube; } /* v14.39 */
     }
     // Sin cartel de bienvenida: con la sesión lista se entra directo al reino.
     // Idioma y cerrar sesión están siempre arriba, junto a los recursos.
@@ -16059,6 +16094,7 @@ function abrirCompensar() {
     if (!estado.regaloBienvenidaReclamado) setTimeout(mostrarCofreBienvenida, 1800); // v7.95: Cofre Real de Bienvenida, una sola vez
     if (nube && Cuentas.usuario()) consejoTemporal(T('hola', { n: Cuentas.nombre() }) + (esCuentaDueno() ? ' 👑' : ''));
     actualizarBotonSalir();
+    setTimeout(function () { try { if (!enMenu) ofrecerRescate(); } catch (e) {} }, 7000); /* v14.39 */
     setTimeout(function () { try { vipDia(); } catch (e) {} }, 4000); // v6.80: punto VIP del día
   }
   function actualizarBotonSalir() {
@@ -16132,6 +16168,13 @@ function abrirCompensar() {
   // Cuando alguien entra o sale de su cuenta
   function alCambiarCuenta(u) {
     partidaNube = null; nubeFallo = false;
+    /* v14.39: había un reino de OTRA cuenta abierto (cerró sesión o entró con otra, también desde otra pestaña): la página empieza de cero, sin nada del reino de antes */
+    if (partidaDe && partidaDe !== (u ? u.uid : '')) {
+      if (duenoPorCuenta) { duenoPorCuenta = false; salirModoDueno(); }
+      if (!u) { modoInvitado = false; guardarPreferencias(true); }
+      cambiandoVilla = true; cargandoNube = true; /* hasta que la página se recargue no se guarda nada ni se empieza ningún reino */
+      mostrarPantalla('🏰', NOMBRE_JUEGO, T('cargando'), []); location.reload(); return;
+    }
     if (!u) {
       if (duenoPorCuenta) { duenoPorCuenta = false; salirModoDueno(); }
       // si alguien cerró sesión de verdad, vuelve al formulario de cuenta
@@ -16157,6 +16200,7 @@ function abrirCompensar() {
     }, 12000);
     nubeFallo = false;
     Cuentas.cargarPartida().then(function (p) {
+      if (idSesion() !== u.uid) return; /* v14.39 */
       partidaNube = p ? p.estado : null;
       try { if (partidaNube && Cuentas.usuario()) { window.__tkNubeMax = window.__tkNubeMax || {}; window.__tkNubeMax[Cuentas.usuario().uid] = castilloPrincipalDe(partidaNube); window.__tkNubeProg = window.__tkNubeProg || {}; window.__tkNubeProg[Cuentas.usuario().uid] = progresoPartida(partidaNube); window.__tkNubeRef = window.__tkNubeRef || {}; window.__tkNubeRef[Cuentas.usuario().uid] = { villas: villasDe(partidaNube), xp: xpDe(partidaNube) }; } } catch (e) {}
       revisarRespaldo();
@@ -16168,6 +16212,8 @@ function abrirCompensar() {
       }
     }).catch(function () { nubeFallo = true; }).then(function () {
       nubeHecha = true; clearTimeout(relojNube);
+      if (idSesion() !== u.uid) return; /* v14.39: mientras llegaba, se entró con otra cuenta: esta respuesta ya no vale */
+      nubeDe = u.uid;
       cargandoNube = false;
       // v7.41 ARREGLO: si la nube no respondió y este teléfono no tiene copia, NO se empieza un reino nuevo (antes pisaba el de verdad)
       if (nubeFallo && !cargar() && enMenu) {
@@ -16293,6 +16339,7 @@ function abrirCompensar() {
     }).catch(function () {});
   }
   function empezarPartida(g) {
+    partidaDe = idSesion(); /* v14.39 */
     if (g) TkMapa800.migrar(g); /* v14.19: una partida del mapa de antes pasa al de 800 */
     // limpiar todo
     limpiarEnemigos();

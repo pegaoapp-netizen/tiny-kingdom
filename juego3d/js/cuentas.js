@@ -78,6 +78,7 @@ var Cuentas = (function () {
   if (disponible) {
     auth.onAuthStateChanged(function (u) {
       if (window.TkSeguridad) { TkSeguridad._reiniciar(); if (u) TkSeguridad.hora().catch(function () {}); } /* mejora-seguridad: hora del servidor al entrar */
+      if (usuario && (!u || u.uid !== usuario.uid)) { pendiente = null; clearTimeout(timer); nubeLeida = false; } /* v14.39: lo que faltaba por guardar era de la cuenta de antes: nunca se sube con la nueva */
       usuario = u;
       listo = true;
       try { if (u) localStorage.setItem('bk_sesion', '1'); else localStorage.removeItem('bk_sesion'); } catch (e) {}
