@@ -16077,6 +16077,12 @@ function abrirCompensar() {
       ]);
       return;
     }
+    /* v14.40: un reino REPUESTO por el dueño (partida.repuesto = cuándo) manda sobre cualquier copia de este teléfono anterior a ese arreglo, aunque la de aquí
+       parezca más grande (es justo la equivocada), y también borra el rescate que se apartó de ella. Después se juega y se guarda como siempre: el sello va con la partida. */
+    if (window.Cuentas && Cuentas.usuario() && partidaNube && +partidaNube.repuesto > 0) {
+      if (!g || !(+g.repuesto >= +partidaNube.repuesto)) g = partidaNube;
+      try { var rq = leerRescate(); if (rq && !(+rq.g.repuesto >= +partidaNube.repuesto)) localStorage.removeItem(claveRescate()); } catch (e) {}
+    }
     if (window.Cuentas && Cuentas.usuario() && partidaNube && g && (g.actualizado || 0) >= (partidaNube.actualizado || 0) && esMenorQue(g, partidaNube)) { console.warn('la copia del teléfono es menor que la de la nube: se usa la de la nube'); apartarRescate(g); g = partidaNube; } /* v10.59 */
     if (window.Cuentas && Cuentas.usuario() && partidaNube && (!g || (partidaNube.actualizado || 0) > (g.actualizado || 0))) {
       // v7.40: si la copia de este teléfono va MUCHO más adelantada que la de la nube (la nube quedó vieja o se borró), se recupera la del teléfono

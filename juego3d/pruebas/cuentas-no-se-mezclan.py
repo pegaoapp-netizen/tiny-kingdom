@@ -77,6 +77,16 @@ async def main():
         await pg.wait_for_timeout(4000); await listo(pg); await pg.wait_for_timeout(3000)
         r = await pg.evaluate("() => { var e = __juego.estado(), n = JSON.parse(sessionStorage.getItem('t_nube')).Cristhian; return { c: e.castillo, n: n.castillo, t: n.reserva.tirador_elite, queda: Object.keys(localStorage).filter(function (k) { return /rescate/.test(k); }).length }; }"); print('  ', r)
         ok(r['c'] == 20 and r['n'] == 20 and r['t'] > 299000 and r['queda'] == 0, 'Otro teléfono: el reino bueno vuelve, también en la nube'); await ctx.close()
+        # v14.40: el dueño repuso el reino en la nube y en el teléfono sigue la copia mezclada, que parece mucho más grande: manda el repuesto, también al volver a abrir
+        ctx = await nav.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, locale='es-ES', service_workers='block'); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errores.append(str(e)))
+        await pg.route('**/js/cuentas.js*', lambda r: r.fulfill(status=200, content_type='text/javascript; charset=utf-8', body=open(os.path.join(JUEGO, 'js/cuentas.js'), encoding='utf-8').read() + FALSO))
+        await pg.goto('http://127.0.0.1:%d/index.html' % s.server_address[1]); await listo(pg)
+        ya = await pg.evaluate('Date.now()'); bueno = dict(b(14, 432875, 9, ya - 5000), repuesto=ya - 5000); malo = dict(b(45, 25, 900, ya - 1000), xp=14902791, muralla=45)
+        await pg.evaluate("(x) => { sessionStorage.setItem('t_nube', JSON.stringify({ Cristhian: x[0] })); localStorage.setItem('tinykingdom_v1_Cristhian', JSON.stringify(x[1])); localStorage.setItem('tk_rescate_Cristhian', JSON.stringify({ g: x[1], t: 1, n: 0 })); }", [bueno, malo])
+        await entra(pg, 'Cristhian'); await pg.wait_for_timeout(12000); lee = "() => { var e = __juego.estado(), n = JSON.parse(sessionStorage.getItem('t_nube')).Cristhian; return { c: e.castillo, n: n.castillo, t: (n.reserva || {}).tirador_elite, sello: n.repuesto > 0, queda: Object.keys(localStorage).filter(function (k) { return /rescate/.test(k); }).length }; }"
+        r = await pg.evaluate(lee); print('  ', r); ok(r['c'] == 14 and r['n'] == 14 and r['t'] > 432000 and r['sello'] and r['queda'] == 0, 'Reino repuesto: manda sobre la copia mezclada del teléfono')
+        await pg.evaluate("() => { __juego.estado().monedas = 777777; window.__tkSeg.aplicar({ gemas: 8 }); }"); await pg.wait_for_timeout(1500); await pg.reload(); await listo(pg); await pg.wait_for_timeout(6000)
+        r = await pg.evaluate("() => ({ c: __juego.estado().castillo, o: __juego.estado().monedas })"); print('  ', r); ok(r['c'] == 14 and r['o'] >= 777777, 'Reino repuesto: después se juega y se guarda normal'); await ctx.close()
         ok(not [x for x in errores if 'firestore' not in x], 'sin errores de JavaScript ' + ' | '.join(errores[:3])); await nav.close()
     sys.exit(1 if fallos else 0)
 asyncio.run(main())
