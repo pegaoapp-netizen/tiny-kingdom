@@ -80,6 +80,7 @@
     '#marcha .mc1-cbtn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; border: 1px dashed #a8782a; background: #1e140a; color: #f6e6c0; text-align: left; }' +
     '#marcha .mc1-cbtn .mc-foto { width: 32px; height: 32px; flex: 0 0 32px; } #marcha .mc1-cbtn span { min-width: 0; display: flex; flex-direction: column; overflow: hidden; } #marcha .mc1-cbtn b, #marcha .mc1-cbtn small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; } #marcha .mc1-cbtn small { font-size: 10.5px; opacity: .85; }' +
     '#marcha .mc1-cvacio { width: 100%; text-align: center; font: 700 12px system-ui, sans-serif; color: #e8c27a; padding: 9px 0; }';
+  css += '#marcha .mc1-h3 { flex-wrap: wrap; } #marcha .mc1-h3 > span { flex: 1 0 100%; }'; /* v14.35: título arriba y huecos debajo */
   css += '.tkf-com { margin-top: 10px; } .tkf-sel { width: 100%; margin: 3px 0; padding: 8px; border-radius: 8px; border: 1px solid #a8782a; background: #1e140a; color: #f6e6c0; font: 700 13px system-ui, sans-serif; }';
   css += '.tkf-tips { margin-top: 6px; font-size: 12px; color: #f6e6c0; } .tkf-tips summary { cursor: pointer; color: #ffd98a; font-weight: 800; padding: 4px 0; } .tkf-tips ul { margin: 4px 0 0; padding-left: 16px; line-height: 1.4; } .tkf-tips li { margin: 3px 0; }'; /* v10.31 */
   var st = document.createElement('style'); st.id = 'tk-formaciones'; st.textContent = css; (document.head || document.documentElement).appendChild(st);

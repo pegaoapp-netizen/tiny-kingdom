@@ -11450,9 +11450,10 @@
       var h = '<div class="mc-cab"><b>' + L('Marcha', 'March') + '</b><small>→ ' + escaparHTML(a.nombre) + (a.x !== undefined ? ' · X ' + a.x + ' · Y ' + a.y : '') + '</small><button class="mc-x" data-mc="cerrar">✕</button></div>' +
         '<div class="mc1-arriba"><div class="mc1-heroe"><span>🛡️ ' + L('Caballero', 'Knight') + '</span><button class="mc1-hbtn" data-mc="cambiar">' + (sel.heroe ? retrato(sel.heroe) + '<span class="mc1-hn"><b>' + NH(sel.heroe) + '</b><small>' + lineaHeroe2(sel.heroe) + '</small></span>' : '<span class="mc1-hn"><b>' + L('Sin caballero', 'No knight') + '</b><small>' + (mios.length ? L('Toca para elegir', 'Tap to choose') : L('No tienes caballeros en esta villa: contrátalos en el Salón de Caballeros', 'No knights in this village: hire them in the Knights Hall')) + '</small></span>') + '<span class="mc1-flecha">▾</span></button></div>' +
         '<div class="mc1-datos"><span class="mc1-tienes">🛡️ ' + L('Tienes ', 'You have ') + '<b>' + corto(tipos.reduce(function (s0, k) { return s0 + libresParaMarcha(k); }, 0)) + '</b></span><span>👥 ' + L('Mandas ', 'Send ') + '<b id="mc-total">' + formatoNumero(tt) + '</b> / ' + corto(cap) + '</span><span>⏱ <b>' + fmtTiempo(tiempoMarcha(a, sel.heroe || null) / 1000) + '</b></span></div></div>' +
-        (function () { var hc = '<div class="mc1-com"><span>🎖️ ' + L('Comandantes', 'Commanders') + '</span>'; for (var ic = 0; ic < 2; ic++) { var hx = sel.extra[ic] && liderOk(sel.extra[ic]) && sel.extra[ic] !== sel.heroe ? sel.extra[ic] : null;
+        (function () { var hc = '<div class="mc1-com mc1-h3"><span>🛡️ ' + L('Caballeros comandantes', 'Commander knights') + '</span>'; for (var ic = 0; ic < 2; ic++) { var hx = sel.extra[ic] && liderOk(sel.extra[ic]) && sel.extra[ic] !== sel.heroe ? sel.extra[ic] : null;
           hc += '<button class="mc1-cbtn" data-mc="comandante" data-i="' + ic + '">' + (hx ? retrato(hx) + '<span><b>' + NH(hx) + '</b><small>' + (hInfo(hx).hab && HABILIDADES[hInfo(hx).hab] ? HABILIDADES[hInfo(hx).hab].icono + ' ' + HABILIDADES[hInfo(hx).hab][estado.idioma] : '') + '</small></span>' : '<span class="mc1-cvacio">＋ ' + L('Añadir', 'Add') + '</span>') + '</button>'; }
           return hc + '</div>'; })() + /* v10.27: hasta 2 comandantes */
+        htmlHuecosHeroes() + /* v14.35: los 3 héroes, a la vista */
         '<div class="mc1-otros"><button class="comprar mini" data-mc="tipo" data-t="explorar">🔍 ' + L('Explorar', 'Scout') + '</button>' + (ali ? '<button class="comprar mini" data-mc="tipo" data-t="reforzar">🛡️ ' + L('Reforzar', 'Reinforce') + '</button>' : '') +
         '</div>' +
         /* v11.02 (dueño, como en el vídeo de referencia): «Héroes y tropas» se resume aquí y se elige en «Escoger tropas» (botón Editar) */
@@ -11463,12 +11464,18 @@
       h += '<p class="nota mc1-info">🚩 ' + L('Punto de reunión nv ', 'Rally point lv ') + nivelRelevo() + ' · ' + L('marchas: ', 'marches: ') + am + ' / ' + maxMarchas() + (buffActivo('capMarcha') ? ' · 🚩 +25 %' : '') + '</p>';
       return h + '<p id="mc-aviso" class="mc-rojo"></p><div class="mc-botones"><button class="comprar azul" data-mc="guardar">💾 ' + L('Guardar formación', 'Save formation') + '</button><button class="comprar naranja" data-mc="marchar"' + (tt <= 0 ? ' disabled' : '') + '>⚔️ ' + L('Marchar', 'March') + '</button></div>';
     }
+    /* v14.35 (dueño): los 3 huecos de héroe a la vista; al tocarlos se abre «Escoger tropas», donde se unen o abandonan */
+    function heroesMarcha() { return window.TkHeroes2 && !a.pve && !a.bot && TkHeroes2.disponible() ? TkHeroes2.validos(sel) : null; }
+    function htmlHuecosHeroes() {
+      var hs = heroesMarcha(); if (!hs) return '';
+      var h = '<div class="mc1-com mc1-h3"><span>🎖️ ' + L('Héroes', 'Heroes') + ' · ' + hs.length + ' / 3</span>';
+      for (var i = 0; i < 3; i++) h += '<button class="mc1-cbtn" data-mc="tropas2">' + (hs[i] ? retrato(hs[i]) + '<span><b>' + escaparHTML(NH(hs[i])) + '</b></span>' : '<span class="mc1-cvacio">＋ ' + L('Héroe', 'Hero') + '</span>') + '</button>';
+      return h + '</div>';
+    }
     /* v11.02: lo elegido, en pequeño: héroes estrategas, héroe con escuadrón y tropas */
     function htmlResumenHT() {
       var h = '<div class="mc2-res">', hs = window.TkHeroes2 && !a.pve && !a.bot && TkHeroes2.disponible() ? TkHeroes2.validos(sel) : [];
-      if (hs.length || sel.heroeH) h += '<div class="mc2-hs">' + hs.map(function (k) { return '<span class="mc2-h"><span class="mc-foto chica">' + fotoHTML('h_' + k, '🦸') + '</span><small>' + escaparHTML(NH(k)) + '</small></span>'; }).join('') +
-        (sel.heroeH && HEROE[sel.heroeH] ? '<span class="mc2-h esc"><span class="mc-foto chica">' + fotoHTML('h_' + sel.heroeH, '🦸') + '</span><small>' + escaparHTML(NH(sel.heroeH)) + ' · ' + L('escuadrón', 'squad') + '</small></span>' : '') + '</div>';
-      else h += '<p class="nota">' + L('No hay héroe seleccionado.', 'No hero selected.') + '</p>';
+      if (sel.heroeH && HEROE[sel.heroeH]) h += '<div class="mc2-hs"><span class="mc2-h esc"><span class="mc-foto chica">' + fotoHTML('h_' + sel.heroeH, '🦸') + '</span><small>' + escaparHTML(NH(sel.heroeH)) + ' · ' + L('escuadrón', 'squad') + '</small></span></div>'; /* v14.35: los 3 héroes salen arriba, en sus huecos */
       if (window.TkHeroes2 && hs.length) h += TkHeroes2.htmlBonos(sel);
       var tr = Object.keys(sel.tropas).filter(function (k) { return sel.tropas[k] > 0; });
       h += tr.length ? '<div class="mc2-tr">' + tr.map(function (k) { return '<span class="mc2-t"><span class="mc-foto chica">' + fotoHTML(k, TROPAS[k].icono) + '</span><b>' + formatoNumero(sel.tropas[k]) + '</b><small>' + N(k) + '</small></span>'; }).join('') + '</div>' : '<p class="nota mc2-vacio">' + L('No hay tropas seleccionadas.', 'No troops selected.') + '</p>';
