@@ -27,7 +27,7 @@ jobs:
           printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json"
           cd juego3d/nube/functions && npm ci --omit=dev --silent && cd ../..
-          if [ "$QUE" = "mezcla" ]; then node pruebas/ver-mezcla.js "$NOMBRE"; gcloud auth activate-service-account --key-file="$RUNNER_TEMP/clave.json" --quiet; for B in "(default)" reino-1; do gcloud firestore databases describe --database="$B" --project tiny-kingdom-pegao --format="value(name,pointInTimeRecoveryEnablement,versionRetentionPeriod,earliestVersionTime)" 2>&1 | cut -c1-300; done; gcloud firestore backups list --project tiny-kingdom-pegao 2>&1 | head -20; exit 0; fi
+          if [ "$QUE" = "mezcla" ]; then node pruebas/ver-rastro.js "$NOMBRE"; exit 0; gcloud auth activate-service-account --key-file="$RUNNER_TEMP/clave.json" --quiet; for B in "(default)" reino-1; do gcloud firestore databases describe --database="$B" --project tiny-kingdom-pegao --format="value(name,pointInTimeRecoveryEnablement,versionRetentionPeriod,earliestVersionTime)" 2>&1 | cut -c1-300; done; gcloud firestore backups list --project tiny-kingdom-pegao 2>&1 | head -20; exit 0; fi
           if [ "$QUE" = "restaurar" ]; then node pruebas/restaurar-cuenta.js "$NOMBRE" "$CUANDO" "$HACER"; exit 0; fi
           if [ "$QUE" = "pasado" ]; then node pruebas/ver-pasado.js "$NOMBRE"; exit 0; fi
           if [ "$QUE" = "ejercito" ]; then node pruebas/ver-ejercito.js "$NOMBRE"; exit 0; fi
