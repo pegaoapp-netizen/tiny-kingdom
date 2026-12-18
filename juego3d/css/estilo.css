@@ -1343,6 +1343,8 @@ html body #panel#panel#panel#panel .fila-construir.bloq { filter: none !importan
 .fc-nivel { color: #1f5fd0; font-weight: 900; }
 .fc-fila { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; padding: 2px 0; border-bottom: 1px dashed rgba(138,90,26,.25); }
 .fc-fila span { opacity: .8; font-weight: 700; }
+.fc-al-ver { all: unset; cursor: pointer; color: #1f6fb8; font-weight: 800; text-decoration: underline; min-height: 28px; display: inline-flex; align-items: center; } /* v14.50: la alianza se toca para abrirla */
+.fc-al-ver span { opacity: 1; }
 .fc-aviso { margin: 8px 0 0; background: #c0281e; color: #fff; border-radius: 8px; padding: 5px 8px; font-weight: 800; font-size: 12.5px; text-align: center; }
 .fc-aviso.verde { background: #2f7a22; }
 .fc-aviso:empty { display: none; }

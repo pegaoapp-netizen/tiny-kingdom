@@ -11295,7 +11295,7 @@
       '<div class="fc-nombre">' + escaparHTML(a.nombre) + ' (' + L('Nv.', 'Lv.') + nv + ')</div>' +
       (a.bot ? '<div class="fc-fila">🏚️ ' + L('Villa sin dueño', 'Ownerless village') + '</div>' : '<div class="fc-fila">🏰 ' + (esMio ? escaparHTML(nombreVilla(villaActiva())) : L('Villa Principal', 'Main Village')) + ' · ' + L('Castillo Nv ', 'Castle Lv ') + txtNv((esMio ? estado.castillo : (a.espia && a.espia.castillo)) || 1) + ' · ' + L('Muralla Nv ', 'Wall Lv ') + txtNv((esMio ? estado.muralla : (a.espia && a.espia.muralla)) || 0) + '</div>') + // v8.30: qué villa es y cómo está fortificada
       '<div class="fc-fila">' + L('Poder', 'Power') + ': ' + formatoNumero(a.poder || 0) + '</div>' + (a.bot ? '' : '<div class="fc-fila">⚔️ ' + L('Liquidación', 'Kills') + ': ' + formatoNumero(esMio ? (estado.kpTotal || 0) : (a.kp || 0)) + '</div>') +
-      '<div class="fc-fila">' + L('Alianza', 'Alliance') + ': <span id="fc-alianza">' + (a.alianza ? escaparHTML(a.alianza) : L('Ninguna', 'None')) + '</span></div>' +
+      '<div class="fc-fila">' + L('Alianza', 'Alliance') + ': ' + (a.alianza ? '<button type="button" class="fc-al-ver" id="fc-al-ver"><span id="fc-alianza">' + escaparHTML(a.alianza) + '</span> ›</button>' /* v14.50 (dueño): tocar la alianza la abre */ : '<span id="fc-alianza">' + L('Ninguna', 'None') + '</span>') + '</div>' +
       '<div class="fc-fila">' + L('Diplomacia', 'Diplomacy') + ': ' + dp.t + '</div>' +
       '<div class="fc-fila">' + L('Liga', 'League') + ': ' + ligaDe(a.poder || 0).replace(/^[^A-Za-z]+/, '').replace(/^Liga de /, '').replace(/ league$/, '') + '</div></div></div>' +
       (prot ? '<p class="fc-aviso">🫧 ' + T('protegido_falta', { t: fmtLargo((a.escudo - Date.now()) / 1000) }) + '</p>' : '') +
@@ -11308,12 +11308,13 @@
     var fe = $('fc-entrar'); if (fe) fe.addEventListener('click', function () { sonar('click'); cerrarFicha(); entrarCiudad(); });
     $('fc-x').addEventListener('click', function () { sonar('click'); cerrarFicha(); });
     // v6.54: si tiene alianza, se muestra su nombre completo (no solo la etiqueta)
-    if (a.alianza && hayCuenta()) Cuentas.alianza(a.alianza).then(function (al) { var e = $('fc-alianza'); if (!e) return; if (!al || ((al.expulsados || {})[a.uid] && al.expulsados[a.uid] > (a.actualizado || 0))) { e.textContent = L('Ninguna', 'None'); return; } if (al.nombre) e.textContent = al.nombre; }).catch(function () {}); /* v8.76: si lo expulsaron, «Ninguna» */
+    if (a.alianza && hayCuenta()) Cuentas.alianza(a.alianza).then(function (al) { var e = $('fc-alianza'); if (!e) return; if (!al || ((al.expulsados || {})[a.uid] && al.expulsados[a.uid] > (a.actualizado || 0))) { e.textContent = L('Ninguna', 'None'); if (e.parentNode && e.parentNode.id === 'fc-al-ver') e.parentNode.replaceWith(e); return; } if (al.nombre) e.textContent = al.nombre; }).catch(function () {}); /* v8.76: si lo expulsaron, «Ninguna» */
     d.addEventListener('click', function (ev) { if (ev.target === d) cerrarFicha(); });
     var fsp = $('fc-espiar'); if (fsp) fsp.addEventListener('click', function () { espiarCiudad(a, this); });
     var at = $('fc-atacar'); if (at) at.addEventListener('click', function () { var noA = puedeAtacar(a); if (noA) { consejoTemporal(noA); sonar('error'); return; } /* v13.72: si no se puede, la tarjeta se queda y dice por qué */ sonar('click'); cerrarFicha(); abrirMarcha(a); }); // v7.02: también a las villas se les ataca con la ventana de Marcha
     var rf = $('fc-reforzar'); if (rf) rf.addEventListener('click', function () { sonar('click'); cerrarFicha(); cerrarMundo(); abrirEnviarRefuerzo(a.uid, a.nombre); });
     var ft = $('fc-transportar'); if (ft) ft.addEventListener('click', function () { sonar('click'); cerrarFicha(); cerrarMundo(); abrirTransportar(a.uid, a.nombre); });
+    var fav = $('fc-al-ver'); if (fav) fav.addEventListener('click', function () { if ($('fc-alianza') && $('fc-alianza').textContent === L('Ninguna', 'None')) return; sonar('click'); cerrarFicha(); if (!panelActual) abrirPanel(L('Alianza', 'Alliance'), '', { tipo: 'alperfil' }); abrirPerfilAlianza(a.alianza); }); /* v14.50: ver la alianza desde el mapa */
     var fch = $('fc-chat'); if (fch) fch.addEventListener('click', function () { sonar('click'); cerrarFicha(); cerrarMundo(); abrirPrivado(a.uid, a.nombre); });
   }
   // espiar: manda un explorador (o paga oro), no empieza batalla y el informe llega al Correo
