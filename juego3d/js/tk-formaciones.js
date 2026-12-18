@@ -24,12 +24,12 @@
     var es = ['🗡️ Infantería gana a 🐎 Caballería · 🐎 gana a 🏹 Tiradores · 🏹 gana a 🗡️ (si llevas la misma población: un espadachín ocupa 4 y un arquero 2).',
       '🪵 Contra una ciudad con muralla lleva arietes: cuando rompen la puerta, sus tropas pierden el bono de la muralla.',
       '⚖️ En la ronda 1 disparan los dos a la vez. Solo ganas si eliminas a todos los defensores antes de la ronda 20; si no, es empate y tus supervivientes vuelven.',
-      '↩️ Si tu ejército llega al % de bajas que elijas, se retira y los que quedan vuelven a casa (sin botín).',
+      '↩️ Al llegar al % de bajas que elijas: si vas perdiendo, tu ejército se retira; si van iguales y la muralla ya cayó, es empate; si vas ganando, sigue hasta el final.',
       '🔺 Formaciones: Cuña gana a Hostigamiento, Hostigamiento a Muro de escudos y Muro de escudos a Cuña.'];
     var ing = ['🗡️ Infantry beats 🐎 Cavalry · 🐎 beats 🏹 Ranged · 🏹 beats 🗡️ (with the same population: a swordsman takes 4, an archer 2).',
       '🪵 Against a walled city bring rams: once they break the gate, their troops lose the wall bonus.',
       '🛡️ The defender shoots first in round 1. You only win if you wipe out every defender before round 20; otherwise it is a draw and your survivors return.',
-      '↩️ If your army reaches the loss % you choose, it retreats and the survivors go home (no loot).',
+      '↩️ At the loss % you choose: if you are losing, your army retreats; if both are even and the wall has fallen, it is a draw; if you are winning, it fights on to the end.',
       '🔺 Formations: Wedge beats Skirmish, Skirmish beats Shield wall and Shield wall beats Wedge.'];
     return '<details class="tkf-tips"><summary>💡 ' + (en() ? 'How to win a battle' : 'Cómo se gana una batalla') + '</summary><ul>' + (en() ? ing : es).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></details>';
   }

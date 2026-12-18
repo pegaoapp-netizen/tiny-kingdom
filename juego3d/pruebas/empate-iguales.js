@@ -1,0 +1,10 @@
+// Brother Kingdom · v14.48: entre jugadores, ejércitos iguales = empate (y sin ventaja para ninguno). No se publica. Uso: node pruebas/empate-iguales.js (antes: npm install en nube/functions)
+var assert = require('assert'), R = require('../nube/functions/combate/resolver.js');
+function serie(at, de, fd, ret) { var c = { victoria: 0, empate: 0, retirada: 0, derrota: 0 }, hd = { a: 300, v: 300 }, ult = null; for (var i = 0; i < 300; i++) { var a = { id: 'e' + i, tropasA: at, mhA: hd, embA: [0.3, null], formA: 'equilibrada', botin: { oro: 500 } }; if (ret != null) a.retA = ret; var r = R.decidir(a, { defensa: 1, actualizado: 1, espia: { tropas: de, hd: hd, muralla: fd ? 14 : 0, fd: fd || undefined, emb: [0, 0, 0.3, 1e9, 0.3] } }, { form: 'equilibrada' }, null, Date.now(), null).res; c[r.resultado]++; if (r.resultado === 'empate') ult = r; } c.ult = ult; return c; }
+function por(m, f) { var o = {}; Object.keys(m).forEach(function (k) { o[k] = Math.round(m[k] * f); }); return o; }
+var X = { guardian: 25000, caballeria_pesada: 25000, tirador_elite: 50000 }, c = serie(X, X);
+assert.ok(c.empate > 200, 'iguales: pocos empates ' + c.empate); assert.ok(Math.abs(c.victoria - c.retirada - c.derrota) < 45, 'ventaja para uno'); assert.strictEqual(c.ult.gano, false); assert.strictEqual(c.ult.motivo.c, 'igualados'); assert.strictEqual(c.ult.botin.oro, 0); assert.ok(c.ult.motivo.quedanA > 0 && c.ult.motivo.quedanD > 0); console.log('✓ iguales: empate ' + Math.round(c.empate / 3) + ' %, sin botín y con supervivientes en los dos lados');
+c = serie(por(X, 1.2), X); assert.ok(c.victoria > 285); console.log('✓ con 20 % más de tropa gana el atacante');
+c = serie(por(X, 0.8), X); assert.strictEqual(c.victoria + c.empate, 0); console.log('✓ con 20 % menos pierde o se retira');
+c = serie(X, X, { a: 8e6, v: 6e7, t: 2, m: 14, p: 100 }); assert.strictEqual(c.victoria + c.empate, 0); console.log('✓ con una muralla fuerte en pie no hay empate: gana la defensa');
+c = serie(X, X, null, 0); assert.strictEqual(c.empate + c.retirada, 0); console.log('✓ «Hasta el final» sigue peleando hasta que uno cae');

@@ -163,9 +163,9 @@ var defCaptura1 = { miliciano: 51360, espadachin: 20110, arquero: 31430, caballe
     var r = Juez.decidir(ataque({ id: 'bt1', tropasA: { espadachin: 40000 }, botin: { oro: 900000, comida: 5000, madera: 0, piedra: 1e9 } }), { espia: { tropas: { miliciano: 10 }, rec: { oro: 1200, comida: 80000, madera: 0, piedra: 300 } } }, {}).res;
     assert.strictEqual(r.gano, true); assert.deepStrictEqual(r.botin, { oro: 1200, comida: 5000, madera: 0, piedra: 300 });
   });
-  await prueba('v10.34: los bonos del héroe que manda el teléfono tienen un tope realista (+12.000 %)', function () {
+  await prueba('v10.34: los bonos del héroe que manda el teléfono tienen un tope realista (+40.000 % desde v14.41)', function () {
     var r = Juez.decidir(ataque({ id: 'tp1', tropasA: { espadachin: 100 }, mhA: { a: 50000, v: 50000, fa: 0, fv: 0, c: 99999 } }), { espia: { tropas: { espadachin: 100 } } }, {}).res;
-    assert.strictEqual(r.bonA.a, 12000); assert.strictEqual(r.bonA.v, 12000);
+    assert.strictEqual(r.bonA.a, 40000); assert.strictEqual(r.bonA.v, 40000);
   });
   console.log('\n' + ok + ' bien, ' + mal + ' mal'); process.exit(mal ? 1 : 0);
 })();

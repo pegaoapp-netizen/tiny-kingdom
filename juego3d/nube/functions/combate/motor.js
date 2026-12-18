@@ -285,6 +285,7 @@ var TkCombate2 = (function (raiz) {
     topeStat: 8,           // multiplicador máximo de ataque (y de vida) por héroe + investigación + armaduras
     retiradaDefecto: 70,   // % de bajas con el que el atacante se retira (0 = pelea hasta el final)
     retiradaMin: 30,
+    igualados: 0.2,        // v14.48 (dueño: «si están iguales, que sea empate»): diferencia de fuerza (parte del ejército mayor al empezar) con la que se considera que van iguales
     distancia: 1500,       // distancia inicial entre ejércitos
     quitaParte: 0.5,       // v14.36 (dueño): «Quita al rival» baja de verdad el ataque y la vida del otro, a la mitad de lo que dice la pieza (−54 % → −27 %), para los dos lados
     quitaMax: 60,
@@ -462,7 +463,10 @@ var TkCombate2 = (function (raiz) {
     function cuentaTropas(G) { return G.reduce(function (t, g) { return t + (g.tipo === 'defensas' ? 0 : Math.max(0, g.n)); }, 0); }
     function fotoRonda(rr) { return { r: rr, a: Math.round(cuentaTropas(A)), d: Math.round(cuentaTropas(D)), m: defG ? Math.round(Math.max(0, defG.n)) : null, ev: evR.slice(0, 6) }; }
     var umbral = op.retirada == null ? REGLAS.retiradaDefecto : Math.max(0, Math.min(100, +op.retirada || 0)); if (umbral > 0) umbral = Math.max(REGLAS.retiradaMin, umbral);
-    var iniTotA = cuentaTropas(A), retirada = 0, r = 0;
+    var iniTotA = cuentaTropas(A), retirada = 0, tablas = 0, r = 0;
+    /* v14.48: fuerza que le queda a un ejército (cuánto pega × cuánto aguanta, sin la muralla) */
+    function fuerzaDe(G) { return G.reduce(function (t, g) { return t + (g.tipo === 'defensas' ? 0 : Math.max(0, g.n) * Math.sqrt(Math.max(0, g.atk) * Math.max(0, g.vida))); }, 0); }
+    var fuerza0 = Math.max(1e-9, fuerzaDe(A), fuerzaDe(D));
     defG = D.filter(function (g) { return g.tipo === 'defensas'; })[0] || null;
     if (registro) registro.push(fotoRonda(0));
     for (r = 1; r <= RR; r++) {
@@ -481,7 +485,13 @@ var TkCombate2 = (function (raiz) {
       if (defG && !brecha && defG.n <= 50) { brecha = r; evR.push({ t: 'brecha' }); D.forEach(function (g) { if (g.tipo !== 'defensas') g.vida /= muro; }); }
       /* retirada: al final de la ronda, si el atacante ya perdió su umbral y el defensor sigue en pie, se va con los que le quedan */
       var restA = cuentaTropas(A);
-      if (umbral > 0 && iniTotA > 0 && vivos(D).length && restA > 0.5 && (1 - restA / iniTotA) * 100 >= umbral) { retirada = r; evR.push({ t: 'retirada' }); if (registro) registro.push(fotoRonda(r)); break; }
+      if (umbral > 0 && iniTotA > 0 && vivos(D).length && restA > 0.5 && (1 - restA / iniTotA) * 100 >= umbral) {
+        /* v14.48 (ataques entre jugadores): al llegar al % de bajas se mira cómo va el rival. Si van iguales y la muralla ya cayó, es EMPATE; si el atacante va
+           ganando, sigue hasta el final; si va perdiendo, se retira como siempre. Antes el atacante se iba siempre y la defensa ganaba casi todos los combates parejos. */
+        var dif = igual && !(defG && defG.n > 0.5) ? (fuerzaDe(A) - fuerzaDe(D)) / fuerza0 : -1;
+        if (dif > REGLAS.igualados) { if (registro) registro.push(fotoRonda(r)); continue; }
+        if (dif >= -REGLAS.igualados) { tablas = r; evR.push({ t: 'empate' }); if (registro) registro.push(fotoRonda(r)); break; }
+        retirada = r; evR.push({ t: 'retirada' }); if (registro) registro.push(fotoRonda(r)); break; }
       if (registro) registro.push(fotoRonda(r));
     }
     r = Math.max(0, Math.min(RR, r));
@@ -493,6 +503,7 @@ var TkCombate2 = (function (raiz) {
     if (!A.length) { resultado = 'derrota'; motivo = { c: 'sin_atacantes', r: 0 }; }
     else if (!quedanD.length) { resultado = 'victoria'; motivo = { c: D.length ? 'defensores_eliminados' : 'sin_defensa', r: r }; }
     else if (!quedanA.length) { resultado = 'derrota'; motivo = { c: 'atacantes_eliminados', r: r }; }
+    else if (tablas) { resultado = 'empate'; motivo = { c: 'igualados', r: tablas, umbral: umbral, perdA: Math.round((1 - cuentaTropas(A) / Math.max(1, iniTotA)) * 100), quedanD: Math.round(cuentaTropas(D)), quedanA: Math.round(cuentaTropas(A)) }; }
     else if (retirada) { resultado = 'retirada'; motivo = { c: 'retirada', r: retirada, umbral: umbral, perdA: Math.round((1 - fA / Math.max(1, iA)) * 100) }; }
     else { resultado = 'empate'; motivo = { c: 'rondas_agotadas', r: r, quedanD: Math.round(cuentaTropas(D)), quedanA: Math.round(cuentaTropas(A)), muroEnPie: !!(defG && defG.n > 0.5) }; }
     function red(o) { var x = {}; Object.keys(o).forEach(function (k) { x[k] = Math.round(o[k]); }); return x; }
