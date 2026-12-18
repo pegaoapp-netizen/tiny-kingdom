@@ -13,7 +13,7 @@ let FVR = null; try { FVR = require('firebase-admin').firestore.FieldValue; } ca
 
 /* rama combate-v2: true = el servidor decide con el motor v2 (js/tk-combate2.js). false = motor v1, como en main. */
 const MOTOR_V2 = true;
-const TOPE_TROPAS = 1e12, TOPE_ESCALA = [0.5, 4], TOPE_BONO_HEROE = 12000;
+const TOPE_TROPAS = 1e12, TOPE_ESCALA = [0.5, 4], TOPE_BONO_HEROE = 40000;
 const RECURSOS = ['oro', 'comida', 'madera', 'piedra'];
 const FORMACIONES = ['equilibrada', 'cuna', 'escudos', 'hostigamiento', 'asedio'], HABS = ['grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba'];
 function deLista(v, lista) { return lista.indexOf(String(v || '')) >= 0 ? String(v) : null; }
@@ -31,7 +31,8 @@ function limpiarTropas(t) { const o = {}; Object.keys(t || {}).slice(0, 40).forE
 function bonosHeroe(h) {
   if (!h) return null;
   /* v10.34 (auditoría): topes realistas. Hoy un héroe nivel 500 con 6 piezas míticas forja 15 y 2 comandantes llega a ~+9.100 % de ataque y ~+8.300 % de vida.
-     Si salen armaduras más fuertes, sube TOPE_BONO_HEROE (antes +50.000 %). */
+     Si salen armaduras más fuertes, sube TOPE_BONO_HEROE (antes +50.000 %).
+     v14.41 (dueño): 12.000 → 40.000: con las armaduras especiales más fuertes, 3 caballeros fuertes con Nieve Eterna llegan a ~+32.700 % de ataque. */
   const m = M.multDeDatos({ a: num(h.a, 0, TOPE_BONO_HEROE), v: num(h.v, 0, TOPE_BONO_HEROE), fa: num(h.fa, 0, 95), fv: num(h.fv, 0, 95), c: num(h.c, 0, 3000), s: num(h.s, 0, 6) });
   m.asedio = num(h.as, 0, 1000); m.muro = num(h.mu, 0, 100);
   return m;
