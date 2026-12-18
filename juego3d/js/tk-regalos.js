@@ -26,6 +26,7 @@
       'html body #panel .tkrg-chip{min-height:34px;padding:4px 10px;border-radius:17px;border:1.5px solid #8a6a3a;background:rgba(120,80,30,.10);color:inherit;font-size:12.5px;font-weight:700}' +
       'html body #panel .tkrg-chip.activo{background:linear-gradient(#f2c45a,#c8901e);color:#2a1a08;border-color:#7a4d10}' +
       '#panel .tkrg-g[hidden],#panel .tkrg-t[hidden]{display:none!important}' +
+      '#panel .comp-quitar .tkrg-mas{display:none!important}#panel .comp-quitar .tkrg-t.puesta{border-color:#c0281e;box-shadow:inset 0 0 0 1px #c0281e}html body #panel .comp-quitar .tkrg-b em{background:#c0281e}' + /* v14.46: en «Quitar», lo elegido va en rojo */
       'html body #panel .tkrg-t input{width:100%;box-sizing:border-box;margin:0;text-align:right;font-size:16px}';
     document.head.appendChild(s);
   }
