@@ -59,7 +59,7 @@
 
       '<h4>' + L('Quién gana a quién', 'Who beats whom') + '</h4>' +
       '<p>' + L('Hay tres familias de tropas y cada una tiene ventaja sobre otra, como piedra, papel y tijera:', 'There are three troop families and each has the edge over another, like rock, paper, scissors:') + '</p>' +
-      '<div class="tac-tri">' + fila(inf, cab, '×3') + fila(cab, art, '×1,5') + fila(art, inf, '×1,5') + '</div>' +
+      '<div class="tac-tri">' + fila(inf, cab, L('×3,2', '×3.2')) + fila(cab, art, L('×1,9', '×1.9')) + fila(art, inf, L('×1,8', '×1.8')) + '</div>' +
       '<ul><li>' + inf + ': ' + L('milicianos, espadachines, guardianes…', 'militia, swordsmen, guardians…') + '</li>' +
       '<li>' + cab + ': ' + L('exploradores, jinetes, caballería…', 'scouts, riders, cavalry…') + '</li>' +
       '<li>' + art + ': ' + L('arqueros, ballesteros y tropas que disparan de lejos.', 'archers, crossbowmen and troops that shoot from afar.') + '</li></ul>' +
@@ -68,12 +68,33 @@
       '<h4>' + L('Máquinas de asedio', 'Siege engines') + '</h4>' +
       '<ul><li>' + L('El ariete, la catapulta y la torre están hechos para romper murallas: contra tropas hacen la mitad de daño. El ariete es el mejor contra la muralla.', 'The ram, catapult and tower are built to break walls: against troops they deal half damage. The ram is the best against walls.') + '</li>' +
       '<li>' + L('La balista dispara de lejos y pega normal a las tropas.', 'The ballista shoots from afar and hits troops normally.') + '</li>' +
-      '<li>' + L('La Torre de asedio es la primera a la que ataca el enemigo: protege a las demás.', 'The Siege tower is the first one the enemy attacks: it shields the rest.') + '</li>' +
+      '<li>' + L('La Torre de asedio aguanta mucho y cae de las últimas: es T4, y antes caen las T1, T2 y T3.', 'The Siege tower is very tough and falls among the last: it is T4, and T1, T2 and T3 fall first.') + '</li>' +
       '<li>' + L('Las tropas normales hacen poco daño a la muralla y a sus defensas.', 'Normal troops do little damage to the wall and its defenses.') + '</li></ul>' +
 
       '<h4>' + L('Niveles de tropa (estrellas)', 'Troop tiers (stars)') + '</h4>' +
       '<ul><li>' + L('Las tropas con más estrellas (T2, T3, T4…) son más fuertes, pero cuestan más y tardan más.', 'Troops with more stars (T2, T3, T4…) are stronger, but cost more and take longer.') + '</li>' +
       '<li>' + L('Escudo por nivel: mientras te queden tropas T1 vivas, tus tropas de más nivel no tienen bajas. Vale para el que ataca y para el que defiende.', 'Tier shield: while you have T1 troops alive, your higher-tier troops take no losses. This works for attacker and defender.') + '</li></ul>' +
+
+      /* v14.45 (dueño): consejos de ataque y defensa, comprobados con el motor de combate */
+      '<h4>🗡️ ' + L('Cómo atacar', 'How to attack') + '</h4>' +
+      '<ul>' +
+      '<li>' + L('<b>Espía primero.</b> Mira sus tropas y su muralla, no su poder.', '<b>Scout first.</b> Look at their troops and wall, not their power.') + '</li>' +
+      '<li>' + L('<b>Manda el doble de tropas que él.</b> Ganas más veces y pierdes muchas menos.', '<b>Send twice their troops.</b> You win more often and lose far fewer.') + '</li>' +
+      '<li>' + L('<b>Tiene tiradores o arqueros:</b> caballería pesada o Tiradores Élite.', '<b>They have marksmen or archers:</b> heavy cavalry or Elite Marksmen.') + '</li>' +
+      '<li>' + L('<b>Tiene caballería:</b> guardianes con arqueros largos.', '<b>They have cavalry:</b> guardians with longbowmen.') + '</li>' +
+      '<li>' + L('<b>Tiene infantería:</b> arqueros largos y ballesteros.', '<b>They have infantry:</b> longbowmen and crossbowmen.') + '</li>' +
+      '<li>' + L('<b>Tiene de todo un poco:</b> guardianes con arqueros largos.', '<b>They have a bit of everything:</b> guardians with longbowmen.') + '</li>' +
+      '<li>' + L('<b>¿Vas con Tiradores Élite?</b> Lleva 2 arietes por cada 8 tiradores.', '<b>Using Elite Marksmen?</b> Bring 2 rams for every 8 marksmen.') + '</li>' +
+      '<li>' + L('<b>Lleva tu mejor caballero de líder,</b> con su armadura completa.', '<b>Lead with your best knight,</b> in full armor.') + '</li></ul>' +
+
+      '<h4>🛡️ ' + L('Cómo defenderte', 'How to defend') + '</h4>' +
+      '<ul>' +
+      '<li>' + L('<b>Contra tiradores y arqueros:</b> caballería pesada, el doble que ellos.', '<b>Against marksmen and archers:</b> heavy cavalry, twice as many as them.') + '</li>' +
+      '<li>' + L('<b>Contra caballería:</b> guardianes.', '<b>Against cavalry:</b> guardians.') + '</li>' +
+      '<li>' + L('<b>Contra infantería:</b> arqueros y ballesteros.', '<b>Against infantry:</b> archers and crossbowmen.') + '</li>' +
+      '<li>' + L('<b>No tengas un solo tipo de tropa.</b> Guardianes con arqueros largos es buena base.', '<b>Do not keep a single troop type.</b> Guardians with longbowmen are a good base.') + '</li>' +
+      '<li>' + L('<b>Pon a tu mejor caballero a defender,</b> con su armadura completa.', '<b>Put your best knight on defense,</b> in full armor.') + '</li>' +
+      '<li>' + L('<b>Si no puedes ganar,</b> apaga la Defensa de tropas: no mueren, pero te pueden robar recursos.', '<b>If you cannot win,</b> turn Troop defense off: they do not die, but resources can be stolen.') + '</li></ul>' +
 
       '<h4>' + L('Qué más cuenta en la batalla', 'What else counts in battle') + '</h4>' +
       '<ul><li>' + L('Lo investigado en la Academia (ataque, vida…).', 'Your Academy research (attack, health…).') + '</li>' +
