@@ -50,28 +50,28 @@ var ESTELAR_MAX = 125;
   var BONO_ROL = { ataque: 3, defensa: 3 * 1.15 };
   function rolSet(set) { return SET_ROL[set] || (set ? 'ataque' : ''); }
   var SET_DRAGON = { id: 'dragon', emo: '🐉', es: 'Set Dragón Imperial', en: 'Imperial Dragon Set', temporada: 1, piezas: {
-    arma: { id: 'dragon_arma', es: 'Espada Aliento de Dragón', en: 'Dragon Breath Sword', ran: ['Arma', 'Weapon'], atk: 180, asedio: 60, muro: 10 },
-    guantes: { id: 'dragon_escudo', es: 'Égida de Escamas Negras', en: 'Black Scale Aegis', ran: ['Escudo', 'Shield'], vida: 180, foeAtk: 20 },
-    casco: { id: 'dragon_casco', es: 'Yelmo del Soberano Dracónico', en: 'Helm of the Draconic Sovereign', ran: ['Casco', 'Helmet'], atk: 120, marcha: 25 },
-    pechera: { id: 'dragon_armadura', es: 'Coraza de Fuego Eterno', en: 'Eternal Fire Cuirass', ran: ['Armadura', 'Armor'], vida: 150, foeVida: 20, heridos: 8 },
-    botas: { id: 'dragon_botas', es: 'Grebas del Vuelo Imperial', en: 'Greaves of Imperial Flight', ran: ['Botas', 'Boots'], atk: 90, velMarcha: 45 },
-    amuleto: { id: 'dragon_anillo', es: 'Sello del Trono de Fuego', en: 'Seal of the Fire Throne', ran: ['Anillo', 'Ring'], atk: 110, vida: 110, saqueo: 30, liq: 15 }
+    arma: { id: 'dragon_arma', es: 'Espada Aliento de Dragón', en: 'Dragon Breath Sword', ran: ['Arma', 'Weapon'], atk: 745, asedio: 60, muro: 10 },
+    guantes: { id: 'dragon_escudo', es: 'Égida de Escamas Negras', en: 'Black Scale Aegis', ran: ['Escudo', 'Shield'], vida: 848, foeAtk: 20 },
+    casco: { id: 'dragon_casco', es: 'Yelmo del Soberano Dracónico', en: 'Helm of the Draconic Sovereign', ran: ['Casco', 'Helmet'], atk: 497, marcha: 25 },
+    pechera: { id: 'dragon_armadura', es: 'Coraza de Fuego Eterno', en: 'Eternal Fire Cuirass', ran: ['Armadura', 'Armor'], vida: 707, foeVida: 20, heridos: 8 },
+    botas: { id: 'dragon_botas', es: 'Grebas del Vuelo Imperial', en: 'Greaves of Imperial Flight', ran: ['Botas', 'Boots'], atk: 373, velMarcha: 45 },
+    amuleto: { id: 'dragon_anillo', es: 'Sello del Trono de Fuego', en: 'Seal of the Fire Throne', ran: ['Anillo', 'Ring'], atk: 455, vida: 519, saqueo: 30, liq: 15 }
   }, bonos: [[2, { vida: 50, marcha: 15 }], [4, { atk: 80, foeAtk: 15 }], [6, { atk: 150, vida: 150, foeVida: 25 }]] };
   var SET_NOEL = { id: 'noel', emo: '🎅', es: 'Juego del Rey Noel', en: 'King Noel Set', temporada: 2, piezas: {
-    arma: { id: 'noel_espada', es: 'Espada de la Estrella del Norte', en: 'North Star Sword', ran: ['Espada', 'Sword'], atk: 210, asedio: 70, muro: 12 },
-    guantes: { id: 'noel_guantes', es: 'Guanteletes de Oro y Nieve', en: 'Gold and Snow Gauntlets', ran: ['Guantes', 'Gloves'], atk: 60, vida: 210, foeAtk: 23 },
-    casco: { id: 'noel_casco', es: 'Yelmo de Astas Reales', en: 'Royal Antler Helm', ran: ['Casco', 'Helmet'], atk: 140, marcha: 29 },
-    pechera: { id: 'noel_coraza', es: 'Coraza Escarlata del Rey', en: 'King\'s Scarlet Cuirass', ran: ['Armadura', 'Armor'], atk: 50, vida: 175, foeVida: 23, heridos: 10 },
-    botas: { id: 'noel_botas', es: 'Botas del Trineo Veloz', en: 'Swift Sleigh Boots', ran: ['Botas', 'Boots'], atk: 105, velMarcha: 52 },
-    amuleto: { id: 'noel_escudo', es: 'Escudo de la Estrella de Oro', en: 'Golden Star Shield', ran: ['Escudo', 'Shield'], atk: 130, vida: 130, saqueo: 35, liq: 18 }
+    arma: { id: 'noel_espada', es: 'Espada de la Estrella del Norte', en: 'North Star Sword', ran: ['Espada', 'Sword'], atk: 869, asedio: 70, muro: 12 },
+    guantes: { id: 'noel_guantes', es: 'Guanteletes de Oro y Nieve', en: 'Gold and Snow Gauntlets', ran: ['Guantes', 'Gloves'], atk: 248, vida: 990, foeAtk: 23 },
+    casco: { id: 'noel_casco', es: 'Yelmo de Astas Reales', en: 'Royal Antler Helm', ran: ['Casco', 'Helmet'], atk: 580, marcha: 29 },
+    pechera: { id: 'noel_coraza', es: 'Coraza Escarlata del Rey', en: 'King\'s Scarlet Cuirass', ran: ['Armadura', 'Armor'], atk: 207, vida: 825, foeVida: 23, heridos: 10 },
+    botas: { id: 'noel_botas', es: 'Botas del Trineo Veloz', en: 'Swift Sleigh Boots', ran: ['Botas', 'Boots'], atk: 435, velMarcha: 52 },
+    amuleto: { id: 'noel_escudo', es: 'Escudo de la Estrella de Oro', en: 'Golden Star Shield', ran: ['Escudo', 'Shield'], atk: 538, vida: 613, saqueo: 35, liq: 18 }
   }, bonos: [[2, { vida: 58, marcha: 18 }], [4, { atk: 95, foeAtk: 18 }], [6, { atk: 175, vida: 175, foeVida: 29 }]] };
   var SET_NIEVE = { id: 'nieve', emo: '❄️', es: 'Juego de la Nieve Eterna', en: 'Eternal Snow Set', temporada: 3, piezas: {
-    arma: { id: 'nieve_espada', es: 'Espada del Glaciar Eterno', en: 'Eternal Glacier Sword', ran: ['Espada', 'Sword'], atk: 242, asedio: 81, muro: 14 },
-    guantes: { id: 'nieve_garras', es: 'Garras de Hielo', en: 'Ice Claw Gauntlets', ran: ['Guantes', 'Gloves'], atk: 69, vida: 242, foeAtk: 27 },
-    casco: { id: 'nieve_casco', es: 'Yelmo del Copo Real', en: 'Royal Snowflake Helm', ran: ['Casco', 'Helmet'], atk: 161, marcha: 34 },
-    pechera: { id: 'nieve_coraza', es: 'Coraza de Escarcha', en: 'Frost Cuirass', ran: ['Armadura', 'Armor'], atk: 58, vida: 202, foeVida: 27, heridos: 12 },
-    botas: { id: 'nieve_botas', es: 'Botas de la Ventisca', en: 'Blizzard Boots', ran: ['Botas', 'Boots'], atk: 121, velMarcha: 60 },
-    amuleto: { id: 'nieve_emblema', es: 'Emblema de la Nieve Eterna', en: 'Eternal Snow Emblem', ran: ['Emblema', 'Emblem'], atk: 150, vida: 150, saqueo: 41, liq: 21 }
+    arma: { id: 'nieve_espada', es: 'Espada del Glaciar Eterno', en: 'Eternal Glacier Sword', ran: ['Espada', 'Sword'], atk: 1002, asedio: 81, muro: 14 },
+    guantes: { id: 'nieve_garras', es: 'Garras de Hielo', en: 'Ice Claw Gauntlets', ran: ['Guantes', 'Gloves'], atk: 286, vida: 1140, foeAtk: 27 },
+    casco: { id: 'nieve_casco', es: 'Yelmo del Copo Real', en: 'Royal Snowflake Helm', ran: ['Casco', 'Helmet'], atk: 667, marcha: 34 },
+    pechera: { id: 'nieve_coraza', es: 'Coraza de Escarcha', en: 'Frost Cuirass', ran: ['Armadura', 'Armor'], atk: 240, vida: 952, foeVida: 27, heridos: 12 },
+    botas: { id: 'nieve_botas', es: 'Botas de la Ventisca', en: 'Blizzard Boots', ran: ['Botas', 'Boots'], atk: 501, velMarcha: 60 },
+    amuleto: { id: 'nieve_emblema', es: 'Emblema de la Nieve Eterna', en: 'Eternal Snow Emblem', ran: ['Emblema', 'Emblem'], atk: 621, vida: 707, saqueo: 41, liq: 21 }
   }, bonos: [[2, { vida: 67, marcha: 21 }], [4, { atk: 110, foeAtk: 21 }], [6, { atk: 210, vida: 202, foeVida: 34 }]] };
   var SETS_TEMP = { dragon: SET_DRAGON, noel: SET_NOEL, nieve: SET_NIEVE };
   function setTemp(s) { return s && Object.prototype.hasOwnProperty.call(SETS_TEMP, s) ? SETS_TEMP[s] : null; }
