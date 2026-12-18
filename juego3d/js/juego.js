@@ -11267,7 +11267,7 @@
   var fichaLeida = {};
   function ponerFresca(a, n) { var u = a.uid; Object.keys(a).forEach(function (k) { if (n[k] === undefined) delete a[k]; }); Object.keys(n).forEach(function (k) { a[k] = n[k]; }); a.uid = u; fichaLeida[u] = Date.now(); return a; }
   function huellaFicha(a) { var e = a.espia || {}; return JSON.stringify([a.nombre, a.alianza || null, a.poder || 0, a.nivel || 1, a.kp || 0, e.nivelJ, e.castillo, e.muralla, e.ret, (a.escudo || 0) > Date.now()]); }
-  function refrescarFicha(a, d) {
+  function refrescarFichaReino(a, d) {
     if (!a.uid || a.bot || !hayCuenta() || !Cuentas.leerAldea || Date.now() - (fichaLeida[a.uid] || 0) < 20000) return;
     Cuentas.leerAldea(a.uid).then(function (n) { if (!n) return; var antes = huellaFicha(a), mismo = n.x === a.x && n.y === a.y, orig = aldeasCache.filter(function (q) { return q.uid === a.uid; })[0] || a;
       ponerFresca(orig, n); if (orig !== a) ponerFresca(a, n); if (mismo && $('ficha-ciudad') === d && huellaFicha(a) !== antes) abrirFichaCiudad(orig, false); }).catch(function () {});
@@ -11294,7 +11294,7 @@
       '<div class="fc-botones">' + (dp.k === 'aliada' ? '<button class="comprar azul" id="fc-transportar">' + L('Transportar', 'Transport') + '</button><button class="comprar azul" id="fc-reforzar">' + T('ref_reforzar') + '</button>' :
       '<button class="comprar azul" id="fc-espiar"' + (prot ? ' disabled' : '') + '>' + L('Espiar', 'Scout') + '</button><button class="comprar rojo" id="fc-atacar"' + (prot ? ' disabled' : '') + '>' + L('Atacar', 'Attack') + '</button>') + '</div></div>';
     if (esMio) { var fb = d.querySelector('.fc-botones'); if (fb) fb.innerHTML = '<button class="comprar azul" id="fc-entrar">' + L('Entrar a mi ciudad', 'Enter my city') + '</button>'; d.querySelectorAll('.fc-aviso').forEach(function (x) { x.remove(); }); }
-    $('mundo').appendChild(d); if (!esMio) refrescarFicha(a, d); /* v14.42 */
+    $('mundo').appendChild(d); if (!esMio) refrescarFichaReino(a, d); /* v14.42 · v14.43: con nombre propio (se llamaba igual que la de entrenar y la dejaba sin pintar) */
     if (esMio && window.TkRetratos) d.querySelector('.fc-retrato').addEventListener('click', function () { sonar('click'); cerrarFicha(); cerrarMundo(); TkRetratos.abrir(); }); /* v14.18: tocar tu foto la cambia */
     var fe = $('fc-entrar'); if (fe) fe.addEventListener('click', function () { sonar('click'); cerrarFicha(); entrarCiudad(); });
     $('fc-x').addEventListener('click', function () { sonar('click'); cerrarFicha(); });

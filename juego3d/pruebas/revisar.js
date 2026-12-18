@@ -196,6 +196,11 @@ try {
   if (r.status !== 0) err('La tabla del servidor no coincide con js/datos.js (tiempos y costes de obras). Corre  node pruebas/tablas-seguridad.js  y publica también el servidor.');
 } catch (e) { avi('No se pudo revisar la tabla del servidor: ' + e.message); }
 
+// 15) v14.43: dos funciones con el mismo nombre en juego.js: la segunda pisa a la primera sin avisar (así se rompió la ficha de entrenar en la v14.42).
+//     difAngulo y fechaCorta ya estaban repetidas de antes y funcionan; no añadas más a la lista: ponle otro nombre a la nueva.
+{ const vistas = {}; for (const m of fs.readFileSync(path.join(RAIZ, 'js', 'juego.js'), 'utf8').matchAll(/^  function (\w+)\(/gm)) vistas[m[1]] = (vistas[m[1]] || 0) + 1;
+  Object.keys(vistas).filter((k) => vistas[k] > 1 && ['difAngulo', 'fechaCorta'].indexOf(k) < 0).forEach((k) => err('js/juego.js: la función «' + k + '» está ' + vistas[k] + ' veces: la última pisa a las otras. Ponle otro nombre a la nueva.')); }
+
 // resultado
 for (const a of avisos) console.log('  aviso: ' + a);
 if (errores.length) {
