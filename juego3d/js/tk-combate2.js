@@ -168,7 +168,7 @@ var TkCombate2 = (function (raiz) {
       return (o.tipo === 'defensas' ? (ASEDIO[x.tipoAt] ? (x.tipoAt === 'ariete' ? 6 : 2.5) * x.muroX : ROMPE_DEFENSAS[x.tipoAt] || 0.5) : precision(x.tipoAt, o.tipo) * (CAZA_DIST[x.tipoAt] && CLASE[o.tipo] === 'dist' ? CAZA_DIST[x.tipoAt] : 1))
         * armadura(o.tipo, x.tipoAt)
         * (buffRec[o.lado].hasta >= rActual ? buffRec[o.lado].x : 1)
-        * (o.tipo === 'ariete' && o.lado === 'A' && x.distAt ? 0.5 : 1) /* el ariete avanza bajo su techo solo cuando ataca */
+        * (o.tipo === 'ariete' && o.lado === 'A' && x.tipoAt === 'defensas' ? 0.5 : 1) /* el ariete avanza bajo su techo solo cuando ataca · v14.44 (dueño): el techo lo protege de la muralla y sus torres, no de las tropas a distancia (era el mejor escudo aunque no hubiera muralla) */
         * (pie && o.lado === 'D' && o.tipo !== 'defensas' ? (x.distAt || ASEDIO[x.tipoAt] ? 1 : 0.6) / 1.3 : 1);
     }
     /* fuego simultáneo: los golpes del mismo bando caen a la vez; las bajas se reparten según el daño de cada uno; lo que sobra pasa al
