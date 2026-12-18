@@ -3163,7 +3163,7 @@
     if (hayCuenta() && Cuentas.aldeasCerca) {
       Cuentas.aldeasCerca(x, y, 4).then(function (lista) {
         var hay = {}; aldeasCache.forEach(function (a) { hay[a.uid] = a; });
-        lista.forEach(function (a) { if (a.uid !== yo) aldeasExtra[a.uid] = a; if (hay[a.uid]) { hay[a.uid].x = a.x; hay[a.uid].y = a.y; } else aldeasCache.push(a); });
+        lista.forEach(function (a) { if (a.uid !== yo) aldeasExtra[a.uid] = a; if (hay[a.uid]) ponerFresca(hay[a.uid], a); /* v14.42: antes solo se copiaba el sitio y la ficha seguía con el nivel, la alianza y el poder viejos */ else aldeasCache.push(a); });
         if (enMundo) abrirAhi();
       }).catch(function () { if (enMundo) abrirAhi(); });
     } else abrirAhi();
@@ -11262,6 +11262,16 @@
     if (poder < 2000) return L('Sin rango', 'Unranked');
     return poder < 10000 ? '🥉 ' + L('Liga de Bronce', 'Bronze league') : poder < 50000 ? '🥈 ' + L('Liga de Plata', 'Silver league') : poder < 200000 ? '🥇 ' + L('Liga de Oro', 'Gold league') : '💎 ' + L('Liga de Diamante', 'Diamond league');
   }
+  /* v14.42 (dueño: «me sale otra alianza»): la ficha del mapa enseñaba lo que se cargó al abrir el Mundo, aunque ese reino ya hubiera cambiado. Al abrirla se leen sus datos
+     de ahora (como en el Perfil) y, si algo cambió, la ficha se pinta otra vez sola. Cada reino se lee como mucho una vez cada 20 s. */
+  var fichaLeida = {};
+  function ponerFresca(a, n) { var u = a.uid; Object.keys(a).forEach(function (k) { if (n[k] === undefined) delete a[k]; }); Object.keys(n).forEach(function (k) { a[k] = n[k]; }); a.uid = u; fichaLeida[u] = Date.now(); return a; }
+  function huellaFicha(a) { var e = a.espia || {}; return JSON.stringify([a.nombre, a.alianza || null, a.poder || 0, a.nivel || 1, a.kp || 0, e.nivelJ, e.castillo, e.muralla, e.ret, (a.escudo || 0) > Date.now()]); }
+  function refrescarFicha(a, d) {
+    if (!a.uid || a.bot || !hayCuenta() || !Cuentas.leerAldea || Date.now() - (fichaLeida[a.uid] || 0) < 20000) return;
+    Cuentas.leerAldea(a.uid).then(function (n) { if (!n) return; var antes = huellaFicha(a), mismo = n.x === a.x && n.y === a.y, orig = aldeasCache.filter(function (q) { return q.uid === a.uid; })[0] || a;
+      ponerFresca(orig, n); if (orig !== a) ponerFresca(a, n); if (mismo && $('ficha-ciudad') === d && huellaFicha(a) !== antes) abrirFichaCiudad(orig, false); }).catch(function () {});
+  }
   function cerrarFicha() { var f = $('ficha-ciudad'); if (f) f.remove(); if (M3 && M3.verde) M3.verde.visible = false; }
   function abrirFichaCiudad(a, esMio) {
     cerrarFicha();
@@ -11284,7 +11294,7 @@
       '<div class="fc-botones">' + (dp.k === 'aliada' ? '<button class="comprar azul" id="fc-transportar">' + L('Transportar', 'Transport') + '</button><button class="comprar azul" id="fc-reforzar">' + T('ref_reforzar') + '</button>' :
       '<button class="comprar azul" id="fc-espiar"' + (prot ? ' disabled' : '') + '>' + L('Espiar', 'Scout') + '</button><button class="comprar rojo" id="fc-atacar"' + (prot ? ' disabled' : '') + '>' + L('Atacar', 'Attack') + '</button>') + '</div></div>';
     if (esMio) { var fb = d.querySelector('.fc-botones'); if (fb) fb.innerHTML = '<button class="comprar azul" id="fc-entrar">' + L('Entrar a mi ciudad', 'Enter my city') + '</button>'; d.querySelectorAll('.fc-aviso').forEach(function (x) { x.remove(); }); }
-    $('mundo').appendChild(d);
+    $('mundo').appendChild(d); if (!esMio) refrescarFicha(a, d); /* v14.42 */
     if (esMio && window.TkRetratos) d.querySelector('.fc-retrato').addEventListener('click', function () { sonar('click'); cerrarFicha(); cerrarMundo(); TkRetratos.abrir(); }); /* v14.18: tocar tu foto la cambia */
     var fe = $('fc-entrar'); if (fe) fe.addEventListener('click', function () { sonar('click'); cerrarFicha(); entrarCiudad(); });
     $('fc-x').addEventListener('click', function () { sonar('click'); cerrarFicha(); });
