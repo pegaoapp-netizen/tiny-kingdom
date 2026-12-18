@@ -15,12 +15,13 @@ async function corregir(db, uid, lista, hacer, ahora) {
     if (!D.tor || !D.jug) throw new Error('no sale en el torneo de esta semana');
     const e = JSON.parse(D.jug.partida), tx = (e.tx || {}).p; if (!tx || tx.semana !== sem) throw new Error('su partida no tiene el torneo de esta semana');
     const tiene = k => (+(e.reserva || {})[k] || 0) + (+(e.tropas || {})[k] || 0) + Object.keys(e.marchaTropas || {}).reduce((a, m) => a + (+(((e.marchaTropas[m] || {}).tropas) || {})[k] || 0), 0);
-    info.tiene = ks.map(k => k + '=' + Math.round(tiene(k))).join(' '); info.quitadas = (e.buzon || []).filter(m => /Se quitó/.test(m.cuerpo || '') && /Tirador|Ariete/.test(m.cuerpo || '')).length;
+    info.tiene = ks.map(k => k + '=' + Math.round(tiene(k))).join(' '); const q = { tirador_elite: 0, ariete: 0 }; (e.buzon || []).filter(m => /Se quitó|Taken back/.test(m.cuerpo || '')).forEach(m => { [['tirador_elite', /(?:Tirador Élite|Elite Marksman) ×([\d.,\s]+)/], ['ariete', /(?:Ariete|Battering ram) ×([\d.,\s]+)/]].forEach(p => { const z = p[1].exec(m.cuerpo); if (z) q[p[0]] += +z[1].replace(/\D/g, ''); }); });
+    info.quitadas = ks.map(k => k + '=' + q[k]).join(' '); const sinTropas = ks.every(k => q[k] >= lista[k]), conTropas = ks.every(k => !q[k]); info.modo = sinTropas ? 'ya quitadas' : conTropas ? 'las conserva' : 'a medias';
+    const R = ks.reduce((b, k) => b + Math.max(0, lista[k] - q[k]) * PODER[k], 0); /* poder de las que aún conserva: solo eso sube la base */
     info.antes = +D.tor.puntos || 0; info.enPartida = Math.round(tx.puntos || 0); info.hueco = null; info.resta = X; info.despues = Math.max(0, Math.max(info.antes, info.enPartida) - X); info.corregido = !!(e.ajusteTX && e.ajusteTX[id]); info.jugando = ahora - (+D.jug.actualizado || 0) < 180000; info.min = Math.round((ahora - (+D.jug.actualizado || 0)) / 60000);
     if (!hacer) return info;
     if (info.corregido) throw new Error('ya estaba corregido'); if (info.jugando) throw new Error('está jugando ahora mismo: no se toca');
-    const sigue = process.env.SIN_TROPAS ? 0 : 1; /* si conserva las tropas, la base sube lo mismo: no vuelven a contar */
-    tx.puntos = info.despues; tx.base = (+tx.base || 0) + X * sigue; e.ajusteTX = Object.assign({}, e.ajusteTX); e.ajusteTX[id] = X; e.actualizado = ahora; e.sesG = 'equipo' + ahora.toString(36); e.sesT = ahora;
+    tx.puntos = info.despues; tx.base = (+tx.base || 0) + R; e.ajusteTX = Object.assign({}, e.ajusteTX); e.ajusteTX[id] = X; e.actualizado = ahora; e.sesG = 'equipo' + ahora.toString(36); e.sesT = ahora;
     const texto = JSON.stringify(e), L = JSON.parse(JSON.stringify(D.seg || {})); L.pt = L.pt || {}; L.pt['t' + id] = { p: info.despues, ev: Object.assign({}, L.ev || {}), pm: L.poderMax || 0, t: ahora }; L.v = (L.v || 0) + 1; L.op = 'torneo' + ahora; L.resp = {};
     t.set(db.collection('reposiciones').doc(uid + '_' + ahora), { fecha: ahora, motivo: 'torneo de poder -' + X, antes: { jugadores: D.jug, respaldos: D.res, seguridad: D.seg, torneo: D.tor } });
     t.set(refs.jug, Object.assign({}, D.jug, { partida: texto, actualizado: ahora })); if (D.res) t.set(refs.res, Object.assign({}, D.res, { partida: texto, actualizado: ahora })); if (D.seg) t.set(refs.seg, L);
