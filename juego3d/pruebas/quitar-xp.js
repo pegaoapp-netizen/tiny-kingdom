@@ -11,7 +11,7 @@ async function quitar(db, uid, liqs, hacer, ahora) {
     const e = JSON.parse(D.jugadores.partida), i = { xp: Math.round(e.xp || 0), nivel: nivel(e.xp || 0), liqTotal: e.kpTotal || 0, resta: Math.round(X), xpDespues: Math.round((e.xp || 0) - X), nivelDespues: nivel((e.xp || 0) - X), corregido: !!(e.ajusteXP), min: Math.round((ahora - (+D.jugadores.actualizado || 0)) / 60000), camposNivelMapa: Object.keys(D.aldeas || {}).filter(k => D.aldeas[k] === nivel(e.xp || 0)).join(',') };
     if (!hacer) return i;
     if (i.corregido) throw new Error('ya estaba corregido'); if (i.min < 3) throw new Error('está jugando ahora mismo: no se toca'); if (i.xpDespues < 0) throw new Error('la resta no cuadra');
-    e.xp = (e.xp || 0) - X; e.ajusteXP = ahora; e.actualizado = ahora; e.sesG = 'equipo' + ahora.toString(36); e.sesT = ahora; const texto = JSON.stringify(e);
+    e.xp = (e.xp || 0) - X; e.ajusteXP = ahora; e.repuesto = ahora; e.actualizado = ahora; e.sesG = 'equipo' + ahora.toString(36); e.sesT = ahora; const texto = JSON.stringify(e);
     t.set(db.collection('reposiciones').doc(uid + '_' + ahora), { fecha: ahora, motivo: 'exp de ataques -' + i.resta, antes: { jugadores: D.jugadores, respaldos: D.respaldos, seguridad: D.seguridad } });
     t.set(R.jugadores, Object.assign({}, D.jugadores, { partida: texto, actualizado: ahora })); if (D.respaldos) t.set(R.respaldos, Object.assign({}, D.respaldos, { partida: texto, actualizado: ahora }));
     if (D.seguridad) t.set(R.seguridad, Object.assign({}, D.seguridad, { v: (D.seguridad.v || 0) + 1, op: 'xp' + ahora, resp: {} }));
