@@ -68,6 +68,15 @@ async def main():
             await pg.evaluate("""() => { var b = document.querySelector('#marcha [data-mc="tropas2"]'); Cuentas.atacar = function () { return Promise.resolve({ id: 'pruebaM3' }); }; b.click(); var i = document.querySelector('#marcha input.mc-num[data-k="espadachin"]'); i.value = 50; i.dispatchEvent(new Event('input', { bubbles: true })); }""")
             await pg.locator('#marcha [data-mc="volver"]').last.click(); await pg.locator('#marcha [data-mc="marchar"]').click(); await pg.wait_for_timeout(3000)
             ok('pruebaM3:sol,luna,titan' in await pg.evaluate("() => TkHeroes2._vista().marchas.map(function (x) { return x.id + ':' + x.h.join(); })"), 'la marcha sale con los tres')
+            # v14.57: el caballero Comandante se queda defendiendo; al desasignarlo ya puede salir
+            await pg.evaluate("""() => { var e = __juego.estado(); e.marchaTropas = {}; e.cargosCab = { comandante: 'cb_x1' }; e.formacion = { guardada: true, heroe: 'cb_x1', extra: ['cb_x2', 'cb_x1'], tropas: {} }; __juego.abrirMarchaJugadorPrueba(); }"""); await pg.wait_for_timeout(700)
+            ids = "() => [].slice.call(document.querySelectorAll('#marcha [data-mc=heroe]')).map(function (b) { return b.dataset.id; })"
+            ok('Sin caballero' in await pg.locator('#marcha .mc1-hbtn').inner_text(), 'la formación guardada no saca al defensor')
+            await pg.locator('#marcha [data-mc="cambiar"]').click(); await pg.wait_for_timeout(700); l = await pg.evaluate(ids); ok('cb_x1' not in l and 'cb_x3' in l, 'el defensor no sale en la lista: ' + ','.join(l)); ok(await pg.locator('#marcha .nota-cabdef').count() == 1, 'dice quién se queda defendiendo'); await pg.screenshot(path=SAL + '/6_defensor.png')
+            await pg.locator('#marcha [data-mc="volver"]').click(); await pg.locator('#marcha [data-mc="comandante"]').last.click(); ok('cb_x1' not in await pg.evaluate(ids), 'tampoco como comandante de la marcha')
+            await pg.evaluate("() => { document.getElementById('marcha').remove(); __juego.abrirCargosPrueba(); }"); await pg.wait_for_timeout(900); await pg.locator('#panel [data-accion="cg-quitar"]').scroll_into_view_if_needed(); await pg.screenshot(path=SAL + '/7_cargos.png')
+            await pg.locator('#panel [data-accion="cg-quitar"]').click(); await pg.wait_for_timeout(500); ok(await pg.evaluate("() => !(__juego.estado().cargosCab || {}).comandante"), 'Desasignar lo quita del puesto')
+            await pg.evaluate("() => __juego.abrirMarchaJugadorPrueba()"); await pg.wait_for_timeout(500); ok('Sin caballero' not in await pg.locator('#marcha .mc1-hbtn').inner_text(), 'ya puede salir a marchar')
             errores = [x for x in vistos if 'userData' not in x]  # el Salón de la prueba no tiene modelo 3D
             ok(not errores, 'sin errores de JavaScript ' + ' | '.join(errores[:4])); await nav.close()
     finally: nodo.kill()
