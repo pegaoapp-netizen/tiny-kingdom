@@ -13685,10 +13685,10 @@
   }
   function compEspeciales() { var v = []; [ESPECIAL_EDIFICIO, ESPECIAL_CASTILLO].forEach(function (o) { Object.keys(o).forEach(function (n) { if (OBJETOS[o[n]] && v.indexOf(o[n]) < 0) v.push(o[n]); }); }); return v; } /* v12.56 */
   /* v14.37 (dueño: «que los dueños puedan enviar tropa avanzada, como los tiradores, de recompensa»): tropas en la Compensación. Las mandan el dueño y los socios
-     (el equipo de soporte no). Solo salen las tropas ya lanzadas. El cobro (reclamarCorreo) y el servidor (premioACredito) ya entendían premio.tropas. */
+     (el equipo de soporte no). El cobro (reclamarCorreo) y el servidor (premioACredito) ya entendían premio.tropas. */
   var TOPE_COMP_TROPA = 1000000;
   function compPuedeTropas() { return esCuentaDueno() || esCuentaSocio(); }
-  function compTropasLista() { return RG_TIPOS_TROPA.filter(function (t) { return !TROPAS[t].lanzable || tropasLanzadas.indexOf(t) >= 0; }); }
+  function compTropasLista() { return compPuedeTropas() ? RG_TIPOS_TROPA : []; } /* v14.55 (dueño): el dueño y los socios pueden dar y quitar TODAS las tropas, también las que aún no están lanzadas (salen con 🔒) */
   /* todas las tropas con su foto y su casilla: primero las avanzadas (la más fuerte arriba) */
   function htmlTropasDar(lista, clase, max, sel) {
     var fz = function (t) { var c = COMBATE_KOC[t] || {}; return (c.ataque || 0) + (c.vida || 0); }, av = function (t) { return (POB_TROPA[t] || 0) >= 8 || t === 'guardian'; };
