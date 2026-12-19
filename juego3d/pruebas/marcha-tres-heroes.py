@@ -91,6 +91,12 @@ async def main():
             ok(await pg.evaluate("() => TkHeroes2.validos({ h2: ['sol', 'luna', 'titan'] }).indexOf('sol') < 0"), 'el héroe que vuelve tampoco sale')
             t, l = await abre("e => { e.casillas = { x_1_1: { tipo: 'bosque', nivel: 1, g: { tropas: {}, heroe: 'cb_x1', extra: ['cb_x2'], a: {x:1,y:1}, seg: 30 } } }; }"); ok('cb_x1' not in l and 'cb_x2' not in l, 'acampados: no salen')
             t, l = await abre("e => { e.regresos = [{ id: 'r1', de: {x:5,y:5}, a: {x:1,y:1}, sale: 1, llega: Date.now() - 1000, botin: null, nombre: 'B', lleva: { heroe: 'cb_x1', extra: ['cb_x2'] } }]; }"); ok('cb_x1' in l and 'cb_x2' in l and 'Sin caballero' not in t, 'ya en la ciudad: pueden salir otra vez')
+            # v14.59: de refuerzo con un aliado; libre cuando el refuerzo ya no está
+            await pg.evaluate("() => { Cuentas.refuerzosRecibidos = function () { return Promise.resolve([]); }; Cuentas.refuerzosEnviados = function () { return Promise.resolve([{ id: 'ref1', de: 'A', para: 'B', tropas: { arquero: 5 }, devuelto: false }]); }; }")
+            t, l = await abre("e => { e.cabRef = { ref1: { c: 'cb_x1', t: 1 } }; }"); ok('cb_x1' not in l and 'cb_x2' in l and 'Sin caballero' in t, 'de refuerzo: no sale')
+            await pg.evaluate("() => { __juego.revisarRefPrueba(); }"); await pg.wait_for_timeout(400); ok(await pg.evaluate("() => !!__juego.estado().cabRef.ref1"), 'sigue fuera mientras el refuerzo existe')
+            await pg.evaluate("() => { Cuentas.borrarRefuerzo = function () { return Promise.resolve(); }; Cuentas.refuerzosEnviados = function () { return Promise.resolve([{ id: 'ref1', de: 'A', para: 'B', paraNombre: 'B', tropas: { arquero: 5 }, devuelto: true }]); }; __juego.revisarRefPrueba(); }"); await pg.wait_for_timeout(600); ok(await pg.evaluate("() => !__juego.estado().cabRef.ref1"), 'el aliado lo devuelve: queda libre')
+            await pg.evaluate("() => { __juego.estado().cabRef = { ref2: { c: 'cb_x1', t: 1 } }; Cuentas.refuerzosEnviados = function () { return Promise.resolve([]); }; __juego.revisarRefPrueba(); }"); await pg.wait_for_timeout(400); ok(await pg.evaluate("() => !__juego.estado().cabRef.ref2"), 'si el refuerzo ya no existe: queda libre')
             errores = [x for x in vistos if 'userData' not in x]  # el Salón de la prueba no tiene modelo 3D
             ok(not errores, 'sin errores de JavaScript ' + ' | '.join(errores[:4])); await nav.close()
     finally: nodo.kill()
