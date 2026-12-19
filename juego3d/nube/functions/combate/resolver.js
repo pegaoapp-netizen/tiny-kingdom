@@ -188,7 +188,8 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     try { const sx = await Promise.all([t.get(refSA), t.get(refSD)]); LA = sx[0].exists ? Object.assign(SEG.libroNuevo(), sx[0].data()) : null; LD = sx[1].exists ? Object.assign(SEG.libroNuevo(), sx[1].data()) : null; segAplica = (await SEG.leerAjustes(db, ahora)).modo === 'aplicar'; } catch (e) { LA = LD = null; }
     let aJ = a, aldeaJ = aldea, ddfJ = ddf.exists ? ddf.data() : null;
     const cortes = { A: [], D: [] };
-    const cA = SEG.topeTropas(LA, a.tropasA); if (cA && cA.cort.length) { cortes.A = cA.cort; if (segAplica) aJ = Object.assign({}, a, { tropasA: cA.t }); }
+    const mH = SEG.margenHeroes(h2 && h2.hA ? h2.hA.length : 0); /* v14.61: las tropas que llevan los héroes unidos no son trampa */
+    const cA = SEG.topeTropas(LA, a.tropasA, mH); if (cA && cA.cort.length) { cortes.A = cA.cort; if (segAplica) aJ = Object.assign({}, a, { tropasA: cA.t }); }
     if (LD && SEG.tieneLibro2(LD)) {
       if (ddfJ && ddfJ.disp) { const cD = SEG.topeTropas(LD, ddfJ.disp); if (cD.cort.length) { cortes.D = cD.cort; if (segAplica) ddfJ = Object.assign({}, ddfJ, { disp: cD.t }); } }
       if (aldea && aldea.espia && aldea.espia.tropas) { const cE = SEG.topeTropas(LD, aldea.espia.tropas); if (cE.cort.length) { cortes.D = cortes.D.concat(cE.cort); if (segAplica) aldeaJ = Object.assign({}, aldea, { espia: Object.assign({}, aldea.espia, { tropas: cE.t }) }); } }
@@ -205,8 +206,9 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     t.update(ref, r.res);
     CAB.despuesDeBatalla(t, db, cb, a, ahora); /* el caballero que ya peleó vuelve a contar en su defensa */
     /* fase 2: el libro de confianza se entera de la batalla: bajas (las que no van a la enfermería) y botín */
+    function propias(perd) { const o = {}; Object.keys(perd || {}).forEach(function (k) { const n = +(a.tropasA || {})[k] || 0; o[k] = mH[k] && n > 0 ? Math.floor((+perd[k] || 0) * Math.max(0, n - mH[k]) / n) : perd[k]; }); return o; } /* v14.61: las bajas de las tropas de los héroes no se descuentan del ejército */
     function bajas(L, perd) { if (!L || !SEG.tieneLibro2(L)) return; Object.keys(perd || {}).forEach(function (k) { const q = Math.floor((+perd[k] || 0) * SEG.PASA_HERIDOS); L.ej[k] = Math.max(0, (L.ej[k] || 0) - q); if (L.lis) L.lis[k] = Math.max(0, (L.lis[k] || 0) - q); }); }
-    bajas(LA, r.res.perdA); bajas(LD, r.res.perdD);
+    bajas(LA, propias(r.res.perdA)); bajas(LD, r.res.perdD);
     const bo = r.res.botin || {};
     if (LD && SEG.tieneLibro2(LD)) Object.keys(bo).forEach(function (k) { const c = SEG.REC_PARTIDA[k]; if (c) { LD.rec[c] = Math.max(0, (LD.rec[c] || 0) - Math.floor(+bo[k] || 0)); if (LD.recAnt) LD.recAnt[c] = Math.max(0, (LD.recAnt[c] || 0) - Math.floor(+bo[k] || 0)); } });
     if (LA) { SEG.sumarCredito(LA, { rec: bo }, 'botín ' + id, ahora); LA.ev = LA.ev || {}; LA.ev.atk = (LA.ev.atk || 0) + 1; } /* fase 4: el ataque cuenta para el torneo */

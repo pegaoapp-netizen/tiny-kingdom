@@ -143,6 +143,14 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
     var db = base('observar', { jugadores: { A: { partida: partida({ tropas: { espadachin: 10 } }) } }, ataques: { x3: ataque({ tropasA: { espadachin: 9e5 } }) }, aldeas: { D: {}, A: {} } });
     await guardar(db, { tropas: { espadachin: 10 } }); await Juez.resolverEnTransaccion(db, 'x3', T0, 'A');
     assert.strictEqual(db.datos.ataques.x3.segTope.aplicado, false); assert.strictEqual(incid(db, 'tropas').length, 1); });
+  await prueba('v14.61 · las tropas que llevan los héroes unidos no son trampa; lo que pase de ahí, sí', async function () {
+    var G2 = require('../nube/functions/seguridad/guardian.js'), m = G2.margenHeroes(2); assert.strictEqual(m.guardian, 2 * 4500); assert.strictEqual(m.carro_hierro, 25000); assert.deepStrictEqual(G2.margenHeroes(0), {});
+    async function pelea(nEsp, heroes) {
+      var db = base('aplicar', { jugadores: { A: { partida: partida({ tropas: { espadachin: 5000 } }) }, D: { partida: partida({ tropas: { arquero: 100 } }) } }, config: { seguridad: { modo: 'aplicar' }, heroes2: { activo: true } }, heroes2: heroes ? { A: { h: { sol: { nv: 5, exp: 0 } }, oc: {}, def: {}, gob: {}, exps: {}, pend: {}, form: {}, ciu: {}, marchas: { x9: { h: ['sol'], llega: T0 - 1000 } } } } : {}, ataques: { x9: ataque({ tropasA: { espadachin: nEsp } }) }, aldeas: { D: { espia: { tropas: { arquero: 100 } } }, A: {} } });
+      await guardar(db, { tropas: { espadachin: 5000 } }); await Juez.resolverEnTransaccion(db, 'x9', T0, 'A'); return { db: db, at: db.datos.ataques.x9 }; }
+    var r = await pelea(7000, true); assert.strictEqual(incid(r.db, 'tropas').length, 0, 'con héroe: 5.000 propias + 2.000 suyas'); assert.ok(!r.at.segTope || !r.at.segTope.A.length);
+    r = await pelea(7000, false); assert.ok(incid(r.db, 'tropas').length >= 1, 'sin héroe apuntado, sigue siendo trampa');
+    r = await pelea(50000, true); assert.ok(incid(r.db, 'tropas').length >= 1 && r.at.iniA.espadachin <= 7000, 'más de lo que lleva el héroe: se recorta'); });
   function conAlianza(db) { db.datos.aldeas = { A: { alianza: 'ROJO' }, B: { alianza: 'ROJO' }, C: { alianza: 'AZUL' } }; return db; }
   function envio(db, rec, opts) { opts = opts || {}; return G.enviar(db, 'A', JUG, { envio: { para: opts.para || 'Bxxxxxxxxxxx', recursos: rec, deNombre: 'Pepe', llega: T0 + 60000 }, op: opts.op || op() }, T0); }
   function basEnvio(modo) { var db = base(modo, { jugadores: { A: { partida: partida({ monedas: 5000 }) } } }); db.datos.aldeas = { A: { alianza: 'ROJO' }, Bxxxxxxxxxxx: { alianza: 'ROJO' }, Cxxxxxxxxxxx: { alianza: 'AZUL' } }; return db; }

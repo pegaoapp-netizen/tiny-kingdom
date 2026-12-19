@@ -111,7 +111,10 @@ function gastar(L, que, k, n) {
 function tieneLibro2(L) { return !!(L && L.ej && L.rec && L.mo); }
 function iniciarLibro2(L, ant) { L.ej = ejercito(ant || {}); L.rec = recursosDe(ant || {}); L.mo = relojesDe(ant || {}); L.cr = L.cr || { rec: {}, tro: {}, obj: {} }; L.bk = L.bk || {}; }
 /* tope de tropas de un lado de la batalla con su libro (null = sin libro: como antes) */
-function topeTropas(L, t) { if (!tieneLibro2(L)) return null; const base = L.lis || L.ej, o = {}, cort = []; Object.keys(t || {}).forEach(function (k) { const n = Math.max(0, Math.floor(+t[k] || 0)), m = Math.min(n, base[k] || 0); if (m > 0) o[k] = m; if (m < n) cort.push(k + ' ' + n + '→' + m); }); return { t: o, cort: cort }; }
+/* v14.61: los héroes unidos a la marcha llevan tropas suyas (no están en el ejército del jugador): 500 × T² cada uno. «heroes» = cuántos héroes apuntó el servidor en esa marcha */
+const ESC_TIPOS = [['miliciano', 'espadachin', 'guardian', 'caballeria_pesada', 'carro_hierro', 'muro_escudos'], ['arquero', 'ballestero', 'arquero_largo', 'tirador_elite', 'lanzallamas_real', 'trabuco_brasas']];
+function margenHeroes(heroes) { const o = {}, n = Math.max(0, Math.min(3, Math.floor(+heroes || 0))); if (n) ESC_TIPOS.forEach(function (l) { l.forEach(function (k, i) { o[k] = n * 500 * (i + 1) * (i + 1); }); }); return o; }
+function topeTropas(L, t, margen) { if (!tieneLibro2(L)) return null; const base = L.lis || L.ej, o = {}, cort = []; Object.keys(t || {}).forEach(function (k) { const n = Math.max(0, Math.floor(+t[k] || 0)), m = Math.min(n, (base[k] || 0) + ((margen || {})[k] || 0)); if (m > 0) o[k] = m; if (m < n) cort.push(k + ' ' + n + '→' + m); }); return { t: o, cort: cort }; }
 
 /* números rotos (NaN, negativos o gigantes) en lo importante */
 function numerosRotos(e) {
@@ -451,4 +454,4 @@ async function dueno(db, correo, datos, ahora) {
 }
 
 module.exports = { puesto: puesto, libre: libre, regalo: regalo, compensacion: compensacion, puntos: puntos, donar: donar, poderMaximo: poderMaximo, guardar: guardar, enviar: enviar, sumarCredito: sumarCredito, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, ACEL: ACEL, GEMAS_HORA: GEMAS_HORA, PASA_HERIDOS: PASA_HERIDOS, REC_PARTIDA: REC_PARTIDA,
-  leerAjustes: leerAjustes, libroNuevo: libroNuevo, gastar: gastar, topeTropas: topeTropas, tieneLibro2: tieneLibro2, incidencia: incidencia, sumar: sumar, _olvidarAjustes: _olvidarAjustes };
+  leerAjustes: leerAjustes, libroNuevo: libroNuevo, gastar: gastar, topeTropas: topeTropas, margenHeroes: margenHeroes, tieneLibro2: tieneLibro2, incidencia: incidencia, sumar: sumar, _olvidarAjustes: _olvidarAjustes };

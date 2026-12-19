@@ -10583,6 +10583,8 @@
   var ESC_TIPOS = { infanteria: ['miliciano', 'espadachin', 'guardian', 'caballeria_pesada', 'carro_hierro', 'muro_escudos'], arquero: ['arquero', 'ballestero', 'arquero_largo', 'tirador_elite', 'lanzallamas_real', 'trabuco_brasas'] };
   ESC_TIPOS.guardian = ESC_TIPOS.infanteria; ESC_TIPOS.magia = ESC_TIPOS.arquero;
   function escuadronHeroe(hid) { var h = HEROE[hid]; if (!h || !estado.heroes || !estado.heroes[hid]) return null; var T = nivelMar(hid), l = ESC_TIPOS[h.clase] || ESC_TIPOS.infanteria; return { tipo: l[T - 1], n: 500 * T * T, tier: T }; }
+  /* v14.61: las tropas que llevan juntos los héroes unidos a una marcha, por tipo */
+  function escuadronesDe(l) { var o = {}; (l || []).slice(0, 3).forEach(function (k, i, t) { var e = t.indexOf(k) === i ? escuadronHeroe(k) : null; if (e && TROPAS[e.tipo]) o[e.tipo] = (o[e.tipo] || 0) + e.n; }); return o; }
   function tropasConEsc(mt) { var t = JSON.parse(JSON.stringify((mt && mt.tropas) || {})); var e = mt && mt.esc; if (e) Object.keys(e).forEach(function (k) { t[k] = (t[k] || 0) + (+e[k] || 0); }); return t; }
   function bonoPasivasHeroes(idBono) { var b = 0; Object.keys(estado.heroes || {}).forEach(function (k) { var h = HEROE[k], pc = h && PASIVA_CLASE[h.clase]; if (pc && pc.bono === idBono) b += 0.02 * nivelPas(k); }); return b; }
   function tarjetaHab(id, que, ico, nombre, tipo, lv, max, des, filasA, filasB) {
@@ -10599,7 +10601,7 @@
     var h = HEROE[id], e = estado.heroes[id], hb = HB(h.hab), Lh = nivelHab(id), Lm = nivelMar(id), Lp = nivelPas(id), pc = PASIVA_CLASE[h.clase] || PASIVA_CLASE.infanteria;
     var html = '<p class="nota">🏅 ' + L('Medallas de ', 'Medals of ') + NH(id) + ': <b>' + formatoNumero(e ? (e.frag || 0) : 0) + '</b> · ' + L('se ganan en la Campaña, los torneos y el Reclutamiento.', 'won in the Campaign, tournaments and Recruiting.') + '</p>';
     var filasM = function (L2) { return [[L('Tropas de Héroe', 'Hero Troops'), 'T' + L2], [L('Tamaño del escuadrón', 'Squad size'), formatoNumero(500 * L2 * L2)]]; };
-    html += tarjetaHab(id, 'mar', '⚔️', L('Marcha', 'March'), L('Liderazgo', 'Leadership'), Lm, MAR_MAX, L('Su escuadrón propio de Tropas de Héroe. Por ahora no va en las marchas: subirla no cambia tus ataques.', 'Their own squad of Hero Troops. For now it does not join marches: upgrading it does not change your attacks.'), filasM(Lm), Lm < MAR_MAX ? filasM(Lm + 1) : null);
+    html += tarjetaHab(id, 'mar', '⚔️', L('Marcha', 'March'), L('Liderazgo', 'Leadership'), Lm, MAR_MAX, L('Su escuadrón propio de Tropas de Héroe. Cuando unes al héroe a una marcha contra otro jugador, las lleva consigo: no salen de tu ejército y se recuperan solas.', 'Their own squad of Hero Troops. When the hero joins a march against another player they bring them along: they do not leave your army and heal by themselves.'), filasM(Lm), Lm < MAR_MAX ? filasM(Lm + 1) : null);
     var ahora = valoresHab(h.hab, Lh).filas.concat([[T('hv_recarga'), recargaHab(id, Lh) + ' s']]);
     var luego = Lh < HAB_MAX ? valoresHab(h.hab, Lh + 1).filas.concat([[T('hv_recarga'), recargaHab(id, Lh + 1) + ' s']]) : null;
     html += tarjetaHab(id, 'hab', HABILIDADES[h.hab].icono, HABILIDADES[h.hab][estado.idioma], L('Combate', 'Combat'), Lh, HAB_MAX, hb.des, ahora, luego);
@@ -10684,7 +10686,7 @@
     if (pestanaHeroe === 'hab') {
       var nh = nivelHab(id), th = topeHab(id), nt = nivelTal(id);
       html += '<div class="hi-hab"><div class="hi-hab-c"><b>' + hb.nombre + ' (' + L('Niv. ', 'Lv. ') + nh + ')</b>' + (e && nh < th ? '<button class="hi-sube" data-accion="heroe-tab" data-tab="atrib" data-id="' + id + '">⬆</button>' : '') + '</div><p>' + hb.des + '</p><small>⏱ ' + T('cada_s', { s: recargaHab(id) }) + '</small></div>' +
-        '<div class="hi-hab"><div class="hi-hab-c"><b>' + L('Marcha', 'March') + ' (' + L('Niv. ', 'Lv. ') + nivelMar(id) + ')</b></div><p>' + L('Su escuadrón propio: Tropas de Héroe T' + nivelMar(id) + '. Por ahora no va en las marchas.', 'Own squad: Tier ' + nivelMar(id) + ' Hero Troops. For now it does not join marches.') + '</p></div>' +
+        '<div class="hi-hab"><div class="hi-hab-c"><b>' + L('Marcha', 'March') + ' (' + L('Niv. ', 'Lv. ') + nivelMar(id) + ')</b></div><p>' + L('Su escuadrón propio: Tropas de Héroe T' + nivelMar(id) + '. Van con él cuando lo unes a una marcha. Súbelo en Habilidades con sus medallas.', 'Own squad: Tier ' + nivelMar(id) + ' Hero Troops. They go along when the hero joins a march. Upgrade it in Skills with their medals.') + '</p></div>' +
         (function () { var pcR = PASIVA_CLASE[h.clase] || PASIVA_CLASE.infanteria, np = nivelPas(id); return '<div class="hi-hab' + (np ? '' : ' apagada') + '"><div class="hi-hab-c"><b>' + pcR.ico + ' ' + L(pcR.es[0], pcR.en[0]) + ' (' + L('Niv. ', 'Lv. ') + np + ')</b></div><p>' + L(pcR.es[1], pcR.en[1]) + ': +' + (2 * np) + '% ' + L('para todo tu reino.', 'for your whole realm.') + '</p></div>'; })() + /* v10.83: Pasiva de reino (antes Talento) */
         htmlHabilidades(id);
     } else if (pestanaHeroe === 'leyenda') {
@@ -11847,9 +11849,10 @@
       exA.forEach(function (x, ix) { var mx = multiplicadoresHeroe(x), pe = ix === 0 ? 0.5 : 0.25; doc.mhA.a = Math.round((doc.mhA.a + mx.atk * pe) * 10) / 10; doc.mhA.v = Math.round((doc.mhA.v + mx.vida * pe) * 10) / 10; doc.mhA.fa = Math.round((doc.mhA.fa + mx.foeAtk * pe) * 10) / 10; doc.mhA.fv = Math.round((doc.mhA.fv + mx.foeVida * pe) * 10) / 10; doc.mhA.c = Math.max(doc.mhA.c, Math.round(mx.combate)); habs.push(hInfo(x).hab); });
       var exH = exA.filter(function (x) { return HEROE[x]; }); if (exH.length) doc.heroesA = exH; habs = habs.filter(function (x) { return x && HABILIDADES[x]; }); if (habs.length) doc.habsA = habs.slice(0, 3); } /* v8.61: el defensor ve el héroe del atacante y sus bonos */
     doc.formA = (window.TkForm && TkForm.valida(estado.formAtq)) || 'equilibrada'; if (hA && HEROE[hA] && HEROE[hA].hab) doc.habA = HEROE[hA].hab;
-    try { var hH = (estado.ultimaMarcha || {}).heroeH, esH = hH ? escuadronHeroe(hH) : null; if (estado.ultimaMarcha) delete estado.ultimaMarcha.esc;
-      if (esH && TROPAS[esH.tipo]) { var tA2 = doc.tropasA || {}; if (tA2[esH.tipo] != null || Object.keys(tA2).length < 20) { tA2[esH.tipo] = (tA2[esH.tipo] || 0) + esH.n; doc.tropasA = tA2; var ec = {}; ec[esH.tipo] = esH.n; estado.ultimaMarcha.esc = ec; }
-        doc.heroeA = String(hH).slice(0, 20); if (HEROE[hH].hab) doc.habA = HEROE[hH].hab; } } catch (eH) {} /* v10.85: el escuadrón del héroe pelea con tus tropas */ /* v10.26: formación y habilidad del héroe */
+    /* v14.61 (dueño): CADA HÉROE UNIDO (hasta 3) LLEVA SUS TROPAS, según su nivel de «Marcha». Pelean con las tuyas, no salen de tu ejército y se recuperan solas. Su habilidad ya la pone el servidor */
+    try { if (estado.ultimaMarcha) delete estado.ultimaMarcha.esc; var ecH = escuadronesDe((estado.ultimaMarcha || {}).h2), tA2 = Object.assign({}, doc.tropasA || {}), puestas = {};
+      Object.keys(ecH).forEach(function (k) { if (tA2[k] == null && Object.keys(tA2).length >= 20) return; tA2[k] = (tA2[k] || 0) + ecH[k]; puestas[k] = ecH[k]; });
+      if (Object.keys(puestas).length) { doc.tropasA = tA2; estado.ultimaMarcha.esc = puestas; } } catch (eH) {}
     try { var baseE = valorDe(tA) + valorHeroe(liderOk(hA) ? hA : null); if (baseE > 0) doc.esc = Math.round(Math.max(0.5, Math.min(4, f / baseE)) * 1000) / 1000; } catch (eE) {} /* v10.25: la misma escala que usaba el teléfono, para que el servidor decida igual */
     if (estado.retirada != null && isFinite(+estado.retirada)) doc.retA = Math.max(0, Math.min(100, Math.round(+estado.retirada))); /* rama combate-v2 */
     doc.dia = new Date().toISOString().slice(0, 10);
@@ -13026,6 +13029,7 @@
     abierto: function () { return !!(panelActual && panelActual.tipo === 'fortaleza2' && !$('panel').classList.contains('oculto')); },
     tabs: function () { return subtabsHeroes('fortaleza'); }, ficha3D: function (id) { pestanaHeroe = 'atrib'; abrirPanelHeroe(id); }, fortalezaVieja: function () { abrirFortaleza(true); },
     villa: villaActiva, nombreVilla: nombreVilla, fueraMarcha: function (id) { return fueraMarcha()[id] || 0; }, /* v14.58 */
+    escuadron: function (id) { var e = escuadronHeroe(id); return e && TROPAS[e.tipo] ? { n: e.n, tier: e.tier, nom: N(e.tipo) } : null; }, escuadrones: function (l) { var o = escuadronesDe(l); return Object.keys(o).map(function (k) { return { n: o[k], nom: N(k) }; }); }, /* v14.61 */
     listo: function () { return !!(window.Cuentas && Cuentas.usuario && Cuentas.usuario() && Cuentas.nubeLeida && Cuentas.nubeLeida() && !cambiandoVilla); },
     hechos: function () { return estado.h2Hechos || (estado.h2Hechos = []); },
     recurso: function (r, n) { sumarRecurso(r, n); }, objeto: function (k, n) { if (!OBJETOS[k]) return false; estado.mochila[k] = (estado.mochila[k] || 0) + n; return true; },
