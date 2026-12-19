@@ -39,6 +39,13 @@ function ataque(extra) { return Object.assign({ atacante: 'A', atacanteNombre: '
     pon({ nivel: 48, estrellas: 5 }); assert.strictEqual(await ve(), 48); pon({ nivel: 10, estrellas: 5 }); assert.strictEqual(await ve(), 48, 'nunca baja');
     pon({ nivel: 255, estrellas: 5 }); assert.strictEqual(await ve(), 50, 'sin guías, 50'); pon({ nivel: 255, estrellas: 5, guias: 9 }); assert.strictEqual(await ve(), 60, 'máximo 60');
     db.datos.heroes2.A.h.sol.nv = 5; pon({ nivel: 60, estrellas: 2 }); assert.strictEqual(await ve(), 20, '2 estrellas: 20'); pon({ nivel: 'x', estrellas: 'y' }); assert.strictEqual(await ve(), 20); });
+  await prueba('v14.67: «Bajar nivel de héroe» del dueño baja la Fortaleza nueva una vez por bajada; sin «bajado» nunca baja', async function () {
+    var db = base(), pon = function (o) { db.datos.jugadores.A.partida = JSON.stringify({ heroes: { sol: o } }); }, t = AHORA, ve = async function () { var v = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, ++t); return v.heroes.filter(function (h) { return h.id === 'sol'; })[0].nv; };
+    pon({ nivel: 255, estrellas: 5, guias: 9 }); assert.strictEqual(await ve(), 60);
+    pon({ nivel: 40, estrellas: 5, guias: 9 }); assert.strictEqual(await ve(), 60, 'sin bajado no baja');
+    pon({ nivel: 40, estrellas: 5, guias: 9, bajado: AHORA }); assert.strictEqual(await ve(), 40, 'con bajado queda en 40'); assert.ok(db.datos.heroes2.A.hist.some(function (x) { return x.tipo === 'bajada' && x.txt === 'sol 60 → 40'; }));
+    db.datos.heroes2.A.h.sol.nv = 45; assert.strictEqual(await ve(), 45, 'la misma bajada no se aplica dos veces');
+    pon({ nivel: 50, estrellas: 5, guias: 9, bajado: AHORA + 5 }); assert.strictEqual(await ve(), 50, 'una bajada nunca sube... pero el nivel del juego sí sube como siempre'); });
   await prueba('socios (probadores): usan todos los héroes que tienen aunque no estén lanzados; un jugador normal, solo los lanzados', async function () {
     var db = base(); db.datos.jugadores.P = { partida: partida({ sol: 50, trueno: 50, fenix: 50, roble: 40 }) };
     var vp = await H2.accion(db, 'P', 'p@x', { accion: 'estado' }, AHORA), va = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA);

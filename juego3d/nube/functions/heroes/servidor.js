@@ -79,7 +79,10 @@ function sincronizar(f, partidaTxt, cfg, dueno, ahora, pro) {
   Object.keys(D.H).forEach(function (id) {
     const tiene = !!suyos[id] || dueno;
     if (tiene && !f.h[id] && lanzado(cfg, id, dueno || pro)) { const nv0 = suyos[id] ? Math.max(nivelJuego(suyos[id], cfg.A), D.nivelOk(Math.ceil((+suyos[id].nivel || 1) * 0.6), cfg.A)) : 1; f.h[id] = { nv: nv0, exp: 0, desde: ahora }; hist(f, ahora, 'nuevo', id); }
-    else if (suyos[id] && f.h[id]) { const nj = nivelJuego(suyos[id], cfg.A), antes = +f.h[id].nv || 1; if (nj > antes) { f.h[id].nv = nj; if (nj >= cfg.A.nivelMax) f.h[id].exp = 0; hist(f, ahora, 'nivel', id + ' ' + antes + ' → ' + nj); } }
+    else if (suyos[id] && f.h[id]) { const nj = nivelJuego(suyos[id], cfg.A), antes = +f.h[id].nv || 1; if (nj > antes) { f.h[id].nv = nj; if (nj >= cfg.A.nivelMax) f.h[id].exp = 0; hist(f, ahora, 'nivel', id + ' ' + antes + ' → ' + nj); }
+      /* v14.67 (dueño): «Bajar nivel de héroe» del panel del equipo. La partida trae «bajado» (la hora de la bajada): una vez por bajada, el nivel de aquí
+         queda como el del juego si era más alto. Solo baja; un jugador que lo marque a mano solo se baja a sí mismo. */
+      const bj = Math.floor(+suyos[id].bajado || 0); if (bj > (+f.h[id].baj || 0) && bj <= ahora + 3600000) { f.h[id].baj = bj; if (nj >= 1 && nj < (+f.h[id].nv || 1)) { hist(f, ahora, 'bajada', id + ' ' + f.h[id].nv + ' → ' + nj); f.h[id].nv = nj; f.h[id].exp = 0; } } }
   });
   f.sync = ahora;
 }
