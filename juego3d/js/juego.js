@@ -14716,8 +14716,7 @@ function abrirCompensar() {
     estado.gemasInfinitas = true;
     cambiarVelocidad(10);
     actualizarHUD();
-    consejoTemporal(T('dueno_activo'));
-    sonar('magia');
+    /* v14.54 (dueño: «eso queda en la cara del héroe»): ya no sale el aviso «Modo dueño activado» encima de la pantalla; el modo dueño sigue igual */
     guardarPreferencias();
   }
   // El dueño lo tiene todo: edificios, castillo y muralla al nivel máximo, investigación, armaduras,
