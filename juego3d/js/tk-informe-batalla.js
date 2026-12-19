@@ -215,7 +215,7 @@
     function pc(m, k, sg) { return m ? (sg || '+') + num(m[k]) + ' %' : nada; }
     function fila(ic, et, x, y) { return '<span>' + ic + ' ' + et + '</span><b>' + x + '</b><b>' + y + '</b>'; }
     var t = '<div class="bk-cmp"><span></span><b class="cab">⚔️ ' + L('Atacante', 'Attacker') + '</b><b class="cab">🛡️ ' + L('Defensor', 'Defender') + '</b>' +
-      fila('🦸', L('Héroe', 'Hero'), A.heroe ? esc(A.heroe) : nada, D.heroe ? esc(D.heroe) : nada) +
+      fila('🛡️', L('Quién dirige', 'Leader'), A.heroe ? esc(A.heroe) : nada, D.heroe ? esc(D.heroe) : nada) +
       fila('⚔️', L('Ataque del héroe', 'Hero attack'), pc(a, 'a'), pc(d, 'a')) + fila('❤️', L('Vida del héroe', 'Hero health'), pc(a, 'v'), pc(d, 'v')) +
       ((a && (a.fa || a.fv)) || (d && (d.fa || d.fv)) ? fila('⬇️', L('Quita al rival (atq./vida)', 'Enemy reduction (atk/hp)'), a ? '−' + num(a.fa) + ' / −' + num(a.fv) + ' %' : nada, d ? '−' + num(d.fa) + ' / −' + num(d.fv) + ' %' : nada) : '') +
       (fa && fd ? (fa.atkX != null ? fila('📈', L('Ataque total (héroe × investig.)', 'Total attack (hero × research)'), '×' + dec(fa.atkX), '×' + dec(fd.atkX)) + fila('❤️', L('Vida total', 'Total health'), '×' + dec(fa.vidaX), '×' + dec(fd.vidaX)) /* rama combate-v2: sin «ventaja de héroe» ni «por tamaño» (doble cuenta del v1) */
@@ -351,7 +351,8 @@
     var hi = (o.informe && o.informe.heroes) || {}, nada = '—';
     function ficha(lado, B, m, extra) {
       var e = extra || {}, nom = e.nombre || B.heroe || (H && H.nombreHeroe ? H.nombreHeroe(e.id) : ''), foto = H && H.fotoHeroe ? H.fotoHeroe(e.id, nom) : '';
-      if (!nom && !e.id) return '<div class="bk2-heroe"><div class="bk2-hfoto">🚫</div><div><b>' + L('Sin héroe', 'No hero') + '</b><p class="bk-nota">' + (lado === 'A' ? L('El atacante no llevaba héroe.', 'The attacker had no hero.') : L('El defensor no tenía héroe en defensa.', 'The defender had no defending hero.')) + '</p></div></div>';
+      if (!nom && !e.id && m && ((+m.a || 0) > 0 || (+m.v || 0) > 0)) { nom = L('Caballero (su nombre no se sabe)', 'Knight (name unknown)'); foto = '🛡️'; } /* v14.64: si dio bonos, alguien iba: no es «Sin héroe» */
+      if (!nom && !e.id) return '<div class="bk2-heroe"><div class="bk2-hfoto">🚫</div><div><b>' + L('Sin caballero', 'No knight') + '</b><p class="bk-nota">' + (lado === 'A' ? L('El atacante no llevaba caballero.', 'The attacker had no knight.') : L('El defensor no tenía caballero ni héroe en defensa.', 'The defender had no defending knight or hero.')) + '</p></div></div>';
       return '<div class="bk2-heroe"><div class="bk2-hfoto">' + (foto || '🦸') + '</div><div class="bk2-hd"><b>' + esc(nom || '?') + '</b><dl>' +
         '<dt>⭐ ' + L('Nivel', 'Level') + '</dt><dd>' + (e.nivel ? num(e.nivel) : nada) + '</dd>' +
         '<dt>⚔️ ' + L('Ataque', 'Attack') + '</dt><dd>' + (m ? '+' + num(m.a) + ' %' : nada) + '</dd><dt>❤️ ' + L('Vida', 'Health') + '</dt><dd>' + (m ? '+' + num(m.v) + ' %' : nada) + '</dd>' +
@@ -360,8 +361,8 @@
         ((e.setTxt = e.setTxt || setTxt(e.set)) ? '<dt>✨ ' + L('Bonos del set', 'Set bonuses') + '</dt><dd>' + esc(e.setTxt) + '</dd>' : '') + '</dl></div></div>';
     }
     var eA = Object.assign({}, hi.A || {}, (o.heroeInfo || {}).A || {}), eD = Object.assign({}, hi.D || {}, (o.heroeInfo || {}).D || {});
-    return '<div class="bk-card"><h4>⚔️ ' + L('Héroe del atacante', 'Attacker hero') + '</h4>' + ficha('A', A, o.mhA, eA) + '</div>' +
-      '<div class="bk-card"><h4>🛡️ ' + L('Héroe del defensor', 'Defender hero') + '</h4>' + ficha('D', D, o.mhD, eD) + '</div>' +
+    return '<div class="bk-card"><h4>⚔️ ' + L('Caballero del atacante', 'Attacker knight') + '</h4>' + ficha('A', A, o.mhA, eA) + '</div>' +
+      '<div class="bk-card"><h4>🛡️ ' + L('Quién dirige la defensa', 'Defense leader') + '</h4>' + ficha('D', D, o.mhD, eD) + '</div>' +
       (o.registro && o.registro.length ? bonos(o, A, D) : '') + '<p class="bk-nota">— ' + L('lo que no se sabe del rival (su nivel o su set) sale con raya.', 'what is unknown about the enemy (level or set) shows a dash.') + '</p>';
   }
   function pestTropa(o, A, D) {
@@ -407,7 +408,7 @@
     '.bk2-heroe{display:flex;gap:10px;align-items:flex-start}.bk2-hfoto{flex:0 0 64px;height:64px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:34px;background:rgba(0,0,0,.35);border:1.5px solid #c98a1a}.bk2-hfoto img{width:100%;height:100%;object-fit:cover}' +
     '.bk2-hd{min-width:0;flex:1}.bk2-hd dl{margin:4px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;font-size:12px}.bk2-hd dd{margin:0;text-align:right;font-weight:700}' +
     '@media (max-width:440px){.bk2-col dt{white-space:normal;line-height:1.15}.bk2-col dl{font-size:11.5px;gap:3px 4px}}@media (max-width:380px){.bk2-res{gap:5px}.bk2-col{padding:6px}.bk2-col dl{font-size:11px}.bk2-pest label{font-size:11px}}' +
-    '.chat-inf{background:rgba(60,35,12,.85);border:1px solid #c98a1a;border-radius:9px;padding:7px 9px}.chat-inf p{margin:3px 0 6px;font-size:13px}.chat-inf b{font-size:11px;opacity:.85}.co-inf-bots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}.co-inf-bots button{padding:11px 4px;font-weight:700}';
+    '.chat-inf{background:rgba(60,35,12,.85);border:1px solid #c98a1a;border-radius:9px;padding:7px 9px}.chat-inf p{margin:3px 0 6px;font-size:13px}.chat-inf b{font-size:11px;opacity:.85}.co-inf-bots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}.co-inf-bots button{padding:11px 4px;font-weight:700}html body #panel#panel#panel#panel .co-inf-bots button{min-width:0!important;width:100%!important;padding:11px 2px!important;font-size:14px!important;white-space:nowrap}';
   var st2 = document.createElement('style'); st2.id = 'tk-informe-pestanas'; st2.textContent = css2; (document.head || document.documentElement).appendChild(st2);
   window.TkInforme = window.TkInforme || {}; window.TkInforme.completo = completo; window.TkInforme.completoLista = completoLista;
 })();

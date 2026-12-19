@@ -34,6 +34,20 @@ async def main():
             o.push({ lleva: ((e.regresos || []).filter(function (q) { return q.id === id; })[0] || {}).lleva || null, xp: (e.xp || 0) - x, kp: e.kpTotal - k, cambia: a !== JSON.stringify(e.caballeros), antes: n, ahora: e.caballeros[2].nivel, d: e.caballeros[3].nivel, correo: (e.buzon || []).filter(function (m) { return m.cat === 'guerras' && m.titulo.indexOf('Rival') >= 0; }).length }); }
           return o; }""")
         print(json.dumps(v))
+        # v14.64: el informe dice qué caballero dirigió el ataque, aunque después se haya mandado otra marcha
+        f = await pg.evaluate("""async () => { var e = __juego.estado(), id = 'atinforme', l = Date.now() - 1000; e.ultimaMarcha = { heroe: 'cb_a', extra: [], tropas: { miliciano: 3 } };
+          e.marchaTropas[id] = { tropas: { espadachin: 1000 }, heroe: 'cb_c', extra: ['cb_d'], h2: [] };
+          __juego.llegarMarchaPrueba({ id: id, defensor: 'D', defensorNombre: 'Rival', resuelto: true, juez: 'servidor', gano: true, bajas: 0.1, perdA: { espadachin: 100 }, iniA: { espadachin: 1000 }, iniD: { arquero: 500 }, perdD: { arquero: 500 }, liq: 1000, muertosD: 500, luchD: 500, rondas: 2, fuerza: 1e6, defensa: 9e5, botin: {}, fecha: l - 60000, llega: l,
+            registro: [{ r: 0, a: 1000, d: 500 }, { r: 1, a: 950, d: 200 }, { r: 2, a: 900, d: 0 }], bonA: { a: 21143, v: 20149, fa: 61, fv: 79 }, bonD: { a: 7282, v: 3518, fa: 18, fv: 36 }, heroeD: 'Sir Sol', informe: { heroes: { A: null, D: { nombre: 'Sir Sol', nivel: 150, set: 0 } } } });
+          await new Promise(function (q) { setTimeout(q, 1500); }); var m = (e.buzon || []).filter(function (x) { return x.cat === 'guerras'; })[0], d = document.createElement('div'); d.innerHTML = m.cuerpo;
+          var t = d.textContent; return { cab: t.indexOf('Sir cb_c + Sir cb_d') >= 0, otro: t.indexOf('Sir cb_a') >= 0, sin: /Sin héroe|no llevaba/.test(t.split('Quién dirige la defensa')[0]), foto: d.querySelectorAll('.bk2-hfoto img').length, id: m.id }; }""")
+        print(json.dumps(f))
+        if not f['cab'] or f['otro'] or f['sin'] or f['foto'] < 2: fallos.append('el informe no dice bien quién dirigió el ataque')
+        await pg.evaluate("(id) => { document.querySelectorAll('#recompensas,#tkt,.tkt-carta').forEach(function (x) { x.remove(); }); var st = document.createElement('style'); st.textContent = '#cofre-bienvenida,#nivel-nuevo,#recompensas,#cal-ventana,#tkt,.tkt-carta{display:none!important}'; document.head.appendChild(st); __juego.abrirCorreoPrueba(id); }", f['id']); await pg.wait_for_timeout(900)
+        c = await pg.evaluate("() => { var b = [].slice.call(document.querySelectorAll('.co-inf-bots button')); return b.map(function (x) { return Math.round(x.getBoundingClientRect().right); }).concat(innerWidth); }"); print(c)
+        if len(c) != 4 or max(c[:3]) > c[3] - 8: fallos.append('los botones del informe se salen de la pantalla')
+        await pg.evaluate("() => { var l = document.querySelector('.bk2-l2'); if (l) l.click(); var h = document.querySelector('.bk2-heroe'); if (h) h.scrollIntoView({ block: 'center' }); }"); await pg.wait_for_timeout(500); await pg.screenshot(path='/tmp/marcha/inf1.png')
+        await pg.evaluate("() => document.querySelector('.co-inf-bots').scrollIntoView({ block: 'center' })"); await pg.wait_for_timeout(400); await pg.screenshot(path='/tmp/marcha/inf2.png')
         if any(not q['lleva'] or q['lleva']['heroe'] != 'cb_c' or q['lleva']['extra'] != ['cb_d'] or q['lleva']['h2'] != ['sol'] for q in v): fallos.append('la vuelta no apunta qué caballeros y héroes regresan') # v14.58
         if v[0]['xp'] or v[1]['xp']: fallos.append('atacar a un jugador sigue dando EXP de jugador')
         if not (v[0]['kp'] > 0 and v[1]['kp'] > 0): fallos.append('faltan los puntos de liquidación')
