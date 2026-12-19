@@ -32,6 +32,7 @@ jobs:
           if [ "$QUE" = "ejercito" ]; then node pruebas/ver-ejercito.js "$NOMBRE"; exit 0; fi
           if [ "$QUE" = "torneo" ]; then node pruebas/ver-torneo.js "$NOMBRE"; exit 0; fi
           if [ "$QUE" = "corregir-torneo" ]; then node pruebas/corregir-torneo.js "$NOMBRE" "$HACER" "$CUANDO"; exit 0; fi
+          if [ "$QUE" = "liq" ]; then node pruebas/quitar-liq.js "$NOMBRE" "$HACER"; exit $?; fi
           if [ "$QUE" = "cuentas" ]; then node pruebas/ver-cuentas.js; exit 0; fi
           if [ "$QUE" = "heroes2" ]; then node pruebas/ver-heroes2.js; gcloud auth activate-service-account --key-file="$RUNNER_TEMP/clave.json" --quiet; echo "== Últimos errores de heroesV2 =="; gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="heroesv2" AND severity>=WARNING' --project tiny-kingdom-pegao --limit 15 --format="value(timestamp,textPayload)" 2>&1 | cut -c1-300 || true; exit 0; fi
           if [ "$QUE" = "probar-ia" ]; then node pruebas/probar-ia.js; exit 0; fi
