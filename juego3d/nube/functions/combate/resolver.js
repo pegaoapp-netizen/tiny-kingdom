@@ -203,6 +203,7 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     if (h2 && (h2.hA.length || h2.hD.length)) { const expH = H2.despuesDeBatalla(t, h2, a, r.res, ahora, valorEj); r.res.heroes2 = H2.informe(h2, expH); }
     const cDef = r.res.cambiosDefensa; delete r.res.cambiosDefensa;
     t.update(ref, r.res);
+    CAB.despuesDeBatalla(t, db, cb, a, ahora); /* el caballero que ya peleó vuelve a contar en su defensa */
     /* fase 2: el libro de confianza se entera de la batalla: bajas (las que no van a la enfermería) y botín */
     function bajas(L, perd) { if (!L || !SEG.tieneLibro2(L)) return; Object.keys(perd || {}).forEach(function (k) { const q = Math.floor((+perd[k] || 0) * SEG.PASA_HERIDOS); L.ej[k] = Math.max(0, (L.ej[k] || 0) - q); if (L.lis) L.lis[k] = Math.max(0, (L.lis[k] || 0) - q); }); }
     bajas(LA, r.res.perdA); bajas(LD, r.res.perdD);

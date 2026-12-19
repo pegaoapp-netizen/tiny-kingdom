@@ -73,6 +73,9 @@ function estadoDe(f) {
   return { caballeros: cabs, heroes: heroes, eqItems: eq };
 }
 function fueraEnMarcha(f, ahora) { const o = {}; Object.keys(f.marchas || {}).forEach(function (k) { const m = f.marchas[k]; if (m.vuelve > ahora) [m.l].concat(m.x || []).forEach(function (x) { if (x) o[x] = 1; }); }); return o; }
+/* para DEFENDER: el caballero solo falta mientras va de camino. En cuanto pelea ya cuenta en casa, igual que sus tropas, los héroes estrategas y lo que
+   enseña el teléfono. Antes faltaba 30 min fijos tras cada ataque (MARCHA_VUELTA) y la ciudad se quedaba sin su armadura. «peleo» lo pone el juez (por si la marcha se aceleró). */
+function fueraAlDefender(f, ahora) { const o = {}; Object.keys(f.marchas || {}).forEach(function (k) { const m = f.marchas[k]; if (!m.peleo && m.llega > ahora) [m.l].concat(m.x || []).forEach(function (x) { if (x) o[x] = 1; }); }); return o; }
 function r1(v) { return Math.round(v * 10) / 10; }
 /* los bonos de una marcha: el líder entero, el 1.er comandante la mitad y el 2.º un cuarto (como js/juego.js) */
 function bonosMarcha(K, l, x) {
@@ -87,7 +90,7 @@ function mejorPosible(K, f) {
   return ids.length ? bonosMarcha(K, ids[0], ids.slice(1, 3)) : null;
 }
 function bonosDefensa(K, f, ahora) {
-  const fuera = fueraEnMarcha(f, ahora), d = f.def || {}, h = d.hd && !fuera[d.hd] ? d.hd : null, cd = d.cd && !fuera[d.cd] ? d.cd : null; if (!h && !cd) return null;
+  const fuera = fueraAlDefender(f, ahora), d = f.def || {}, h = d.hd && !fuera[d.hd] ? d.hd : null, cd = d.cd && !fuera[d.cd] ? d.cd : null; if (!h && !cd) return null;
   const m = h ? K.sumarComandantes(K.multiplicadoresHeroe(h, 'def'), (d.hx || []).filter(function (x) { return !fuera[x]; }), 'def') : K.multiplicadoresHeroe(null, 'def');
   if (cd) { const mx = K.multiplicadoresHeroe(cd, 'def'); m.atk += mx.atk; m.vida += mx.vida; m.foeAtk += mx.foeAtk; m.foeVida += mx.foeVida; m.combate = Math.max(m.combate, mx.combate); m.set = Math.max(m.set || 0, mx.set || 0); }
   return { n: ent((f.h || {})[h] || (f.k[cd] ? f.k[cd].nv + 2 * f.k[cd].est : 1), 0, 100000), c: Math.round(m.combate), a: r1(m.atk), v: r1(m.vida), fa: r1(m.foeAtk), fv: r1(m.foeVida), s: m.set || 0 };
@@ -136,6 +139,7 @@ async function leerParaBatalla(t, db, a, ahora) {
   else if (obligatorio) { hd = null; fuenteD = 'sin-registro'; }
   return { fA: fA, fD: fD, mhA: mhA, fuenteA: fuenteA, hd: hd, fuenteD: fuenteD };
 }
-/* después de la batalla: la marcha se queda apuntada hasta que vuelven (no pueden salir en otra) */
+/* después de la batalla: la marcha se queda apuntada hasta que vuelven (no pueden salir en otra), pero ya pueden defender */
+function despuesDeBatalla(t, db, cb, a, ahora) { if (cb && cb.fA && (cb.fA.marchas || {})[a.id]) t.update(db.collection(COL).doc(String(a.atacante)), { ['marchas.' + a.id + '.peleo']: ahora }); }
 
-module.exports = { accion: accion, leerParaBatalla: leerParaBatalla, fusionar: fusionar, estadoDe: estadoDe, bonosMarcha: bonosMarcha, bonosDefensa: bonosDefensa, Fallo: Fallo, COL: COL };
+module.exports = { accion: accion, leerParaBatalla: leerParaBatalla, despuesDeBatalla: despuesDeBatalla, fusionar: fusionar, estadoDe: estadoDe, bonosMarcha: bonosMarcha, bonosDefensa: bonosDefensa, Fallo: Fallo, COL: COL };

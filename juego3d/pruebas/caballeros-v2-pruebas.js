@@ -58,6 +58,14 @@ function base() { return BaseFalsa({ config: {}, ataques: {}, aldeas: { B: { def
     var db = base(); db.datos.ataques = { d1aaaa: ataque({ atacante: 'N' }) }; await CAB.accion(db, 'B', Object.assign({ accion: 'sync' }, salon()), AHORA);
     await Juez.resolverEnTransaccion(db, 'd1aaaa', AHORA + 70000, null); var r = db.datos.ataques.d1aaaa;
     assert.strictEqual(r.cabJuez.D, 'servidor'); assert.ok(r.bonD && r.bonD.a < 5000, 'antes publicaba +50.000 %: ' + (r.bonD && r.bonD.a)); });
+  await prueba('defensa: de camino el caballero falta; en cuanto pelea vuelve a contar (también si la marcha se aceleró)', async function () {
+    var db = base(); db.datos.ataques = { v1aaaa: ataque({ atacante: 'B', defensor: 'C', defensorNombre: 'Ceci', llega: AHORA + 600000 }), e1aaaa: ataque({ atacante: 'N', llega: AHORA + 30000 }), e2aaaa: ataque({ atacante: 'N', llega: AHORA + 100000 }) };
+    db.datos.aldeas.C = { defensa: 10, espia: { tropas: { miliciano: 10 } } }; await CAB.accion(db, 'B', Object.assign({ accion: 'sync' }, salon()), AHORA);
+    var lleno = CAB.bonosDefensa(C.crear(CAB.estadoDe(db.datos.caballeros2.B)), db.datos.caballeros2.B, AHORA).a;
+    await CAB.accion(db, 'B', { accion: 'marcha', ataque: 'v1aaaa', l: 'cb_x1' }, AHORA);
+    await Juez.resolverEnTransaccion(db, 'e1aaaa', AHORA + 40000, null); assert.ok(db.datos.ataques.e1aaaa.bonD.a < lleno - 1, 'de camino no defiende');
+    db.datos.ataques.v1aaaa.llega = AHORA + 60000; await Juez.resolverEnTransaccion(db, 'v1aaaa', AHORA + 70000, null); assert.ok(db.datos.ataques.v1aaaa.resuelto);
+    await Juez.resolverEnTransaccion(db, 'e2aaaa', AHORA + 110000, null); assert.strictEqual(db.datos.ataques.e2aaaa.bonD.a, lleno, 'ya peleó: defiende entero'); });
   await prueba('sin registro todo sigue como antes (nadie se queda sin batalla)', async function () {
     var db = base(); db.datos.ataques = { s1aaaa: ataque({ mhA: { a: 100, v: 100 } }) }; await Juez.resolverEnTransaccion(db, 's1aaaa', AHORA + 70000, null);
     var r = db.datos.ataques.s1aaaa; assert.ok(r.resuelto); assert.strictEqual(r.cabJuez.A, 'telefono'); assert.strictEqual(r.bonA.a, 100); });
