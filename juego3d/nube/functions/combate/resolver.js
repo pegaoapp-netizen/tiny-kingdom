@@ -54,6 +54,7 @@ function limpiarTodo(t) { const o = {}; Object.keys(t || {}).slice(0, 40).forEac
 const MARGEN_FICHA = 600000;
 /* heroes-v2: los HÉROES estrategas (ficha heroes2/{uid} del servidor). Sin héroes: null y la batalla es exactamente la de antes. */
 function bonosH2(g) { return g && HD.hayBonos(g) ? { cls: g.cls, muro: g.muro } : null; }
+const TOPE_MARCHA_DESDE = Date.UTC(2026, 11, 20); /* v14.63: las marchas de antes salieron con las reglas viejas */
 function mezclaHabs(g, viejas) { if (!g || !g.habs || !g.habs.length) return viejas; const l = g.habs.filter(function (h) { return HABS.indexOf(h) >= 0; }); (viejas || []).forEach(function (h) { if (l.length < 3 && h) l.push(h); }); return l.slice(0, 3); }
 function decidir(ataque, aldea, formDef, defDoc, ahora, h2) {
   formDef = formDef || {};
@@ -184,12 +185,17 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     let cb = null; try { cb = await CAB.leerParaBatalla(t, db, a, ahora); } catch (e) { cb = null; }
     /* mejora-seguridad fase 2: libro de confianza de los dos (ejército y recursos que el servidor da por buenos) */
     const refSA = db.collection('seguridad').doc(String(a.atacante)), refSD = db.collection('seguridad').doc(String(a.defensor));
-    let LA = null, LD = null, segAplica = false;
-    try { const sx = await Promise.all([t.get(refSA), t.get(refSD)]); LA = sx[0].exists ? Object.assign(SEG.libroNuevo(), sx[0].data()) : null; LD = sx[1].exists ? Object.assign(SEG.libroNuevo(), sx[1].data()) : null; segAplica = (await SEG.leerAjustes(db, ahora)).modo === 'aplicar'; } catch (e) { LA = LD = null; }
+    let LA = null, LD = null, segAplica = false, socios = [];
+    try { const sx = await Promise.all([t.get(refSA), t.get(refSD)]); LA = sx[0].exists ? Object.assign(SEG.libroNuevo(), sx[0].data()) : null; LD = sx[1].exists ? Object.assign(SEG.libroNuevo(), sx[1].data()) : null; const ajS = await SEG.leerAjustes(db, ahora); segAplica = ajS.modo === 'aplicar'; socios = ajS.socios || []; } catch (e) { LA = LD = null; }
     let aJ = a, aldeaJ = aldea, ddfJ = ddf.exists ? ddf.data() : null;
     const cortes = { A: [], D: [] };
     const mH = SEG.margenHeroes(h2 && h2.hA ? h2.hA.length : 0); /* v14.61: las tropas que llevan los héroes unidos no son trampa */
     const cA = SEG.topeTropas(LA, a.tropasA, mH); if (cA && cA.cort.length) { cortes.A = cA.cort; if (segAplica) aJ = Object.assign({}, a, { tropasA: cA.t }); }
+    /* v14.63: tamaño máximo de la marcha (doble del Punto de reunión) + las tropas que llevan los héroes. En «aplicar» se recorta en proporción; en «observar» solo se apunta. Las cuentas del equipo no se vigilan */
+    const topeM = +a.fecha >= TOPE_MARCHA_DESDE && socios.indexOf(String(a.atacante)) < 0 ? SEG.topeMarcha(LA) : null;
+    let pasada = null;
+    if (topeM) { const tot = Object.keys(a.tropasA || {}).reduce(function (n, k) { return n + Math.max(0, Math.floor(+a.tropasA[k] || 0)); }, 0), max = topeM + 18000 * Math.min(3, h2 && h2.hA ? h2.hA.length : 0);
+      if (tot > max) { pasada = [tot, max]; if (segAplica) { const o = {}; Object.keys(aJ.tropasA || {}).forEach(function (k) { const n = Math.min(+aJ.tropasA[k] || 0, Math.floor((+a.tropasA[k] || 0) * max / tot)); if (n > 0) o[k] = n; }); aJ = Object.assign({}, aJ, { tropasA: o }); } } }
     if (LD && SEG.tieneLibro2(LD)) {
       if (ddfJ && ddfJ.disp) { const cD = SEG.topeTropas(LD, ddfJ.disp); if (cD.cort.length) { cortes.D = cD.cort; if (segAplica) ddfJ = Object.assign({}, ddfJ, { disp: cD.t }); } }
       if (aldea && aldea.espia && aldea.espia.tropas) { const cE = SEG.topeTropas(LD, aldea.espia.tropas); if (cE.cort.length) { cortes.D = cortes.D.concat(cE.cort); if (segAplica) aldeaJ = Object.assign({}, aldea, { espia: Object.assign({}, aldea.espia, { tropas: cE.t }) }); } }
@@ -213,6 +219,7 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     if (LD && SEG.tieneLibro2(LD)) Object.keys(bo).forEach(function (k) { const c = SEG.REC_PARTIDA[k]; if (c) { LD.rec[c] = Math.max(0, (LD.rec[c] || 0) - Math.floor(+bo[k] || 0)); if (LD.recAnt) LD.recAnt[c] = Math.max(0, (LD.recAnt[c] || 0) - Math.floor(+bo[k] || 0)); } });
     if (LA) { SEG.sumarCredito(LA, { rec: bo }, 'botín ' + id, ahora); LA.ev = LA.ev || {}; LA.ev.atk = (LA.ev.atk || 0) + 1; } /* fase 4: el ataque cuenta para el torneo */
     if (LA && cortes.A.length) SEG.incidencia(t, db, LA, String(a.atacante), a.atacanteNombre, ahora, 'tropas', 'Atacó con más tropas de las que tiene: ' + cortes.A.slice(0, 5).join(', '), true);
+    if (LA && pasada) SEG.incidencia(t, db, LA, String(a.atacante), a.atacanteNombre, ahora, 'marcha', 'Marcha de ' + pasada[0] + ' tropas (máximo: ' + pasada[1] + '). Puede ser un juego sin actualizar', false);
     if (LD && cortes.D.length) SEG.incidencia(t, db, LD, String(a.defensor), a.defensorNombre, ahora, 'tropas', 'Defendió con más tropas de las que tiene: ' + cortes.D.slice(0, 5).join(', '), true);
     if (LA) t.set(refSA, LA); if (LD) t.set(refSD, LD);
     if (cDef && ddf.exists) t.update(refDF, cDef);

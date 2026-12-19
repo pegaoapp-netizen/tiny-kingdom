@@ -151,6 +151,17 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
     var r = await pelea(7000, true); assert.strictEqual(incid(r.db, 'tropas').length, 0, 'con héroe: 5.000 propias + 2.000 suyas'); assert.ok(!r.at.segTope || !r.at.segTope.A.length);
     r = await pelea(7000, false); assert.ok(incid(r.db, 'tropas').length >= 1, 'sin héroe apuntado, sigue siendo trampa');
     r = await pelea(50000, true); assert.ok(incid(r.db, 'tropas').length >= 1 && r.at.iniA.espadachin <= 7000, 'más de lo que lleva el héroe: se recorta'); });
+  await prueba('v14.63 · máximo de la marcha: el doble del Punto de reunión (+ tropas de héroes); aplicar recorta, observar solo apunta, el equipo no se vigila', async function () {
+    var ED = [{ tipo: 'relevo', nivel: 10 }], MUCHAS = { espadachin: 3e5, arquero: 1e5 }, T1 = Date.UTC(2026, 11, 21); /* tope 200.000 */
+    assert.strictEqual(G.topeMarcha(null), null); assert.strictEqual(G.topeMarcha({ ob: { 0: {} } }), 10000); assert.strictEqual(G.topeMarcha({ ob: { 0: { s0: { tipo: 'relevo', n: 20, o: null } }, 1: { s0: { tipo: 'relevo', n: 30, o: null } } } }), 600000);
+    async function pelea(modo, tro, x) { x = x || {}; var p = { tropas: MUCHAS, edificios: ED };
+      var db = base(modo, Object.assign({ config: { seguridad: { modo: modo }, socios: { uids: x.socios || [] } }, jugadores: { A: { partida: partida(p) }, D: { partida: partida({ tropas: { arquero: 100 } }) } }, ataques: { m1: ataque({ tropasA: tro, fecha: x.fecha || T1 - 60000, llega: T1 - 1000 }) }, aldeas: { D: { espia: { tropas: { arquero: 100 } } }, A: {} } }));
+      await guardar(db, p, T1 - 120000); await Juez.resolverEnTransaccion(db, 'm1', T1, 'A'); var a = db.datos.ataques.m1; return { n: incid(db, 'marcha').length, luchan: a.luchA }; }
+    var r = await pelea('aplicar', { espadachin: 15e4, arquero: 5e4 }); assert.strictEqual(r.n, 0); assert.strictEqual(r.luchan, 2e5, 'justo en el máximo: pelean todas');
+    r = await pelea('aplicar', MUCHAS); assert.strictEqual(r.n, 1); assert.strictEqual(r.luchan, 2e5, 'pasada: se recorta al máximo');
+    r = await pelea('observar', MUCHAS); assert.strictEqual(r.n, 1); assert.strictEqual(r.luchan, 4e5);
+    r = await pelea('aplicar', MUCHAS, { socios: ['A'] }); assert.strictEqual(r.n, 0); assert.strictEqual(r.luchan, 4e5);
+    r = await pelea('aplicar', MUCHAS, { fecha: Date.UTC(2026, 11, 19) }); assert.strictEqual(r.n, 0, 'las que salieron antes del cambio no se tocan'); });
   function conAlianza(db) { db.datos.aldeas = { A: { alianza: 'ROJO' }, B: { alianza: 'ROJO' }, C: { alianza: 'AZUL' } }; return db; }
   function envio(db, rec, opts) { opts = opts || {}; return G.enviar(db, 'A', JUG, { envio: { para: opts.para || 'Bxxxxxxxxxxx', recursos: rec, deNombre: 'Pepe', llega: T0 + 60000 }, op: opts.op || op() }, T0); }
   function basEnvio(modo) { var db = base(modo, { jugadores: { A: { partida: partida({ monedas: 5000 }) } } }); db.datos.aldeas = { A: { alianza: 'ROJO' }, Bxxxxxxxxxxx: { alianza: 'ROJO' }, Cxxxxxxxxxxx: { alianza: 'AZUL' } }; return db; }

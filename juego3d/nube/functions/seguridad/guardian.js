@@ -114,6 +114,8 @@ function iniciarLibro2(L, ant) { L.ej = ejercito(ant || {}); L.rec = recursosDe(
 /* v14.61: los héroes unidos a la marcha llevan tropas suyas (no están en el ejército del jugador): 500 × T² cada uno. «heroes» = cuántos héroes apuntó el servidor en esa marcha */
 const ESC_TIPOS = [['miliciano', 'espadachin', 'guardian', 'caballeria_pesada', 'carro_hierro', 'muro_escudos'], ['arquero', 'ballestero', 'arquero_largo', 'tirador_elite', 'lanzallamas_real', 'trabuco_brasas']];
 function margenHeroes(heroes) { const o = {}, n = Math.max(0, Math.min(3, Math.floor(+heroes || 0))); if (n) ESC_TIPOS.forEach(function (l) { l.forEach(function (k, i) { o[k] = n * 500 * (i + 1) * (i + 1); }); }); return o; }
+/* v14.63: lo más que puede llevar una marcha: el doble de lo que da el Punto de reunión más alto del jugador (igual que maximoMarcha en js/juego.js). null = el servidor aún no conoce sus edificios */
+function topeMarcha(L) { if (!L || !L.ob) return null; let nv = 0; Object.keys(L.ob).forEach(function (c) { Object.keys(L.ob[c] || {}).forEach(function (k) { const x = L.ob[c][k]; if (x && x.tipo === 'relevo') nv = Math.max(nv, +x.n || 0, (x.o && +x.o.nivel) || 0); }); }); return 2 * Math.max(5000, nv * 10000); }
 function topeTropas(L, t, margen) { if (!tieneLibro2(L)) return null; const base = L.lis || L.ej, o = {}, cort = []; Object.keys(t || {}).forEach(function (k) { const n = Math.max(0, Math.floor(+t[k] || 0)), m = Math.min(n, (base[k] || 0) + ((margen || {})[k] || 0)); if (m > 0) o[k] = m; if (m < n) cort.push(k + ' ' + n + '→' + m); }); return { t: o, cort: cort }; }
 
 /* números rotos (NaN, negativos o gigantes) en lo importante */
@@ -454,4 +456,4 @@ async function dueno(db, correo, datos, ahora) {
 }
 
 module.exports = { puesto: puesto, libre: libre, regalo: regalo, compensacion: compensacion, puntos: puntos, donar: donar, poderMaximo: poderMaximo, guardar: guardar, enviar: enviar, sumarCredito: sumarCredito, dueno: dueno, acreditar: acreditar, esDueno: esDueno, Fallo: Fallo, AJUSTES: AJUSTES, ACEL: ACEL, GEMAS_HORA: GEMAS_HORA, PASA_HERIDOS: PASA_HERIDOS, REC_PARTIDA: REC_PARTIDA,
-  leerAjustes: leerAjustes, libroNuevo: libroNuevo, gastar: gastar, topeTropas: topeTropas, margenHeroes: margenHeroes, tieneLibro2: tieneLibro2, incidencia: incidencia, sumar: sumar, _olvidarAjustes: _olvidarAjustes };
+  leerAjustes: leerAjustes, libroNuevo: libroNuevo, gastar: gastar, topeTropas: topeTropas, margenHeroes: margenHeroes, topeMarcha: topeMarcha, tieneLibro2: tieneLibro2, incidencia: incidencia, sumar: sumar, _olvidarAjustes: _olvidarAjustes };

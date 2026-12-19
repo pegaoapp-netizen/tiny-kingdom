@@ -11420,11 +11420,15 @@
   // v7.18: como los juegos clásicos de castillos: el Punto de reunión manda. 10.000 tropas por nivel + 250 por nivel del héroe + 1.000 por pieza de su juego;
   // la Ampliación de marcha suma un 25 %. Sin Punto de reunión, 5.000. Marchas a la vez: una por nivel del Punto de reunión (máximo 12).
   function nivelRelevo() { return nivelMayor('relevo') || 0; }
+  /* v14.63 (dueño: «la mejor opción y lo más justo»): MÁXIMO DE TROPAS POR MARCHA = el doble de lo que da tu Punto de reunión. Caballero, comandantes, armaduras,
+     investigación, alianza y potenciador suman hasta ahí y no más (antes crecían sin fin con cada caballero nuevo). Las tropas que llevan los héroes van aparte. El servidor comprueba lo mismo (topeMarcha en guardian.js) */
+  var VECES_MARCHA = 2;
+  function maximoMarcha() { return VECES_MARCHA * Math.max(5000, nivelRelevo() * 10000); }
   function tamanoMarcha(heroe) {
     var h = heroe === undefined ? liderActual() : heroe, base = Math.max(5000, nivelRelevo() * 10000);
     if (liderOk(h)) base += nivelHeroe(h) * 250 + 1000 * piezasDe(h).filter(function (p) { return p.s && p.s === setDe(h); }).length;
     var mh = liderOk(h) ? multiplicadoresHeroe(h).marcha : 0;
-    return Math.floor(base * (buffActivo('capMarcha') ? 1.25 : 1) * (1 + bonoTalento('marcha')) * (1 + mh / 100) * (1 + 0.03 * bonifAl('marcha'))); // v7.84: set del dragón
+    return Math.min(maximoMarcha(), Math.floor(base * (buffActivo('capMarcha') ? 1.25 : 1) * (1 + bonoTalento('marcha')) * (1 + mh / 100) * (1 + 0.03 * bonifAl('marcha')))); // v7.84: set del dragón
   }
   function maxMarchas() { return estado.dueno ? 12 : 10; } /* v8.55 (dueño del juego): 10 marchas seguidas para todos */ // v8.13: los dueños, todo a full
   /* v8.53: por qué no te deja marchar, con el detalle de qué ocupa cada marcha */
@@ -11476,7 +11480,9 @@
     (f0.extra || []).forEach(function (h) { if (h && liderOk(h) && !cabNoSale(h) && h !== sel.heroe && sel.extra.indexOf(h) < 0 && sel.extra.length < 2) sel.extra.push(h); });
     var eligiendo = null;
     function extrasValidos() { var fuera = fueraMarcha(); return sel.extra.filter(function (h) { return h && liderOk(h) && !cabConCargo(h) && h !== sel.heroe && !fuera[h]; }); }
-    function capMarcha() { var c = tamanoMarcha(sel.heroe), b0 = tamanoMarcha(null); extrasValidos().forEach(function (h) { c += Math.max(0, Math.round((tamanoMarcha(h) - b0) * 0.5)); }); return c; }
+    function capMarcha() { var c = tamanoMarcha(sel.heroe), b0 = tamanoMarcha(null); extrasValidos().forEach(function (h) { c += Math.max(0, Math.round((tamanoMarcha(h) - b0) * 0.5)); }); return Math.min(maximoMarcha(), c); }
+    /* v14.63: si lo elegido (una formación vieja, un caballero que cambias, un potenciador que acaba) pasa del tope, se baja en proporción en vez de no dejarte marchar */
+    function ajustarAlTope() { var t = total(), c = capMarcha(); if (t <= c || !t) return; Object.keys(sel.tropas).forEach(function (k) { sel.tropas[k] = Math.floor((sel.tropas[k] || 0) * c / t); }); consejoTemporal('👥 ' + L('Tropas ajustadas al máximo de la marcha: ', 'Troops adjusted to the march limit: ') + formatoNumero(c)); }
     tiposDisponibles().forEach(function (k) { var n = (f0.tropas || {})[k]; if (n) sel.tropas[k] = Math.min(n, cuentaTipo(k)); });
     var vista = 'unica', d = document.createElement('div'); d.id = 'marcha'; // v7.18: una sola ventana, como los juegos clásicos de castillos 2012
     document.body.appendChild(d);
@@ -11500,6 +11506,7 @@
     }
     function usarPotenciador(k) {
       var o = OBJETOS[k]; if (!o) return;
+      if (o.efecto === 'capMarcha' && capMarcha() >= maximoMarcha()) { consejoTemporal('👥 ' + L('Ya estás en el máximo de la marcha: no hace falta gastarlo. Sube el Punto de reunión para mandar más.', 'You are already at the march maximum: no need to use it. Upgrade the Rally point to send more.')); sonar('error'); return; } /* v14.63 */
       var n = (estado.mochila || {})[k] || 0;
       if (!n && !estado.dueno) { var it = TIENDA.filter(function (x) { return x.id === k; })[0]; consejoTemporal(o.icono + ' ' + L('No tienes ', 'You have no ') + N(k) + (it ? L('. Cómpralo en la Tienda › Combate (', '. Buy it in the Shop › Combat (') + it.gemas + ' 💎).' : '.')); sonar('error'); return; }
       var b = buffs(), e = o.efecto; b[e] = Math.max(Date.now(), b[e] || 0) + o.horas * 3600000;
@@ -11523,7 +11530,7 @@
         htmlPotenciadores() + (window.TkForm ? TkForm.htmlMarcha(estado.formAtq) : '') + /* v10.26: formación de ataque */
         '';
       var am = totalMarchando();
-      h += '<p class="nota mc1-info">🚩 ' + L('Punto de reunión nv ', 'Rally point lv ') + nivelRelevo() + ' · ' + L('marchas: ', 'marches: ') + am + ' / ' + maxMarchas() + (buffActivo('capMarcha') ? ' · 🚩 +25 %' : '') + '</p>';
+      h += '<p class="nota mc1-info">🚩 ' + L('Punto de reunión nv ', 'Rally point lv ') + nivelRelevo() + ' · ' + L('marchas: ', 'marches: ') + am + ' / ' + maxMarchas() + (buffActivo('capMarcha') ? ' · 🚩 +25 %' : '') + '<br>👥 ' + L('Máximo por marcha: ', 'March maximum: ') + '<b>' + formatoNumero(maximoMarcha()) + '</b> ' + L('(el doble de lo que da tu Punto de reunión; súbelo para mandar más)', '(double what your Rally point gives; upgrade it to send more)') + '</p>';
       return h + '<p id="mc-aviso" class="mc-rojo"></p><div class="mc-botones"><button class="comprar azul" data-mc="guardar">💾 ' + L('Guardar formación', 'Save formation') + '</button><button class="comprar naranja" data-mc="marchar"' + (tt <= 0 ? ' disabled' : '') + '>⚔️ ' + L('Marchar', 'March') + '</button></div>';
     }
     /* v14.35 (dueño): los 3 huecos de héroe a la vista; al tocarlos se abre «Escoger tropas», donde se unen o abandonan */
@@ -11573,7 +11580,7 @@
       var hay = false;
       Object.keys(sel.tropas).forEach(function (k) { var n = sel.tropas[k]; if (!n) return; hay = true; h += '<div class="mc-tr"><div class="mc-foto chica">' + fotoHTML(k, TROPAS[k].icono) + '</div><b>' + N(k) + '</b><span class="mc-n">' + formatoNumero(n) + '</span></div>'; });
       if (!hay) h += '<p class="nota">' + L('No elegiste tropas. Toca Editar.', 'No troops chosen. Tap Edit.') + '</p>';
-      h += '</div><div class="mc-info"><span>⏱ ' + L('Tiempo de marcha: ', 'March time: ') + '<b>' + fmtTiempo(viaje) + '</b></span><span>👥 ' + formatoNumero(tt) + ' / ' + corto(tamanoMarcha()) + '</span></div>' +
+      h += '</div><div class="mc-info"><span>⏱ ' + L('Tiempo de marcha: ', 'March time: ') + '<b>' + fmtTiempo(viaje) + '</b></span><span>👥 ' + formatoNumero(tt) + ' / ' + corto(capMarcha()) + '</span></div>' +
         '<div class="fc-vs"><div><small>' + L('Tu poder', 'Your power') + '</small><b>' + formatoNumero(f) + '</b></div><span>VS</span><div><small>' + L('Su defensa', 'Their defense') + '</small><b>' + formatoNumero(Math.round(dd / 100) * 100) + '</b></div></div>' +
         '<p class="fc-aviso">' + (tt <= 0 ? L('Elige al menos una tropa.', 'Choose at least one troop.') : p > 1.3 ? T('at_facil') : p > 0.85 ? T('at_parejo') : T('at_dificil')) + '</p>';
       var otra = marchas.filter(function (m) { return !m.resuelto && m.llega > Date.now(); })[0];
@@ -11582,7 +11589,7 @@
       return h;
     }
     function htmlEscoger() {
-      var tipos = tiposDisponibles(), tt = total(), cap = tamanoMarcha();
+      var tipos = tiposDisponibles(), tt = total(), cap = capMarcha();
       var h = '<div class="mc-cab"><b>' + L('Escoger tropas', 'Choose troops') + '</b><small>' + L('Mueve la barra o escribe el número', 'Move the bar or type the number') + '</small><button class="mc-x" data-mc="volver">◀</button></div><div class="mc-lista">';
       if (!tipos.length) h += '<p class="nota">' + T('at_sin_tropas') + '</p>';
       tipos.forEach(function (k) {
@@ -11652,7 +11659,7 @@
     function pintar() {
       setTimeout(function () { d.querySelectorAll('[data-carro]').forEach(function (inp) { inp.addEventListener('input', function () { var t = inp.getAttribute('data-carro'), mx = +inp.max || 0, n = Math.max(0, Math.min(mx, Math.floor(+inp.value || 0))); estado.carrosAtaque = estado.carrosAtaque || {}; estado.carrosAtaque[t] = n; d.querySelectorAll('[data-carro="' + t + '"]').forEach(function (o) { if (o !== inp) o.value = n; }); var cg = $('mc-carga'); if (cg) cg.innerHTML = '📦 ' + L('Las carretas cargan el botín: te puedes llevar hasta ', 'Carts carry the loot: you can take up to ') + '<b>' + formatoNumero(capCarros(carrosElegidos())) + '</b>'; }); }); }, 0); /* v8.67 */
       setTimeout(function () { d.querySelectorAll('.mc-carro').forEach(function (inp) { inp.addEventListener('input', function () { estado.carrosAtaque = estado.carrosAtaque || {}; estado.carrosAtaque[inp.dataset.t] = Math.max(0, Math.min(+inp.max || 0, Math.floor(+inp.value || 0))); var cg = $('mc-carga'); if (cg) cg.innerHTML = '📦 ' + L('Te puedes llevar hasta ', 'You can take up to ') + '<b>' + formatoNumero(capCarros(carrosElegidos())) + '</b>'; }); inp.addEventListener('change', function () { inp.value = (estado.carrosAtaque || {})[inp.dataset.t] || 0; }); }); }, 0); /* v8.66 */
-      d.innerHTML = '<div class="mc-caja">' + (vista === 'unica' ? htmlUnica() : vista === 'tropas2' ? htmlTropas2() : vista === 'heroes' ? htmlHeroes() : htmlPasos() + (vista === 'objetivo' ? htmlObjetivo() : vista === 'favoritos' ? htmlFavoritos() : vista === 'recursos' ? htmlRecursos() : vista === 'escoger' ? htmlEscoger() : vista === 'heroes' ? htmlHeroes() : htmlMarcha())) + '</div>';
+      ajustarAlTope(); d.innerHTML = '<div class="mc-caja">' + (vista === 'unica' ? htmlUnica() : vista === 'tropas2' ? htmlTropas2() : vista === 'heroes' ? htmlHeroes() : htmlPasos() + (vista === 'objetivo' ? htmlObjetivo() : vista === 'favoritos' ? htmlFavoritos() : vista === 'recursos' ? htmlRecursos() : vista === 'escoger' ? htmlEscoger() : vista === 'heroes' ? htmlHeroes() : htmlMarcha())) + '</div>';
       var hs = d.querySelector('#mc-heroe'); if (hs) hs.addEventListener('change', function () { sel.heroe = this.value || null; pintar(); });
       if (vista === 'escoger' || vista === 'unica' || vista === 'tropas2') {
         d.querySelectorAll('[data-k]').forEach(function (inp) {
