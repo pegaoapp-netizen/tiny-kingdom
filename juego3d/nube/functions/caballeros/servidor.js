@@ -93,7 +93,8 @@ function bonosDefensa(K, f, ahora) {
   const fuera = fueraAlDefender(f, ahora), d = f.def || {}, h = d.hd && !fuera[d.hd] ? d.hd : null, cd = d.cd && !fuera[d.cd] ? d.cd : null; if (!h && !cd) return null;
   const m = h ? K.sumarComandantes(K.multiplicadoresHeroe(h, 'def'), (d.hx || []).filter(function (x) { return !fuera[x]; }), 'def') : K.multiplicadoresHeroe(null, 'def');
   if (cd) { const mx = K.multiplicadoresHeroe(cd, 'def'); m.atk += mx.atk; m.vida += mx.vida; m.foeAtk += mx.foeAtk; m.foeVida += mx.foeVida; m.combate = Math.max(m.combate, mx.combate); m.set = Math.max(m.set || 0, mx.set || 0); }
-  return { n: ent((f.h || {})[h] || (f.k[cd] ? f.k[cd].nv + 2 * f.k[cd].est : 1), 0, 100000), c: Math.round(m.combate), a: r1(m.atk), v: r1(m.vida), fa: r1(m.foeAtk), fv: r1(m.foeVida), s: m.set || 0 };
+  const kc = cd ? f.k[cd] : null; /* v14.68: en el informe sale el caballero Comandante, que es quien pone casi toda la fuerza */
+  return { ...(kc && kc.nom ? { h: kc.nom.slice(0, 30) } : {}), n: ent(kc ? kc.nv + 2 * kc.est : (f.h || {})[h] || 1, 0, 100000), c: Math.round(m.combate), a: r1(m.atk), v: r1(m.vida), fa: r1(m.foeAtk), fv: r1(m.foeVida), s: m.set || 0 };
 }
 
 /* acciones del teléfono */
@@ -113,6 +114,11 @@ async function accion(db, uid, datos, ahora) {
     }
     if (!prev) no('Tu Salón todavía no está registrado en el servidor.');
     const f = prev; if (!f.marchas) f.marchas = {};
+    if (q === 'defensa') { /* v14.68: cambió quién defiende: se guarda al momento, sin esperar al envío del Salón entero. Solo vale con caballeros y héroes que el servidor ya conoce */
+      const df = datos.def || {}, hN = f.h || {}, cd = df.cd ? String(df.cd) : null, hd = df.hd ? String(df.hd) : null;
+      if ((cd && !(f.k || {})[cd]) || (hd && !hN[hd])) return { ok: true, falta: true };
+      f.def = { hd: hd, hx: (Array.isArray(df.hx) ? df.hx : []).map(String).filter(function (x) { return hN[x] && x !== hd; }).slice(0, 2), cd: cd }; t.update(ref, { def: f.def }); return { ok: true };
+    }
     if (q === 'marcha') {
       if (!ataque || ataque.atacante !== uid || ataque.resuelto || ataque.cancelado || !(+ataque.llega > ahora)) no('Esa marcha no es tuya o ya llegó.');
       if (f.marchas[idA]) return { ok: true };
@@ -126,12 +132,20 @@ async function accion(db, uid, datos, ahora) {
 }
 
 /* ===== PARA EL JUEZ (combate/resolver.js), dentro de su transacción ===== */
+/* v14.68: si la marcha llegó antes de que el teléfono avisara, los caballeros salen del propio ataque: tienen que ser suyos y no ir de camino en otra */
+function delAtaque(f, a, ahora) {
+  const q = a.marcha; if (!q || typeof q.l !== 'string' || !(f.k || {})[q.l]) return null;
+  const fuera = fueraAlDefender(f, Math.min(+a.fecha || ahora, ahora)), x = (Array.isArray(q.x) ? q.x : []).map(String).filter(function (y, i, l) { return y && y !== q.l && l.indexOf(y) === i; }).slice(0, 2);
+  if ([q.l].concat(x).some(function (y) { return !f.k[y] || fuera[y]; })) return null;
+  return { l: q.l, x: x, llega: +a.llega, vuelve: +a.llega + MARCHA_VUELTA };
+}
 async function leerParaBatalla(t, db, a, ahora) {
   const [dA, dD, dc] = await Promise.all([t.get(db.collection(COL).doc(String(a.atacante))), t.get(db.collection(COL).doc(String(a.defensor))), t.get(db.collection('config').doc('heroes2'))]);
   const fA = dA.exists ? dA.data() : null, fD = dD.exists ? dD.data() : null, obligatorio = !!(dc.exists && dc.data().cabObligatorio);
   let mhA, fuenteA = 'telefono', hd, fuenteD = 'telefono';
   if (fA) { const K = C.crear(estadoDe(fA)), m = (fA.marchas || {})[a.id];
     if (m) { mhA = bonosMarcha(K, m.l, m.x); fuenteA = 'servidor'; }
+    else if (delAtaque(fA, a, ahora)) { const q = delAtaque(fA, a, ahora); mhA = bonosMarcha(K, q.l, q.x); fuenteA = 'servidor'; fA.marchas = fA.marchas || {}; fA.marchas[a.id] = q; fA._nueva = a.id; }
     else if (a.mhA) { const tope = mejorPosible(K, fA) || { a: 0, v: 0, fa: 0, fv: 0, c: 0, as: 0, mu: 0, he: 0 }; mhA = {}; Object.keys(tope).forEach(function (k) { mhA[k] = Math.min(+a.mhA[k] || 0, tope[k]); }); fuenteA = 'tope-servidor'; }
     else { mhA = null; fuenteA = 'sin-caballero'; } }
   else if (obligatorio) { mhA = null; fuenteA = 'sin-registro'; }
@@ -140,6 +154,7 @@ async function leerParaBatalla(t, db, a, ahora) {
   return { fA: fA, fD: fD, mhA: mhA, fuenteA: fuenteA, hd: hd, fuenteD: fuenteD };
 }
 /* después de la batalla: la marcha se queda apuntada hasta que vuelven (no pueden salir en otra), pero ya pueden defender */
-function despuesDeBatalla(t, db, cb, a, ahora) { if (cb && cb.fA && (cb.fA.marchas || {})[a.id]) t.update(db.collection(COL).doc(String(a.atacante)), { ['marchas.' + a.id + '.peleo']: ahora }); }
+function despuesDeBatalla(t, db, cb, a, ahora) { if (cb && cb.fA && cb.fA._nueva === a.id) { t.update(db.collection(COL).doc(String(a.atacante)), { ['marchas.' + a.id]: Object.assign({ peleo: ahora }, cb.fA.marchas[a.id]) }); return; } /* v14.68 */
+  if (cb && cb.fA && (cb.fA.marchas || {})[a.id]) t.update(db.collection(COL).doc(String(a.atacante)), { ['marchas.' + a.id + '.peleo']: ahora }); }
 
 module.exports = { accion: accion, leerParaBatalla: leerParaBatalla, despuesDeBatalla: despuesDeBatalla, fusionar: fusionar, estadoDe: estadoDe, bonosMarcha: bonosMarcha, bonosDefensa: bonosDefensa, Fallo: Fallo, COL: COL };

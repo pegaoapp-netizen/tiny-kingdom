@@ -213,6 +213,10 @@ async function leerParaBatalla(t, db, a, ahora) {
   const usa = function (uid, f) { return cfg.activo || cfg.probadores.indexOf(String(uid)) >= 0 || !!(f && f.pr); };
   const fA = dA.exists ? dA.data() : null, fD = dD.exists ? dD.data() : null;
   let gA = null, gD = null, hA = [], hD = [];
+  /* v14.68: si la marcha llegó antes de que el teléfono avisara (acelerada: 5 s), los héroes salen del propio ataque, con las mismas condiciones que «marchar» */
+  if (fA && usa(a.atacante, fA) && a.marcha && !((fA.marchas || {})[a.id])) { const sale = Math.min(+a.fecha || ahora, ahora), v = villaDe(a.marcha.v), pro = cfg.probadores.indexOf(String(a.atacante)) >= 0 || !!fA.pr;
+    const hs = ids(a.marcha.h, cfg.A.maxAtaque).filter(function (x) { return fA.h && fA.h[x] && lanzado(cfg, x, pro) && ((fA.ciu || {})[v] || []).indexOf(x) >= 0 && !ocupado(fA, x, sale); });
+    if (hs.length) { if (!fA.marchas) fA.marchas = {}; if (!fA.oc) fA.oc = {}; fA.marchas[a.id] = { h: hs, llega: +a.llega, t: sale }; hist(fA, ahora, 'marcha', hs.join(',') + ' → ' + String(a.defensorNombre || '').slice(0, 30)); } }
   if (fA && usa(a.atacante, fA) && fA.marchas && fA.marchas[a.id]) { hA = fA.marchas[a.id].h.filter(function (x) { return fA.h && fA.h[x]; }); if (hA.length) gA = D.bonosGrupo(lista(fA, hA), 'A', cfg.A); }
   if (fD && usa(a.defensor, fD)) { hD = ((fD.def || {})['0'] || []).filter(function (x) { return fD.h && fD.h[x] && !fuera(fD, x, ahora); }); if (hD.length) gD = D.bonosGrupo(lista(fD, hD), 'D', cfg.A); }
   return { cfg: cfg, rA: rA, rD: rD, fA: fA, fD: fD, gA: gA, gD: gD, hA: hA, hD: hD };

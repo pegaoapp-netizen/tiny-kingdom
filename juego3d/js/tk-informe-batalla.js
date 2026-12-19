@@ -352,7 +352,7 @@
     function ficha(lado, B, m, extra) {
       var e = extra || {}, nom = e.nombre || B.heroe || (H && H.nombreHeroe ? H.nombreHeroe(e.id) : ''), foto = H && H.fotoHeroe ? H.fotoHeroe(e.id, nom) : '';
       if (!nom && !e.id && m && ((+m.a || 0) > 0 || (+m.v || 0) > 0)) { nom = L('Caballero (su nombre no se sabe)', 'Knight (name unknown)'); foto = '🛡️'; } /* v14.64: si dio bonos, alguien iba: no es «Sin héroe» */
-      if (!nom && !e.id) return '<div class="bk2-heroe"><div class="bk2-hfoto">🚫</div><div><b>' + L('Sin caballero', 'No knight') + '</b><p class="bk-nota">' + (lado === 'A' ? L('El atacante no llevaba caballero.', 'The attacker had no knight.') : L('El defensor no tenía caballero ni héroe en defensa.', 'The defender had no defending knight or hero.')) + '</p></div></div>';
+      if (!nom && !e.id) return '<div class="bk2-heroe"><div class="bk2-hfoto">🚫</div><div><b>' + L('Sin caballero', 'No knight') + '</b><p class="bk-nota">' + (lado === 'A' ? L('El atacante no llevaba caballero.', 'The attacker had no knight.') : L('El defensor no tenía ningún caballero Comandante defendiendo la ciudad.', 'The defender had no Commander knight defending the city.')) + '</p></div></div>';
       return '<div class="bk2-heroe"><div class="bk2-hfoto">' + (foto || '🦸') + '</div><div class="bk2-hd"><b>' + esc(nom || '?') + '</b><dl>' +
         '<dt>⭐ ' + L('Nivel', 'Level') + '</dt><dd>' + (e.nivel ? num(e.nivel) : nada) + '</dd>' +
         '<dt>⚔️ ' + L('Ataque', 'Attack') + '</dt><dd>' + (m ? '+' + num(m.a) + ' %' : nada) + '</dd><dt>❤️ ' + L('Vida', 'Health') + '</dt><dd>' + (m ? '+' + num(m.v) + ' %' : nada) + '</dd>' +

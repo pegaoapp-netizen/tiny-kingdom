@@ -46,6 +46,12 @@ function ataque(extra) { return Object.assign({ atacante: 'A', atacanteNombre: '
     pon({ nivel: 40, estrellas: 5, guias: 9, bajado: AHORA }); assert.strictEqual(await ve(), 40, 'con bajado queda en 40'); assert.ok(db.datos.heroes2.A.hist.some(function (x) { return x.tipo === 'bajada' && x.txt === 'sol 60 → 40'; }));
     db.datos.heroes2.A.h.sol.nv = 45; assert.strictEqual(await ve(), 45, 'la misma bajada no se aplica dos veces');
     pon({ nivel: 50, estrellas: 5, guias: 9, bajado: AHORA + 5 }); assert.strictEqual(await ve(), 50, 'una bajada nunca sube... pero el nivel del juego sí sube como siempre'); });
+  await prueba('v14.68: una marcha que llega sin aviso lleva los héroes que dice el ataque, si están en la Fortaleza y libres', async function () {
+    var db = base({ ataques: { r1aaaa: ataque({ marcha: { h: ['sol', 'brisa', 'trueno', 'zz'], v: 0 } }), r2aaaa: ataque({ fecha: AHORA + 70500, marcha: { h: ['sol'], v: 0 }, llega: AHORA + 71000 }) }, aldeas: { B: { defensa: 1e6, espia: { tropas: { espadachin: 50000 } } } } });
+    await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA); await H2.accion(db, 'A', 'a@x', { accion: 'asignar', villa: 0, heroes: ['sol'] }, AHORA);
+    await Juez.resolverEnTransaccion(db, 'r1aaaa', AHORA + 70000, null); var r = db.datos.ataques.r1aaaa, f = db.datos.heroes2.A;
+    assert.deepStrictEqual(r.heroes2.A.heroes.map(function (h) { return h.id; }), ['sol'], 'brisa no está en la Fortaleza; trueno no está lanzado'); assert.ok(r.heroes2.exp.A.sol.exp > 0); assert.strictEqual(f.oc.sol.q, 'rec'); assert.ok(!f.marchas.r1aaaa);
+    await Juez.resolverEnTransaccion(db, 'r2aaaa', AHORA + 72000, null); assert.ok(!db.datos.ataques.r2aaaa.heroes2 || !db.datos.ataques.r2aaaa.heroes2.A, 'descansando: no va'); });
   await prueba('socios (probadores): usan todos los héroes que tienen aunque no estén lanzados; un jugador normal, solo los lanzados', async function () {
     var db = base(); db.datos.jugadores.P = { partida: partida({ sol: 50, trueno: 50, fenix: 50, roble: 40 }) };
     var vp = await H2.accion(db, 'P', 'p@x', { accion: 'estado' }, AHORA), va = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA);

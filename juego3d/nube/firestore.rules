@@ -262,7 +262,8 @@ service cloud.firestore {
           || esCanciller(resource.data.get('alD', '')) || esCanciller(resource.data.get('alA', ''))
           || esMiembroAl(resource.data.get('alD', '')) || esMiembroAl(resource.data.get('alA', ''))); // v7.99: Muro › Informes
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['atacante', 'atacanteNombre', 'defensor', 'defensorNombre', 'gano', 'botin', 'fuerza', 'defensa', 'fecha', 'visto', 'llega', 'resuelto', 'cobrado', 'heroeA', 'mhA', 'bajas', 'alA', 'alD', 'dia', 'tropasA', 'esc', 'formA', 'habA', 'habsA', 'heroesA', 'retA'])
+        && request.resource.data.keys().hasOnly(['atacante', 'atacanteNombre', 'defensor', 'defensorNombre', 'gano', 'botin', 'fuerza', 'defensa', 'fecha', 'visto', 'llega', 'resuelto', 'cobrado', 'heroeA', 'mhA', 'bajas', 'alA', 'alD', 'dia', 'tropasA', 'esc', 'formA', 'habA', 'habsA', 'heroesA', 'retA', 'marcha'])
+        && (!('marcha' in request.resource.data) || (request.resource.data.marcha is map && request.resource.data.marcha.keys().hasOnly(['l', 'x', 'h', 'v']) && request.resource.data.marcha.get('x', []) is list && request.resource.data.marcha.get('x', []).size() <= 2 && request.resource.data.marcha.get('h', []) is list && request.resource.data.marcha.get('h', []).size() <= 3)) // v14.68: qué caballeros y héroes van (el servidor comprueba que son suyos y están libres)
         && (!('retA' in request.resource.data) || (request.resource.data.retA is int && request.resource.data.retA >= 0 && request.resource.data.retA <= 100)) // rama combate-v2: % de bajas con el que se retira el atacante (0 = hasta el final)
         && (!('habsA' in request.resource.data) || (request.resource.data.habsA is list && request.resource.data.habsA.size() <= 3)) // v10.27: habilidades de hasta 3 héroes
         && (!('heroesA' in request.resource.data) || (request.resource.data.heroesA is list && request.resource.data.heroesA.size() <= 2))

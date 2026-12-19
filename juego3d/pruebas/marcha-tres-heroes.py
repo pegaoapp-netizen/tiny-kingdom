@@ -49,6 +49,7 @@ async def main():
             await pg.locator('#marcha [data-mc="guardar"]').click()
             await pg.locator('#marcha [data-mc="marchar"]').click(); await pg.wait_for_timeout(3000)
             r = await pg.evaluate("""() => { var e = __juego.estado(), m = (e.marchaTropas || {}).pruebaM2 || {}; return { doc: !!window.__doc, cab: m.heroe, extra: m.extra, h2: m.h2, form: e.formacion, srv: TkHeroes2._vista().marchas.map(function (x) { return x.id + ':' + x.h.join(); }) }; }"""); print('  ', json.dumps(r, ensure_ascii=False))
+            mq = await pg.evaluate('() => window.__doc.marcha'); ok(mq == {'v': 0, 'l': 'cb_x1', 'x': ['cb_x2', 'cb_x3'], 'h': ['sol', 'brisa', 'trueno']}, 'v14.68: el ataque lleva dentro sus caballeros y héroes')
             ok(r['doc'] and len(r['h2'] or []) == 3 and r['extra'] == ['cb_x2', 'cb_x3'], 'la marcha sale con los 3 héroes y los 2 comandantes'); ok(n and r['cab'], 'la marcha lleva su caballero')
             ok(r['srv'] == ['pruebaM2:sol,brisa,trueno'], 'el servidor aparta a los 3 héroes')
             # v14.56: Fortaleza vacía y un héroe puesto de escuadrón: se unen desde la propia marcha (el servidor los asigna)

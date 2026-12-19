@@ -72,6 +72,13 @@ async function reglasReino() {
   await prueba('Reino «abierto»: el jugador lee su partida', () => RUT.assertSucceeds(getDoc(doc(jug, 'jugadores/jugador1'))));
   await prueba('Reino «abierto»: NO lee la partida de otro', () => RUT.assertFails(getDoc(doc(otro, 'jugadores/jugador1'))));
   await prueba('Reino «abierto»: NO escribe la partida de otro', () => RUT.assertFails(setDoc(doc(otro, 'jugadores/jugador1'), partida('jugador1'))));
+  /* v14.68: el ataque lleva dentro sus caballeros y héroes («marcha») */
+  await env.withSecurityRulesDisabled(async (c) => { for (const u of ['jugador1', 'jugador2']) await setDoc(doc(c.firestore(), 'aldeas/' + u), { nombre: u, x: 1, y: 1, escudo: 0 }); });
+  const ata = (m) => Object.assign({ atacante: 'jugador1', atacanteNombre: 'Uno', defensor: 'jugador2', defensorNombre: 'Dos', gano: false, botin: { oro: 0, comida: 0, madera: 0, piedra: 0 }, fuerza: 1, defensa: 1, fecha: Date.now(), llega: Date.now() + 60000, visto: false, resuelto: false, cobrado: false, bajas: 0, tropasA: { espadachin: 5 } }, m ? { marcha: m } : {});
+  await prueba('Ataque sin «marcha» (teléfono viejo): vale', () => RUT.assertSucceeds(setDoc(doc(jug, 'ataques/aaaaaaaa1'), ata())));
+  await prueba('Ataque con caballeros y héroes: vale', () => RUT.assertSucceeds(setDoc(doc(jug, 'ataques/aaaaaaaa2'), ata({ l: 'cb_a', x: ['cb_b', 'cb_c'], h: ['sol', 'luna'], v: 0 }))));
+  await prueba('Ataque solo con héroes: vale', () => RUT.assertSucceeds(setDoc(doc(jug, 'ataques/aaaaaaaa3'), ata({ h: ['sol'], v: 0 }))));
+  await prueba('Ataque con 3 comandantes o campos raros: NO vale', async () => { await RUT.assertFails(setDoc(doc(jug, 'ataques/aaaaaaaa4'), ata({ l: 'cb_a', x: ['1', '2', '3'], v: 0 }))); await RUT.assertFails(setDoc(doc(jug, 'ataques/aaaaaaaa5'), ata({ l: 'cb_a', bono: 9 }))); });
   await prueba('Reino «abierto»: NO puede escribir config/servidor', () => RUT.assertFails(setDoc(doc(jug, 'config/servidor'), { estado: 'abierto' })));
   await estado('mantenimiento');
   await prueba('Reino «mantenimiento»: jugador fuera (ni leer su partida)', () => RUT.assertFails(getDoc(doc(jug, 'jugadores/jugador1'))));

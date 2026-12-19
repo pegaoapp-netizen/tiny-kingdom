@@ -54,6 +54,19 @@ function base() { return BaseFalsa({ config: {}, ataques: {}, aldeas: { B: { def
     var db = base(); db.datos.ataques = { b2aaaa: ataque({ mhA: { a: 50000, v: 50000, fa: 95, fv: 95, c: 3000 } }) }; await CAB.accion(db, 'A', Object.assign({ accion: 'sync' }, salon()), AHORA);
     await Juez.resolverEnTransaccion(db, 'b2aaaa', AHORA + 70000, null); var r = db.datos.ataques.b2aaaa;
     var K = C.crear(CAB.estadoDe(db.datos.caballeros2.A)), tope = CAB.bonosMarcha(K, 'cb_titan', ['cb_x1']); assert.strictEqual(r.cabJuez.A, 'tope-servidor'); assert.ok(r.bonA.a <= tope.a + 0.2); });
+  await prueba('v14.68: sin aviso, los caballeros salen del propio ataque; si no son suyos o van de camino en otra, se recorta como antes', async function () {
+    var db = base(), mh = { a: 50000, v: 50000, fa: 95, fv: 95, c: 3000 }; await CAB.accion(db, 'A', Object.assign({ accion: 'sync' }, salon()), AHORA);
+    db.datos.ataques = { q1aaaa: ataque({ mhA: mh, marcha: { l: 'cb_titan', x: ['cb_x1'], v: 0 } }), q2aaaa: ataque({ mhA: mh, marcha: { l: 'cb_falso', x: [] } }), q3aaaa: ataque({ mhA: mh, marcha: { l: 'cb_x1', x: 'zz' } }), largaa: ataque({ llega: AHORA + 600000 }) };
+    await Juez.resolverEnTransaccion(db, 'q1aaaa', AHORA + 70000, null); var r = db.datos.ataques.q1aaaa, f = db.datos.caballeros2.A, esp = CAB.bonosMarcha(C.crear(CAB.estadoDe(f)), 'cb_titan', ['cb_x1']);
+    assert.strictEqual(r.cabJuez.A, 'servidor'); assert.ok(Math.abs(r.bonA.a - esp.a) < 0.2); assert.ok(f.marchas.q1aaaa.peleo, 'queda apuntada'); assert.ok(!('_nueva' in f));
+    await Juez.resolverEnTransaccion(db, 'q2aaaa', AHORA + 70000, null); assert.strictEqual(db.datos.ataques.q2aaaa.cabJuez.A, 'tope-servidor', 'caballero inventado');
+    db.datos.caballeros2.A.marchas.largaa = { l: 'cb_x1', x: [], llega: AHORA + 600000, vuelve: AHORA + 2400000 };
+    await Juez.resolverEnTransaccion(db, 'q3aaaa', AHORA + 70000, null); assert.strictEqual(db.datos.ataques.q3aaaa.cabJuez.A, 'tope-servidor', 'va de camino en otra'); });
+  await prueba('v14.68: cambiar el Comandante llega al momento (sin esperar 15 s), cuenta en la batalla y sale su nombre; uno desconocido no', async function () {
+    var db = base(); db.datos.ataques = { w1aaaa: ataque({ atacante: 'N' }) }; var s = salon({ def: { hd: null, hx: [], cd: null } }); s.k[1].nom = 'Sir Bruno'; await CAB.accion(db, 'B', Object.assign({ accion: 'sync' }, s), AHORA);
+    assert.ok((await CAB.accion(db, 'B', { accion: 'defensa', def: { hd: 'roble', hx: ['sol', 'zzz'], cd: 'cb_x1' } }, AHORA + 1000)).ok); assert.deepStrictEqual(db.datos.caballeros2.B.def, { hd: 'roble', hx: ['sol'], cd: 'cb_x1' }); assert.ok(db.datos.caballeros2.B.k.cb_x1);
+    assert.ok((await CAB.accion(db, 'B', { accion: 'defensa', def: { cd: 'cb_falso' } }, AHORA + 1100)).falta); assert.strictEqual(db.datos.caballeros2.B.def.cd, 'cb_x1');
+    await Juez.resolverEnTransaccion(db, 'w1aaaa', AHORA + 70000, null); var r = db.datos.ataques.w1aaaa; assert.ok(r.bonD && r.bonD.a > 0); assert.strictEqual(r.heroeD, 'Sir Bruno'); assert.strictEqual(r.informe.heroes ? r.informe.heroes.D.nivel : 200, 200); });
   await prueba('juez: la defensa usa el registro del defensor, no lo que publicó su teléfono', async function () {
     var db = base(); db.datos.ataques = { d1aaaa: ataque({ atacante: 'N' }) }; await CAB.accion(db, 'B', Object.assign({ accion: 'sync' }, salon()), AHORA);
     await Juez.resolverEnTransaccion(db, 'd1aaaa', AHORA + 70000, null); var r = db.datos.ataques.d1aaaa;
