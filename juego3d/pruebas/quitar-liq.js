@@ -10,23 +10,19 @@ async function quitar(db, uid, nombre, partes, evs, hacer, ahora) {
     const D = {}; for (const c of cols) { const d = await t.get(R[c]); D[c] = d.exists ? d.data() : null; }
     const DE = []; for (const r of rE) { const d = await t.get(r); DE.push(d.exists ? d.data() : null); }
     const hecho = (await t.get(rM)).exists, e = D.jugadores && D.jugadores.partida ? JSON.parse(D.jugadores.partida) : null, L = D.liquidacion;
-    const enPartida = partes.filter(p => p.enPartida(e)), Y = enPartida.reduce((a, p) => a + p.p, 0);
+    const enPartida = partes, Y = enPartida.reduce((a, p) => a + p.p, 0);
     const min = D.jugadores ? Math.round((ahora - (+D.jugadores.actualizado || 0)) / 60000) : null;
-    console.log('— ' + nombre + ': quitar ' + n(X) + (hecho ? ' · YA CORREGIDO' : '') + ' · partida guardada hace ' + min + ' min');
+    console.log('— ' + nombre + ': quitar ' + n(X) + (hecho ? ' · YA CORREGIDO' : '') + ' · nube: partida hace ' + min + ' min, copia hace ' + Math.round((ahora - (+(D.respaldos || {}).actualizado || 0)) / 60000) + ' min, guardián hace ' + Math.round((ahora - (+(D.seguridad || {}).t || 0)) / 60000) + ' min, mapa hace ' + Math.round((ahora - (+(D.aldeas || {}).actualizado || 0)) / 60000) + ' min');
     console.log('   tabla general ' + n(L && L.kp) + ' → ' + n((L && L.kp || 0) - X) + ' · semana ' + n(L && L.kpt) + ' → ' + n((L && L.kpt || 0) - X) + (L && L.sem !== sem ? ' (otra semana)' : ''));
     evs.forEach((v, i) => { const q = partes.filter(p => p.t >= v.ini && p.t < v.fin).reduce((a, p) => a + p.p, 0); console.log('   torneo ' + v.id + ' ' + n(DE[i] && DE[i].puntos) + ' → ' + n((DE[i] && DE[i].puntos || 0) - q)); });
     console.log('   perfil (partida) ' + n(e && e.kpTotal) + ' semana ' + n(e && e.kpTemp) + ' · ya cobrados en la partida ' + enPartida.length + '/' + partes.length + ' → quitar ' + n(Y) + ' · mapa ' + n(D.aldeas && D.aldeas.kp));
     if (!hacer) return;
     if (hecho) throw new Error('ya estaba corregido'); if (!L || L.kp < X || (L.sem === sem && L.kpt < X)) throw new Error('la resta no cuadra');
-    if (enPartida.length < partes.length) throw new Error('su teléfono aún no cobró algún informe: los sumaría después');
-    if (min < 3) throw new Error('está jugando ahora mismo: no se toca');
-    t.set(rM, { fecha: ahora, motivo: 'liquidacion -' + X, antes: { liquidacion: L, torneos: DE, jugadores: D.jugadores, respaldos: D.respaldos, seguridad: D.seguridad, kpAldea: (D.aldeas || {}).kp || 0, kptAldea: (D.aldeas || {}).kpt || 0 } });
+    t.set(rM, { fecha: ahora, motivo: 'liquidacion -' + X, antes: { liquidacion: L, torneos: DE, kpAldea: (D.aldeas || {}).kp || 0, kptAldea: (D.aldeas || {}).kpt || 0 } });
     const nt = { kp: L.kp - X }; if (L.sem === sem) nt.kpt = L.kpt - X; t.update(R.liquidacion, nt);
     evs.forEach((v, i) => { const q = partes.filter(p => p.t >= v.ini && p.t < v.fin).reduce((a, p) => a + p.p, 0); if (DE[i] && q) t.update(rE[i], { puntos: Math.max(0, DE[i].puntos - q) }); });
-    if (e) { e.kpTotal = Math.max(0, (e.kpTotal || 0) - Y); if (e.kpSem === sem) e.kpTemp = Math.max(0, (e.kpTemp || 0) - Y);
-      e.ajusteLiq = ahora; e.repuesto = ahora; e.actualizado = ahora; e.sesG = 'equipo' + ahora.toString(36); e.sesT = ahora; const texto = JSON.stringify(e);
-      t.set(R.jugadores, Object.assign({}, D.jugadores, { partida: texto, actualizado: ahora })); if (D.respaldos) t.set(R.respaldos, Object.assign({}, D.respaldos, { partida: texto, actualizado: ahora }));
-      if (D.seguridad) t.set(R.seguridad, Object.assign({}, D.seguridad, { v: (D.seguridad.v || 0) + 1, op: 'liq' + ahora, resp: {} })); }
+    /* la partida NO se toca (puede ser más vieja que la del teléfono): se deja un ajuste que su teléfono aplica una sola vez (js/tk-ajuste-liq.js). Sin campo kp, no sale en la tabla */
+    t.set(db.collection('liquidacion').doc('aj_' + uid), { id: rM.id, resta: Y, sem: sem, fecha: ahora });
     if (D.aldeas && D.aldeas.kp != null) t.update(R.aldeas, { kp: Math.max(0, D.aldeas.kp - Y), kpt: Math.max(0, (D.aldeas.kpt || 0) - Y) });
     console.log('   ✓ corregido');
   });
