@@ -6,7 +6,9 @@ admin.initializeApp({ projectId: 'tiny-kingdom-pegao' });
 function J(o) { return JSON.stringify(o || {}).replace(/[{}"]/g, '').replace(/:/g, '=') || '(vacío)'; }
 const HUELLAS = ['04ffb008e35525eb03d5dea75e79bb0d8217c5aab3a3a8953ed15953563508c4', 'fd78fd09b2cd76c82a80675a4c758b65306b2309aaff68e598a4e344e7024bad', 'bc81ce5c754b6d193233a82763f34d3c63953a8f9f05d9060e46d2a9111790e2'];
 (async () => {
-  const db = admin.firestore();
+  /* v14.56: también en otro servidor: NOMBRE=reino-1 (Génesis). Sin eso, el de pruebas. */
+  const base = /^reino-\d+$/.test(process.env.NOMBRE || '') ? process.env.NOMBRE : '', db = base ? require(path.join(__dirname, '../nube/functions/node_modules/firebase-admin/lib/firestore')).getFirestore(admin.app(), base) : admin.firestore();
+  console.log('servidor: ' + (base || 's0 (pruebas)'));
   const [c2, ch, cs, h2, al] = await Promise.all([db.doc('config/heroes2').get(), db.doc('config/heroes').get(), db.doc('config/socios').get(), db.collection('heroes2').get(), db.collection('aldeas').get()]);
   const x2 = c2.exists ? c2.data() : {}; console.log('config/heroes2: activo=' + x2.activo + ' cabOblig=' + x2.cabObligatorio + ' exped=' + (x2.exped || []).join('/') + ' ajustes=[' + J(x2.ajustes) + ']');
   console.log('héroes lanzados:', JSON.stringify((ch.exists && ch.data().lanzados) || []));
