@@ -73,7 +73,8 @@
   }
   function botonAcel(h) { return estadoReal(h) === 'recuperandose' && h.hasta > ahora() ? '<button class="comprar mini verde h2-acel" data-h2acel="' + h.id + '">⏩ ' + L('Acelerar', 'Speed up') + '</button>' : ''; }
   function estaFuera(h) { var e = estadoReal(h); return e === 'marchando' || e === 'combatiendo' || e === 'explorando'; }
-  function libreParaSalir(h) { var e = estadoReal(h); return h.lanzado && (e === 'disponible' || e === 'defendiendo' || e === 'gobernando'); }
+  function vuelve(h) { var b = B(); return b && b.fueraMarcha ? b.fueraMarcha(h.id) : 0; } /* v14.58: hora en que llega a casa; 0 = está en la ciudad */
+  function libreParaSalir(h) { var e = estadoReal(h); return h.lanzado && !vuelve(h) && (e === 'disponible' || e === 'defendiendo' || e === 'gobernando'); }
   function fuera(f) { if (!V) return f; V.heroes.forEach(function (h) { if (estaFuera(h)) f[h.id] = 1; }); return f; }
   var cacheEco = null;
   function bonoEco(id) {
@@ -262,7 +263,7 @@
           '<div class="h2-tm-dat"><b>' + esc(B().nombre(h.id)) + '</b><small>' + es.ico + ' ' + L(es.es, es.en) + ' · 💪 ' + B().num(h.poder) + '</small>' +
           lb.map(function (x) { return '<small class="h2-tm-b">' + x + '</small>'; }).join('') +
           (hb ? '<small>' + hb.ico + ' ' + hb.nom + (pas.length ? ' · 📘 ' + pas.map(function (p) { return L(p[1], p[2]); }).join(', ') : '') + '</small>' : '') + (esc2 ? '<small class="h2-neg">🦸 ' + L('Ahora va con su escuadrón: si se une aquí, deja el escuadrón.', 'Now with their squad: joining here leaves the squad.') + '</small>' : '') + '</div>' +
-          (ok || on ? '<button class="comprar mini ' + (on ? 'naranja' : 'azul') + '" data-mc="h2" data-id="' + h.id + '">' + (on ? L('Abandonar', 'Leave') : L('Unirse', 'Join')) + '</button>' : '<span class="h2-tm-est">' + pill(h) + (estadoReal(h) === 'recuperandose' && h.hasta > ahora() ? '<button class="comprar mini verde h2-desp" data-mc="h2acel" data-id="' + h.id + '">⏩ ' + L('Despertar', 'Wake up') + '</button>' : '') + '</span>') + '</div>'; }).join('') + '</div>' +
+          (ok || on ? '<button class="comprar mini ' + (on ? 'naranja' : 'azul') + '" data-mc="h2" data-id="' + h.id + '">' + (on ? L('Abandonar', 'Leave') : L('Unirse', 'Join')) + '</button>' : '<span class="h2-tm-est">' + (vuelve(h) > ahora() ? '<span class="h2-pill h2-fuera">🏇 ' + L('Regresando ', 'Returning ') + B().tiempo((vuelve(h) - ahora()) / 1000) + '</span>' : pill(h)) + (estadoReal(h) === 'recuperandose' && h.hasta > ahora() ? '<button class="comprar mini verde h2-desp" data-mc="h2acel" data-id="' + h.id + '">⏩ ' + L('Despertar', 'Wake up') + '</button>' : '') + '</span>') + '</div>'; }).join('') + '</div>' +
       htmlBonos(sel) + (sel.h2.length ? '<button class="comprar mini" data-mc="h2form" data-id="__nueva">💾 ' + L('Guardar héroes', 'Save heroes') + '</button>' : '');
   }
   function htmlBonos(sel) { if (!V) return ''; var l = validos(sel); if (!l.length) return ''; var g = D.bonosGrupo(lista(l), 'A', V.ajustes);

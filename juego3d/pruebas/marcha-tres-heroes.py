@@ -53,8 +53,8 @@ async def main():
             ok(r['srv'] == ['pruebaM2:sol,brisa,trueno'], 'el servidor aparta a los 3 héroes')
             # v14.56: Fortaleza vacía y un héroe puesto de escuadrón: se unen desde la propia marcha (el servidor los asigna)
             await asyncio.sleep(.2); urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8799/reloj', data=b'{"mas": 7200000}'), timeout=20).read()
-            falso(json.dumps({'data': {'accion': 'asignar', 'villa': 0, 'heroes': []}}).encode()); await pg.evaluate('() => TkHeroes2.cargar()')
-            await pg.evaluate("""() => { var e = __juego.estado(); e.heroes = { sol: { nivel: 40 }, luna: { nivel: 40 } }; e.formacion = { guardada: true, heroe: 'cb_x1', extra: [], tropas: {}, heroeH: 'luna' }; e.ultimaMarcha = null; __juego.abrirMarchaJugadorPrueba(); }"""); await pg.wait_for_timeout(900)
+            falso(json.dumps({'data': {'accion': 'asignar', 'villa': 0, 'heroes': []}}).encode()); await pg.evaluate('() => TkHeroes2.cargar()'); await pg.wait_for_timeout(500); await pg.evaluate('() => TkHeroes2.cargar()')
+            await pg.evaluate("""() => { var e = __juego.estado(); e.marchaTropas = {}; /* la marcha anterior ya volvió */ e.heroes = { sol: { nivel: 40 }, luna: { nivel: 40 } }; e.formacion = { guardada: true, heroe: 'cb_x1', extra: [], tropas: {}, heroeH: 'luna' }; e.ultimaMarcha = null; __juego.abrirMarchaJugadorPrueba(); }"""); await pg.wait_for_timeout(900)
             ok(await pg.evaluate("() => Object.keys(TkHeroes2._vista().ciu).length") == 0, 'Fortaleza vacía')
             await pg.locator('#marcha .mc1-h3 [data-mc="tropas2"]').first.click(); await pg.wait_for_timeout(400)
             await pg.locator('#mc-heroeH').select_option('luna'); await pg.wait_for_timeout(300); await pg.screenshot(path=SAL + '/3_sin_fortaleza.png')
@@ -77,6 +77,20 @@ async def main():
             await pg.evaluate("() => { document.getElementById('marcha').remove(); __juego.abrirCargosPrueba(); }"); await pg.wait_for_timeout(900); await pg.locator('#panel [data-accion="cg-quitar"]').scroll_into_view_if_needed(); await pg.screenshot(path=SAL + '/7_cargos.png')
             await pg.locator('#panel [data-accion="cg-quitar"]').click(); await pg.wait_for_timeout(500); ok(await pg.evaluate("() => !(__juego.estado().cargosCab || {}).comandante"), 'Desasignar lo quita del puesto')
             await pg.evaluate("() => __juego.abrirMarchaJugadorPrueba()"); await pg.wait_for_timeout(500); ok('Sin caballero' not in await pg.locator('#marcha .mc1-hbtn').inner_text(), 'ya puede salir a marchar')
+            # v14.58: igual con los cuatro cargos
+            for cg in ('obras', 'sabio', 'tesorero', 'comandante'):
+                await pg.evaluate("(cg) => { var e = __juego.estado(); e.cargosCab = {}; e.cargosCab[cg] = 'cb_x2'; e.formacion = { guardada: true, heroe: 'cb_x2', extra: ['cb_x2'], tropas: {} }; __juego.abrirMarchaJugadorPrueba(); }", cg); await pg.locator('#marcha [data-mc="cambiar"]').click(); l = await pg.evaluate(ids)
+                ok('cb_x2' not in l and 'cb_x1' in l and await pg.locator('#marcha .nota-cabdef').count() == 1, 'con cargo no marcha: ' + cg)
+            await pg.evaluate("() => { __juego.estado().cargosCab = { obras: 'cb_x1', comandante: 'cb_x2' }; __juego.abrirMarchaJugadorPrueba(); }"); await pg.locator('#marcha [data-mc="cambiar"]').click(); await pg.wait_for_timeout(700); await pg.screenshot(path=SAL + '/8_cargos.png')
+            # v14.58: quien está de marcha, peleando, acampado o volviendo no sale en otra hasta llegar a la ciudad
+            async def abre(js):
+                await pg.evaluate("() => { var e = __juego.estado(); e.cargosCab = {}; e.marchaTropas = {}; e.regresos = []; e.casillas = {}; e.formacion = { guardada: true, heroe: 'cb_x1', extra: ['cb_x2'], tropas: {} }; (" + js + ")(e); __juego.abrirMarchaJugadorPrueba(); }")
+                tit = await pg.locator('#marcha .mc1-hbtn').inner_text(); await pg.locator('#marcha [data-mc="cambiar"]').click(); return tit, await pg.evaluate(ids)
+            t, l = await abre("e => { e.regresos = [{ id: 'r1', de: {x:5,y:5}, a: {x:1,y:1}, sale: Date.now(), llega: Date.now() + 200000, botin: null, nombre: 'B', lleva: { heroe: 'cb_x1', extra: ['cb_x2'], heroeH: null, h2: ['sol'] } }]; }")
+            ok('cb_x1' not in l and 'cb_x2' not in l and 'cb_x3' in l and 'Sin caballero' in t, 'volviendo: ni el caballero ni su comandante salen'); ok('vuelve en' in await pg.locator('#marcha .nota-cabfuera').inner_text(), 'dice cuánto falta'); await pg.screenshot(path=SAL + '/9_vuelven.png')
+            ok(await pg.evaluate("() => TkHeroes2.validos({ h2: ['sol', 'luna', 'titan'] }).indexOf('sol') < 0"), 'el héroe que vuelve tampoco sale')
+            t, l = await abre("e => { e.casillas = { x_1_1: { tipo: 'bosque', nivel: 1, g: { tropas: {}, heroe: 'cb_x1', extra: ['cb_x2'], a: {x:1,y:1}, seg: 30 } } }; }"); ok('cb_x1' not in l and 'cb_x2' not in l, 'acampados: no salen')
+            t, l = await abre("e => { e.regresos = [{ id: 'r1', de: {x:5,y:5}, a: {x:1,y:1}, sale: 1, llega: Date.now() - 1000, botin: null, nombre: 'B', lleva: { heroe: 'cb_x1', extra: ['cb_x2'] } }]; }"); ok('cb_x1' in l and 'cb_x2' in l and 'Sin caballero' not in t, 'ya en la ciudad: pueden salir otra vez')
             errores = [x for x in vistos if 'userData' not in x]  # el Salón de la prueba no tiene modelo 3D
             ok(not errores, 'sin errores de JavaScript ' + ' | '.join(errores[:4])); await nav.close()
     finally: nodo.kill()

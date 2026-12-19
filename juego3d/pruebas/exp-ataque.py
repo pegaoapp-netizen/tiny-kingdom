@@ -27,13 +27,14 @@ async def main():
         print(json.dumps(r))
         # ataque a otro jugador ya resuelto por el servidor: victoria y derrota
         v = await pg.evaluate("""async () => { var e = __juego.estado(), o = []; Cuentas.cobrarAtaque = function () { return Promise.resolve(); }; Cuentas.nombrePublico = function () { return 'Prueba'; };
-          for (var gano of [true, false]) { var id = 'at' + gano; e.marchaTropas = e.marchaTropas || {}; e.marchaTropas[id] = { tropas: { espadachin: 1000 }, heroe: 'cb_c', extra: ['cb_d'] };
+          for (var gano of [true, false]) { var id = 'at' + gano; e.marchaTropas = e.marchaTropas || {}; e.marchaTropas[id] = { tropas: { espadachin: 1000 }, heroe: 'cb_c', extra: ['cb_d'], h2: ['sol'] }; e.destinos = e.destinos || {}; e.destinos[id] = { x: 9, y: 9 };
             var x = e.xp || 0, k = e.kpTotal, a = JSON.stringify(e.caballeros), n = e.caballeros[2].nivel, l = Date.now() - 1000;
             __juego.llegarMarchaPrueba({ id: id, defensor: 'D', defensorNombre: 'Rival', resuelto: true, juez: 'servidor', gano: gano, bajas: 0.1, perdA: { espadachin: 100 }, liq: 13963518, muertosD: 400000, luchD: 400000, rondas: 8, fuerza: 1e6, defensa: 9e5, botin: { oro: 10 }, fecha: l - 60000, llega: l });
             await new Promise(function (q) { setTimeout(q, 1500); });
-            o.push({ xp: (e.xp || 0) - x, kp: e.kpTotal - k, cambia: a !== JSON.stringify(e.caballeros), antes: n, ahora: e.caballeros[2].nivel, d: e.caballeros[3].nivel, correo: (e.buzon || []).filter(function (m) { return m.cat === 'guerras' && m.titulo.indexOf('Rival') >= 0; }).length }); }
+            o.push({ lleva: ((e.regresos || []).filter(function (q) { return q.id === id; })[0] || {}).lleva || null, xp: (e.xp || 0) - x, kp: e.kpTotal - k, cambia: a !== JSON.stringify(e.caballeros), antes: n, ahora: e.caballeros[2].nivel, d: e.caballeros[3].nivel, correo: (e.buzon || []).filter(function (m) { return m.cat === 'guerras' && m.titulo.indexOf('Rival') >= 0; }).length }); }
           return o; }""")
         print(json.dumps(v))
+        if any(not q['lleva'] or q['lleva']['heroe'] != 'cb_c' or q['lleva']['extra'] != ['cb_d'] or q['lleva']['h2'] != ['sol'] for q in v): fallos.append('la vuelta no apunta qué caballeros y héroes regresan') # v14.58
         if v[0]['xp'] or v[1]['xp']: fallos.append('atacar a un jugador sigue dando EXP de jugador')
         if not (v[0]['kp'] > 0 and v[1]['kp'] > 0): fallos.append('faltan los puntos de liquidación')
         if not v[0]['ahora'] > v[0]['antes'] or v[0]['d'] != v[0]['ahora']: fallos.append('los caballeros no subieron al ganar')

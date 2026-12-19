@@ -2995,7 +2995,7 @@
       if (M3 && M3.seguir === m.id) M3.seguir = null;
       try { m.alLlegar(m); } catch (er) { console.error(er); }
       var llegoPVE = Math.min(ahora, m.llega || ahora); // v8.28: con el juego cerrado, la vuelta cuenta desde que llegaron
-      if (!m.queda) marchasPVE.push({ id: 'p' + (++idPVE), de: m.a, a: m.de, sale: llegoPVE + 4500, llega: llegoPVE + 4500 + m.seg * 1000, txt: '🏇 ' + L('Vuelven', 'Returning'), vuelta: true, seg: m.seg, heroe: m.heroe, sel: m.sel }); // v8.13
+      if (!m.queda) marchasPVE.push({ id: 'p' + (++idPVE), de: m.a, a: m.de, sale: llegoPVE + 4500, llega: llegoPVE + 4500 + m.seg * 1000, txt: '🏇 ' + L('Vuelven', 'Returning'), vuelta: true, seg: m.seg, heroe: m.heroe, extra: m.extra || null /* v14.58 */, sel: m.sel }); // v8.13
       m.cambio = true;
     });
     if (marchasPVE.length !== antes || marchasPVE.some(function (m) { return m.cambio; })) { guardarPVE(); guardar(); }
@@ -3245,7 +3245,7 @@
     if (!res.gano) { sonar('derrota'); fin(); return; }
     estado.casillas = estado.casillas || {};
     estado.casillas[c.id] = { tipo: c.tipo, nivel: c.nivel };
-    if (mm) { mm.queda = true; estado.casillas[c.id].g = { tropas: quedanTrasBatalla(mm.sel), heroe: mm.heroe || null, a: mm.a, seg: mm.seg, desde: Date.now() }; } // v8.13: se quedan acampadas
+    if (mm) { mm.queda = true; estado.casillas[c.id].g = { tropas: quedanTrasBatalla(mm.sel), heroe: mm.heroe || null, extra: mm.extra || [], a: mm.a, seg: mm.seg, desde: Date.now() }; } // v8.13: se quedan acampadas
     sonar('victoria');
     if (hayCuenta()) Cuentas.tomarCasilla(c.id, { dueno: Cuentas.usuario().uid, nombre: Cuentas.nombrePublico(), alianza: estado.alianza || '', fecha: Date.now() })
       .then(function () { casillasNube[c.id] = { dueno: Cuentas.usuario().uid, nombre: Cuentas.nombrePublico(), alianza: estado.alianza || '' }; fin(); })
@@ -3259,7 +3259,7 @@
     var cs = (estado.casillas || {})[id]; if (!cs || !cs.g) return;
     var g = cs.g, ahora = Date.now(), nom = T('cas_' + cs.tipo); delete cs.g;
     estado.regresos = estado.regresos || [];
-    if (g.a) estado.regresos.push({ id: 'g' + ahora + Math.floor(Math.random() * 999), de: g.a, a: miLugar(), sale: ahora, llega: ahora + Math.max(20, g.seg || 30) * 1000, botin: null, nombre: nom, tropas: g.tropas, heroe: g.heroe });
+    if (g.a) estado.regresos.push({ id: 'g' + ahora + Math.floor(Math.random() * 999), de: g.a, a: miLugar(), sale: ahora, llega: ahora + Math.max(20, g.seg || 30) * 1000, botin: null, nombre: nom, tropas: g.tropas, heroe: g.heroe, extra: g.extra || [] });
     if (!callado) { sonar('cuerno'); consejoTemporal('🏇 ' + L('Tus tropas vuelven de ', 'Your troops are coming back from ') + escaparHTML(nom) + '.'); }
     guardar(true); actualizarDock(); if (enMundo) pintarAldeas(aldeasCache);
   }
@@ -8820,7 +8820,7 @@
     var v = misVillas(), a = destSel.a, t = {}, tot = 0;
     if (!v.lista[a] || a === v.activa) { sonar('error'); return; }
     Object.keys(destSel.t).forEach(function (k) { var n = Math.min(destSel.t[k] || 0, libresParaMarcha(k)); if (n > 0) { t[k] = n; tot += n; } });
-    var hz = destSel.h && !cabDefiende(destSel.h) && cabLibreAqui(destSel.h) && !heroesFuera()[destSel.h] ? destSel.h : '';
+    var hz = destSel.h && !cabConCargo(destSel.h) && cabLibreAqui(destSel.h) && !fueraMarcha()[destSel.h] ? destSel.h : '';
     if (!tot && !hz) { sonar('error'); return; }
     var seg = tiempoDestacar(lugarVilla(a));
     Object.keys(t).forEach(function (k) { quitarDeCasa(k, t[k]); });
@@ -9735,10 +9735,23 @@
   function liderOk(id) { return !!id && (esCab(id) ? !!cab(id) : !!(estado.heroes && estado.heroes[id])); }
   function hInfo(id) { if (HEROE[id]) return HEROE[id]; var b = HEROE[setDe(id)] || HEROE_CAB; return { rareza: b.rareza || 'comun', clase: b.clase, hab: null }; } /* los caballeros no traen habilidades de héroe */
   function idsCabs() { if (!hayCabSalon()) return []; return cabs().filter(function (c) { return cabLibreAqui(c.id); }).map(function (c) { return c.id; }); } /* v10.72: solo los libres y solo si esta villa tiene Salón */
-  /* v14.57 (dueño, como su vídeo): EL CABALLERO QUE DEFIENDE SE QUEDA EN CASA. El Comandante no sale en ninguna marcha (ataque, refuerzo ni destacamento) hasta que lo quites del puesto */
-  function cabDefiende(id) { return !!id && (estado.cargosCab || {}).comandante === id; }
-  function idsCabsMarcha() { return idsCabs().filter(function (k) { return !cabDefiende(k); }); }
-  function notaCabDefiende() { var k = (estado.cargosCab || {}).comandante; return hayCabSalon() && k && cabLibreAqui(k) ? '<p class="nota nota-cabdef">🛡️ <b>' + escaparHTML(NC(k)) + '</b> ' + L('se queda defendiendo tu ciudad. Para mandarlo, quítalo de Comandante en el Salón de Caballeros › Cargos.', 'stays to defend your city. To send them, remove them as Commander in the Knights Hall › Posts.') + '</p>' : ''; }
+  /* v14.57 (dueño, como su vídeo): EL CABALLERO QUE DEFIENDE SE QUEDA EN CASA. El que tiene cargo no sale en ninguna marcha (ataque, refuerzo ni destacamento) hasta que lo quites del puesto */
+  /* v14.58 (dueño: «igual con todos los cargos»): vale para los cuatro cargos, no solo el Comandante */
+  function cabConCargo(id) { var c = estado.cargosCab || {}; return !!id && Object.keys(c).some(function (k) { return c[k] === id; }); }
+  /* v14.58 (dueño): QUIEN ESTÁ EN UNA MARCHA NO SALE EN OTRA HASTA QUE VUELVE A LA CIUDAD: va de camino, peleando, acampado o regresando. Devuelve { id: hora en que llega a casa (1 = aún no se sabe) } */
+  function fueraMarcha() {
+    var f = heroesFuera(), ah = Date.now();
+    function pon(o, llega) { if (o) [o.heroe, o.heroeH].concat(o.extra || [], o.h2 || []).forEach(function (x) { if (x) f[x] = Math.max(+f[x] || 1, llega || 1); }); }
+    marchas.forEach(function (m) { if (!m.cancelado && m.llega > ah - 600000) pon((estado.marchaTropas || {})[m.id]); }); /* también mientras el servidor decide la batalla */
+    marchasPVE.forEach(function (m) { pon(m, m.vuelta ? m.llega : 1); });
+    guarniciones().forEach(function (q) { pon(q.g); });
+    (estado.regresos || []).forEach(function (v) { if (v.llega > ah) pon(v.lleva || v, v.llega); });
+    return f;
+  }
+  function cabNoSale(id) { return cabConCargo(id) || !!(id && fueraMarcha()[id]); }
+  function idsCabsMarcha() { var f = fueraMarcha(); return idsCabs().filter(function (k) { return !cabConCargo(k) && !f[k]; }); }
+  function notaCabFuera() { var f = fueraMarcha(), ah = Date.now(), l = idsCabs().filter(function (k) { return f[k] && !cabConCargo(k); }); return l.length ? '<p class="nota nota-cabfuera">🏇 ' + L('De marcha, hasta que vuelvan a la ciudad: ', 'On a march, until they are back in the city: ') + l.map(function (k) { return '<b>' + escaparHTML(NC(k)) + '</b>' + (f[k] > ah ? ' (' + L('vuelve en ', 'back in ') + fmtTiempo((f[k] - ah) / 1000) + ')' : ''); }).join(', ') + '.</p>' : ''; }
+  function notaCabDefiende() { var c = estado.cargosCab || {}, l = hayCabSalon() ? CARGOS.filter(function (x) { return c[x.id] && cabLibreAqui(c[x.id]); }) : []; return (l.length ? '<p class="nota nota-cabdef">🛡️ ' + L('Se quedan en la ciudad por su cargo: ', 'Staying in the city because of their post: ') + l.map(function (x) { return '<b>' + escaparHTML(NC(c[x.id])) + '</b> (' + L(x.es[0], x.en[0]) + ')'; }).join(', ') + '. ' + L('Para mandarlos, desasígnalos en el Salón de Caballeros › Cargos.', 'To send them, unassign them in the Knights Hall › Posts.') + '</p>' : '') + notaCabFuera(); }
   function statsCab(id) {
     var c = cab(id), h = HEROE[setDe(id)] || HEROE_CAB, nv = c ? (c.nivel || 1) + 2 * (c.estN || 0) : 1, f = 1 + 0.06 * (nv - 1), bq = bonosEquipo(id);
     var mu = multCab(c);
@@ -11448,11 +11461,11 @@
     var viejo = $('marcha'); if (viejo) viejo.remove();
     // v8.05: empieza en 0 y sin héroe; solo se rellena con una formación que TÚ guardaste (💾) o al marchar desde el Punto de reunión
     var f0 = formacionUnaVez || (estado.formacion && estado.formacion.guardada ? estado.formacion : {}); formacionUnaVez = null;
-    var sel = { heroe: f0.heroe && liderOk(f0.heroe) && !cabDefiende(f0.heroe) ? f0.heroe : null, tropas: {}, extra: [], h2: Array.isArray(f0.h2) ? f0.h2.slice(0, 3) : [] }; /* heroes-v2: héroes estrategas */
+    var sel = { heroe: f0.heroe && liderOk(f0.heroe) && !cabNoSale(f0.heroe) ? f0.heroe : null, tropas: {}, extra: [], h2: Array.isArray(f0.h2) ? f0.h2.slice(0, 3) : [] }; /* heroes-v2: héroes estrategas */
     /* v10.27: hasta 2 COMANDANTES además del héroe principal. Cada uno suma la mitad de su mando a la marcha, aporta parte de sus bonos y usa su habilidad en la batalla */
-    (f0.extra || []).forEach(function (h) { if (h && liderOk(h) && !cabDefiende(h) && h !== sel.heroe && sel.extra.indexOf(h) < 0 && sel.extra.length < 2) sel.extra.push(h); });
+    (f0.extra || []).forEach(function (h) { if (h && liderOk(h) && !cabNoSale(h) && h !== sel.heroe && sel.extra.indexOf(h) < 0 && sel.extra.length < 2) sel.extra.push(h); });
     var eligiendo = null;
-    function extrasValidos() { var fuera = heroesFuera(); return sel.extra.filter(function (h) { return h && liderOk(h) && !cabDefiende(h) && h !== sel.heroe && !fuera[h]; }); }
+    function extrasValidos() { var fuera = fueraMarcha(); return sel.extra.filter(function (h) { return h && liderOk(h) && !cabConCargo(h) && h !== sel.heroe && !fuera[h]; }); }
     function capMarcha() { var c = tamanoMarcha(sel.heroe), b0 = tamanoMarcha(null); extrasValidos().forEach(function (h) { c += Math.max(0, Math.round((tamanoMarcha(h) - b0) * 0.5)); }); return c; }
     tiposDisponibles().forEach(function (k) { var n = (f0.tropas || {})[k]; if (n) sel.tropas[k] = Math.min(n, cuentaTipo(k)); });
     var vista = 'unica', d = document.createElement('div'); d.id = 'marcha'; // v7.18: una sola ventana, como los juegos clásicos de castillos 2012
@@ -11487,7 +11500,7 @@
       var tipos = tiposDisponibles().filter(function (k) { return libresParaMarcha(k) > 0; }), tt = total(), cap = capMarcha(), mios = idsCabsMarcha();
       var ali = estado.alianza && a.alianza === estado.alianza;
       var h = '<div class="mc-cab"><b>' + L('Marcha', 'March') + '</b><small>→ ' + escaparHTML(a.nombre) + (a.x !== undefined ? ' · X ' + a.x + ' · Y ' + a.y : '') + '</small><button class="mc-x" data-mc="cerrar">✕</button></div>' +
-        '<div class="mc1-arriba"><div class="mc1-heroe"><span>🛡️ ' + L('Caballero', 'Knight') + '</span><button class="mc1-hbtn" data-mc="cambiar">' + (sel.heroe ? retrato(sel.heroe) + '<span class="mc1-hn"><b>' + NH(sel.heroe) + '</b><small>' + lineaHeroe2(sel.heroe) + '</small></span>' : '<span class="mc1-hn"><b>' + L('Sin caballero', 'No knight') + '</b><small>' + (mios.length ? L('Toca para elegir', 'Tap to choose') : idsCabs().length ? L('Tu caballero está defendiendo la ciudad', 'Your knight is defending the city') : L('No tienes caballeros en esta villa: contrátalos en el Salón de Caballeros', 'No knights in this village: hire them in the Knights Hall')) + '</small></span>') + '<span class="mc1-flecha">▾</span></button></div>' +
+        '<div class="mc1-arriba"><div class="mc1-heroe"><span>🛡️ ' + L('Caballero', 'Knight') + '</span><button class="mc1-hbtn" data-mc="cambiar">' + (sel.heroe ? retrato(sel.heroe) + '<span class="mc1-hn"><b>' + NH(sel.heroe) + '</b><small>' + lineaHeroe2(sel.heroe) + '</small></span>' : '<span class="mc1-hn"><b>' + L('Sin caballero', 'No knight') + '</b><small>' + (mios.length ? L('Toca para elegir', 'Tap to choose') : idsCabs().length ? L('Tus caballeros están de marcha o tienen un cargo', 'Your knights are on a march or hold a post') : L('No tienes caballeros en esta villa: contrátalos en el Salón de Caballeros', 'No knights in this village: hire them in the Knights Hall')) + '</small></span>') + '<span class="mc1-flecha">▾</span></button></div>' +
         '<div class="mc1-datos"><span class="mc1-tienes">🛡️ ' + L('Tienes ', 'You have ') + '<b>' + corto(tipos.reduce(function (s0, k) { return s0 + libresParaMarcha(k); }, 0)) + '</b></span><span>👥 ' + L('Mandas ', 'Send ') + '<b id="mc-total">' + formatoNumero(tt) + '</b> / ' + corto(cap) + '</span><span>⏱ <b>' + fmtTiempo(tiempoMarcha(a, sel.heroe || null) / 1000) + '</b></span></div></div>' +
         (function () { var hc = '<div class="mc1-com mc1-h3"><span>🛡️ ' + L('Caballeros comandantes', 'Commander knights') + '</span>'; for (var ic = 0; ic < 2; ic++) { var hx = sel.extra[ic] && liderOk(sel.extra[ic]) && sel.extra[ic] !== sel.heroe ? sel.extra[ic] : null;
           hc += '<button class="mc1-cbtn" data-mc="comandante" data-i="' + ic + '">' + (hx ? retrato(hx) + '<span><b>' + NH(hx) + '</b><small>' + (hInfo(hx).hab && HABILIDADES[hInfo(hx).hab] ? HABILIDADES[hInfo(hx).hab].icono + ' ' + HABILIDADES[hInfo(hx).hab][estado.idioma] : '') + '</small></span>' : '<span class="mc1-cvacio">＋ ' + L('Añadir', 'Add') + '</span>') + '</button>'; }
@@ -11527,7 +11540,7 @@
       var h = '<div class="mc-cab"><b>' + L('Escoger tropas', 'Choose troops') + '</b><small>' + L('Héroes arriba, tropas abajo', 'Heroes on top, troops below') + '</small><button class="mc-x" data-mc="volver">◀</button></div>';
       if (!a.pve && !a.bot && window.TkHeroes2 && TkHeroes2.disponible()) h += TkHeroes2.htmlTarjetas(sel);
       /* v10.85: héroe con su escuadrón (solo contra otros jugadores) */
-      if (!a.pve && !a.bot) { var fueraH = heroesFuera(), misH = Object.keys(estado.heroes || {}).filter(function (k) { return HEROE[k] && !fueraH[k]; }).sort(function (x, y) { return nivelHeroe(y) - nivelHeroe(x); });
+      if (!a.pve && !a.bot) { var fueraH = fueraMarcha(), misH = Object.keys(estado.heroes || {}).filter(function (k) { return HEROE[k] && !fueraH[k]; }).sort(function (x, y) { return nivelHeroe(y) - nivelHeroe(x); });
         if (sel.heroeH && misH.indexOf(sel.heroeH) < 0) sel.heroeH = null;
         var escS = sel.heroeH ? escuadronHeroe(sel.heroeH) : null;
         h += '<div class="mc-sec"><b>🦸 ' + L('Héroe con su escuadrón', 'Hero with their squad') + '</b></div><select class="campo" id="mc-heroeH"><option value="">' + L('Sin héroe', 'No hero') + '</option>' + misH.map(function (k) { var es = escuadronHeroe(k); return '<option value="' + k + '"' + (sel.heroeH === k ? ' selected' : '') + '>' + escaparHTML(NH(k)) + ' · ' + L('Nv ', 'Lv ') + estado.heroes[k].nivel + ' · T' + es.tier + ' ×' + formatoNumero(es.n) + '</option>'; }).join('') + '</select>' +
@@ -11578,7 +11591,7 @@
     }
     function htmlHeroes() {
       var mios = heroesOrdenados();
-      var actual = eligiendo !== null ? sel.extra[eligiendo] : sel.heroe, fueraH = heroesFuera(); if (eligiendo !== null) mios = mios.filter(function (id) { return id !== sel.heroe && !fueraH[id] && sel.extra.indexOf(id) < 0 || id === actual; }); /* v10.27: los comandantes no repiten héroe */
+      var actual = eligiendo !== null ? sel.extra[eligiendo] : sel.heroe, fueraH = fueraMarcha(); if (eligiendo !== null) mios = mios.filter(function (id) { return id !== sel.heroe && !fueraH[id] && sel.extra.indexOf(id) < 0 || id === actual; }); /* v10.27: los comandantes no repiten héroe */
       var h = '<div class="mc-cab"><b>' + (eligiendo !== null ? L('Elige un comandante', 'Choose a commander') : L('Elige tu caballero', 'Choose your knight')) + '</b><button class="mc-x" data-mc="volver">◀</button></div><div class="mc-lista">';
       mios.forEach(function (id, i) { h += '<button class="mc-heroe opcion' + (actual === id ? ' activo' : '') + ' ' + hInfo(id).rareza + '" data-mc="heroe" data-id="' + id + '">' + retrato(id) + '<div class="mc-hd"><b>' + NH(id) + (i === 0 ? ' <small class="mc-top">★ ' + L('el más fuerte', 'strongest') + '</small>' : '') + '</b><span>' + lineaHeroe2(id) + '</span></div></button>'; });
       h += '<button class="mc-heroe opcion vacio" data-mc="heroe" data-id="">' + '<div class="mc-foto">✖</div><div class="mc-hd"><b>' + L('Sin caballero', 'No knight') + '</b></div></button></div>' + notaCabDefiende();
@@ -11684,6 +11697,7 @@
         var avisoM = function (t) { var pa = d.querySelector('#mc-aviso'); if (pa) { pa.textContent = '⚠️ ' + t; pa.scrollIntoView && pa.scrollIntoView({ block: 'nearest' }); } consejoTemporal(t); sonar('error'); };
         try {
           if (total() <= 0) { avisoM(L('Elige al menos una tropa.', 'Choose at least one troop.')); return; }
+          if (sel.heroe && cabNoSale(sel.heroe)) { var nomF = NH(sel.heroe); sel.heroe = null; pintar(); avisoM(nomF + L(' no puede salir: está de marcha o tiene un cargo. Elige otro caballero.', ' cannot leave: on a march or holding a post. Choose another knight.')); return; } /* v14.58 */
           var f = fuerza(); b.disabled = true;
           // v7.18: varias marchas a la vez según el Punto de reunión (antes la nueva cancelaba la anterior)
           if (totalMarchando() >= maxMarchas()) { b.disabled = false; avisoM(avisoMarchasLlenas()); return; }
@@ -11911,7 +11925,7 @@
       var destM = (estado.destinos || {})[r.id] || lugarDe(r.defensor), viajeV = Math.max(30000, ((estado.marchaTropas || {})[r.id] || {}).dur || ((r.llega || Date.now()) - (r.fecha || Date.now())));
       estado.regresos = estado.regresos || [];
       var salioV = Math.min(Date.now(), r.llega || Date.now()); // v8.28: el regreso cuenta desde que llegaron (aunque el juego estuviera cerrado), no desde que lo abriste
-      if (destM) estado.regresos.push({ id: r.id, de: destM, a: miLugar(), sale: salioV, llega: salioV + viajeV, botin: r.gano ? r.botin : null, nombre: r.defensorNombre });
+      if (destM) estado.regresos.push({ id: r.id, de: destM, a: miLugar(), sale: salioV, llega: salioV + viajeV, botin: r.gano ? r.botin : null, nombre: r.defensorNombre, lleva: (function (q) { return { heroe: q.heroe || null, extra: q.extra || [], heroeH: q.heroeH || null, h2: q.h2 || [] }; })((estado.marchaTropas || {})[r.id] || {}) /* v14.58: quiénes vuelven */ });
       else if (r.gano) ['oro', 'comida', 'madera', 'piedra'].forEach(function (k) { if (r.botin[k]) sumarRecurso(k, r.botin[k]); });
       if (r.gano) sumarTorneo(PUNTOS_TORNEO.ataque);
       /* v10.24 (auditoría): puntos por las tropas enemigas que cayeron de verdad (ver liqDeBajas), gane o pierda */
@@ -12233,11 +12247,11 @@
   }
   function abrirCargos() {
     var c = cargos();
-    var html = cabeceraSalon('cargos') + '<p class="nota">' + L('Pon un caballero de esta villa en cada cargo. Da +1% por cada nivel y cobra 20 de oro por hora por cada nivel. Un caballero solo puede tener un cargo.', 'Put a knight of this village in each post. +1% per level; salary 20 gold per hour per level. Each knight can hold one post.') + (salariosHora() ? ' <b>🪙 ' + L('Salarios: ', 'Salaries: ') + formatoNumero(salariosHora()) + '/h</b>' : '') + '</p><div class="cg-lista">' +
+    var html = cabeceraSalon('cargos') + '<p class="nota">' + L('Pon un caballero de esta villa en cada cargo. Da +1% por cada nivel y cobra 20 de oro por hora por cada nivel. Un caballero solo puede tener un cargo, y mientras lo tenga se queda en la ciudad: no puede salir a marchar.', 'Put a knight of this village in each post. +1% per level; salary 20 gold per hour per level. Each knight can hold one post and stays in the city while holding it: they cannot march.') + (salariosHora() ? ' <b>🪙 ' + L('Salarios: ', 'Salaries: ') + formatoNumero(salariosHora()) + '/h</b>' : '') + '</p><div class="cg-lista">' +
       CARGOS.map(function (x) {
         var hid = c[x.id] && cab(c[x.id]) ? c[x.id] : '', e = hid ? cab(hid) : null, pct = Math.round(bonoCargoDe(hid) * 100);
         return '<div class="carta cg-fila"><div class="cg-ico"><img src="iconos/ui/cg_' + x.id + '.webp?v=1127" alt="' + x.ico + '" draggable="false"></div>' /* v11.27 (dueño, su foto): dibujo de cada cargo */ + '<div class="cg-dat"><b>' + L(x.es[0], x.en[0]) + '</b><small>' + L(x.es[1], x.en[1]) + (hid ? ': <b class="cg-pct">+' + pct + '%</b> · 🪙 ' + L('Salario ', 'Salary ') + formatoNumero(salarioCaballero(hid)) + '/h' : '') + '</small>' +
-          '<button class="cg-elegir" data-accion="cg-elegir" data-cargo="' + x.id + '">' + (e ? '<span class="cg-foto">' + fotoCab(e) + '</span><span><b>' + escaparHTML(e.nom) + '</b><small>' + txtNivelCab(e) + '</small></span>' : '<span class="cg-foto vacio">＋</span><span><b>' + L('Elegir caballero', 'Pick a knight') + '</b><small>' + L('Vacío', 'Empty') + '</small></span>') + '<i>▾</i></button>' + (x.id === 'comandante' ? '<small class="cg-def">🛡️ ' + L('Mientras sea Comandante se queda defendiendo: no puede salir a marchar.', 'While Commander they stay to defend: they cannot march.') + '</small>' : '') + (e ? '<button class="comprar mini azul" data-accion="cg-quitar" data-cargo="' + x.id + '">' + L('Desasignar', 'Unassign') + '</button>' : '') + '</div></div>';
+          '<button class="cg-elegir" data-accion="cg-elegir" data-cargo="' + x.id + '">' + (e ? '<span class="cg-foto">' + fotoCab(e) + '</span><span><b>' + escaparHTML(e.nom) + '</b><small>' + txtNivelCab(e) + '</small></span>' : '<span class="cg-foto vacio">＋</span><span><b>' + L('Elegir caballero', 'Pick a knight') + '</b><small>' + L('Vacío', 'Empty') + '</small></span>') + '<i>▾</i></button>' + (e ? '<button class="comprar mini azul" data-accion="cg-quitar" data-cargo="' + x.id + '">' + L('Desasignar', 'Unassign') + '</button>' : '') + '</div></div>';
       }).join('') + '</div>';
     abrirPanel(L('Cargos de caballeros', 'Knight posts'), html, { tipo: 'cargos' });
   }
@@ -13009,7 +13023,7 @@
     abrir: function (t, h) { abrirPanel(t, h, { tipo: 'fortaleza2' }); $('panel').classList.add('iv-panel', 'fo-panel', 'h2-panel'); },
     abierto: function () { return !!(panelActual && panelActual.tipo === 'fortaleza2' && !$('panel').classList.contains('oculto')); },
     tabs: function () { return subtabsHeroes('fortaleza'); }, ficha3D: function (id) { pestanaHeroe = 'atrib'; abrirPanelHeroe(id); }, fortalezaVieja: function () { abrirFortaleza(true); },
-    villa: villaActiva, nombreVilla: nombreVilla,
+    villa: villaActiva, nombreVilla: nombreVilla, fueraMarcha: function (id) { return fueraMarcha()[id] || 0; }, /* v14.58 */
     listo: function () { return !!(window.Cuentas && Cuentas.usuario && Cuentas.usuario() && Cuentas.nubeLeida && Cuentas.nubeLeida() && !cambiandoVilla); },
     hechos: function () { return estado.h2Hechos || (estado.h2Hechos = []); },
     recurso: function (r, n) { sumarRecurso(r, n); }, objeto: function (k, n) { if (!OBJETOS[k]) return false; estado.mochila[k] = (estado.mochila[k] || 0) + n; return true; },

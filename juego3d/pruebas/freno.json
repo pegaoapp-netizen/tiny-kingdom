@@ -1,7 +1,7 @@
 {
  "ataque": {
   "realizarAtaque": "63287a4415dcadf8",
-  "llegarMarcha": "80175b1053ab7df3",
+  "llegarMarcha": "d0d043be0ed55503",
   "decidirAtaque": "a6bc97fda7eae02a",
   "resolverBatalla": "b08896cf60565118",
   "aplicarPerdidasRondas": "c6fa822f3eaea7c4",
@@ -15,7 +15,7 @@
   "curarHeridos": "f47212689c4104a1"
  },
  "marchas": {
-  "abrirMarcha": "755d9c7a8683999f",
+  "abrirMarcha": "532014ce055bdfa6",
   "tamanoMarcha": "bab6da31a1fdf96f",
   "maxMarchas": "d286f48a2d43df26",
   "enMarcha": "3aabebf14388695c",
