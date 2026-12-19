@@ -9,6 +9,8 @@ const HUELLAS = ['04ffb008e35525eb03d5dea75e79bb0d8217c5aab3a3a8953ed15953563508
   /* v14.56: también en otro servidor: NOMBRE=reino-1 (Génesis). Sin eso, el de pruebas. */
   const base = /^reino-\d+$/.test(process.env.NOMBRE || '') ? process.env.NOMBRE : '', db = base ? require(path.join(__dirname, '../nube/functions/node_modules/firebase-admin/lib/firestore')).getFirestore(admin.app(), base) : admin.firestore();
   console.log('servidor: ' + (base || 's0 (pruebas)'));
+  { const sg = await db.doc('config/seguridad').get(), x = sg.exists ? sg.data() : {}, sv = await db.doc('config/servidor').get(); console.log('seguridad: modo=' + (x.modo || 'observar (por defecto)') + ' · estado del servidor=' + ((sv.exists && sv.data().estado) || '?'));
+    const q = await db.collection('incidencias').where('t', '>=', Date.now() - 7 * 86400000).get(), c = {}; q.docs.forEach(d => { const i = d.data(), k = i.tipo + (i.grave ? ' (grave)' : ''); c[k] = (c[k] || 0) + 1; }); console.log('avisos de los últimos 7 días por tipo:', JSON.stringify(c)); }
   const [c2, ch, cs, h2, al] = await Promise.all([db.doc('config/heroes2').get(), db.doc('config/heroes').get(), db.doc('config/socios').get(), db.collection('heroes2').get(), db.collection('aldeas').get()]);
   const x2 = c2.exists ? c2.data() : {}; console.log('config/heroes2: activo=' + x2.activo + ' cabOblig=' + x2.cabObligatorio + ' exped=' + (x2.exped || []).join('/') + ' ajustes=[' + J(x2.ajustes) + ']');
   console.log('héroes lanzados:', JSON.stringify((ch.exists && ch.data().lanzados) || []));
