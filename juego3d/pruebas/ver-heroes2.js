@@ -1,13 +1,9 @@
-/* Solo lee (no cambia nada): héroes de Felix (Génesis) ahora y en la última hora, en la partida, el respaldo y la Fortaleza. */
+/* Solo lee (no cambia nada): las dos últimas batallas entre Felix y CristhianT (Génesis) para revisar sus informes. */
 const path = require('path'), admin = require(path.join(__dirname, '../nube/functions/node_modules/firebase-admin'));
 admin.initializeApp({ projectId: 'tiny-kingdom-pegao' });
 const { getFirestore } = require(path.join(__dirname, '../nube/functions/node_modules/firebase-admin/lib/firestore'));
-const R = t => { let e = {}; try { e = JSON.parse(t || '{}'); } catch (x) { return 'ILEGIBLE'; } return JSON.stringify({ heroes: e.heroes, equipo: e.equipo, cabs: (e.caballeros || []).map(c => c.id + ':' + c.nivel), castillo: e.castillo, xp: e.xp, tam: (t || '').length, correo: (e.correo || e.correos || []).slice(0, 4).map(c => [c.titulo || c.t, c.fecha || c.f]) }).slice(0, 1300); };
 (async () => {
-  const db = getFirestore(admin.app(), 'reino-1'), al = (await db.collection('aldeas').get()).docs.filter(d => /f[eé]lix|janier/i.test(d.data().nombre || ''));
-  for (const a of al) { const u = a.id; console.log('@ ' + a.data().nombre + ' ' + u.slice(0, 6));
-    for (const m of [58, 50, 40, 30, 20, 15, 10, 5, 0]) { try { const [d, h] = await db.runTransaction(t => Promise.all([t.get(db.doc('jugadores/' + u)), t.get(db.doc('heroes2/' + u))]), { readOnly: true, readTime: admin.firestore.Timestamp.fromMillis(Date.now() - m * 60000 - 5000) }); const x = d.data() || {}, f = h.data() || {}; console.log('@ hace ' + m + ' act ' + new Date(x.actualizado || 0).toISOString() + ' v' + x.version + ' ' + R(x.partida)); console.log('@   h2 ' + JSON.stringify({ h: f.h, ciu: f.ciu, oc: f.oc, hist: (f.hist || []).slice(-5) })); } catch (x) { console.log('@ hace ' + m + ': ' + x.message.slice(0, 90)); } }
-    const r = await db.doc('respaldos/' + u).get(); if (r.exists) console.log('@ respaldo ' + new Date(r.data().actualizado).toISOString() + ' ' + R(r.data().partida));
-    for (const c of ['retiros', 'compensaciones']) (await db.collection(c).where('para', '==', u).get()).docs.map(d => d.data()).filter(d => c === 'retiros' || d.fecha > Date.now() - 6 * 3600000).forEach(d => console.log('@ ' + c + ' ' + JSON.stringify(d).slice(0, 500))); }
-  const c = await db.doc('config/heroes').get(); console.log('@ lanzados ' + JSON.stringify(c.data()));
+  const db = getFirestore(admin.app(), 'reino-1'), F = 'xUoxrWQa6ydMcyIvmHDtL7J2y5V2', q = (await db.collection('ataques').get()).docs.map(d => Object.assign({ id: d.id }, d.data())).filter(a => a.resuelto && (a.atacante === F || a.defensor === F)).sort((a, b) => b.llega - a.llega).slice(0, 6);
+  q.forEach((a, i) => { const s = JSON.stringify(a, (k, v) => k === 'rondas' && i > 1 ? undefined : v); console.log('@' + i + ' ' + (i < 2 ? s : JSON.stringify({ id: a.id, por: a.atacanteNombre, llega: a.llega, gano: a.gano, topes: a.topes, hd: a.hd, mhA: a.mhA, esc: a.esc, claves: Object.keys(a).join(',') }))); });
+  for (const u of [F, q[0].atacante === F ? q[0].defensor : q[0].atacante]) { const [k, al] = await Promise.all([db.doc('caballeros2/' + u).get(), db.doc('aldeas/' + u).get()]); const f = k.data() || {}; console.log('@cab ' + u.slice(0, 5) + ' def ' + JSON.stringify(f.def) + ' marchas ' + JSON.stringify(f.marchas) + ' t ' + f.t); const e = (al.data() || {}).espia || {}; console.log('@espia hd ' + JSON.stringify(e.hd) + ' esc ' + JSON.stringify(e.esc) + ' san ' + e.san); }
 })().catch(e => { console.error('ERROR', e.message); process.exit(1); });
