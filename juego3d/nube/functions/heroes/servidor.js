@@ -61,8 +61,15 @@ function esDueno(cfg, uid, correo) { const c = String(correo || '').toLowerCase(
 function puedeUsar(cfg, uid, correo) { return cfg.activo || esDueno(cfg, uid, correo) || cfg.probadores.indexOf(uid) >= 0; }
 function lanzado(cfg, id, dueno) { return !!D.H[id] && (dueno || cfg.lanzados.indexOf(id) >= 0); }
 
-/* Los héroes que tiene el jugador salen de su partida (reclutados con gemas o ganados). Del teléfono solo se acepta QUE los tiene,
-   nunca su nivel: el nivel inicial se copia UNA vez (con tope) y desde entonces solo sube aquí, con batallas y expediciones. */
+/* Los héroes que tiene el jugador salen de su partida (reclutados con gemas o ganados).
+   v14.66 (socio: «los tiene a 40 y ahí salen a 27»): el nivel de las marchas sigue al del juego (antes se copiaba UNA vez al 60 %).
+   Control: nunca más de lo que permiten las estrellas y guías de ese héroe, nunca más de nivelMax (60), y cada subida queda en el historial.
+   Nunca baja: lo ganado en batallas y expediciones se conserva. */
+const GUIAS = [80, 100, 125, 150]; for (let g = 175; g <= 500; g += 25) GUIAS.push(g); /* igual que TOPES_GUIA en js/juego.js */
+function nivelJuego(h, A) {
+  if (!h || typeof h !== 'object') return 0; const n = Math.floor(+h.nivel || 0), est = Math.max(1, Math.min(5, Math.floor(+h.estrellas || 1))), g = Math.max(0, Math.min(GUIAS.length, Math.floor(+h.guias || 0)));
+  if (!(n >= 1)) return 0; return D.nivelOk(Math.min(n, est >= 5 && g > 0 ? GUIAS[g - 1] : est * 10), A);
+}
 function sincronizar(f, partidaTxt, cfg, dueno, ahora, pro) {
   let e = null; try { e = JSON.parse(String(partidaTxt || '')); } catch (x) { e = null; }
   const suyos = e && e.heroes && typeof e.heroes === 'object' ? e.heroes : {};
@@ -71,7 +78,8 @@ function sincronizar(f, partidaTxt, cfg, dueno, ahora, pro) {
   if (e) { mira(e.edificios); ((e.villas || {}).lista || []).forEach(function (v) { if (v && v.datos) mira(v.datos.edificios); }); } f.nfort = nf;
   Object.keys(D.H).forEach(function (id) {
     const tiene = !!suyos[id] || dueno;
-    if (tiene && !f.h[id] && lanzado(cfg, id, dueno || pro)) { const nv0 = suyos[id] ? D.nivelOk(Math.ceil((+suyos[id].nivel || 1) * 0.6), cfg.A) : 1; f.h[id] = { nv: nv0, exp: 0, desde: ahora }; hist(f, ahora, 'nuevo', id); }
+    if (tiene && !f.h[id] && lanzado(cfg, id, dueno || pro)) { const nv0 = suyos[id] ? Math.max(nivelJuego(suyos[id], cfg.A), D.nivelOk(Math.ceil((+suyos[id].nivel || 1) * 0.6), cfg.A)) : 1; f.h[id] = { nv: nv0, exp: 0, desde: ahora }; hist(f, ahora, 'nuevo', id); }
+    else if (suyos[id] && f.h[id]) { const nj = nivelJuego(suyos[id], cfg.A), antes = +f.h[id].nv || 1; if (nj > antes) { f.h[id].nv = nj; if (nj >= cfg.A.nivelMax) f.h[id].exp = 0; hist(f, ahora, 'nivel', id + ' ' + antes + ' → ' + nj); } }
   });
   f.sync = ahora;
 }
@@ -96,7 +104,7 @@ async function accion(db, uid, correo, datos, ahora) {
     const d = await t.get(ref); const f = d.exists ? d.data() : nuevaFicha(ahora); ['h', 'oc', 'def', 'gob', 'marchas', 'exps', 'pend', 'form'].forEach(function (k) { if (!f[k] || typeof f[k] !== 'object') f[k] = {}; });
     let ataque = null;
     if ((q === 'marchar' || q === 'liberar') && /^[A-Za-z0-9_-]{6,40}$/.test(String(datos.ataque || ''))) { const da = await t.get(db.collection('ataques').doc(String(datos.ataque))); ataque = da.exists ? da.data() : null; }
-    if (q === 'estado' || !f.sync || ahora - f.sync > SYNC_MS) { const dj = await t.get(db.collection('jugadores').doc(uid)); sincronizar(f, dj.exists ? dj.data().partida : '', cfg, dueno, ahora, pro); }
+    if (q === 'estado' || q === 'marchar' || !f.sync || ahora - f.sync > SYNC_MS) { const dj = await t.get(db.collection('jugadores').doc(uid)); sincronizar(f, dj.exists ? dj.data().partida : '', cfg, dueno, ahora, pro); }
     limpiar(f, ahora); const A = cfg.A; if (!f.ciu || typeof f.ciu !== 'object') f.ciu = {}; migrarCiudad(f, A); puestos(f); f.pr = dueno || cfg.probadores.indexOf(uid) >= 0; /* probador: el juez le aplica los héroes aunque el sistema esté apagado para los demás */
     if (q === 'estado') { /* solo lee y sincroniza */ }
     else if (q === 'marchar') {

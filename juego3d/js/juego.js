@@ -13036,6 +13036,7 @@
     abrir: function (t, h) { abrirPanel(t, h, { tipo: 'fortaleza2' }); $('panel').classList.add('iv-panel', 'fo-panel', 'h2-panel'); },
     abierto: function () { return !!(panelActual && panelActual.tipo === 'fortaleza2' && !$('panel').classList.contains('oculto')); },
     tabs: function () { return subtabsHeroes('fortaleza'); }, ficha3D: function (id) { pestanaHeroe = 'atrib'; abrirPanelHeroe(id); }, fortalezaVieja: function () { abrirFortaleza(true); },
+    nivelJuego: function (id) { var e = estado.heroes && estado.heroes[id]; return e ? e.nivel || 1 : 0; }, /* v14.66 */
     villa: villaActiva, nombreVilla: nombreVilla, fueraMarcha: function (id) { return fueraMarcha()[id] || 0; }, /* v14.58 */
     escuadron: function (id) { var e = escuadronHeroe(id); return e && TROPAS[e.tipo] ? { n: e.n, tier: e.tier, nom: N(e.tipo) } : null; }, escuadrones: function (l) { var o = escuadronesDe(l); return Object.keys(o).map(function (k) { return { n: o[k], nom: N(k) }; }); }, /* v14.61 */
     listo: function () { return !!(window.Cuentas && Cuentas.usuario && Cuentas.usuario() && Cuentas.nubeLeida && Cuentas.nubeLeida() && !cambiandoVilla); },

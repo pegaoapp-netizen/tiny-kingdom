@@ -26,12 +26,19 @@ function ataque(extra) { return Object.assign({ atacante: 'A', atacanteNombre: '
     var src = fs.readFileSync(path.join(__dirname, '../js/datos.js'), 'utf8'), habs = ['grito', 'golpe', 'escudo', 'curar', 'lluvia', 'rayo', 'canon', 'bomba'];
     (src.match(/\{ id: '(\w+)', rareza:/g) || []).map(function (x) { return x.match(/'(\w+)'/)[1]; }).forEach(function (id) { var h = D.H[id]; assert.ok(h, 'falta ' + id); assert.ok(D.ESPEC[h.esp]); assert.ok(habs.indexOf(h.hab) >= 0); assert.strictEqual(h.pas.length, 3); });
     Object.keys(D.ESPEC).forEach(function (e) { assert.ok(Object.keys(D.H).some(function (k) { return D.H[k].esp === e; }), 'ninguna ' + e); }); });
-  await prueba('estado: copia SOLO los héroes lanzados que tiene, con su nivel recortado (×0,6) y nunca vuelve a leer el nivel del teléfono', async function () {
+  await prueba('estado: copia SOLO los héroes lanzados que tiene, y un nivel sin estrellas que lo permitan no sube', async function () {
     var db = base(), v = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA);
     var ids = v.heroes.map(function (h) { return h.id; }).sort(); assert.deepStrictEqual(ids, ['brisa', 'luna', 'pluma', 'roble', 'sol'], 'trueno no está lanzado');
     assert.strictEqual(v.heroes.filter(function (h) { return h.id === 'sol'; })[0].nv, 30);
     db.datos.jugadores.A.partida = partida({ sol: 999, roble: 999 }); v = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA + 1);
     assert.strictEqual(v.heroes.filter(function (h) { return h.id === 'sol'; })[0].nv, 30, 'un teléfono trucado no sube el nivel'); });
+  await prueba('v14.66: el nivel de las marchas sigue al del juego al momento, con tope de estrellas, guías y 60; nunca baja y queda en el historial', async function () {
+    var db = base(), pon = function (o) { db.datos.jugadores.A.partida = JSON.stringify({ heroes: { sol: o } }); }, t = AHORA, ve = async function () { var v = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, ++t); return v.heroes.filter(function (h) { return h.id === 'sol'; })[0].nv; };
+    pon({ nivel: 40, estrellas: 5 }); assert.strictEqual(await ve(), 40, 'nuevo: 40 = 40');
+    db.datos.heroes2.A.h.sol = { nv: 27, exp: 100, desde: AHORA }; assert.strictEqual(await ve(), 40, 'ficha vieja a 27 → 40'); assert.ok(db.datos.heroes2.A.hist.some(function (x) { return x.tipo === 'nivel' && x.txt === 'sol 27 → 40'; }));
+    pon({ nivel: 48, estrellas: 5 }); assert.strictEqual(await ve(), 48); pon({ nivel: 10, estrellas: 5 }); assert.strictEqual(await ve(), 48, 'nunca baja');
+    pon({ nivel: 255, estrellas: 5 }); assert.strictEqual(await ve(), 50, 'sin guías, 50'); pon({ nivel: 255, estrellas: 5, guias: 9 }); assert.strictEqual(await ve(), 60, 'máximo 60');
+    db.datos.heroes2.A.h.sol.nv = 5; pon({ nivel: 60, estrellas: 2 }); assert.strictEqual(await ve(), 20, '2 estrellas: 20'); pon({ nivel: 'x', estrellas: 'y' }); assert.strictEqual(await ve(), 20); });
   await prueba('socios (probadores): usan todos los héroes que tienen aunque no estén lanzados; un jugador normal, solo los lanzados', async function () {
     var db = base(); db.datos.jugadores.P = { partida: partida({ sol: 50, trueno: 50, fenix: 50, roble: 40 }) };
     var vp = await H2.accion(db, 'P', 'p@x', { accion: 'estado' }, AHORA), va = await H2.accion(db, 'A', 'a@x', { accion: 'estado' }, AHORA);
