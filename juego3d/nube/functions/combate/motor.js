@@ -283,6 +283,7 @@ var TkCombate2 = (function (raiz) {
     rondas: 20,
     factorDano: 0.32,      // v1: 0,2; sube porque ahora existe la armadura (media ≈ −17 % de daño) y para que pocas batallas acaben en empate
     topeStat: 8,           // multiplicador máximo de ataque (y de vida) por héroe + investigación + armaduras
+    topeJugadores: 4,      // v14.65 (dueño): entre jugadores (op.igual) el tope es ×4 para los dos: con caballeros cada vez más fuertes se arrasaba en una ronda. Campamentos, bestias y campaña siguen en ×8
     retiradaDefecto: 70,   // % de bajas con el que el atacante se retira (0 = pelea hasta el final)
     retiradaMin: 30,
     igualados: 0.2,        // v14.48 (dueño: «si están iguales, que sea empate»): diferencia de fuerza (parte del ejército mayor al empezar) con la que se considera que van iguales
@@ -355,7 +356,7 @@ var TkCombate2 = (function (raiz) {
       var fa = Math.min(95, Math.max(0, foe.foeAtk || 0)), fv = Math.min(95, Math.max(0, foe.foeVida || 0));
       var bA = 1 + suave((m.atk || 0) - fa), bV = 1 + suave((m.vida || 0) - fv), se = Math.sqrt(esc);
       if (igual) { var qp = REGLAS.quitaParte / 100, qm = REGLAS.quitaMax; bA = (1 + suave(m.atk || 0)) * (1 - Math.min(qm, fa) * qp); bV = (1 + suave(m.vida || 0)) * (1 - Math.min(qm, fv) * qp); }
-      var xA = bA * se, xV = bV * se, T = REGLAS.topeStat;
+      var xA = bA * se, xV = bV * se, T = igual ? REGLAS.topeJugadores : REGLAS.topeStat;
       topes[lado] = { atk: Math.round(Math.min(T, xA) * 100) / 100, vida: Math.round(Math.min(T, xV) * 100) / 100, sinTopeAtk: Math.round(xA * 100) / 100, sinTopeVida: Math.round(xV * 100) / 100, tocado: xA > T || xV > T,
         pedidoAtk: Math.round(m.atk || 0), pedidoVida: Math.round(m.vida || 0) };
       return { a: Math.min(T, xA), v: Math.min(T, xV) };
