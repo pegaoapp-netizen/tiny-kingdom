@@ -10599,7 +10599,7 @@
     var h = HEROE[id], e = estado.heroes[id], hb = HB(h.hab), Lh = nivelHab(id), Lm = nivelMar(id), Lp = nivelPas(id), pc = PASIVA_CLASE[h.clase] || PASIVA_CLASE.infanteria;
     var html = '<p class="nota">🏅 ' + L('Medallas de ', 'Medals of ') + NH(id) + ': <b>' + formatoNumero(e ? (e.frag || 0) : 0) + '</b> · ' + L('se ganan en la Campaña, los torneos y el Reclutamiento.', 'won in the Campaign, tournaments and Recruiting.') + '</p>';
     var filasM = function (L2) { return [[L('Tropas de Héroe', 'Hero Troops'), 'T' + L2], [L('Tamaño del escuadrón', 'Squad size'), formatoNumero(500 * L2 * L2)]]; };
-    html += tarjetaHab(id, 'mar', '⚔️', L('Marcha', 'March'), L('Liderazgo', 'Leadership'), Lm, MAR_MAX, L('Su escuadrón propio de Tropas de Héroe. Irá con tu caballero en las marchas del Mapa y se recupera solo (muy pronto).', 'Their own squad of Hero Troops. It will go with your knight on World marches and heals by itself (coming soon).'), filasM(Lm), Lm < MAR_MAX ? filasM(Lm + 1) : null);
+    html += tarjetaHab(id, 'mar', '⚔️', L('Marcha', 'March'), L('Liderazgo', 'Leadership'), Lm, MAR_MAX, L('Su escuadrón propio de Tropas de Héroe. Por ahora no va en las marchas: subirla no cambia tus ataques.', 'Their own squad of Hero Troops. For now it does not join marches: upgrading it does not change your attacks.'), filasM(Lm), Lm < MAR_MAX ? filasM(Lm + 1) : null);
     var ahora = valoresHab(h.hab, Lh).filas.concat([[T('hv_recarga'), recargaHab(id, Lh) + ' s']]);
     var luego = Lh < HAB_MAX ? valoresHab(h.hab, Lh + 1).filas.concat([[T('hv_recarga'), recargaHab(id, Lh + 1) + ' s']]) : null;
     html += tarjetaHab(id, 'hab', HABILIDADES[h.hab].icono, HABILIDADES[h.hab][estado.idioma], L('Combate', 'Combat'), Lh, HAB_MAX, hb.des, ahora, luego);
@@ -10684,7 +10684,7 @@
     if (pestanaHeroe === 'hab') {
       var nh = nivelHab(id), th = topeHab(id), nt = nivelTal(id);
       html += '<div class="hi-hab"><div class="hi-hab-c"><b>' + hb.nombre + ' (' + L('Niv. ', 'Lv. ') + nh + ')</b>' + (e && nh < th ? '<button class="hi-sube" data-accion="heroe-tab" data-tab="atrib" data-id="' + id + '">⬆</button>' : '') + '</div><p>' + hb.des + '</p><small>⏱ ' + T('cada_s', { s: recargaHab(id) }) + '</small></div>' +
-        '<div class="hi-hab"><div class="hi-hab-c"><b>' + L('Marcha', 'March') + ' (' + L('Niv. ', 'Lv. ') + nivelMar(id) + ')</b></div><p>' + L('Su escuadrón propio: Tropas de Héroe T' + nivelMar(id) + '. Súbelo en Habilidades con sus medallas.', 'Own squad: Tier ' + nivelMar(id) + ' Hero Troops. Upgrade it in Skills with their medals.') + '</p></div>' +
+        '<div class="hi-hab"><div class="hi-hab-c"><b>' + L('Marcha', 'March') + ' (' + L('Niv. ', 'Lv. ') + nivelMar(id) + ')</b></div><p>' + L('Su escuadrón propio: Tropas de Héroe T' + nivelMar(id) + '. Por ahora no va en las marchas.', 'Own squad: Tier ' + nivelMar(id) + ' Hero Troops. For now it does not join marches.') + '</p></div>' +
         (function () { var pcR = PASIVA_CLASE[h.clase] || PASIVA_CLASE.infanteria, np = nivelPas(id); return '<div class="hi-hab' + (np ? '' : ' apagada') + '"><div class="hi-hab-c"><b>' + pcR.ico + ' ' + L(pcR.es[0], pcR.en[0]) + ' (' + L('Niv. ', 'Lv. ') + np + ')</b></div><p>' + L(pcR.es[1], pcR.en[1]) + ': +' + (2 * np) + '% ' + L('para todo tu reino.', 'for your whole realm.') + '</p></div>'; })() + /* v10.83: Pasiva de reino (antes Talento) */
         htmlHabilidades(id);
     } else if (pestanaHeroe === 'leyenda') {
@@ -11547,12 +11547,7 @@
       var ali = estado.alianza && a.alianza === estado.alianza;
       var h = '<div class="mc-cab"><b>' + L('Escoger tropas', 'Choose troops') + '</b><small>' + L('Héroes arriba, tropas abajo', 'Heroes on top, troops below') + '</small><button class="mc-x" data-mc="volver">◀</button></div>';
       if (!a.pve && !a.bot && window.TkHeroes2 && TkHeroes2.disponible()) h += TkHeroes2.htmlTarjetas(sel);
-      /* v10.85: héroe con su escuadrón (solo contra otros jugadores) */
-      if (!a.pve && !a.bot) { var fueraH = fueraMarcha(), misH = Object.keys(estado.heroes || {}).filter(function (k) { return HEROE[k] && !fueraH[k]; }).sort(function (x, y) { return nivelHeroe(y) - nivelHeroe(x); });
-        if (sel.heroeH && misH.indexOf(sel.heroeH) < 0) sel.heroeH = null;
-        var escS = sel.heroeH ? escuadronHeroe(sel.heroeH) : null;
-        h += '<div class="mc-sec"><b>🦸 ' + L('Héroe con su escuadrón', 'Hero with their squad') + '</b></div><select class="campo" id="mc-heroeH"><option value="">' + L('Sin héroe', 'No hero') + '</option>' + misH.map(function (k) { var es = escuadronHeroe(k); return '<option value="' + k + '"' + (sel.heroeH === k ? ' selected' : '') + '>' + escaparHTML(NH(k)) + ' · ' + L('Nv ', 'Lv ') + estado.heroes[k].nivel + ' · T' + es.tier + ' ×' + formatoNumero(es.n) + '</option>'; }).join('') + '</select>' +
-          (escS ? '<p class="nota">⚔️ ' + L('Lleva ', 'Brings ') + formatoNumero(escS.n) + ' ' + N(escS.tipo) + ' (T' + escS.tier + ') + ' + L('su habilidad', 'their skill') + ' ' + (HABILIDADES[HEROE[sel.heroeH].hab] ? HABILIDADES[HEROE[sel.heroeH].hab].icono : '') + '. ' + L('No salen de tu ejército y vuelven solas.', 'They do not leave your army and heal by themselves.') + '</p>' : ''); }
+      /* v14.60 (dueño): se quitó «Héroe con su escuadrón»: los héroes van arriba (hasta 3) y ya dan sus bonos y su habilidad */
       h += '<div class="mc1-otros">' + '<button class="comprar mini" data-mc="todo">' + L('Todas', 'All') + '</button><button class="comprar mini" data-mc="nada">' + L('Ninguna', 'None') + '</button></div>'
  + '<div class="mc-lista">';
       if (!tipos.length) h += '<p class="nota">' + T('at_sin_tropas') + '</p>';
@@ -11657,7 +11652,6 @@
       setTimeout(function () { d.querySelectorAll('.mc-carro').forEach(function (inp) { inp.addEventListener('input', function () { estado.carrosAtaque = estado.carrosAtaque || {}; estado.carrosAtaque[inp.dataset.t] = Math.max(0, Math.min(+inp.max || 0, Math.floor(+inp.value || 0))); var cg = $('mc-carga'); if (cg) cg.innerHTML = '📦 ' + L('Te puedes llevar hasta ', 'You can take up to ') + '<b>' + formatoNumero(capCarros(carrosElegidos())) + '</b>'; }); inp.addEventListener('change', function () { inp.value = (estado.carrosAtaque || {})[inp.dataset.t] || 0; }); }); }, 0); /* v8.66 */
       d.innerHTML = '<div class="mc-caja">' + (vista === 'unica' ? htmlUnica() : vista === 'tropas2' ? htmlTropas2() : vista === 'heroes' ? htmlHeroes() : htmlPasos() + (vista === 'objetivo' ? htmlObjetivo() : vista === 'favoritos' ? htmlFavoritos() : vista === 'recursos' ? htmlRecursos() : vista === 'escoger' ? htmlEscoger() : vista === 'heroes' ? htmlHeroes() : htmlMarcha())) + '</div>';
       var hs = d.querySelector('#mc-heroe'); if (hs) hs.addEventListener('change', function () { sel.heroe = this.value || null; pintar(); });
-      var hsH = d.querySelector('#mc-heroeH'); if (hsH) hsH.addEventListener('change', function () { sel.heroeH = this.value || null; pintar(); }); /* v10.85 */
       if (vista === 'escoger' || vista === 'unica' || vista === 'tropas2') {
         d.querySelectorAll('[data-k]').forEach(function (inp) {
           inp.addEventListener('input', function () {
@@ -11710,7 +11704,7 @@
           // v7.18: varias marchas a la vez según el Punto de reunión (antes la nueva cancelaba la anterior)
           if (totalMarchando() >= maxMarchas()) { b.disabled = false; avisoM(avisoMarchasLlenas()); return; }
           if (total() > capMarcha()) { b.disabled = false; avisoM(L('Te pasaste del límite de la marcha: llevas ', 'Over the march limit: you have ') + formatoNumero(total()) + ' / ' + formatoNumero(capMarcha()) + '.'); return; }
-          estado.ultimaMarcha = { heroe: sel.heroe, extra: extrasValidos(), tropas: JSON.parse(JSON.stringify(sel.tropas)), heroeH: (!a.pve && !a.bot && sel.heroeH) || null, h2: (!a.pve && !a.bot && window.TkHeroes2 && TkHeroes2.disponible() ? TkHeroes2.validos(sel) : []) }; /* v10.27: con sus comandantes · v10.85: y el héroe con su escuadrón · heroes-v2: y los héroes estrategas */
+          estado.ultimaMarcha = { heroe: sel.heroe, extra: extrasValidos(), tropas: JSON.parse(JSON.stringify(sel.tropas)), heroeH: null /* v14.60: sin escuadrón */, h2: (!a.pve && !a.bot && window.TkHeroes2 && TkHeroes2.disponible() ? TkHeroes2.validos(sel) : []) }; /* v10.27: con sus comandantes · v10.85: y el héroe con su escuadrón · heroes-v2: y los héroes estrategas */
           cerrar(); realizarAtaque(a, f, carrosElegidos()); guardar(); return; /* v8.66: las carretas que elegiste */
         } catch (errM) { b.disabled = false; avisoM(L('No se pudo mandar la marcha: ', 'Could not send the march: ') + String((errM && errM.message) || errM).slice(0, 120)); try { console.error(errM); } catch (x) {} return; }
       }
