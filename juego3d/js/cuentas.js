@@ -33,9 +33,10 @@ var Cuentas = (function () {
   var MAPA_TAM = 800; /* v14.19 (dueño): 800 × 800, con el mapa de 300 de antes en el centro. Va junto con TAM_MUNDO y las reglas: ver js/tk-mapa800.js */
   // v7.40: la partida en la nube no puede pasar de ~1 MB. El correo (informes de batalla con su detalle) es lo que más pesa:
   // si la partida es muy grande, a la nube va con el correo recortado (en el teléfono se queda completo).
-  var nubeLeida = false, errorGuardar = '', TOPE_PARTIDA = 700000;
+  var nubeLeida = false, errorGuardar = '', TOPE_PARTIDA = 700000, ultEnvio = 0, cuandoSale = 0;
   function partidaCorta(e) {
     var t = JSON.stringify(e);
+    if (window.TkGuardado) { var pq = TkGuardado.empacar(e, t.length); if (pq !== e) { e = pq; t = JSON.stringify(e); } } /* v14.53: miles de armaduras, juntas y cortas */
     if (t.length < TOPE_PARTIDA || !Array.isArray(e.buzon)) return t;
     var c = {}; for (var k in e) c[k] = e[k];
     var importantes = function (m) { return m && (m.marcado || (m.premio && !m.reclamado)); };
@@ -138,23 +139,26 @@ var Cuentas = (function () {
     guardarPartida: function (estado, ya) {
       if (!usuario) return;
       pendiente = estado;
-      clearTimeout(timer);
-      if (ya) this.guardarYa();
-      else timer = setTimeout(this.guardarYa.bind(this), 8000);
+      /* v14.53 (dueño: «guardado al instante»): antes cada cosa que hacías volvía a empezar la espera de 8 s y podía no subir nunca mientras jugabas.
+         Ahora lo importante sube ya (como mucho uno cada 2,2 s, para no pasar de los 30 por minuto del servidor) y lo demás en 3 s; la espera no se alarga. */
+      var ahora = Date.now(), fuera = typeof document !== 'undefined' && document.visibilityState === 'hidden', falta = Math.max(0, 2200 - (ahora - ultEnvio)), cuando = ahora + (ya ? falta : Math.max(3000, falta));
+      if (ya && (fuera || !falta)) { this.guardarYa(); return; }
+      if (timer && cuandoSale <= cuando && cuandoSale > ahora - 1000) return;
+      clearTimeout(timer); cuandoSale = cuando; timer = setTimeout(this.guardarYa.bind(this), cuando - ahora);
     },
     guardarYa: function () {
-      clearTimeout(timer);
+      clearTimeout(timer); timer = null;
       if (!usuario || !pendiente) return Promise.resolve();
       // v7.40 ARREGLO: si no se pudo leer tu reino de la nube, no se escribe encima (antes un reino nuevo podía borrar el de verdad)
       if (!nubeLeida) return Promise.resolve();
-      var e = pendiente, yo = this, num = ++nGuardado; pendiente = null;
+      var e = pendiente, yo = this, num = ++nGuardado; pendiente = null; ultEnvio = Date.now();
       var doc = { usuario: nombreDe(usuario).slice(0, 60), partida: partidaCorta(e), actualizado: Math.floor(e.actualizado || Date.now()), version: 1 };
       var uid = usuario.uid;
       function directo() { return db.collection('jugadores').doc(uid).set(doc); }
       /* mejora-seguridad: primero el guardián del servidor; «directo» solo mientras no esté publicado o en modo observar */
       var p = window.TkSeguridad ? TkSeguridad.guardar(doc).then(function (via) { if (via === 'directo') return directo(); }) : directo();
       return p.then(function () { errorGuardar = ''; }).catch(function (err) { errorGuardar = (err && err.code) || 'error'; try { console.warn('No se pudo guardar en la nube', err); } catch (x) {}
-        if (!pendiente && num === nGuardado /* v14.13: si ya salió uno más nuevo, el viejo no se repite */ && usuario && usuario.uid === uid) { pendiente = e; clearTimeout(timer); timer = setTimeout(yo.guardarYa.bind(yo), 20000); } }); /* no se pierde: se reintenta */
+        if (!pendiente && num === nGuardado /* v14.13: si ya salió uno más nuevo, el viejo no se repite */ && usuario && usuario.uid === uid) { pendiente = e; clearTimeout(timer); cuandoSale = Date.now() + 20000; timer = setTimeout(yo.guardarYa.bind(yo), 20000); } }); /* no se pierde: se reintenta */
     },
     // v7.92: compras verificadas por el servidor que aún no se entregaron
     comprasPendientes: function () {

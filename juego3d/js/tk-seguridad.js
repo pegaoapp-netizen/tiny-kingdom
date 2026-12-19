@@ -15,8 +15,8 @@
     var proyecto = (firebase.app().options || {}).projectId, t0 = Date.now();
     var ac = window.__tkAppCheck && __tkAppCheck.C ? __tkAppCheck.C.getToken(__tkAppCheck.ac, false).then(function (r) { return r.token; }, function () { return ''; }) : Promise.resolve('');
     return Promise.all([u.getIdToken(), ac]).then(function (x) {
-      var h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + x[0] }; if (x[1]) h['X-Firebase-AppCheck'] = x[1];
-      return fetch('https://us-central1-' + proyecto + '.cloudfunctions.net/guardarPartida', { method: 'POST', headers: h, body: JSON.stringify({ data: datos }) });
+      var h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + x[0] }; if (x[1]) h['X-Firebase-AppCheck'] = x[1]; var cuerpo = JSON.stringify({ data: datos });
+      return fetch('https://us-central1-' + proyecto + '.cloudfunctions.net/guardarPartida', { method: 'POST', headers: h, body: cuerpo, keepalive: document.visibilityState === 'hidden' && cuerpo.length < 60000 }); /* v14.53: si cierras el juego justo ahora, el guardado termina igual */
     }).then(function (r) {
       if (r.status === 404) { var e404 = new Error('no publicada'); e404.noPublicada = true; throw e404; }
       return r.json().then(function (j) { if (!r.ok || j.error) { var e = new Error((j.error && j.error.message) || ('HTTP ' + r.status)); e.servidor = true; throw e; } return j.result; });

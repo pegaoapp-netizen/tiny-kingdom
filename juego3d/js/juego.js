@@ -16441,6 +16441,7 @@ function abrirCompensar() {
       estado.armas = g.armas || {};
       estado.lugar = g.lugar || null; estado.avisoMapa8 = g.avisoMapa8 || null;
       estado.bloqueados = g.bloqueados || [];
+      if (g.eqPack && window.TkGuardado) TkGuardado.desempacar(g); /* v14.53: las armaduras que se guardaron juntas */
       estado.eqItems = g.eqItems || [];
       estado.eqItems.forEach(function (p) { if (p && p.h && !puedeLlevar(p.h, p)) p.h = null; }); /* v10.47: la que no es de su tipo vuelve al inventario */
       if (!g.eqRegalo) { estado.eqItems.push({ i: 'r1', t: 'arma', r: 'comun', n: 1, h: null }, { i: 'r2', t: 'casco', r: 'comun', n: 1, h: null }); }
