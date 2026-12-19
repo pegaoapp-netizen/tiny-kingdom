@@ -1,0 +1,12 @@
+/* (rama temporal) Solo lee: qué ocupa más en las partidas grandes. Solo nombres de campos y tamaños. */
+'use strict';
+const path = require('path'), N = path.join(__dirname, '../nube/functions'), admin = require(N + '/node_modules/firebase-admin'); admin.initializeApp({ projectId: 'tiny-kingdom-pegao' });
+const { getFirestore } = require(N + '/node_modules/firebase-admin/lib/firestore'), kb = x => Math.round(JSON.stringify(x === undefined ? null : x).length / 1024);
+const top = (o, n) => Object.keys(o || {}).map(k => [k, kb(o[k])]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x.join(' ')).join(', ');
+(async () => { const db = getFirestore(admin.app(), 'reino-1'), q = (await db.collection('jugadores').get()).docs.map(d => ({ n: d.data().usuario, p: d.data().partida || '' })).sort((a, b) => b.p.length - a.p.length);
+  console.log('== (default) tamaños: ' + q.slice(0, 14).map(x => Math.round(x.p.length / 1024)).join(', ') + ' KB');
+  for (const x of q.slice(0, 3)) { const e = JSON.parse(x.p); console.log('— ' + (x.n === q[0].n ? 'la mayor' : 'otra') + ' ' + (/felix/i.test(x.n) ? '(Felix)' : '') + ' ' + Math.round(x.p.length / 1024) + ' KB: ' + top(e, 12));
+    if (Array.isArray(e.buzon)) { const t = {}, c = {}, g = {}; e.buzon.forEach(m => { const k = m.tipo || m.cat || m.pest || '?'; t[k] = (t[k] || 0) + kb(m); c[k] = (c[k] || 0) + 1; Object.keys(m).forEach(j => { g[j] = (g[j] || 0) + JSON.stringify(m[j] === undefined ? null : m[j]).length; }); });
+      console.log('   correo ' + e.buzon.length + ': ' + Object.keys(t).map(k => k + ' ×' + c[k] + ' ' + t[k] + 'KB').join(', ') + ' · campos ' + Object.keys(g).sort((a, b) => g[b] - g[a]).slice(0, 7).map(k => k + ' ' + Math.round(g[k] / 1024)).join(', ') + ' · marcados ' + e.buzon.filter(m => m.marcado).length + ' · premio sin reclamar ' + e.buzon.filter(m => m.premio && !m.reclamado).length); }
+    Object.keys(e).map(k => [k, kb(e[k])]).sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([k]) => { const v = e[k]; console.log('   ' + k + ': ' + (Array.isArray(v) ? v.length + ' elementos, el mayor ' + Math.max(0, ...v.map(kb)) + ' KB' + (v[0] && typeof v[0] === 'object' ? ', ej. campos ' + Object.keys(v[0]).slice(0, 14).join('/') : '') : typeof v === 'object' ? Object.keys(v).length + ' claves: ' + top(v, 6) : typeof v)); }); }
+})().catch(e => { console.error('Error: ' + e.message); process.exit(1); });
