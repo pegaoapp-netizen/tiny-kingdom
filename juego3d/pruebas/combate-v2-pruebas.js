@@ -91,13 +91,13 @@ prueba('ninguna tropa de combate gana a más de 2/3 de las otras de combate con 
 prueba('ninguna combinación invencible: cada tropa tiene al menos una contra que la vence en las 4 batallas', function () { CLASES.forEach(function (a) { var tiene = CLASES.some(function (d) { if (a === d) return false; var s = serie(function (x, y, op) { op.retirada = 0; return v2(x, y, op); }, dePob(d, 4e5), dePob(a, 4e5), {}, 4, 'contra' + d + a); return s.gana === 100; }); assert.ok(tiene, a + ' no tiene contra'); }); });
 prueba('ninguna mezcla invencible: 6 ejércitos «de moda» tienen todos una contra distinta de la MISMA población que los vence 4 de 4', function () {
   function pob(x) { var t = 0; for (var k in x) t += x[k] * POB[k]; return t; }
-  function contra(meta) { var pp = pob(meta), K = CLASES.filter(function (k) { return k !== 'ariete'; });
+  function contra(meta, igual) { var pp = pob(meta), K = CLASES.filter(function (k) { return k !== 'ariete'; });
     for (var a = 0; a < K.length; a++) for (var b = a; b < K.length; b++) for (var f = 0; f < 3; f++) { var fr = [0.5, 0.7, 1][f], d = {}; d[K[a]] = pp * fr / POB[K[a]]; if (fr < 1) d[K[b]] = (d[K[b]] || 0) + pp * (1 - fr) / POB[K[b]];
       if (JSON.stringify(Object.keys(d).sort()) === JSON.stringify(Object.keys(meta).sort())) continue;
-      var w = 0; for (var i = 0; i < 4; i++) if (v2(meta, d, { azar: M.azarDe('c' + i), retirada: 0 }).resultado === 'derrota') w++; if (w === 4) return d; }
+      var w = 0; for (var i = 0; i < 4; i++) if (v2(meta, d, { azar: M.azarDe('c' + i), retirada: 0, igual: igual }).resultado === 'derrota') w++; if (w === 4) return d; }
     return null; }
   [{ espadachin: 5e4, caballeria_pesada: 2.5e4, ballestero: 5e4 }, { caballeria_pesada: 5e4 }, { miliciano: 5e4, espadachin: 5e4, arquero: 5e4, caballeria: 5e4 }, { tirador_elite: 2e4, guardian: 5e4 }, { ballestero: 1e5 }, { miliciano: 15e4, tirador_elite: 18750 }]
-    .forEach(function (m) { var d = contra(m); informe.contras = informe.contras || []; informe.contras.push({ moda: m, contra: d }); assert.ok(d, JSON.stringify(m) + ' no tiene contra'); });
+    .forEach(function (m) { var d = contra(m); informe.contras = informe.contras || []; informe.contras.push({ moda: m, contra: d }); assert.ok(d, JSON.stringify(m) + ' no tiene contra'); assert.ok(contra(m, true), JSON.stringify(m) + ' no tiene contra con las reglas de hoy entre jugadores'); }); /* v14.62: también con las reglas «iguales para los dos» */
 });
 prueba('cada tropa normal gana al menos a 2 (ninguna sobra)', function () { CLASES.filter(function (k) { return ['catapulta', 'ariete', 'balista'].indexOf(k) < 0; }).forEach(function (k) { assert.ok(informe.matriz.v2.gana[k] >= 2, k + ' gana solo a ' + informe.matriz.v2.gana[k]); }); });
 prueba('retirada: al llegar al umbral el atacante se va y conserva a los supervivientes (v1: los perdía todos)', function () { var s = v2({ espadachin: 5e4 }, { espadachin: 1e5 }, { azar: M.azarDe('r'), retirada: 50 }); assert.strictEqual(s.resultado, 'retirada'); assert.ok(s.perdA >= 0.5 && s.perdA < 1); assert.ok(s.atk.espadachin.quedan > 0); });

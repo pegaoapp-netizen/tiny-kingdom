@@ -13,7 +13,7 @@ var COMBATE_KOC = {
   balista:           { vida: 268,  ataque: 235,  rango: 1300, velocidad: 150, distancia: true },
   ballestero:        { vida: 283,  ataque: 263,  rango: 1100, velocidad: 230, distancia: true },
   arquero_largo:     { vida: 425,  ataque: 531,  rango: 1450, velocidad: 240, distancia: true },
-  tirador_elite:     { vida: 870,  ataque: 1005,  rango: 1500, velocidad: 260, distancia: true },
+  tirador_elite:     { vida: 870,  ataque: 804,  rango: 1500, velocidad: 260, distancia: true }, // v14.62 (dueño): −20 % (antes 1005): con Guardianes delante no tenía ninguna contra
   caballeria_pesada: { vida: 905, ataque: 453,  rango: 200,  velocidad: 600 },
   ariete:            { vida: 2337, ataque: 175,  rango: 100,  velocidad: 450 }, // v10.25: avanza bajo su techo hasta la muralla
   catapulta:         { vida: 523, ataque: 418, rango: 1500, velocidad: 100, distancia: true },
