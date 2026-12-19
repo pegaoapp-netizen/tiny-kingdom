@@ -252,21 +252,41 @@
   /* v11.02 (dueño, como el vídeo de referencia): tarjetas grandes de héroe en «Escoger tropas», con Unirse / Abandonar */
   function htmlTarjetas(sel) {
     estilos(); if (!V) return ''; sel.h2 = validos(sel);
-    var c = deCiudad(), l = V.heroes.filter(function (h) { return h.lanzado && c.indexOf(h.id) >= 0 && D.H[h.id].esp !== 'economia'; }).sort(function (a, b) { var x = libreParaSalir(a) && a.id !== sel.heroeH, y = libreParaSalir(b) && b.id !== sel.heroeH; return (y - x) || b.poder - a.poder; }), fs = Object.keys(V.form || {});
-    if (!l.length) return '<div class="mc-sec"><b>🎖️ ' + L('Héroes', 'Heroes') + '</b></div><p class="nota">🏯 ' + L('Marchan los 3 héroes de la Fortaleza de esta ciudad. Asígnalos en la Fortaleza de Héroes.', 'The 3 heroes of this city\'s Fortress march. Assign them in the Heroes Fortress.') + '</p>';
+    /* v14.56 (socio: «no puedo añadir los 3 héroes»): salen también los héroes sin ciudad si queda hueco en la Fortaleza; al pulsar Unirse se asignan solos */
+    var c = deCiudad(), cabe = c.length < V.ajustes.maxCiudad, l = V.heroes.filter(function (h) { return h.lanzado && (c.indexOf(h.id) >= 0 || cabe && h.ciudad == null) && D.H[h.id].esp !== 'economia'; }).sort(function (a, b) { var x = libreParaSalir(a) && a.id !== sel.heroeH, y = libreParaSalir(b) && b.id !== sel.heroeH; return (y - x) || b.poder - a.poder; }), fs = Object.keys(V.form || {});
+    if (!l.length) return '<div class="mc-sec"><b>🎖️ ' + L('Héroes', 'Heroes') + '</b></div><p class="nota">🏯 ' + sinHeroes(c) + '</p>';
     return '<div class="mc-sec"><b>🎖️ ' + L('Héroes', 'Heroes') + ' · ' + sel.h2.length + ' / ' + V.ajustes.maxAtaque + '</b></div>' +
       (fs.length ? '<div class="h2-forms">' + fs.map(function (k) { return '<button class="comprar mini azul" data-mc="h2form" data-id="' + esc(k) + '">📜 ' + esc(k) + '</button>'; }).join('') + '</div>' : '') +
-      '<div class="h2-tarjetas">' + l.map(function (h) { var hh = D.H[h.id], es = espDe(h.id), ok = libreParaSalir(h) && h.id !== sel.heroeH, on = sel.h2.indexOf(h.id) >= 0, hb = B().hab(hh.hab), g = D.bonosGrupo([{ id: h.id, nv: h.nv }], 'A', V.ajustes), lb = lineasBonos(g, 'C').slice(0, 2), pas = D.pasivasDe(h.id, h.nv);
+      '<div class="h2-tarjetas">' + l.map(function (h) { var hh = D.H[h.id], es = espDe(h.id), ok = libreParaSalir(h), esc2 = h.id === sel.heroeH, on = sel.h2.indexOf(h.id) >= 0, hb = B().hab(hh.hab), g = D.bonosGrupo([{ id: h.id, nv: h.nv }], 'A', V.ajustes), lb = lineasBonos(g, 'C').slice(0, 2), pas = D.pasivasDe(h.id, h.nv);
         return '<div class="h2-tm ' + hh.rz + (on ? ' on' : '') + (ok || on ? '' : ' ocupado') + '"><span class="h2-tm-foto">' + B().foto(h.id) + '<i>' + L('Nv ', 'Lv ') + h.nv + '</i></span>' +
           '<div class="h2-tm-dat"><b>' + esc(B().nombre(h.id)) + '</b><small>' + es.ico + ' ' + L(es.es, es.en) + ' · 💪 ' + B().num(h.poder) + '</small>' +
           lb.map(function (x) { return '<small class="h2-tm-b">' + x + '</small>'; }).join('') +
-          (hb ? '<small>' + hb.ico + ' ' + hb.nom + (pas.length ? ' · 📘 ' + pas.map(function (p) { return L(p[1], p[2]); }).join(', ') : '') + '</small>' : '') + '</div>' +
+          (hb ? '<small>' + hb.ico + ' ' + hb.nom + (pas.length ? ' · 📘 ' + pas.map(function (p) { return L(p[1], p[2]); }).join(', ') : '') + '</small>' : '') + (esc2 ? '<small class="h2-neg">🦸 ' + L('Ahora va con su escuadrón: si se une aquí, deja el escuadrón.', 'Now with their squad: joining here leaves the squad.') + '</small>' : '') + '</div>' +
           (ok || on ? '<button class="comprar mini ' + (on ? 'naranja' : 'azul') + '" data-mc="h2" data-id="' + h.id + '">' + (on ? L('Abandonar', 'Leave') : L('Unirse', 'Join')) + '</button>' : '<span class="h2-tm-est">' + pill(h) + (estadoReal(h) === 'recuperandose' && h.hasta > ahora() ? '<button class="comprar mini verde h2-desp" data-mc="h2acel" data-id="' + h.id + '">⏩ ' + L('Despertar', 'Wake up') + '</button>' : '') + '</span>') + '</div>'; }).join('') + '</div>' +
       htmlBonos(sel) + (sel.h2.length ? '<button class="comprar mini" data-mc="h2form" data-id="__nueva">💾 ' + L('Guardar héroes', 'Save heroes') + '</button>' : '');
   }
   function htmlBonos(sel) { if (!V) return ''; var l = validos(sel); if (!l.length) return ''; var g = D.bonosGrupo(lista(l), 'A', V.ajustes);
     return '<div class="h2-prev">' + lineasBonos(g, 'C').map(function (x) { return '<span>' + x + '</span>'; }).join('') + (g.habs.length ? '<span>✨ ' + g.habs.map(function (k) { var hb = B().hab(k); return hb ? hb.ico + ' ' + hb.nom : k; }).join(' · ') + '</span>' : '') + '</div>'; }
-  function alternar(sel, id) { sel.h2 = validos(sel); toggle(sel.h2, id, V ? V.ajustes.maxAtaque : 3); }
+  /* por qué no sale ningún héroe para la marcha */
+  function sinHeroes(c) {
+    if (c.length) return L('Los héroes de esta Fortaleza son de economía y no marchan. Cámbialos en la Fortaleza de Héroes.', 'This Fortress only has economy heroes, who do not march. Change them in the Heroes Fortress.');
+    if (V.heroes.some(function (h) { return h.lanzado && h.ciudad != null && D.H[h.id].esp !== 'economia'; })) return L('Tus héroes están en la Fortaleza de otra ciudad. Retíralos allí para usarlos aquí.', 'Your heroes are in another city\'s Fortress. Remove them there to use them here.');
+    if (Object.keys(D.H).some(function (k) { return B().tiene(k); })) return L('Los héroes que tienes todavía no pueden marchar en este servidor.', 'The heroes you have cannot march on this server yet.');
+    return L('Todavía no tienes héroes. Recluta en Héroes › Invocar.', 'You have no heroes yet. Recruit in Heroes › Summon.');
+  }
+  /* v14.56: Unirse. Si el héroe no está en la Fortaleza de esta ciudad, primero lo asigna el servidor (de uno en uno, aunque se toquen seguidos) y luego entra en la marcha */
+  var colaUnir = Promise.resolve();
+  function alternar(sel, id, luego) {
+    if (!V) return; var max = V.ajustes.maxAtaque; sel.h2 = validos(sel);
+    if (sel.h2.indexOf(id) < 0 && sel.h2.length < max && sel.heroeH === id) { sel.heroeH = null; B().consejo('🎖️ ' + L('Deja su escuadrón para ir con los 3 héroes.', 'Leaves the squad to go with the 3 heroes.')); }
+    if (deCiudad().indexOf(id) >= 0) { toggle(sel.h2, id, max); return; }
+    var villa = String(B().villa() || 0);
+    colaUnir = colaUnir.then(function () {
+      if (!V || String(B().villa() || 0) !== villa) return; var l = deCiudad();
+      return (l.indexOf(id) >= 0 ? Promise.resolve() : hacer('asignar', { villa: +villa, heroes: l.concat([id]) }, '🏯 ' + B().nombre(id) + L(' ya está en la Fortaleza y va en la marcha', ' is now in the Fortress and joins the march')))
+        .then(function () { sel.h2 = validos(sel); if (sel.h2.indexOf(id) < 0) toggle(sel.h2, id, max); });
+    }).catch(function () {}).then(function () { if (luego) luego(); });
+  }
   function usarFormacion(sel, nom) {
     if (nom === '__nueva') { var n = (window.prompt && window.prompt(L('Nombre de la formación', 'Formation name'), L('Formación ', 'Formation ') + (Object.keys(V.form || {}).length + 1))) || ''; if (!n.trim()) return;
       hacer('formacion', { nombre: n.trim(), heroes: validos(sel), form: (window.__tkFormSel || 'equilibrada'), tropas: sel.tropas || {} }, '💾 ' + L('Formación guardada', 'Formation saved')); return; }

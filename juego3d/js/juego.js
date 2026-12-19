@@ -11671,7 +11671,7 @@
       else if (q === 'guardar') { guardarFormacion(); return; }
       else if (q === 'siguiente') { if (total() <= 0) { $('mc-aviso').textContent = L('Elige al menos una tropa.', 'Choose at least one troop.'); sonar('error'); return; } vista = 'recursos'; }
       else if (q === 'pot') usarPotenciador(b.dataset.k); // v8.18
-      else if (q === 'h2' && window.TkHeroes2) TkHeroes2.alternar(sel, b.dataset.id); /* heroes-v2 */
+      else if (q === 'h2' && window.TkHeroes2) TkHeroes2.alternar(sel, b.dataset.id, function () { if (d.isConnected) pintar(); }); /* heroes-v2 · v14.56: si hay que asignarlo antes, se repinta al terminar */
       else if (q === 'h2acel') { abrirAcelerar('heroe:' + b.dataset.id); var ivA = setInterval(function () { if ($('acelerar-elegir')) return; clearInterval(ivA); if (d.isConnected) pintar(); }, 400); return; } /* v11.42 (dueño: «algo que despierte a esos vagos»): despertar al héroe sin salir de Escoger tropas */
       else if (q === 'h2form' && window.TkHeroes2) TkHeroes2.usarFormacion(sel, b.dataset.id); /* heroes-v2 */
       else if (q === 'carro-max') { var libM = libresVillaT(); estado.carrosAtaque = estado.carrosAtaque || {}; estado.carrosAtaque[b.dataset.t] = libM[b.dataset.t] || 0; }
