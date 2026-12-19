@@ -13036,6 +13036,7 @@
     abrir: function (t, h) { abrirPanel(t, h, { tipo: 'fortaleza2' }); $('panel').classList.add('iv-panel', 'fo-panel', 'h2-panel'); },
     abierto: function () { return !!(panelActual && panelActual.tipo === 'fortaleza2' && !$('panel').classList.contains('oculto')); },
     tabs: function () { return subtabsHeroes('fortaleza'); }, ficha3D: function (id) { pestanaHeroe = 'atrib'; abrirPanelHeroe(id); }, fortalezaVieja: function () { abrirFortaleza(true); },
+    nivelJuego: function (id) { var e = estado.heroes && estado.heroes[id]; return e ? e.nivel || 1 : 0; }, /* v14.66 */
     villa: villaActiva, nombreVilla: nombreVilla, fueraMarcha: function (id) { return fueraMarcha()[id] || 0; }, /* v14.58 */
     escuadron: function (id) { var e = escuadronHeroe(id); return e && TROPAS[e.tipo] ? { n: e.n, tier: e.tier, nom: N(e.tipo) } : null; }, escuadrones: function (l) { var o = escuadronesDe(l); return Object.keys(o).map(function (k) { return { n: o[k], nom: N(k) }; }); }, /* v14.61 */
     listo: function () { return !!(window.Cuentas && Cuentas.usuario && Cuentas.usuario() && Cuentas.nubeLeida && Cuentas.nubeLeida() && !cambiandoVilla); },
@@ -13766,6 +13767,7 @@ function abrirCompensar() {
         '<h4 data-cat="objetos">🎒 ' + L('Objetos que se quitan', 'Items to take back') + '</h4>' + htmlObjetosDar(objs, 'comp-o', TOPE_COMP_OBJ, compSel.objetos) + /* v14.46 (dueño: «que se vea igual que cuando regalas»): dibujos, categorías y buscador */
         (compPuedeTropas() ? '<h4 data-cat="tropas">⚔️ ' + L('Tropas que se quitan', 'Troops to take back') + '</h4><p class="nota">' + L('Salen de la Villa Principal del jugador. Las que estén de marcha no se tocan.', 'They are taken from the player\'s Main Village. Troops on a march are not touched.') + '</p>' + htmlTropasDar(compTropasLista(), 'comp-t', TOPE_COMP_TROPA, compSel.tropas) : '') +
         '<h4 data-cat="recursos">' + L('Gemas y recursos que se quitan', 'Gems and resources to take back') + '</h4><div class="comp-rec">' + [['gemas', '💎'], ['oro', '🪙'], ['comida', '🍞'], ['madera', '🪵'], ['piedra', '🪨'], ['hierro', '🔩']].map(function (q) { return '<label>' + q[1] + '<input id="comp-' + q[0] + '" type="number" min="0" value="0"></label>'; }).join('') + '</div>' +
+        (esCuentaDueno() ? htmlBajarHeroe() : '') + /* v14.67 (dueño): bajar el nivel de un héroe */
         '<p class="nota aviso-rojo" id="comp-error"></p><button class="comprar rojo sp-enviar" data-accion="comp-retirar">➖ ' + L('Quitar al jugador', 'Take back from player') + '</button></div>';
       abrirPanel('➖ ' + L('Quitar', 'Take back'), htmlSociosDueno() + hq, { tipo: 'compensar' }); TkRegalos.ordenar('retiro', '#comp-error', estado.idioma === 'en'); return;
     }
@@ -13782,12 +13784,24 @@ function abrirCompensar() {
       '<p class="nota aviso-rojo" id="comp-error"></p><button class="comprar verde sp-enviar" data-accion="comp-enviar">📨 ' + L('Enviar compensación', 'Send compensation') + '</button></div>';
     abrirPanel('📨 ' + L('Compensación', 'Compensation'), htmlSociosDueno() + h, { tipo: 'compensar' }); TkRegalos.ordenar('comp', '#comp-error', estado.idioma === 'en'); /* v9.66: Socios fundadores arriba del todo */
   }
+  /* v14.67 (dueño: «que me deje bajarlo hasta donde lo tenía antes, yo escojo el nivel»): en Quitar, elegir héroe y nivel nuevo.
+     Al jugador se le deja en ese nivel si lo tenía más alto (nunca sube) y la Fortaleza nueva también lo baja. */
+  var BAJAR_FILAS = 3;
+  function htmlBajarHeroe() {
+    var op = HEROES.map(function (hh) { return '<option value="' + hh.id + '">' + escaparHTML(NH(hh.id)) + '</option>'; }).join(''), h = '';
+    for (var i = 0; i < BAJAR_FILAS; i++) h += '<div class="comp-fila"><select id="comp-bh-' + i + '"><option value="">' + L('Ninguno', 'None') + '</option>' + op + '</select><input id="comp-bn-' + i + '" type="number" min="1" max="500" placeholder="' + L('Nivel nuevo', 'New level') + '" style="max-width:110px"></div>';
+    return '<h4 data-cat="heroe">🦸 ' + L('Bajar nivel de héroe', 'Lower hero level') + '</h4><p class="nota">' + L('Elige el héroe y el nivel en que debe quedar. Solo baja: si el jugador lo tiene más bajo, no cambia.', 'Choose the hero and the level it should end at. It only goes down: if the player has it lower, nothing changes.') + '</p>' + h;
+  }
+  function leerBajarHeroe() {
+    var o = {}; for (var i = 0; i < BAJAR_FILAS; i++) { var s = $('comp-bh-' + i), n = $('comp-bn-' + i); if (!s || !n || !HEROE[s.value]) continue; var v = Math.floor(+n.value || 0); if (v >= 1 && v <= 500) o[s.value] = v; } return o;
+  }
   /* v9.77 (socios): QUITAR. Un documento en «retiros» para un jugador; su juego lo resta (sin bajar de 0), le manda un Correo y lo borra */
   function enviarRetiro(b) {
     var quitar = {}, num = function (id) { var e = $(id); return e ? Math.max(0, Math.floor(+e.value || 0)) : 0; };
     var obQ = leerCompObjetos(), tpQ = leerCompTropas(); if (Object.keys(obQ).length) quitar.objetos = obQ; if (Object.keys(tpQ).length) quitar.tropas = tpQ; /* v14.46 */
+    var bhQ = esCuentaDueno() ? leerBajarHeroe() : {}; if (Object.keys(bhQ).length) quitar.heroes = bhQ; /* v14.67 */
     ['gemas', 'oro', 'comida', 'madera', 'piedra', 'hierro'].forEach(function (k) { var v = num('comp-' + k); if (v) quitar[k] = v; });
-    if (!Object.keys(quitar).length) { $('comp-error').textContent = L('Pon al menos un objeto, una tropa, gemas o recursos.', 'Add at least one item, a troop, gems or resources.'); sonar('error'); return; }
+    if (!Object.keys(quitar).length) { $('comp-error').textContent = L('Pon al menos un objeto, una tropa, un héroe con su nivel, gemas o recursos.', 'Add at least one item, a troop, a hero with its level, gems or resources.'); sonar('error'); return; }
     if (!compSel.para || compSel.para === 'uno' || compSel.para === 'todos') { $('comp-error').textContent = L('Busca y elige al jugador.', 'Search and choose the player.'); sonar('error'); return; }
     var doc = { para: compSel.para, paraNombre: String(compSel.paraNombre || '').slice(0, 30), deNombre: esCuentaDueno() ? 'Brother Kingdom' : 'Brother Kingdom · ' + String(Cuentas.nombrePublico() || '').slice(0, 20), titulo: String(($('comp-titulo') || {}).value || '').slice(0, 80) || L('Corrección de un error', 'Correction of a mistake'), texto: String(($('comp-texto') || {}).value || '').slice(0, 600), quitar: quitar, fecha: Date.now() };
     confirmarJuego('➖ ' + L('¿Quitar?', 'Take back?'), L('Se le quitará a <b>', 'This will be taken from <b>') + escaparHTML(doc.paraNombre) + '</b>: ' + textoQuitar(quitar), L('Sí, quitar', 'Yes, take back'), function () {
@@ -13798,6 +13812,7 @@ function abrirCompensar() {
   }
   function textoQuitar(q) {
     var l = []; Object.keys(q.tropas || {}).forEach(function (k) { l.push((TROPAS[k] ? N(k) : k) + ' ×' + formatoNumero(q.tropas[k])); }); Object.keys(q.objetos || {}).forEach(function (k) { l.push((OBJETOS[k] ? N(k) : k) + ' ×' + formatoNumero(q.objetos[k])); });
+    Object.keys(q.heroes || {}).forEach(function (k) { l.push('🦸 ' + (HEROE[k] ? NH(k) : k) + ' → ' + L('Nv ', 'Lv ') + formatoNumero(q.heroes[k])); }); /* v14.67 */
     [['gemas', '💎'], ['oro', '🪙'], ['comida', '🍞'], ['madera', '🪵'], ['piedra', '🪨'], ['hierro', '🔩']].forEach(function (x) { if (q[x[0]]) l.push(x[1] + ' ' + formatoNumero(q[x[0]])); });
     return l.join(' · ');
   }
@@ -13821,6 +13836,7 @@ function abrirCompensar() {
           Object.keys(campo).forEach(function (k) { var v = Math.max(0, Math.floor(+q[k] || 0)); if (v && !(k === 'gemas' && estado.gemasInfinitas)) estado[campo[k]] = Math.max(0, (estado[campo[k]] || 0) - v); });
           Object.keys(q.objetos || {}).forEach(function (k) { var v = Math.max(0, Math.floor(+q.objetos[k] || 0)); if (v && estado.mochila) estado.mochila[k] = Math.max(0, (estado.mochila[k] || 0) - v); });
           Object.keys(q.tropas || {}).forEach(function (k) { if (TROPAS[k] && k !== 'heroe') quitarDePrincipal(k, Math.max(0, Math.floor(+q.tropas[k] || 0))); }); /* v14.46 */
+          Object.keys(q.heroes || {}).forEach(function (k) { var e = estado.heroes && estado.heroes[k], v = Math.floor(+q.heroes[k] || 0); if (!e || !HEROE[k] || !(v >= 1)) return; if ((e.nivel || 1) > v) { e.nivel = v; e.exp = 0; } e.bajado = Date.now(); }); /* v14.67: solo baja; «bajado» avisa a la Fortaleza nueva */
           nuevoCorreo('sistema', '➖ ' + String(x.titulo || L('Corrección de un error', 'Correction of a mistake')).slice(0, 80), x.deNombre || 'Brother Kingdom', '<p>' + escaparHTML(x.texto || '') + '</p><p><b>' + L('Se quitó: ', 'Taken back: ') + '</b>' + escaparHTML(textoQuitar(q)) + '</p>');
         }
         d.ref.delete().catch(function () {});

@@ -35,7 +35,16 @@
   }
   /* cada 3 s mira si ya puede pedir la ficha; después la refresca cada 2 min (y al abrir la Fortaleza) */
   setInterval(function () { var b = B(); if (!b || !b.listo() || apagado && Date.now() - ultimo < 600000) return; if (!V && !pidiendo && Date.now() - ultimo > 15000) { ultimo = Date.now(); cargar().catch(function () {}); }
-    else if (V && Date.now() - ultimo > 120000) cargar().catch(function () {}); }, 3000);
+    else if (V && Date.now() - ultimo > 120000) cargar().catch(function () {});
+    else if (V) avisarNivel(b); }, 3000);
+  /* v14.66: si un héroe sube en el juego, se guarda la partida y se avisa al servidor enseguida (espera a que termines de subirlo: 3 s sin cambios).
+     Cada nivel se avisa una sola vez; si el servidor no lo acepta, no se insiste. */
+  var nivAntes = '', nivAvisado = '';
+  function avisarNivel(b) {
+    var max = (V.ajustes && V.ajustes.nivelMax) || 60, l = (V.heroes || []).filter(function (h) { return Math.min(max, b.nivelJuego(h.id)) > h.nv; }).map(function (h) { return h.id + b.nivelJuego(h.id); }).join(',');
+    if (!l || l === nivAvisado) { nivAntes = l; return; } if (l !== nivAntes) { nivAntes = l; return; }
+    nivAvisado = l; b.guardarNube().then(function (ok) { if (ok) return cargar(); nivAvisado = ''; }).catch(function () { nivAvisado = ''; });
+  }
 
   /* ---------- premios: se aplican UNA vez (id en estado.h2Hechos) y se confirman cuando la partida ya está guardada en la nube ---------- */
   function aplicarPendientes() {
