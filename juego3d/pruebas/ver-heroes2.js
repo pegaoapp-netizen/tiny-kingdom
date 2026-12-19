@@ -1,9 +1,12 @@
-/* Solo lee (no cambia nada): las dos últimas batallas entre Felix y CristhianT (Génesis) para revisar sus informes. */
+/* Solo lee (no cambia nada): defensa de Felix (Génesis) minuto a minuto alrededor de la batalla de las 22:59. */
 const path = require('path'), admin = require(path.join(__dirname, '../nube/functions/node_modules/firebase-admin'));
 admin.initializeApp({ projectId: 'tiny-kingdom-pegao' });
 const { getFirestore } = require(path.join(__dirname, '../nube/functions/node_modules/firebase-admin/lib/firestore'));
 (async () => {
-  const db = getFirestore(admin.app(), 'reino-1'), F = 'xUoxrWQa6ydMcyIvmHDtL7J2y5V2', q = (await db.collection('ataques').get()).docs.map(d => Object.assign({ id: d.id }, d.data())).filter(a => a.resuelto && (a.atacante === F || a.defensor === F)).sort((a, b) => b.llega - a.llega).slice(0, 6);
-  q.forEach((a, i) => { const s = JSON.stringify(a, (k, v) => k === 'rondas' && i > 1 ? undefined : v); console.log('@' + i + ' ' + (i < 2 ? s : JSON.stringify({ id: a.id, por: a.atacanteNombre, llega: a.llega, gano: a.gano, topes: a.topes, hd: a.hd, mhA: a.mhA, esc: a.esc, claves: Object.keys(a).join(',') }))); });
-  for (const u of [F, q[0].atacante === F ? q[0].defensor : q[0].atacante]) { const [k, al] = await Promise.all([db.doc('caballeros2/' + u).get(), db.doc('aldeas/' + u).get()]); const f = k.data() || {}; console.log('@cab ' + u.slice(0, 5) + ' def ' + JSON.stringify(f.def) + ' marchas ' + JSON.stringify(f.marchas) + ' t ' + f.t); const e = (al.data() || {}).espia || {}; console.log('@espia hd ' + JSON.stringify(e.hd) + ' esc ' + JSON.stringify(e.esc) + ' san ' + e.san); }
+  const db = getFirestore(admin.app(), 'reino-1'), F = 'xUoxrWQa6ydMcyIvmHDtL7J2y5V2', T = 1797717594362; let ant = '';
+  for (let s = -1500; s <= 900; s += 30) { const ms = T + s * 1000 - 1500; if (Date.now() - ms > 3590000) continue; if (ms > Date.now() - 2000) break;
+    const [k, a, j] = await db.runTransaction(t => Promise.all(['caballeros2', 'aldeas', 'jugadores'].map(c => t.get(db.doc(c + '/' + F)))), { readOnly: true, readTime: admin.firestore.Timestamp.fromMillis(ms) });
+    const f = k.data() || {}, e = (a.data() || {}).espia || {}; let p = {}; try { p = JSON.parse((j.data() || {}).partida || '{}'); } catch (x) {}
+    const v = JSON.stringify({ srvDef: f.def, srvT: f.t, hd: e.hd || null, partida: { hd: p.heroeDefensor, cargos: p.cargosCab, hx: p.heroesDef, villa: (p.villas || {}).activa }, act: (j.data() || {}).actualizado });
+    if (v !== ant) console.log('@ ' + new Date(ms).toISOString().slice(11, 19) + ' ' + v); ant = v; }
 })().catch(e => { console.error('ERROR', e.message); process.exit(1); });
