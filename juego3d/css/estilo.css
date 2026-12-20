@@ -1284,6 +1284,7 @@ table.req tr.tiempo td { background: rgba(242,196,90,.25); }
 #mision { position: fixed; left: 8px; top: calc(env(safe-area-inset-top) + 98px); z-index: 30; max-width: min(62vw, 360px); text-align: left; font-family: inherit; font-weight: 800; font-size: 12.5px; color: #3a2414; background: linear-gradient(#fff3d0, #f0d58e); border: 2px solid #b07a24; border-radius: 12px; padding: 4px 9px; box-shadow: 0 2px 0 rgba(0,0,0,.25); cursor: pointer; }
 #mision.listo { background: linear-gradient(#c9f5a6, #7ad25a); border-color: #3f8a22; animation: misLate 1.2s infinite; }
 #mision .mis-listo { color: #1c5a12; }
+#mision .mis-premio { display: inline-block; margin-left: 4px; font-size: 11px; font-weight: 800; color: #7a4a12; white-space: nowrap; } /* v14.69: la próxima meta dice qué premio da */
 @keyframes misLate { 50% { transform: scale(1.04); } }
 #barra-obra { position: fixed; left: 8px; bottom: calc(env(safe-area-inset-bottom) + 84px); z-index: 30; display: flex; align-items: center; gap: 6px; background: rgba(42,26,14,.85); border: 2px solid #c9902a; border-radius: 999px; padding: 3px 4px 3px 10px; color: #ffe9b0; font-weight: 800; font-size: 12.5px; max-width: 70vw; }
 #bo-txt { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

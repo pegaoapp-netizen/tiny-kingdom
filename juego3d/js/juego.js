@@ -299,7 +299,8 @@
   var DURACION_DIA = 480;          // segundos reales por día completo (8 min)
   // ciudad de día; con ?noche en la dirección vuelve el tema oscuro. window.__juego.hora(null) vuelve al ciclo día/noche
   var horaForzada = /[?&]noche\b/.test(location.search) ? 0.82 : 0.32;
-  function faseDia() { return horaForzada !== null ? horaForzada : window.TKDiaNoche ? TKDiaNoche.fase() : ((performance.now() / 1000) / DURACION_DIA + 0.12) % 1; } // v9.92: ciclo de 1 hora con la hora del servidor (js/tk-dia-noche.js)
+  var diaNuevo = false; /* v14.69 (dueño): el jugador nuevo ve su primera sesión de día */
+  function faseDia() { if (!diaNuevo && typeof estado !== 'undefined' && estado && estado.tutorial && estado.tutorial.nuevo && !estado.tutorial.fin && !estado.tutorial.repaso) diaNuevo = true; if (diaNuevo && horaForzada === null) return 0.3; return horaForzada !== null ? horaForzada : window.TKDiaNoche ? TKDiaNoche.fase() : ((performance.now() / 1000) / DURACION_DIA + 0.12) % 1; } // v9.92: ciclo de 1 hora con la hora del servidor (js/tk-dia-noche.js)
   function suave(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
   // 0..0.62 día · 0.62..0.72 atardecer · 0.72..0.92 noche · 0.92..1 amanecer
   function nocheDe(p) { if (p < 0.62) return 0; if (p < 0.72) return suave((p - 0.62) / 0.1); if (p < 0.92) return 1; return 1 - suave((p - 0.92) / 0.08); }
@@ -1407,12 +1408,21 @@
     var bm = $('badge-misiones'), ahora = performance.now();
     if (bm && ahora - badgeMisT > 800) { badgeMisT = ahora; var nm = misPorReclamar(), tx = nm ? String(nm) : ''; if (bm.textContent !== tx) bm.textContent = tx; }
     var b = $('mision'); if (!b) return;
-    var m = misionGuia();
-    if (!m || enMenu || enMundo) { b.classList.add('oculto'); return; }
-    var lista = m.ok(), txt = '📜 ' + (estado.idioma === 'en' ? m.en : m.es) + (lista ? ' <b class="mis-listo">' + L('¡Reclamar!', 'Claim!') + '</b>' : '');
+    var m = misionGuia() || misRecomendada(); /* v14.69 (dueño: «que siempre vea la próxima meta»): sin misión guiada, la misión recomendada */
+    var tutOn = !!(estado.tutorial && estado.tutorial.paso && !estado.tutorial.fin); /* durante el tutorial, la meta es la tarjeta del tutorial */
+    if (!m || enMenu || enMundo || tutOn) { b.classList.add('oculto'); return; }
+    var lista = typeof m.ok === 'function' ? m.ok() : !!m.ok, pr = m.p ? textoPremio(m.p) : '', txt = '🎯 ' + (estado.idioma === 'en' ? m.en : m.es) + (lista ? ' <b class="mis-listo">' + L('¡Reclamar!', 'Claim!') + '</b>' : (pr ? ' <small class="mis-premio">🎁 ' + pr + '</small>' : ''));
     b.classList.remove('oculto'); b.classList.toggle('listo', lista);
     if (b.dataset.h !== txt) { b.innerHTML = txt; b.dataset.h = txt; }
   }
+  /* v14.69 (dueño: «que siempre vea la próxima meta»): datos para la barra «Próxima meta» de js/tk-meta.js (la de #mision se quitó en la v13.81 porque parpadeaba) */
+  window.__tkMeta = function () {
+    var m = misionGuia() || misRecomendada(), tutOn = !!(estado.tutorial && estado.tutorial.paso && !estado.tutorial.fin);
+    if (!m || enMenu || enMundo || panelActual || tutOn || oleadaActiva || modoColocar) return null;
+    var listo = typeof m.ok === 'function' ? m.ok() : !!m.ok;
+    return { txt: estado.idioma === 'en' ? m.en : m.es, premio: m.p ? textoPremio(m.p) : '', listo: listo, cobrar: L('¡Cobrar!', 'Claim!') };
+  };
+  window.__tkMeta.tocar = function () { if (!enMenu) tocarMision(); };
   function tocarMision() {
     var m = misionGuia();
     if (!m || !m.ok()) { sonar('click'); abrirPanelMisiones(); return; }
@@ -13008,7 +13018,7 @@
       (p.cabsR || []).slice(0, 7).forEach(function (r) { window.__tkPaq.nuevoCab(r); }); /* v13.95: con la cara (y la figura) que eligió el dueño */
       if (p.villa) { var kv = null; for (var iv = Math.max(2, misVillas().lista.length + 1); iv <= 5 && !kv; iv++) if (OBJETOS[escrituraDe(iv)] && !((estado.mochila || {})[escrituraDe(iv)] > 0)) kv = escrituraDe(iv); /* v13.93: la escritura de su próxima villa (si ya las tiene todas, 10 aceleradores de 24 h) */
         if (kv) estado.mochila[kv] = (estado.mochila[kv] || 0) + 1; else estado.mochila.acel_24h = (estado.mochila.acel_24h || 0) + 10; } },
-    ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || $('tk-bienv') || window.__tkCampanaAbierta); },
+    ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || $('tk-bienv') || window.__tkCampanaAbierta || (window.TkTutorial && TkTutorial.primeros && TkTutorial.primeros())); }, /* v14.69: no tapa la primera batalla */
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'ranking' }); },
     darCofreFichas: function (n) { var fp = OBJETOS.cofre_fichas3 && OBJETOS.cofre_fichas3.fichasPack; return fp ? darFichasN(fp, n) : null; },
     abrirPanelDueno: function (t, h) { abrirPanel(t, h, { tipo: 'eventos' }); },
@@ -13028,7 +13038,7 @@
     nombre: function (k) { return OBJETOS[k] ? N(k) : String(k); },
     dar: function (k, n) { if (!OBJETOS[k] || !(n > 0)) return false; estado.mochila[k] = (estado.mochila[k] || 0) + n; return true; },
     recompensas: function (t, items, cb) { mostrarRecompensas(t, items, cb); },
-    ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || $('tk-bienv') || window.__tkCampanaAbierta); }
+    ocupado: function () { return !!(panelActual || $('recompensas') || $('confirmar-juego') || $('cofre-bienvenida') || $('tk-bienv') || window.__tkCampanaAbierta || (window.TkTutorial && TkTutorial.primeros && TkTutorial.primeros())); } /* v14.69 */
   };
   // v8.27: puente con la Campaña en batalla (js/tk-campana.js)
   /* heroes-v2 (rama mejora-heroes-v2): puente para la Fortaleza de héroes nueva (js/tk-heroes2.js). Solo da acceso a lo que ya existe en el juego. */
@@ -13245,7 +13255,7 @@
     return l;
   }
   // v7.95: COFRE REAL DE BIENVENIDA: sale una sola vez al empezar un reino nuevo (bandera regaloBienvenidaReclamado)
-  var COFRE_BIENVENIDA = { gemas: 0, /* v9.85 (dueño y Felix): sin gemas de regalo, así nadie abre cuentas falsas para sacar gemas */ heroe: 'luna', recursos: 1000000, oro: 1000000, /* v11.99 (dueño): 1 millón de cada recurso */ objetos: { acel_5m: 10, acel_15m: 5, portal_elegir: 1 }, fichas: 3, escudoHoras: 72 };
+  var COFRE_BIENVENIDA = { gemas: 0, /* v9.85 (dueño y Felix): sin gemas de regalo, así nadie abre cuentas falsas para sacar gemas */ heroe: 'luna', recursos: 1000000, oro: 1000000, /* v11.99 (dueño): 1 millón de cada recurso */ objetos: { acel_5m: 10, acel_15m: 5, portal_elegir: 1 }, fichas: 3, escudoHoras: 72, tropas: { miliciano: 60 } /* v14.69 (dueño: «algo divertido en los primeros 10 segundos»): soldados para la primera batalla */ };
   var SVG_COFRE_BIENV = '<svg viewBox="0 0 200 150" class="cb-svg" aria-hidden="true">' +
     '<defs><radialGradient id="cbBrillo" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".95"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient>' +
     '<linearGradient id="cbMadera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a5a2b"/><stop offset="1" stop-color="#5b3016"/></linearGradient></defs>' +
@@ -13261,6 +13271,7 @@
     var c = COFRE_BIENVENIDA, R = ICONO_RECURSO;
     return [
       c.gemas ? { ico: '💎', n: c.gemas, nom: L('Gemas', 'Gems') } : null, /* v9.85 */
+      c.tropas && c.tropas.miliciano ? { ico: '⚔️', n: c.tropas.miliciano, nom: L('Milicianos', 'Militia') } : null, /* v14.69 */
       { ico: '🦸', n: 1, nom: L('Héroe ', 'Hero ') + NH(c.heroe) },
       { ico: R.comida, n: c.recursos, nom: L('Comida', 'Food') }, { ico: R.madera, n: c.recursos, nom: L('Madera', 'Wood') },
       { ico: R.piedra, n: c.recursos, nom: L('Piedra', 'Stone') }, { ico: R.hierro || '⛓️', n: c.recursos, nom: L('Hierro', 'Iron') },
@@ -13280,7 +13291,7 @@
       '<div class="cb-lista">' + itemsCofreBienvenida().map(function (it) { return '<span><i>' + it.ico + '</i><b>' + formatoNumero(it.n) + '</b> ' + escaparHTML(it.nom) + '</span>'; }).join('') + '</div>' +
       '<button class="comprar verde boton-oleada-grande cb-boton" id="cb-reclamar">🎁 ' + L('Reclamar Regalo', 'Claim Gift') + '</button></div>';
     document.body.appendChild(d); sonar('magia');
-    $('cb-reclamar').addEventListener('click', function () { reclamarCofreBienvenida(); d.classList.add('cb-sale'); setTimeout(function () { d.remove(); if (window.TKHistoria) TKHistoria.abrir(estado.idioma); /* v11.08: la historia del reino al empezar */ }, 350); });
+    $('cb-reclamar').addEventListener('click', function () { reclamarCofreBienvenida(); d.classList.add('cb-sale'); setTimeout(function () { d.remove(); if (window.TKHistoria && !(estado.tutorial && estado.tutorial.paso && !estado.tutorial.fin)) TKHistoria.abrir(estado.idioma); /* v11.08: la historia del reino al empezar · v14.69: con el tutorial, al terminarlo */ }, 350); });
   }
   function reclamarCofreBienvenida() {
     if (estado.regaloBienvenidaReclamado) return false;
@@ -13295,6 +13306,7 @@
     estado.mochila = estado.mochila || {};
     Object.keys(c.objetos).forEach(function (k) { estado.mochila[k] = (estado.mochila[k] || 0) + c.objetos[k]; });
     estado.fichas = (estado.fichas || 0) + c.fichas;
+    Object.keys(c.tropas || {}).forEach(function (k) { if (TROPAS[k]) reserva()[k] = (reserva()[k] || 0) + c.tropas[k]; }); /* v14.69 */
     estado.escudoHasta = Math.max(estado.escudoHasta || 0, Date.now() + c.escudoHoras * 3600000);
     guardar(true); try { publicarAldea(true); } catch (e) {}
     actualizarHUD();
@@ -13355,6 +13367,7 @@
   // v6.34: al entrar al juego, si hay cofre de hoy, se abre solo
   function cofreAlEntrar() {
     if (enMenu || !diarioDisponible() || $('recompensas') || $('confirmar-juego')) return;
+    if (!estado.regaloBienvenidaReclamado || (window.TkTutorial && TkTutorial.primeros && TkTutorial.primeros())) return; /* v14.69: el jugador nuevo va primero a la batalla; el cofre diario espera */
     reclamarDiario();
   }
   // ---------- MOCHILA ----------
@@ -15826,6 +15839,7 @@ function abrirCompensar() {
     var txt = '';
     if (performance.now() < consejoHasta) txt = consejoFijo;
     else if (enMenu || panelActual) txt = ''; // v6.34: los consejos fijos no tapan las ventanas abiertas
+    else if (estado.tutorial && estado.tutorial.paso && !estado.tutorial.fin) txt = ''; /* v14.69: durante el tutorial habla solo el consejero */
     else if (modoColocar) txt = modoColocar === 'barricada' ? T('colocando_barr') : T('c_elegir');
     else if (tiempoJuego < 5 && !yaMovioCam) txt = T('c_mover'); // v6.55: se quita al primer toque
     else if (!oleadaActiva && estado.oleada <= 2) {
@@ -15833,7 +15847,7 @@ function abrirCompensar() {
       else if (!contarEdificios('aserradero')) txt = T('c_aserradero');
       else if (!contarEdificios('cuartel')) txt = T('c_cuartel');
       else if (!tropas.length && !colaEntreno.length) txt = T('c_tropas');
-      else if (estado.oleada === 1) txt = T('c_oleada');
+      /* v14.69: ya no se dice «toca Empezar oleada»: ese botón no existe desde la v6.16 */
       else if (!contarEdificios('torre')) txt = T('c_torre');
     }
     else if (!oleadaActiva && estado.oleada >= 2 && !contarEdificios('mina')) txt = T('c_mina');
@@ -17557,6 +17571,7 @@ function abrirCompensar() {
     estado: function () { return estado; }, listo: function () { return !enMenu && !!(estado && estado.mochila); },
     panel: function () { return panelActual ? (panelActual.tipo || 'otro') : ''; }, colocando: function () { return modoColocar || ''; },
     enMundo: function () { return enMundo; }, oleada: function () { return oleadaActiva; }, villa: function () { return villaActiva(); }, vista: function () { return vistaActual; },
+    irMundo: function () { if (!enMundo && !panelActual) irAVista('mundo'); }, /* v14.69: el tutorial lleva directo al Mapa del Mundo */
     slots: slots, camara: camara, castillo: function () { return castillo; },
     cerrada: function (i) { return !slots[i] || cerrada(slots[i]); }, acepta: function (i, tipo) { return !!slots[i] && parcelaAcepta(slots[i], tipo); },
     enfocar: function (i) { if (slots[i]) enfocar(slots[i].pos); },

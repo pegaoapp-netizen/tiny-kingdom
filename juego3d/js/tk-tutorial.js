@@ -94,136 +94,18 @@
   // ---------- LOS PASOS ----------
   // n = número que ve el jugador (1 a 10). base(): lo que se mira al empezar el paso. hecho(b): si ya se cumplió.
   var PASOS = [
+    /* v14.69 (dueño: «algo divertido en los primeros 10 segundos»): primero la batalla (Mundo → atacar una bestia con los soldados del Cofre de Bienvenida), luego construir */
     { id: 'hola', n: 1, ico: '👑', info: true, modal: true,
       tit: function () { return L('¡Bienvenido a tu reino!', 'Welcome to your kingdom!'); },
-      txt: function () { return L('Soy tu consejero real. En unos minutos te enseño a construir, entrenar y defender tu ciudad. ¡Vamos!', 'I am your royal advisor. In a few minutes I will show you how to build, train and defend your city. Let\'s go!'); } },
-    { id: 'casa', n: 2, ico: '🏠', premio: { madera: 20000, objs: { acel_5m: 2 } },
-      tit: function () { return L('Tu primera casa', 'Your first house'); },
-      txt: function () { return L('Las Cabañas dan población: gente para trabajar y para tu ejército. Construye una.', 'Cottages give population: people to work and join your army. Build one.'); },
-      base: function () { return { n: cuenta('cabana') }; },
-      hecho: function (b) { return cuenta('cabana') > b.n; },
-      guia: function (b) { return cuenta('cabana', true) > b.n ? guiaTerminar('cabana') : guiaConstruir('cabana', 'ciudad'); } },
-    { id: 'campos', n: 3, ico: '🌾', premio: { piedra: 20000, objs: { acel_5m: 2 } },
-      tit: function () { return L('Recursos', 'Resources'); },
-      txt: function () { return L('Fuera de la muralla están tus campos: 🌾 Granja = comida, 🪵 Aserradero = madera, 🪨 Cantera = piedra, 🪙 Mina = oro. Construye una Cantera.', 'Outside the walls are your fields: 🌾 Farm = food, 🪵 Sawmill = wood, 🪨 Quarry = stone, 🪙 Mine = gold. Build a Quarry.'); },
-      base: function () { return { n: campos() }; },
-      hecho: function (b) { return campos() > b.n; },
-      guia: function (b) { return campos(true) > b.n ? guiaTerminar('obra') : guiaConstruir('cantera', 'campos', CAMPOS); } },
-    { id: 'tropas', n: 4, ico: '⚔️', premio: { comida: 20000, objs: { acel_15m: 1 } },
-      tit: function () { return L('Tu primer ejército', 'Your first army'); },
-      txt: function () { return L('En el Cuartel se entrenan las tropas. Entra y entrena al menos 5 soldados.', 'Troops are trained in the Barracks. Go in and train at least 5 soldiers.'); },
-      base: function () { return { t: B().tropas(), c: B().colaEntreno() }; },
-      hecho: function (b) { return B().tropas() > b.t || B().colaEntreno() > b.c; },
-      guia: function () {
-        var iv = irVista('ciudad'); if (iv && !panelAbierto()) return iv;
-        var bt = q('#panel-cuerpo [data-accion="det-entrenar"]') || q('#panel-cuerpo [data-accion="entrenar"]') || q('#btn-tropa-ent');
-        if (bt) {
-          var mx = /[×x]\s*([\d.,]+)/.exec(bt.textContent || ''), n = +(bt.getAttribute('data-n') || (mx ? mx[1].replace(/[.,]/g, '') : 1)) || 1;
-          if (n < 5) { var mas = q('#panel-cuerpo [data-accion="det-mas"]') || q('#panel-cuerpo [data-accion="tropa-mas"]'); if (mas) return { el: traer(mas), sub: L('Toca «+» hasta tener 5 o más', 'Tap «+» until you have 5 or more') }; }
-          return { el: traer(bt), sub: L('Toca Entrenar', 'Tap Train') };
-        }
-        var fila = q('#panel-cuerpo [data-accion="cuartel-tropa"][data-tipo="miliciano"]') || q('#panel-cuerpo [data-accion="tropa-fila"][data-tipo="miliciano"]') || q('#panel-cuerpo [data-accion="tropa-tipo"][data-tipo="miliciano"]');
-        if (fila) return { el: traer(fila), sub: L('Elige el Miliciano', 'Choose the Militia') };
-        if (panelAbierto()) {
-          var t = q('#panel-cuerpo [data-accion="tr-ir-tropas"]') || q('#panel-cuerpo [data-pest="entrenar"]');
-          if (t) return { el: traer(t), sub: L('Toca aquí para entrenar', 'Tap here to train') };
-          return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
-        }
-        if (slotDe('cuartel') < 0) return guiaConstruir('cuartel', 'ciudad');
-        // al Cuartel por el menú grande (▲): «Cuartel». Siempre se ve, en el teléfono y en el ordenador
-        var mg = q('[data-mg="mg-entrenar"]'); if (mg && encima(mg)) return { el: mg, sub: L('Toca «Cuartel»', 'Tap «Barracks»') };
-        var mm = q('#btn-menu-mas'); if (mm && encima(mm)) return { el: mm, sub: L('Abre el menú', 'Open the menu') };
-        var i = slotDe('cuartel'); enfocarUnaVez(i, 'c' + i); var p = pantallaSlot(i, 1);
-        return { punto: dentroPantalla(p) ? p : null, sub: L('Toca el Cuartel', 'Tap the Barracks') };
-      } },
-    { id: 'tropas2', n: 4, ico: '⏩', sinTitulo: true,
-      tit: function () { return L('Acelera el entrenamiento', 'Speed up training'); },
-      txt: function () { return L('Usa un Acelerador para que tus soldados salgan ya. Los aceleradores sirven para obras, tropas e investigación.', 'Use a Speed-up so your soldiers are ready now. Speed-ups work for builds, troops and research.'); },
-      base: function () { return { t: B().tropas() }; },
-      hecho: function (b) { return B().tropas() > b.t || B().colaEntreno() === 0; },
-      guia: function () {
-        var va = guiaVentanaAcelerar(true); if (va) return va;
-        if (panelAbierto()) return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
-        var d = botonAcelerarDock('entreno:');
-        if (d) return { el: d, sub: L('Toca «Acelerar»', 'Tap «Speed up»') };
-        var tp = q('[data-dk="procesos"]'); if (tp && encima(tp) && !tp.classList.contains('activo')) return { el: tp, sub: L('Abre Procesos', 'Open Activity') };
-        var pe = q('#pill-entreno'); if (pe && encima(pe)) return { el: pe, sub: L('Toca el reloj del entrenamiento', 'Tap the training timer') };
-        return { sub: L('Tus tropas se están entrenando…', 'Your troops are training…'), siguiente: true };
-      } },
-    { id: 'recoger', n: 5, ico: '🧺', premio: { comida: 20000 },
-      tit: function () { return L('Recoge tus recursos', 'Collect your resources'); },
-      txt: function () { var b = (T() || {}).base || {}, r = (E().logros || {}).recolectas || 0; return L('Los campos guardan lo que producen. Tócalos para recogerlo', 'Fields store what they produce. Tap them to collect it') + (b.meta ? ' (' + Math.min(r, b.meta) + '/' + b.meta + ')' : '') + '.'; },
-      base: function () { var n = (E().logros || {}).recolectas || 0; return { n: n, meta: Math.max(n + 1, 3) }; }, /* el Castillo 2 pide 3 recogidas */
-      hecho: function (b) { return ((E().logros || {}).recolectas || 0) >= (b.meta || b.n + 1); },
-      guia: function () {
-        var iv = irVista('campos'); if (iv) return iv;
-        if (panelAbierto()) return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
-        var sl = B().slots, mejor = -1, g = 0;
-        for (var i = 0; i < sl.length; i++) if (sl[i].edificio && sl[i].campo && (sl[i].guardado || 0) > g) { g = sl[i].guardado; mejor = i; }
-        if (mejor < 0 || g < 1) return { sub: L('Tus campos están produciendo… en unos segundos podrás recoger.', 'Your fields are producing… you can collect in a few seconds.') };
-        enfocarUnaVez(mejor, 'r' + mejor); var p = pantallaSlot(mejor, 2);
-        return { punto: dentroPantalla(p) ? p : null, sub: L('Toca este campo para recoger', 'Tap this field to collect') };
-      } },
-    { id: 'misiones', n: 5, ico: '📜', sinTitulo: true,
-      tit: function () { return L('Cobra tus recompensas', 'Claim your rewards'); },
-      txt: function () { return L('Al cumplir misiones ganas premios. Abre Misiones y cóbralos.', 'Completing quests earns prizes. Open Quests and claim them.'); },
-      base: function () { return { n: B().misCobradas() }; },
-      hecho: function (b) { return B().misCobradas() > b.n; },
-      sinAccion: function () { return !panelAbierto() && !(($('badge-misiones') || {}).textContent || '').trim(); },
-      guia: function () {
-        var pa = panelAbierto();
-        if (pa === 'misiones' || q('#panel-cuerpo [data-accion="mis-reclamar"]')) {
-          var r = q('#panel-cuerpo [data-accion="mis-todas"]') || q('#panel-cuerpo [data-accion="mis-reclamar"]');
-          return r ? { el: traer(r), sub: L('Toca para cobrar', 'Tap to claim') } : { sub: L('Aquí verás tus misiones y sus premios.', 'Here you will see your quests and their prizes.'), siguiente: true };
-        }
-        if (pa) return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
-        var bm = q('#btn-misiones'); if (bm && encima(bm)) return { el: bm, sub: L('Toca Misiones', 'Tap Quests') };
-        var bg = q('[data-mg="btn-misiones"]'); if (bg && encima(bg)) return { el: bg, sub: L('Toca Misiones', 'Tap Quests') };
-        return { el: q('#btn-menu-mas'), sub: L('Abre el menú', 'Open the menu') };
-      } },
-    { id: 'mejorar', n: 6, ico: '⬆️', premio: { oro: 20000, objs: { acel_15m: 1 } },
-      tit: function () { return L('Mejora tu Castillo', 'Upgrade your Castle'); },
-      txt: function () { return L('Mejorar edificios los hace más fuertes. El Castillo es el más importante: abre más parcelas y deja subir todo lo demás.', 'Upgrading buildings makes them stronger. The Castle matters most: it opens more plots and lets everything else level up.'); },
-      base: function () { return { n: E().castillo || 1 }; },
-      hecho: function (b) { return (E().castillo || 1) > b.n; },
-      guia: function () {
-        if (E().obraCastillo) return guiaTerminar('castillo');
-        var bt = q('#panel-cuerpo [data-accion="mejorar-castillo"]');
-        if (bt) return { el: traer(bt), sub: L('Toca Mejorar', 'Tap Upgrade') };
-        var pa = panelAbierto();
-        if (pa === 'castillo') {
-          var ir = q('#panel-cuerpo [data-accion="tr-ir-campos"]') || q('#panel-cuerpo [data-accion="tr-ir-tropas"]');
-          if (ir) return { el: traer(ir), sub: L('Te falta un requisito: toca «Ir»', 'A requirement is missing: tap «Go»') };
-          return { sub: L('Mira lo que pide la mejora (en rojo lo que falta).', 'Check what the upgrade needs (missing items in red).'), siguiente: true };
-        }
-        if (pa) return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
-        var iv = irVista('ciudad'); if (iv) return iv;
-        var p = pantallaCastillo();
-        return { punto: dentroPantalla(p) ? p : null, el: dentroPantalla(p) ? null : q('#btn-centrar'), sub: L('Toca tu Castillo', 'Tap your Castle') };
-      } },
-    { id: 'heroes', n: 7, ico: '🦸', premio: { objs: { libro_peq: 3 } },
-      tit: function () { return L('Tus héroes', 'Your heroes'); },
-      txt: function () { return L('Los héroes dirigen tus tropas y las hacen más fuertes. Asigna a Luna, la heroína que te regaló el reino.', 'Heroes lead your troops and make them stronger. Assign Luna, the heroine the kingdom gave you.'); },
-      base: function () { return { n: (E().equipo || []).length }; },
-      hecho: function (b) { return (E().equipo || []).length > b.n; },
-      libre: function () { var e = E(), eq = e.equipo || [], ids = Object.keys(e.heroes || {}); for (var i = 0; i < ids.length; i++) if (eq.indexOf(ids[i]) < 0) return ids[i]; return null; },
-      guia: function () {
-        var id = this.libre();
-        if (!id) return { sub: L('Todos tus héroes ya están asignados.', 'All your heroes are already assigned.'), siguiente: true };
-        var a = q('#panel-cuerpo [data-accion="heroe-equipo"][data-id="' + id + '"]');
-        if (a) return { el: traer(a), sub: L('Toca Asignar', 'Tap Assign') };
-        var v = q('#panel-cuerpo [data-accion="heroe-ver"][data-id="' + id + '"]');
-        if (v) return { el: traer(v), sub: L('Toca a ', 'Tap ') + (id === 'luna' ? 'Luna' : L('tu héroe', 'your hero')) };
-        if (panelAbierto()) return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
-        return { el: q('#btn-heroes'), sub: L('Toca Héroes', 'Tap Heroes') };
-      } },
-    { id: 'mundo', n: 8, ico: '🌍',
+      txt: function () { return L('¡Una bestia salvaje ronda tu reino! Tienes 60 soldados listos. Vamos a derrotarla y después te enseño a construir tu ciudad.', 'A wild beast is prowling your kingdom! You have 60 soldiers ready. Let\'s defeat it, then I will show you how to build your city.'); } },
+    { id: 'mundo', n: 2, ico: '🌍',
       tit: function () { return L('El Mapa del Mundo', 'The World Map'); },
-      txt: function () { return L('Fuera de tu reino hay bestias, campamentos, aldeas y otros jugadores. ¡Sal a explorar!', 'Outside your kingdom there are beasts, camps, villages and other players. Go explore!'); },
+      txt: function () { return L('La bestia está en el Mapa del Mundo, cerca de tu castillo. ¡Sal a buscarla!', 'The beast is on the World Map, near your castle. Go find it!'); },
       base: function () { return {}; },
       hecho: function () { return B().enMundo(); },
+      info: true, boton: function () { return '🌍 ' + L('Ir al mapa', 'Go to the map'); }, alSig: function () { if (B().irMundo) B().irMundo(); }, /* v14.69: un toque y al mapa */
       guia: function () { var bm = q('#btn-mundo'); if (bm && !panelAbierto()) return { el: bm, sub: L('Toca Mundo', 'Tap World') }; return irVista('mundo') || {}; } },
-    { id: 'ataque', n: 9, ico: '🐗', premio: { oro: 30000, objs: { acel_15m: 1 } },
+    { id: 'ataque', n: 3, ico: '🐗', premio: { oro: 30000, objs: { acel_15m: 1 } },
       tit: function () { return L('Tu primer ataque', 'Your first attack'); },
       txt: function () { return L('Cerca de tu castillo hay una bestia salvaje. Atácala con tus tropas: da botín y experiencia.', 'There is a wild beast near your castle. Attack it with your troops: it gives loot and experience.'); },
       base: function () { return { m: B().marchas() }; },
@@ -251,12 +133,132 @@
         var p = B().pantallaCelda(be.x, be.y);
         return { punto: p, sub: L('Toca la bestia', 'Tap the beast') };
       } },
-    { id: 'ataque2', n: 9, ico: '🏇', sinTitulo: true,
+    { id: 'ataque2', n: 3, ico: '🏇', sinTitulo: true,
       tit: function () { return L('¡Tus tropas marchan!', 'Your troops are marching!'); },
       txt: function () { return L('Mira cómo llegan. Al terminar, el informe llega a tu Correo. Si pierdes, no pasa nada: entrena más tropas y vuelve a intentarlo.', 'Watch them arrive. When it ends, the report goes to your Mail. If you lose, no problem: train more troops and try again.'); },
       base: function () { return { m: B().marchas(), b: Object.keys(E().bestias || {}).length }; },
       hecho: function (b) { return Object.keys(E().bestias || {}).length > b.b || B().marchas() < b.m; },
       guia: function () { return { sub: L('Espera unos segundos…', 'Wait a few seconds…'), siguiente: true }; } },
+    { id: 'casa', n: 4, ico: '🏠', premio: { madera: 20000, objs: { acel_5m: 2 } },
+      tit: function () { return L('Tu primera casa', 'Your first house'); },
+      txt: function () { return L('Las Cabañas dan población: gente para trabajar y para tu ejército. Construye una.', 'Cottages give population: people to work and join your army. Build one.'); },
+      base: function () { return { n: cuenta('cabana') }; },
+      hecho: function (b) { return cuenta('cabana') > b.n; },
+      guia: function (b) { return cuenta('cabana', true) > b.n ? guiaTerminar('cabana') : guiaConstruir('cabana', 'ciudad'); } },
+    { id: 'campos', n: 5, ico: '🌾', premio: { piedra: 20000, objs: { acel_5m: 2 } },
+      tit: function () { return L('Recursos', 'Resources'); },
+      txt: function () { return L('Fuera de la muralla están tus campos: 🌾 Granja = comida, 🪵 Aserradero = madera, 🪨 Cantera = piedra, 🪙 Mina = oro. Construye una Cantera.', 'Outside the walls are your fields: 🌾 Farm = food, 🪵 Sawmill = wood, 🪨 Quarry = stone, 🪙 Mine = gold. Build a Quarry.'); },
+      base: function () { return { n: campos() }; },
+      hecho: function (b) { return campos() > b.n; },
+      guia: function (b) { return campos(true) > b.n ? guiaTerminar('obra') : guiaConstruir('cantera', 'campos', CAMPOS); } },
+    { id: 'tropas', n: 6, ico: '⚔️', premio: { comida: 20000, objs: { acel_15m: 1 } },
+      tit: function () { return L('Tu primer ejército', 'Your first army'); },
+      txt: function () { return L('En el Cuartel se entrenan las tropas. Entra y entrena al menos 5 soldados.', 'Troops are trained in the Barracks. Go in and train at least 5 soldiers.'); },
+      base: function () { return { t: B().tropas(), c: B().colaEntreno() }; },
+      hecho: function (b) { return B().tropas() > b.t || B().colaEntreno() > b.c; },
+      guia: function () {
+        var iv = irVista('ciudad'); if (iv && !panelAbierto()) return iv;
+        var bt = q('#panel-cuerpo [data-accion="det-entrenar"]') || q('#panel-cuerpo [data-accion="entrenar"]') || q('#btn-tropa-ent');
+        if (bt) {
+          var mx = /[×x]\s*([\d.,]+)/.exec(bt.textContent || ''), n = +(bt.getAttribute('data-n') || (mx ? mx[1].replace(/[.,]/g, '') : 1)) || 1;
+          if (n < 5) { var mas = q('#panel-cuerpo [data-accion="det-mas"]') || q('#panel-cuerpo [data-accion="tropa-mas"]'); if (mas) return { el: traer(mas), sub: L('Toca «+» hasta tener 5 o más', 'Tap «+» until you have 5 or more') }; }
+          return { el: traer(bt), sub: L('Toca Entrenar', 'Tap Train') };
+        }
+        var fila = q('#panel-cuerpo [data-accion="cuartel-tropa"][data-tipo="miliciano"]') || q('#panel-cuerpo [data-accion="tropa-fila"][data-tipo="miliciano"]') || q('#panel-cuerpo [data-accion="tropa-tipo"][data-tipo="miliciano"]');
+        if (fila) return { el: traer(fila), sub: L('Elige el Miliciano', 'Choose the Militia') };
+        if (panelAbierto()) {
+          var t = q('#panel-cuerpo [data-accion="tr-ir-tropas"]') || q('#panel-cuerpo [data-pest="entrenar"]');
+          if (t) return { el: traer(t), sub: L('Toca aquí para entrenar', 'Tap here to train') };
+          return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
+        }
+        if (slotDe('cuartel') < 0) return guiaConstruir('cuartel', 'ciudad');
+        // al Cuartel por el menú grande (▲): «Cuartel». Siempre se ve, en el teléfono y en el ordenador
+        var mg = q('[data-mg="mg-entrenar"]'); if (mg && encima(mg)) return { el: mg, sub: L('Toca «Cuartel»', 'Tap «Barracks»') };
+        var mm = q('#btn-menu-mas'); if (mm && encima(mm)) return { el: mm, sub: L('Abre el menú', 'Open the menu') };
+        var i = slotDe('cuartel'); enfocarUnaVez(i, 'c' + i); var p = pantallaSlot(i, 1);
+        return { punto: dentroPantalla(p) ? p : null, sub: L('Toca el Cuartel', 'Tap the Barracks') };
+      } },
+    { id: 'tropas2', n: 6, ico: '⏩', sinTitulo: true,
+      tit: function () { return L('Acelera el entrenamiento', 'Speed up training'); },
+      txt: function () { return L('Usa un Acelerador para que tus soldados salgan ya. Los aceleradores sirven para obras, tropas e investigación.', 'Use a Speed-up so your soldiers are ready now. Speed-ups work for builds, troops and research.'); },
+      base: function () { return { t: B().tropas() }; },
+      hecho: function (b) { return B().tropas() > b.t || B().colaEntreno() === 0; },
+      guia: function () {
+        var va = guiaVentanaAcelerar(true); if (va) return va;
+        if (panelAbierto()) return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
+        var d = botonAcelerarDock('entreno:');
+        if (d) return { el: d, sub: L('Toca «Acelerar»', 'Tap «Speed up»') };
+        var tp = q('[data-dk="procesos"]'); if (tp && encima(tp) && !tp.classList.contains('activo')) return { el: tp, sub: L('Abre Procesos', 'Open Activity') };
+        var pe = q('#pill-entreno'); if (pe && encima(pe)) return { el: pe, sub: L('Toca el reloj del entrenamiento', 'Tap the training timer') };
+        return { sub: L('Tus tropas se están entrenando…', 'Your troops are training…'), siguiente: true };
+      } },
+    { id: 'recoger', n: 7, ico: '🧺', premio: { comida: 20000 },
+      tit: function () { return L('Recoge tus recursos', 'Collect your resources'); },
+      txt: function () { var b = (T() || {}).base || {}, r = (E().logros || {}).recolectas || 0; return L('Los campos guardan lo que producen. Tócalos para recogerlo', 'Fields store what they produce. Tap them to collect it') + (b.meta ? ' (' + Math.min(r, b.meta) + '/' + b.meta + ')' : '') + '.'; },
+      base: function () { var n = (E().logros || {}).recolectas || 0; return { n: n, meta: Math.max(n + 1, 3) }; }, /* el Castillo 2 pide 3 recogidas */
+      hecho: function (b) { return ((E().logros || {}).recolectas || 0) >= (b.meta || b.n + 1); },
+      guia: function () {
+        var iv = irVista('campos'); if (iv) return iv;
+        if (panelAbierto()) return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
+        var sl = B().slots, mejor = -1, g = 0;
+        for (var i = 0; i < sl.length; i++) if (sl[i].edificio && sl[i].campo && (sl[i].guardado || 0) > g) { g = sl[i].guardado; mejor = i; }
+        if (mejor < 0 || g < 1) return { sub: L('Tus campos están produciendo… en unos segundos podrás recoger.', 'Your fields are producing… you can collect in a few seconds.') };
+        enfocarUnaVez(mejor, 'r' + mejor); var p = pantallaSlot(mejor, 2);
+        return { punto: dentroPantalla(p) ? p : null, sub: L('Toca este campo para recoger', 'Tap this field to collect') };
+      } },
+    { id: 'misiones', n: 7, ico: '📜', sinTitulo: true,
+      tit: function () { return L('Cobra tus recompensas', 'Claim your rewards'); },
+      txt: function () { return L('Al cumplir misiones ganas premios. Abre Misiones y cóbralos.', 'Completing quests earns prizes. Open Quests and claim them.'); },
+      base: function () { return { n: B().misCobradas() }; },
+      hecho: function (b) { return B().misCobradas() > b.n; },
+      sinAccion: function () { return !panelAbierto() && !(($('badge-misiones') || {}).textContent || '').trim(); },
+      guia: function () {
+        var pa = panelAbierto();
+        if (pa === 'misiones' || q('#panel-cuerpo [data-accion="mis-reclamar"]')) {
+          var r = q('#panel-cuerpo [data-accion="mis-todas"]') || q('#panel-cuerpo [data-accion="mis-reclamar"]');
+          return r ? { el: traer(r), sub: L('Toca para cobrar', 'Tap to claim') } : { sub: L('Aquí verás tus misiones y sus premios.', 'Here you will see your quests and their prizes.'), siguiente: true };
+        }
+        if (pa) return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
+        var bm = q('#btn-misiones'); if (bm && encima(bm)) return { el: bm, sub: L('Toca Misiones', 'Tap Quests') };
+        var bg = q('[data-mg="btn-misiones"]'); if (bg && encima(bg)) return { el: bg, sub: L('Toca Misiones', 'Tap Quests') };
+        return { el: q('#btn-menu-mas'), sub: L('Abre el menú', 'Open the menu') };
+      } },
+    { id: 'mejorar', n: 8, ico: '⬆️', premio: { oro: 20000, objs: { acel_15m: 1 } },
+      tit: function () { return L('Mejora tu Castillo', 'Upgrade your Castle'); },
+      txt: function () { return L('Mejorar edificios los hace más fuertes. El Castillo es el más importante: abre más parcelas y deja subir todo lo demás.', 'Upgrading buildings makes them stronger. The Castle matters most: it opens more plots and lets everything else level up.'); },
+      base: function () { return { n: E().castillo || 1 }; },
+      hecho: function (b) { return (E().castillo || 1) > b.n; },
+      guia: function () {
+        if (E().obraCastillo) return guiaTerminar('castillo');
+        var bt = q('#panel-cuerpo [data-accion="mejorar-castillo"]');
+        if (bt) return { el: traer(bt), sub: L('Toca Mejorar', 'Tap Upgrade') };
+        var pa = panelAbierto();
+        if (pa === 'castillo') {
+          var ir = q('#panel-cuerpo [data-accion="tr-ir-campos"]') || q('#panel-cuerpo [data-accion="tr-ir-tropas"]');
+          if (ir) return { el: traer(ir), sub: L('Te falta un requisito: toca «Ir»', 'A requirement is missing: tap «Go»') };
+          return { sub: L('Mira lo que pide la mejora (en rojo lo que falta).', 'Check what the upgrade needs (missing items in red).'), siguiente: true };
+        }
+        if (pa) return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
+        var iv = irVista('ciudad'); if (iv) return iv;
+        var p = pantallaCastillo();
+        return { punto: dentroPantalla(p) ? p : null, el: dentroPantalla(p) ? null : q('#btn-centrar'), sub: L('Toca tu Castillo', 'Tap your Castle') };
+      } },
+    { id: 'heroes', n: 9, ico: '🦸', premio: { objs: { libro_peq: 3 } },
+      tit: function () { return L('Tus héroes', 'Your heroes'); },
+      txt: function () { return L('Los héroes dirigen tus tropas y las hacen más fuertes. Asigna a Luna, la heroína que te regaló el reino.', 'Heroes lead your troops and make them stronger. Assign Luna, the heroine the kingdom gave you.'); },
+      base: function () { return { n: (E().equipo || []).length }; },
+      hecho: function (b) { return (E().equipo || []).length > b.n; },
+      libre: function () { var e = E(), eq = e.equipo || [], ids = Object.keys(e.heroes || {}); for (var i = 0; i < ids.length; i++) if (eq.indexOf(ids[i]) < 0) return ids[i]; return null; },
+      guia: function () {
+        var id = this.libre();
+        if (!id) return { sub: L('Todos tus héroes ya están asignados.', 'All your heroes are already assigned.'), siguiente: true };
+        var a = q('#panel-cuerpo [data-accion="heroe-equipo"][data-id="' + id + '"]');
+        if (a) return { el: traer(a), sub: L('Toca Asignar', 'Tap Assign') };
+        var v = q('#panel-cuerpo [data-accion="heroe-ver"][data-id="' + id + '"]');
+        if (v) return { el: traer(v), sub: L('Toca a ', 'Tap ') + (id === 'luna' ? 'Luna' : L('tu héroe', 'your hero')) };
+        if (panelAbierto()) return { el: q('#panel-cerrar'), sub: L('Cierra esta ventana', 'Close this window') };
+        return { el: q('#btn-heroes'), sub: L('Toca Héroes', 'Tap Heroes') };
+      } },
     { id: 'defensa', n: 10, ico: '🛡️', info: true,
       tit: function () { return L('Protege tu ciudad', 'Protect your city'); },
       txt: function () { return L('Tu Escudo de Paz te protege los primeros días. Sube la Muralla y deja la Defensa en ON: así tus tropas defienden la ciudad si te atacan.', 'Your Peace Shield protects you for the first days. Upgrade the Wall and keep Defense ON: your troops will defend the city if attacked.'); },
@@ -297,11 +299,16 @@
     var dar = p.premio && t.nuevo && !t.repaso && !t.premios[p.id];
     if (dar) { t.premios[p.id] = 1; B().darPremio(p.premio); }
     B().sonar(p.final ? 'victoria' : 'magia');
-    if (p.final) { terminar(false); if (dar) B().recompensas(L('Tutorial completado', 'Tutorial complete'), p.premio); return; }
+    if (p.final) { terminar(false); if (dar) B().recompensas(L('Tutorial completado', 'Tutorial complete'), p.premio); historiaAlFinal(); return; }
     irA(i + 1);
     if (dar) B().recompensas(L('Paso cumplido', 'Step complete') + ': ' + p.tit(), p.premio);
   }
 
+  /* v14.69: la historia del reino ya no sale al entrar: sale al terminar el tutorial, cuando se cierran los premios */
+  function historiaAlFinal() {
+    if (!window.TKHistoria || !(T() || {}).nuevo || (T() || {}).repaso) return; var n = 0;
+    var iv = setInterval(function () { if (++n > 120) { clearInterval(iv); return; } if (hayVentanaQueTapa()) return; clearInterval(iv); try { TKHistoria.abrir(E().idioma); } catch (e) {} }, 500);
+  }
   // ---------- dibujo: tarjeta, flecha y brillo ----------
   var raiz = null, foc = null, flecha = null, carta = null;
   function css() {
@@ -366,6 +373,7 @@
     if (a === 'saltar') { confirmaSaltar = true; ultimoHtml = ''; pintar(); return; }
     if (a === 'seguir') { confirmaSaltar = false; ultimoHtml = ''; pintar(); return; }
     if (a === 'saltar-si') { terminar(true); return; }
+    if (a === 'sig' && p && p.alSig) { p.alSig(); ultimoHtml = ''; return; } /* v14.69 */
     if (a === 'sig' && p) { completar(p); ultimoHtml = ''; pintar(); return; }
   }
 
@@ -406,7 +414,7 @@
       (p.modal ? '' : '<div class="tkt-barra"><i style="width:' + Math.round((p.n - 1) / TOTAL * 100) + '%"></i></div>') +
       (confirmaSaltar ? '<p class="tkt-pregunta">' + L('¿Saltar el tutorial? Podrás verlo otra vez en Ajustes.', 'Skip the tutorial? You can see it again in Settings.') + '</p><div class="tkt-bts"><button class="tkt-no" data-t="seguir">' + L('No, seguir', 'No, continue') + '</button><button class="tkt-si" data-t="saltar-si">' + L('Sí, saltar', 'Yes, skip') + '</button></div>'
         : '<div class="tkt-bts">' + (p.final ? '' : '<button class="tkt-no" data-t="saltar">' + L('Saltar tutorial', 'Skip tutorial') + '</button>') +
-          (p.id === 'hola' ? '<button class="tkt-si" data-t="sig">' + L('¡Empezar!', 'Start!') + '</button>' : p.final ? '<button class="tkt-si" data-t="sig">' + L('¡A jugar!', 'Let\'s play!') + '</button>' : sig ? '<button class="tkt-si" data-t="sig">' + (p.info ? L('Entendido', 'Got it') : L('Siguiente ›', 'Next ›')) + '</button>' : '') + '</div>');
+          (p.id === 'hola' ? '<button class="tkt-si" data-t="sig">⚔️ ' + L('¡A la batalla!', 'To battle!') + '</button>' : p.final ? '<button class="tkt-si" data-t="sig">' + L('¡A jugar!', 'Let\'s play!') + '</button>' : sig ? '<button class="tkt-si" data-t="sig">' + (p.boton ? p.boton() : p.info ? L('Entendido', 'Got it') : L('Siguiente ›', 'Next ›')) + '</button>' : '') + '</div>');
     if (h !== ultimoHtml) { carta.innerHTML = h; ultimoHtml = h; }
     carta.classList.toggle('modal', !!p.modal);
     // brillo y flecha
@@ -462,5 +470,5 @@
     cu.insertBefore(d, cu.firstChild);
   }, 500);
 
-  window.TkTutorial = { _tapa: function () { return hayVentanaQueTapa(); }, _ir: function (id) { if (!T()) iniciar(false); irA(IDX[id]); }, /* solo pruebas */ iniciar: function () { iniciar(true); }, saltar: function () { terminar(true); }, pasos: PASOS, estado: function () { return T(); } };
+  window.TkTutorial = { primeros: function () { var t = B() && T(); return !!(t && t.paso && !t.fin && ['hola', 'mundo', 'ataque', 'ataque2'].indexOf(t.paso) >= 0); }, /* v14.69: la primera batalla no la tapan otras ventanas */ _tapa: function () { return hayVentanaQueTapa(); }, _ir: function (id) { if (!T()) iniciar(false); irA(IDX[id]); }, /* solo pruebas */ iniciar: function () { iniciar(true); }, saltar: function () { terminar(true); }, pasos: PASOS, estado: function () { return T(); } };
 })();
