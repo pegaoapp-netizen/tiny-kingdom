@@ -9806,12 +9806,40 @@
     aro.rotation.x = -Math.PI / 2; aro.position.y = 0.045; g.add(aro);
     return u;
   }
+  /* v14.86 (dueño, su vídeo: «que el caballero lleve la armadura puesta»): CABALLERO POR CAPAS. Cada armadura con capas está dibujada en la misma
+     postura y partida en piezas (iconos/ui/cc_<juego>_<pieza>.webp): se pintan una encima de otra con las piezas que lleva, aunque sean de juegos distintos.
+     La pechera manda el cuerpo; un hueco vacío o de un juego sin capas usa la capa del juego de la pechera. Detrás del interruptor «cabCapas». */
+  var CAB_CAPAS = { dragon: 1, sol: 1 }, ORDEN_CAPAS = ['pechera', 'botas', 'guantes', 'casco', 'arma'];
+  function capasCab(id) {
+    if (!(window.TK_SRV && TK_SRV.activo('cabCapas'))) return null;
+    var por = {}, n = {}; piezasDe(id).forEach(function (p) { por[p.t] = p; if (CAB_CAPAS[p.s]) n[p.s] = (n[p.s] || 0) + 1; });
+    var base = por.pechera && CAB_CAPAS[por.pechera.s] ? por.pechera.s : Object.keys(n).sort(function (a, b) { return n[b] - n[a]; })[0];
+    if (!base) return null;
+    return ORDEN_CAPAS.map(function (t) { var p = por[t]; return { t: t, s: p && CAB_CAPAS[p.s] ? p.s : base }; });
+  }
+  function htmlBarraCab(id) {
+    if (!(window.TK_SRV && TK_SRV.activo('cabCapas')) || bloqueo('equipoHeroe')) return '';
+    var ft = cabVista.barraT || '', puestas = {}; piezasDe(id).forEach(function (p) { puestas[p.t] = p; });
+    var libres = piezas().filter(function (p) { return !p.h && (!ft || p.t === ft) && puedeLlevar(id, p); })
+      .sort(function (a, b) { return ((b.n || 1) > 1 ? 1 : 0) - ((a.n || 1) > 1 ? 1 : 0) || puntosPieza(b) - puntosPieza(a) || b.n - a.n; });
+    var grupos = [], ya = {}; libres.forEach(function (p) { var k = p.t + '|' + p.r + '|' + (p.s || '') + '|' + p.n; if (ya[k]) { ya[k].c++; return; } ya[k] = { p: p, c: 1 }; grupos.push(ya[k]); });
+    var h = '<div class="cb-barra"><div class="cb-tipos">' + [''].concat(TIPOS_EQ).map(function (t) { return '<button data-accion="cab-barra-t" data-id="' + id + '" data-t="' + t + '" class="' + (t === ft ? 'activo' : '') + '">' + (t ? EQ[t].icono : L('Todas', 'All')) + '</button>'; }).join('') + '</div>' +
+      '<div class="cb-info" id="cb-info">' + L('Toca dos veces una pieza o arrástrala al caballero para ponérsela', 'Double-tap a piece or drag it onto the knight to equip it') + '</div><div class="cb-fila">';
+    if (!grupos.length) h += '<p class="cb-vacio">' + L('No tienes piezas libres de este tipo.', 'No free pieces of this type.') + '</p>';
+    grupos.slice(0, 60).forEach(function (g) { var p = g.p, act = puestas[p.t];
+      h += '<button class="cb-pz ' + p.r + '" data-accion="cab-barra" data-id="' + id + '" data-i="' + p.i + '">' + icoPieza(p) + '<b>' + T('nivel_corto') + ' ' + p.n + '</b>' + (g.c > 1 ? '<i>×' + g.c + '</i>' : '') +
+        '<span class="cb-txt">' + escaparHTML(nombrePieza(p)) + ' · ' + T('nivel_corto') + ' ' + p.n + (act ? ' — ' + L('vs la puesta: ', 'vs worn: ') + txtDif(combatePieza(p, id), combatePieza(act, id)) : ' — ' + L('hueco vacío', 'empty slot')) + '</span></button>'; });
+    return h + '</div></div>';
+  }
+  function ponerDeBarra(id, i) { marcarEqAntes(id); if (equiparPieza(id, i) === false) return; ponerEquipo(); guardar(true); abrirEquipoCab(id); }
   /* v14.82 (dueño, su dibujo): el caballero con su armadura pintada de cuerpo entero. Sale el dibujo del juego del que lleva más piezas (3 o más);
      con las 6 brilla. Si ese juego aún no tiene dibujo, sigue el 3D. Para añadir otro: pon su archivo en iconos/ui y su nombre aquí. */
   var CAB_SET_IMG = { dragon: 'cab_set_dragon', sol: 'cab_set_sol' /* «del Alba» */, leon: 'cab_set_leon' /* «del Rey León» */, luna: 'cab_set_luna' /* «Estelar» */ };
   function setDibujoCab(id) { if (!(window.TK_SRV && TK_SRV.activo('cabDibujo'))) return null; /* v14.82: primero solo en el servidor de pruebas (en s0 se enciende solo) */ var n = {}; piezasDe(id).forEach(function (p) { if (p.s && CAB_SET_IMG[p.s]) n[p.s] = (n[p.s] || 0) + 1; });
     var mejor = '', m = 0; Object.keys(n).forEach(function (k) { if (n[k] > m) { m = n[k]; mejor = k; } }); return m >= 3 ? { s: mejor, n: m } : null; }
   function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return;
+    var cc = capasCab(id); if (cc) { var vc = cont.querySelector('.cabv-dibujo'); if (!vc) { vc = document.createElement('div'); cont.insertBefore(vc, cont.firstChild); }
+      vc.className = 'cabv-dibujo cabv-capas'; vc.innerHTML = cc.map(function (x) { return '<img src="iconos/ui/cc_' + x.s + '_' + x.t + '.webp" alt="" draggable="false">'; }).join(''); cont.classList.add('con-dibujo'); return; } /* v14.86 */
     var sd = setDibujoCab(id); if (sd) { var vi = cont.querySelector('.cabv-dibujo'); if (!vi) { vi = document.createElement('div'); vi.className = 'cabv-dibujo'; cont.insertBefore(vi, cont.firstChild); }
       vi.className = 'cabv-dibujo' + (sd.n >= 6 ? ' completo' : ''); vi.innerHTML = '<img src="iconos/ui/' + CAB_SET_IMG[sd.s] + '.webp" alt="" draggable="false">'; cont.classList.add('con-dibujo'); return; }
     cont.classList.remove('con-dibujo'); var tr = tierArmaduraCab(id), fig = figuraCab(c); visorModelo(cont, 'cab:' + fig + ':' + tr + (tr >= 4 ? ':v2' : ''), function () { return tr >= 4 ? figuraDragonVisor(fig) : M.unidad(fig, 1, tr); }); }
@@ -9872,6 +9900,7 @@
       '<div class="cabv-escena" id="cabv-escena"><div class="cabv-col">' + izq.map(function (t) { return huecoCabHTML(id, t); }).join('') + '</div>' +
       '<div class="visor-cab cabv-visor" id="visor-cab"><div class="cabv-tapa"></div><small>' + (l.length > 1 ? L('Desliza para ver otro caballero', 'Swipe to see another knight') : L('La armadura cambia con la calidad de sus piezas', 'Armor changes with piece quality')) + '</small></div>' +
       '<div class="cabv-col">' + der.map(function (t) { return huecoCabHTML(id, t); }).join('') + '</div></div>' +
+      htmlBarraCab(id) /* v14.86 */ +
       (l.length > 1 ? '<div class="cabv-puntos">' + l.map(function (x, q) { return '<i' + (q === k ? ' class="si"' : '') + '></i>'; }).join('') + '<span>' + (k + 1) + ' / ' + l.length + '</span></div>' : '') +
       '<div class="cabv-pest"><button class="' + (cabVista.pest !== 'info' ? 'activa' : '') + '" data-accion="cab-pest" data-p="equipo">🛡️ ' + L('Equipo', 'Gear') + '</button><button class="' + (cabVista.pest === 'info' ? 'activa' : '') + '" data-accion="cab-pest" data-p="info">📜 ' + L('Información', 'Info') + '</button></div>' +
       '<div class="cabv-cuerpo">' + (cabVista.pest === 'info' ? htmlInfoCab(c) : htmlEquipo(id)) + '</div></div>';
@@ -15596,6 +15625,10 @@ function abrirCompensar() {
     else if (a === 'salon-exp') { sonar('click'); abrirExpCaballero(b.getAttribute('data-id')); } /* v10.64: abre la ventana Experiencia */
     else if (a === 'cab-contratar') { sonar('click'); contratarCab(+b.getAttribute('data-i')); } /* v10.68 */
     else if (a === 'cab-equipo') { sonar('click'); abrirEquipoCab(b.getAttribute('data-id')); } /* v10.69 */
+    else if (a === 'cab-barra') { var ci = b.getAttribute('data-i'), cid = b.getAttribute('data-id'); /* v14.86: primer toque elige, el segundo (o soltarla en el caballero) la pone */
+      if (b.classList.contains('cb-sel')) ponerDeBarra(cid, ci);
+      else { sonar('click'); document.querySelectorAll('.cb-pz.cb-sel').forEach(function (x) { x.classList.remove('cb-sel'); }); b.classList.add('cb-sel'); var inf = $('cb-info'), tx = b.querySelector('.cb-txt'); if (inf && tx) inf.innerHTML = tx.innerHTML; } }
+    else if (a === 'cab-barra-t') { sonar('click'); cabVista.barraT = b.getAttribute('data-t') || ''; abrirEquipoCab(b.getAttribute('data-id')); }
     else if (a === 'cab-otro') { var oCab = b.getAttribute('data-id'); if (oCab) { sonar('click'); cabVista.entra = b.getAttribute('data-lado') || 'der'; abrirEquipoCab(oCab); } } /* v11.10: flechas ‹ › */
     else if (a === 'cab-pest') { cabVista.pest = b.getAttribute('data-p') === 'info' ? 'info' : 'equipo'; var cAct = panelActual && panelActual.id; sonar('click'); if (cAct && esCab(cAct)) abrirEquipoCab(cAct); }
     else if (a === 'cab-despedir') { despedirCab(b.getAttribute('data-id')); } /* v10.68 */
