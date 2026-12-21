@@ -9809,13 +9809,14 @@
   /* v14.86 (dueño, su vídeo: «que el caballero lleve la armadura puesta»): CABALLERO POR CAPAS. Cada armadura con capas está dibujada en la misma
      postura y partida en piezas (iconos/ui/cc_<juego>_<pieza>.webp): se pintan una encima de otra con las piezas que lleva, aunque sean de juegos distintos.
      La pechera manda el cuerpo; un hueco vacío o de un juego sin capas usa la capa del juego de la pechera. Detrás del interruptor «cabCapas». */
-  var CAB_CAPAS = { dragon: 1, sol: 1 }, ORDEN_CAPAS = ['pechera', 'botas', 'guantes', 'casco', 'arma'];
+  /* cada letra es una «familia» dibujada en la misma postura: solo se mezclan piezas de la misma familia (las demás usan la capa de la pechera) */
+  var CAB_CAPAS = { dragon: 'A', sol: 'B', ancla: 'B', luna: 'B' }, ORDEN_CAPAS = ['pechera', 'botas', 'guantes', 'casco', 'arma'];
   function capasCab(id) {
     if (!(window.TK_SRV && TK_SRV.activo('cabCapas'))) return null;
     var por = {}, n = {}; piezasDe(id).forEach(function (p) { por[p.t] = p; if (CAB_CAPAS[p.s]) n[p.s] = (n[p.s] || 0) + 1; });
     var base = por.pechera && CAB_CAPAS[por.pechera.s] ? por.pechera.s : Object.keys(n).sort(function (a, b) { return n[b] - n[a]; })[0];
     if (!base) return null;
-    return ORDEN_CAPAS.map(function (t) { var p = por[t]; return { t: t, s: p && CAB_CAPAS[p.s] ? p.s : base }; });
+    return ORDEN_CAPAS.map(function (t) { var p = por[t]; return { t: t, s: p && CAB_CAPAS[p.s] && CAB_CAPAS[p.s] === CAB_CAPAS[base] ? p.s : base }; });
   }
   function htmlBarraCab(id) {
     if (!(window.TK_SRV && TK_SRV.activo('cabCapas')) || bloqueo('equipoHeroe')) return '';
@@ -9834,7 +9835,7 @@
   function ponerDeBarra(id, i) { marcarEqAntes(id); if (equiparPieza(id, i) === false) return; ponerEquipo(); guardar(true); abrirEquipoCab(id); }
   /* v14.82 (dueño, su dibujo): el caballero con su armadura pintada de cuerpo entero. Sale el dibujo del juego del que lleva más piezas (3 o más);
      con las 6 brilla. Si ese juego aún no tiene dibujo, sigue el 3D. Para añadir otro: pon su archivo en iconos/ui y su nombre aquí. */
-  var CAB_SET_IMG = { dragon: 'cab_set_dragon', sol: 'cab_set_sol' /* «del Alba» */, leon: 'cab_set_leon' /* «del Rey León» */, luna: 'cab_set_luna' /* «Estelar» */ };
+  var CAB_SET_IMG = { dragon: 'cab_set_dragon', sol: 'cab_set_sol' /* «del Alba» */, ancla: 'cab_set_leon' /* «del Mar Hondo» (dueño: el de los leones) */, luna: 'cab_set_luna' /* «Estelar» */ };
   function setDibujoCab(id) { if (!(window.TK_SRV && TK_SRV.activo('cabDibujo'))) return null; /* v14.82: primero solo en el servidor de pruebas (en s0 se enciende solo) */ var n = {}; piezasDe(id).forEach(function (p) { if (p.s && CAB_SET_IMG[p.s]) n[p.s] = (n[p.s] || 0) + 1; });
     var mejor = '', m = 0; Object.keys(n).forEach(function (k) { if (n[k] > m) { m = n[k]; mejor = k; } }); return m >= 3 ? { s: mejor, n: m } : null; }
   function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return;
