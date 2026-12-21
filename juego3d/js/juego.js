@@ -5855,7 +5855,7 @@
       var cuantasP = p.h ? 1 : cuantas[p.t + '|' + p.r + '|' + (p.s || '') + '|' + p.n];
       return '<div class="eq-fila her-fila ' + p.r + '"' + (cuantasP > 1 ? ' data-cant="' + cuantasP + '"' : '') + '><span class="eq-ico">' + icoPieza(p) + '</span><div class="ob-txt"><b>' + nombrePieza(p) + ' · ' + T('nivel_corto') + ' ' + p.n + '</b><small>' + textoPieza(p) + '</small><small class="her-quien">' + (p.h && (HEROE[p.h] || esCab(p.h)) ? '👤 ' + L('Lo lleva ', 'Worn by ') + NH(p.h) : L('Sin usar', 'Not worn') + (cuantasP > 1 ? ' · ' + L('Tienes ', 'You have ') + formatoNumero(cuantasP) + ' ' + L('iguales', 'alike') : '')) + '</small>' +
         htmlComparar(p) + '<small class="eq-comb">🎯 ' + L('En batalla: ', 'In battle: ') + txtCombate(combatePieza(p, p.h && esCab(p.h) ? p.h : null)) + (p.n < FORJA_MAX ? ' · ⬆ ' + L('Nv ', 'Lv ') + (p.n + 1) + ': ' + txtCombate(combatePieza(p, p.h && esCab(p.h) ? p.h : null, p.n + 1)) : '') + '</small>' + /* v11.03: atributos de ahora y de la siguiente mejora */
-        '<div class="her-bot">' + htmlMejorarHerreria(p) + '</div></div></div>'; /* v9.56 (dueño): aquí se MEJORAN las piezas (sin Reciclar) */
+        '<div class="her-bot">' + htmlMejorarHerreria(p) + (p.h || !(cuantasP > 1) ? '' : '<button class="comprar her-reciclar" data-accion="her-reciclar" data-i="' + p.i + '" data-n="' + cuantasP + '" data-max="' + cuantasP + '" data-oro="' + oroAlFundir(p) + '">♻️ ' + L('Reciclar', 'Recycle') + '</button>') /* v14.79 */ + '</div></div></div>'; /* v9.56 (dueño): aquí se MEJORAN las piezas (sin Reciclar) */
     }).join('') + '</div>';
   }
   /* v9.56: botón grande «Mejorar a Nv X» con lo que cuesta y su % de éxito; si falta material, al tocarlo dice qué falta */
@@ -14138,6 +14138,19 @@ function abrirCompensar() {
       piezas().splice(piezas().indexOf(p), 1); sumarRecurso('oro', oro); sonar('moneda'); consejoTemporal(T('eq_fundida', { n: nombrePieza(p), o: oro })); guardar(true); if (panelActual && panelActual.tipo === 'herreria') abrirPanelHerreria(); else abrirPanelMochila(); /* v9.55 */
     });
   }
+  /* v14.79 (dueño: punto 5, fundir los montones): reciclar de golpe N piezas IGUALES (mismo tipo, calidad, juego y nivel) que nadie lleva.
+     Cada una da el mismo oro que al reciclarla sola (oroAlFundir); pide confirmación con el total. */
+  function reciclarGrupoHer(i, n) {
+    var p = piezas().filter(function (x) { return x.i === i; })[0]; if (!p || p.h) return;
+    var igual = piezas().filter(function (x) { return !x.h && x.t === p.t && x.r === p.r && (x.s || '') === (p.s || '') && x.n === p.n; });
+    n = Math.max(1, Math.min(igual.length, Math.floor(+n || 1)));
+    var lote = igual.slice(0, n), oro = lote.reduce(function (a, x) { return a + oroAlFundir(x); }, 0);
+    confirmarJuego('♻️ ' + L('Reciclar', 'Recycle'), L('¿Reciclar ', 'Recycle ') + '<b>' + formatoNumero(n) + ' × ' + nombrePieza(p) + ' (' + T('nivel_corto') + ' ' + p.n + ')</b>?<br>' + L('Recibes ', 'You get ') + '<b>' + formatoNumero(oro) + ' 🪙</b>. ' + L('No se puede deshacer.', 'This cannot be undone.'), L('Reciclar', 'Recycle'), function () {
+      var L2 = piezas(); lote.forEach(function (x) { var k = L2.indexOf(x); if (k >= 0) L2.splice(k, 1); });
+      sumarRecurso('oro', oro); sonar('moneda'); guardar(true); abrirPanelHerreria();
+      consejoTemporal('♻️ ' + formatoNumero(n) + ' × ' + nombrePieza(p) + ' → +' + formatoNumero(oro) + ' 🪙');
+    });
+  }
   function mejorarPiezaInv(i) {
     var p = piezas().filter(function (x) { return x.i === i; })[0];
     if (!p) return; if (intentarForja(p)) pulso('poder'); /* v9.46 */
@@ -15678,6 +15691,7 @@ function abrirCompensar() {
     else if (a === 'azar-fichas') { sonar('click'); comprarFichas(); }
     else if (a === 'inv-mover') { var cr = $('iv-carril'); if (cr) cr.scrollBy({ left: +b.getAttribute('data-d') * cr.clientWidth, behavior: 'smooth' }); }
     else if (a === 'inv-reciclar') reciclarPiezaInv(b.getAttribute('data-i'));
+    else if (a === 'her-reciclar') reciclarGrupoHer(b.getAttribute('data-i'), +b.getAttribute('data-n')); /* v14.79 */
     else if (a === 'inv-mejorar') mejorarPiezaInv(b.getAttribute('data-i'));
     else if (a === 'inv-tropa') { sonar('click'); filtroInv = b.getAttribute('data-tipo'); abrirPanelInvestigacion('tropas', true); }
     else if (a === 'inv-filtro') { sonar('click'); filtroInv = b.getAttribute('data-tipo'); abrirPanelInvestigacion('tropas', true); }

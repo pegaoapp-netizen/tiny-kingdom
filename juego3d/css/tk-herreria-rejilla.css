@@ -81,3 +81,17 @@ html body #panel#panel#panel#panel .thr-comp.mejor { background: #e3f3d8; border
 html body #panel#panel#panel#panel .thr-comp.peor { background: #fde3dc; border: 2px solid #c0392b; color: #7a1a10 !important; -webkit-text-fill-color: #7a1a10 !important; }
 html body #panel#panel#panel#panel .thr-comp.igual { background: #f1e6cc; border: 2px solid #a0703c; color: #5a3416 !important; -webkit-text-fill-color: #5a3416 !important; }
 html body #panel#panel#panel#panel .thr > .her-fila .her-comp { display: none; }
+/* v14.79: reciclar varias iguales de golpe */
+html body #panel#panel#panel#panel .thr-bot .her-reciclar { display: none !important; }
+html body #panel#panel#panel#panel .thr-rec { display: flex; gap: 8px; align-items: stretch; padding-top: 6px; border-top: 1px dashed #c4a26c; }
+html body #panel#panel#panel#panel .thr-rec .tkr-cant { flex: 0 0 auto; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 12px; background: #3b2412; border: 2px solid #8a5a12; }
+html body #panel#panel#panel#panel .thr-rec .tkr-cant button { width: 30px; height: 32px; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border-radius: 9px !important; border: 1.5px solid #8a5a12 !important;
+  background: linear-gradient(#fdf6e6, #e8d3a6) !important; color: #5a3416 !important; -webkit-text-fill-color: #5a3416 !important; font: 700 19px/1 'Fredoka', system-ui, sans-serif !important; box-shadow: none !important; }
+html body #panel#panel#panel#panel .thr-rec .thr-todas { width: auto !important; padding: 0 7px !important; font-size: 12px !important; }
+html body #panel#panel#panel#panel .thr-rec .thr-n { min-width: 34px; text-align: center; font: 700 16px/1 'Fredoka', system-ui, sans-serif; color: #fff3c4 !important; -webkit-text-fill-color: #fff3c4 !important; }
+html body #panel#panel#panel#panel .thr-rec .her-reciclar { display: flex !important; flex: 1 1 auto; align-items: center; justify-content: center; gap: 6px; margin: 0 !important; min-height: 40px; padding: 4px 10px !important; border-radius: 12px !important; white-space: nowrap;
+  border: 2px solid #5a3416 !important; background: linear-gradient(#c89a5a, #8a5a2c) !important; color: #fff !important; -webkit-text-fill-color: #fff !important; font: 700 15px/1 'Fredoka', system-ui, sans-serif !important; text-shadow: 0 1px 1px rgba(0,0,0,.4) !important; box-shadow: 0 2px 0 rgba(60,30,5,.5) !important; }
+html body #panel#panel#panel#panel .thr-rec .her-reciclar small { font-size: 12.5px; opacity: .95; }
+html body #panel#panel#panel#panel .thr > .her-fila .her-reciclar { display: none !important; }
+html body #panel#panel#panel#panel .thr-rec .her-reciclar { flex-direction: column !important; gap: 1px !important; min-width: 0; overflow: hidden; line-height: 1.1 !important; }
+html body #panel#panel#panel#panel .thr-rec .her-reciclar small { font-size: 11.5px !important; }

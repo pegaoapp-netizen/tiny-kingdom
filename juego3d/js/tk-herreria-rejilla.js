@@ -22,6 +22,18 @@
     d.innerHTML = '<div class="thr-f-cab"><div class="thr-f-ico">' + (ico ? ico.innerHTML : '') + '</div><div class="thr-f-dat"><b>' + (nom ? nom.innerHTML : '') + '</b>' +
       (cal ? '<span class="thr-cal">' + cal + '</span>' : '') + '<small class="thr-stats">' + stats + '</small>' + (quien ? '<small class="thr-quien">' + quien.innerHTML + '</small>' : '') + '</div><span class="thr-abrir">' + (abierta ? '▾' : '▴') + '</span></div>' +
       (comp ? '<div class="thr-comp ' + comp.className.replace('her-comp', '').trim() + '">' + comp.innerHTML + '</div>' : '') + (comb ? '<div class="thr-comb">' + comb.innerHTML + '</div>' : '') + (bot ? '<div class="thr-bot">' + bot.innerHTML + '</div>' : '');
+    var rc = d.querySelector('.her-reciclar'); /* v14.79: reciclar varias iguales de golpe */
+    if (rc) {
+      var mx = +rc.getAttribute('data-max') || 1, fila = document.createElement('div'); fila.className = 'thr-rec';
+      fila.innerHTML = (mx > 1 ? '<div class="tkr-cant"><button type="button" class="thr-menos">−</button><b class="thr-n"></b><button type="button" class="thr-mas">+</button><button type="button" class="thr-todas">' + (en() ? 'All' : 'Todas') + '</button></div>' : '');
+      rc.parentNode.removeChild(rc); fila.appendChild(rc); d.appendChild(fila); ponerRec(d, mx);
+    }
+  }
+  function ponerRec(d, n) {
+    var rc = d.querySelector('.her-reciclar'); if (!rc) return;
+    var mx = +rc.getAttribute('data-max') || 1, oro = +rc.getAttribute('data-oro') || 0; n = Math.max(1, Math.min(mx, Math.floor(n) || 1));
+    rc.setAttribute('data-n', n); var e = d.querySelector('.thr-n'); if (e) e.textContent = n.toLocaleString('es-ES');
+    rc.innerHTML = '<span>♻️ ' + (en() ? 'Recycle ' : 'Reciclar ') + n.toLocaleString('es-ES') + '</span><small>+' + (oro * n).toLocaleString('es-ES') + ' 🪙</small>';
   }
   function elegir(lista, f) {
     lista.querySelectorAll('.thr-sel').forEach(function (x) { x.classList.remove('thr-sel'); });
@@ -48,6 +60,11 @@
     if (!cuerpo) return setTimeout(iniciar, 500);
     cuerpo.addEventListener('click', function (ev) {
       var fi = ev.target.closest && ev.target.closest('.thr-ficha');
+      if (fi) { var rc = fi.querySelector('.her-reciclar'), nn = rc ? +rc.getAttribute('data-n') : 1;
+        if (ev.target.closest('.thr-menos')) { ev.stopPropagation(); ponerRec(fi, nn - 1); return; }
+        if (ev.target.closest('.thr-mas')) { ev.stopPropagation(); ponerRec(fi, nn + 1); return; }
+        if (ev.target.closest('.thr-todas')) { ev.stopPropagation(); ponerRec(fi, 1e9); return; }
+        if (ev.target.closest('.thr-rec') && !ev.target.closest('[data-accion]')) { ev.stopPropagation(); return; } }
       if (fi && !ev.target.closest('[data-accion]')) { ev.stopPropagation(); abierta = !abierta; fi.classList.toggle('thr-abierta', abierta); var ab = fi.querySelector('.thr-abrir'); if (ab) ab.textContent = abierta ? '▾' : '▴'; return; }
       var f = ev.target.closest && ev.target.closest('.thr > .her-fila');
       if (!f) return;
