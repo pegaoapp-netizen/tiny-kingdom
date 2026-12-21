@@ -9806,7 +9806,15 @@
     aro.rotation.x = -Math.PI / 2; aro.position.y = 0.045; g.add(aro);
     return u;
   }
-  function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return; var tr = tierArmaduraCab(id), fig = figuraCab(c); visorModelo(cont, 'cab:' + fig + ':' + tr + (tr >= 4 ? ':v2' : ''), function () { return tr >= 4 ? figuraDragonVisor(fig) : M.unidad(fig, 1, tr); }); }
+  /* v14.82 (dueño, su dibujo): el caballero con su armadura pintada de cuerpo entero. Sale el dibujo del juego del que lleva más piezas (3 o más);
+     con las 6 brilla. Si ese juego aún no tiene dibujo, sigue el 3D. Para añadir otro: pon su archivo en iconos/ui y su nombre aquí. */
+  var CAB_SET_IMG = { dragon: 'cab_set_dragon' };
+  function setDibujoCab(id) { if (!(window.TK_SRV && TK_SRV.activo('cabDibujo'))) return null; /* v14.82: primero solo en el servidor de pruebas (en s0 se enciende solo) */ var n = {}; piezasDe(id).forEach(function (p) { if (p.s && CAB_SET_IMG[p.s]) n[p.s] = (n[p.s] || 0) + 1; });
+    var mejor = '', m = 0; Object.keys(n).forEach(function (k) { if (n[k] > m) { m = n[k]; mejor = k; } }); return m >= 3 ? { s: mejor, n: m } : null; }
+  function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return;
+    var sd = setDibujoCab(id); if (sd) { var vi = cont.querySelector('.cabv-dibujo'); if (!vi) { vi = document.createElement('div'); vi.className = 'cabv-dibujo'; cont.insertBefore(vi, cont.firstChild); }
+      vi.className = 'cabv-dibujo' + (sd.n >= 6 ? ' completo' : ''); vi.innerHTML = '<img src="iconos/ui/' + CAB_SET_IMG[sd.s] + '.webp" alt="" draggable="false">'; cont.classList.add('con-dibujo'); return; }
+    cont.classList.remove('con-dibujo'); var tr = tierArmaduraCab(id), fig = figuraCab(c); visorModelo(cont, 'cab:' + fig + ':' + tr + (tr >= 4 ? ':v2' : ''), function () { return tr >= 4 ? figuraDragonVisor(fig) : M.unidad(fig, 1, tr); }); }
   /* v11.10 (dueño: «el salón de caballeros parecido a este, que el caballero se deslice para pasar al siguiente»):
      cada caballero en su propia pantalla: figura grande en el centro, sus 6 piezas alrededor, sus números arriba,
      pestañas Equipo / Información, y se pasa al siguiente deslizando el dedo o con las flechas ‹ ›. */

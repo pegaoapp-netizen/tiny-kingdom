@@ -29,3 +29,14 @@ html body #panel#panel#panel#panel .cabv .dg-caja .dg-b:not(.si) { opacity: .6; 
 html body #panel#panel#panel#panel .cabv .eq-ayuda { font-size: 12.5px !important; text-align: center; opacity: .8; }
 html body #panel#panel#panel#panel .cabv .tcv-bonos > span.tcv-bonos-tit { background: none !important; border: 0 !important; padding: 0 2px !important; white-space: normal; }
 html body #panel#panel#panel#panel .cabv .tcv-bonos > span.tcv-bonos-tit, html body #panel#panel#panel#panel .cabv .tcv-bonos > span.tcv-bonos-tit * { color: #5a3416 !important; -webkit-text-fill-color: #5a3416 !important; }
+/* v14.82: dibujo pintado del caballero con su armadura (en lugar del 3D) */
+html body #panel .cabv-visor.con-dibujo { position: relative; overflow: hidden; background: #1a1008 !important; }
+html body #panel .cabv-visor.con-dibujo canvas { display: none !important; }
+html body #panel .cabv-visor .cabv-dibujo { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+html body #panel .cabv-visor .cabv-dibujo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; }
+html body #panel .cabv-visor .cabv-dibujo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 70%, rgba(20,10,4,.75) 100%); }
+html body #panel .cabv-visor .cabv-dibujo.completo { box-shadow: inset 0 0 0 3px #ff7a2a, inset 0 0 26px rgba(255,90,30,.65); animation: cabvBrillo 2.4s ease-in-out infinite; }
+@keyframes cabvBrillo { 50% { box-shadow: inset 0 0 0 3px #ffb04a, inset 0 0 40px rgba(255,120,40,.9); } }
+html body #panel .cabv-visor.con-dibujo > small { position: relative; z-index: 2; }
+html body #panel .cabv-visor.con-dibujo .cabv-tapa { display: none; }
+html body #panel .cabv-visor.con-dibujo > small { position: absolute !important; left: 0; right: 0; bottom: 6px; top: auto !important; z-index: 2; text-align: center; color: #fff3d6 !important; -webkit-text-fill-color: #fff3d6 !important; text-shadow: 0 1px 3px #000; }
