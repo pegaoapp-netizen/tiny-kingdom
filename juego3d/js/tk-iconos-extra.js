@@ -171,7 +171,7 @@
     Object.keys(MAPA).forEach(function (k) {
       var o = OBJETOS[k]; if (!o || String(o.icono || '').indexOf('<img') >= 0) return;
       o.emoji = o.icono;
-      o.icono = '<img class="ico-obj" src="iconos/ui/' + MAPA[k] + '.webp" alt="' + String(o.icono || '').replace(/"/g, '') + '" draggable="false">';
+      o.icono = '<img class="ico-obj" src="iconos/ui/' + MAPA[k] + '.webp' + (/^n_/.test(MAPA[k]) ? '?v=1480' : '') + '" alt="' + String(o.icono || '').replace(/"/g, '') + '" draggable="false">';
     });
     return true;
   }
