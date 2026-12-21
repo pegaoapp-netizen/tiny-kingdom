@@ -37,6 +37,7 @@
       if (!f.getAttribute('data-thr')) f.setAttribute('data-thr', 'f' + n);
       var nom = f.querySelector('.ob-txt b'), nv = nom && /·\s*(\S+\s*\d+)\s*$/.exec(nom.textContent || '');
       var pie = document.createElement('span'); pie.className = 'thr-pie'; pie.textContent = nv ? nv[1] : ''; f.appendChild(pie);
+      var nc = +f.getAttribute('data-cant') || 0; if (nc > 1) { var cn = document.createElement('span'); cn.className = 'thr-cant'; cn.textContent = '×' + (nc >= 10000 ? Math.floor(nc / 1000) + 'k' : nc); f.appendChild(cn); } /* v14.76: piezas iguales juntas */
       var q = f.querySelector('.her-quien'); if (q && /👤/.test(q.textContent || '')) f.classList.add('thr-puesta');
       if (elegida && idx(f) === elegida) sel = f;
     });
