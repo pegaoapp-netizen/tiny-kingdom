@@ -1,0 +1,61 @@
+/* v14.70 (dueño, su captura): Tienda e Inventario en rejilla de casillas + ficha del objeto abajo.
+   Solo estilo; lo monta js/tk-rejilla.js (interruptor «tiendaRejilla»). */
+html body #panel#panel#panel#panel .tkr { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)) !important; gap: 7px !important;
+  padding: 10px !important; margin: 0 0 8px !important; border-radius: 14px !important; border: 2px solid #5a3a1c !important;
+  background: linear-gradient(180deg, #4a3220, #33220f) !important; box-shadow: inset 0 2px 8px rgba(0,0,0,.55) !important; }
+html body #panel#panel#panel#panel .tkr > .iv-fila, html body #panel#panel#panel#panel .tkr > .fila-tienda {
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 2px !important;
+  position: relative; min-height: 0 !important; height: auto !important; aspect-ratio: 1 / 1.08; width: auto !important; margin: 0 !important; padding: 6px 4px 4px !important;
+  border-radius: 10px !important; border: 2px solid #b8925a !important; border-bottom-color: #8a6534 !important; cursor: pointer;
+  background: radial-gradient(circle at 50% 38%, #fff8e6 0%, #f1dcae 62%, #dcbd84 100%) !important;
+  box-shadow: 0 3px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.8) !important; contain: layout paint; transition: transform .08s; }
+html body #panel#panel#panel#panel .tkr > .iv-fila:active, html body #panel#panel#panel#panel .tkr > .fila-tienda:active { transform: scale(.96); }
+/* en la casilla solo el icono y el pie: nombre, texto y botón pasan a la ficha */
+html body #panel#panel#panel#panel .tkr > * > .iv-dat, html body #panel#panel#panel#panel .tkr > * > .ft-info,
+html body #panel#panel#panel#panel .tkr > * > button, html body #panel#panel#panel#panel .tkr .iv-i, html body #panel#panel#panel#panel .tkr .ft-i { display: none !important; }
+html body #panel#panel#panel#panel .tkr .iv-ico, html body #panel#panel#panel#panel .tkr .ft-ico { flex: 1 1 auto !important; width: 100% !important; height: auto !important; min-height: 0;
+  display: flex !important; align-items: center; justify-content: center; background: none !important; border: 0 !important; box-shadow: none !important; font-size: 38px !important; line-height: 1; pointer-events: none; }
+html body #panel#panel#panel#panel .tkr img.ico-obj { width: 78% !important; height: auto !important; max-height: 58px; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(60,30,5,.45)); }
+html body #panel#panel#panel#panel .tkr .tkr-pie { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 3px; max-width: 100%; overflow: hidden; white-space: nowrap;
+  font: 700 13px/1.1 'Fredoka', system-ui, sans-serif; color: #3b1d0a !important; -webkit-text-fill-color: #3b1d0a !important; }
+html body #panel#panel#panel#panel .tkr .tkr-pie:empty { display: none; }
+html body #panel#panel#panel#panel .tkr .tkr-pie * { color: inherit !important; -webkit-text-fill-color: inherit !important; }
+html body #panel#panel#panel#panel .tkr .tkr-pie s { font-size: 10px; opacity: .7; }
+html body #panel#panel#panel#panel .tkr .tkr-pie .ico.gema { width: 1.05em; height: 1.05em; }
+/* la elegida: borde dorado brillante, como la captura */
+html body #panel#panel#panel#panel .tkr > .tkr-sel { border-color: #ffd34d !important; background: radial-gradient(circle at 50% 38%, #fff3c4 0%, #f3d27a 70%, #d9a73a 100%) !important;
+  box-shadow: 0 0 0 2px #8a5a12, 0 0 12px 3px rgba(255,205,70,.85), inset 0 1px 0 rgba(255,255,255,.9) !important; }
+html body #panel#panel#panel#panel .tkr > .tkr-oferta::after { content: '%'; position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%;
+  background: #c0392b; border: 2px solid #fff3d6; color: #fff; font: 700 11px/16px system-ui, sans-serif; text-align: center; }
+html body #panel#panel#panel#panel .tkr > .tkr-apagada { opacity: .72; }
+
+/* ---- ficha del objeto elegido (se queda pegada abajo) ---- */
+html body #panel#panel#panel#panel .tkr-ficha { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: 76px 1fr; grid-template-areas: 'ico dat' 'bot bot'; gap: 8px 12px;
+  margin: 4px 0 0; padding: 10px 12px 12px; border-radius: 14px; border: 3px solid #7a4a1c;
+  background: linear-gradient(180deg, #fbf0d6 0%, #efdcb2 100%); box-shadow: 0 -6px 14px rgba(0,0,0,.35), inset 0 1px 0 #fff; color: #2a1505; }
+html body #panel#panel#panel#panel .tkr-f-ico { grid-area: ico; position: relative; width: 76px; height: 76px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 40%, #6a4524, #2e1d0d); border: 3px solid #c8963e; box-shadow: inset 0 0 10px rgba(0,0,0,.6); font-size: 42px; }
+html body #panel#panel#panel#panel .tkr-f-ico img.ico-obj { width: 64px !important; height: 64px !important; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+html body #panel#panel#panel#panel .tkr-f-i { position: absolute; top: -8px; left: -8px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff3d6;
+  background: linear-gradient(#5aa2ff, #2a64c8); color: #fff; -webkit-text-fill-color: #fff; font: 700 13px/18px Georgia, serif; font-style: normal; text-align: center; }
+html body #panel#panel#panel#panel .tkr-f-dat { grid-area: dat; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html body #panel#panel#panel#panel .tkr-f-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 4px; border-bottom: 1px solid #c4a26c; }
+html body #panel#panel#panel#panel .tkr-f-cab b { font: 700 17px/1.15 Georgia, 'Times New Roman', serif !important; color: #2a1505 !important; -webkit-text-fill-color: #2a1505 !important; }
+html body #panel#panel#panel#panel .tkr-f-cab small { flex: none; font-size: 12px; color: #6a4e2c !important; -webkit-text-fill-color: #6a4e2c !important; }
+html body #panel#panel#panel#panel .tkr-f-dat p { margin: 0; font-size: 13.5px; line-height: 1.3; color: #3d2810 !important; -webkit-text-fill-color: #3d2810 !important;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+html body #panel#panel#panel#panel .tkr-f-sub { font-size: 13px; font-weight: 700; color: #2f6b17 !important; -webkit-text-fill-color: #2f6b17 !important; }
+html body #panel#panel#panel#panel .tkr-f-bot { grid-area: bot; display: flex; }
+html body #panel#panel#panel#panel .tkr-f-bot .tkr-accion { flex: 1 1 auto; display: flex !important; align-items: center; justify-content: center; gap: 10px; width: 100% !important; min-height: 46px;
+  margin: 0 !important; padding: 8px 14px !important; border-radius: 12px !important; border: 2px solid #8a5a12 !important;
+  background: linear-gradient(180deg, #fff3b8 0%, #f6cf55 45%, #dca22a 100%) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 3px 0 rgba(90,52,22,.5) !important;
+  font: 700 18px/1 'Fredoka', system-ui, sans-serif !important; color: #3b1d0a !important; -webkit-text-fill-color: #3b1d0a !important; text-shadow: none !important; }
+html body #panel#panel#panel#panel .tkr-f-bot .tkr-accion * { color: inherit !important; -webkit-text-fill-color: inherit !important; }
+html body #panel#panel#panel#panel .tkr-f-bot .tkr-accion:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,255,255,.7) !important; }
+html body #panel#panel#panel#panel .tkr-f-bot .tkr-accion:disabled { filter: grayscale(.7); opacity: .7; }
+html body #panel#panel#panel#panel .tkr-f-bot .tkr-acc-p { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: rgba(90,52,22,.15); }
+html body #panel#panel#panel#panel .tkr-f-bot .tkr-acc-p .ico.gema { width: 1.1em; height: 1.1em; }
+@media (min-width: 560px) {
+  html body #panel#panel#panel#panel .tkr { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) !important; }
+  html body #panel#panel#panel#panel .tkr-ficha { grid-template-columns: 84px 1fr 200px; grid-template-areas: 'ico dat bot'; align-items: center; }
+}
