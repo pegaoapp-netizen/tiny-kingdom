@@ -60,3 +60,18 @@ html body #panel#panel#panel#panel .thr-bot .eq-forja-max { text-align: center; 
 /* v14.76: cuántas piezas iguales hay en la casilla */
 html body #panel#panel#panel#panel .thr .thr-cant { position: absolute; top: 2px; right: 3px; min-width: 22px; padding: 1px 5px; border-radius: 999px; text-align: center;
   background: #3b1d0a; border: 2px solid #ffd34d; color: #fff3c4 !important; -webkit-text-fill-color: #fff3c4 !important; font: 700 11.5px/1.2 'Fredoka', system-ui, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+/* v14.77 (dueño): ficha de la Herrería más pequeña; tocándola se ve entera («En batalla» y quién la lleva) */
+html body #panel#panel#panel#panel .thr-ficha { gap: 6px !important; padding: 8px 10px 10px !important; }
+html body #panel#panel#panel#panel .thr-f-cab { gap: 10px !important; position: relative; padding-right: 18px; cursor: pointer; }
+html body #panel#panel#panel#panel .thr-f-ico { flex-basis: 56px !important; width: 56px !important; height: 56px !important; }
+html body #panel#panel#panel#panel .thr-f-ico img.ico-obj { width: 48px !important; height: 48px !important; }
+html body #panel#panel#panel#panel .thr-f-dat b { font-size: 15px !important; }
+html body #panel#panel#panel#panel .thr-stats { font-size: 13px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #panel#panel#panel#panel .thr-ficha:not(.thr-abierta) .thr-comb, html body #panel#panel#panel#panel .thr-ficha:not(.thr-abierta) .thr-quien { display: none; }
+html body #panel#panel#panel#panel .thr-ficha.thr-abierta .thr-stats { white-space: normal; }
+html body #panel#panel#panel#panel .thr-abrir { position: absolute; top: 0; right: 0; font-size: 14px; color: #8a6534; }
+html body #panel#panel#panel#panel .thr-bot { display: grid !important; grid-template-columns: 1fr auto; grid-template-areas: 'b b' 'c e'; gap: 4px 10px !important; align-items: center; }
+html body #panel#panel#panel#panel .thr-bot .her-mejorar { grid-area: b; min-height: 42px !important; font-size: 17px !important; }
+html body #panel#panel#panel#panel .thr-bot .her-costo { grid-area: c; justify-content: flex-start !important; font-size: 13px !important; }
+html body #panel#panel#panel#panel .thr-bot .eq-exito { grid-area: e; font-size: 12.5px !important; }
+html body #panel#panel#panel#panel .thr-bot .eq-forja-max { grid-column: 1 / -1; }

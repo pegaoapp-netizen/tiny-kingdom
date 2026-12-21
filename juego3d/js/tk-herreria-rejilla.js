@@ -5,7 +5,7 @@
    Para volver atrás: quitar este <script> y css/tk-herreria-rejilla.css. */
 (function () {
   'use strict';
-  var cuerpo = null, elegida = null; /* índice de la pieza elegida (p.i), para que siga elegida después de mejorarla */
+  var cuerpo = null, elegida = null, abierta = false; /* v14.77: ficha pequeña; se abre tocándola */ /* índice de la pieza elegida (p.i), para que siga elegida después de mejorarla */
   var CAL = { comun: ['de hierro', 'iron'], raro: ['de plata', 'silver'], legendario: ['solar', 'solar'], mitico: ['mítica', 'mythic'] };
   function en() { try { return (JSON.parse(localStorage.getItem('tinykingdom_pref') || '{}').idioma || 'es') === 'en'; } catch (e) { return false; } }
   function idx(f) { var b = f.querySelector('[data-accion="inv-mejorar"]'); return b ? b.getAttribute('data-i') : (f.getAttribute('data-thr') || ''); }
@@ -18,9 +18,9 @@
     var nom = txt && txt.querySelector('b'), smalls = txt ? txt.querySelectorAll(':scope > small') : [];
     var stats = smalls[0] ? smalls[0].innerHTML : '', quien = f.querySelector('.her-quien'), comb = f.querySelector('.eq-comb');
     var c = calidad(f), cal = CAL[c] ? CAL[c][en() ? 1 : 0] : '';
-    d.className = 'thr-ficha ' + c;
+    d.className = 'thr-ficha ' + c + (abierta ? ' thr-abierta' : '');
     d.innerHTML = '<div class="thr-f-cab"><div class="thr-f-ico">' + (ico ? ico.innerHTML : '') + '</div><div class="thr-f-dat"><b>' + (nom ? nom.innerHTML : '') + '</b>' +
-      (cal ? '<span class="thr-cal">' + cal + '</span>' : '') + '<small class="thr-stats">' + stats + '</small>' + (quien ? '<small class="thr-quien">' + quien.innerHTML + '</small>' : '') + '</div></div>' +
+      (cal ? '<span class="thr-cal">' + cal + '</span>' : '') + '<small class="thr-stats">' + stats + '</small>' + (quien ? '<small class="thr-quien">' + quien.innerHTML + '</small>' : '') + '</div><span class="thr-abrir">' + (abierta ? '▾' : '▴') + '</span></div>' +
       (comb ? '<div class="thr-comb">' + comb.innerHTML + '</div>' : '') + (bot ? '<div class="thr-bot">' + bot.innerHTML + '</div>' : '');
   }
   function elegir(lista, f) {
@@ -47,6 +47,8 @@
     cuerpo = document.getElementById('panel-cuerpo');
     if (!cuerpo) return setTimeout(iniciar, 500);
     cuerpo.addEventListener('click', function (ev) {
+      var fi = ev.target.closest && ev.target.closest('.thr-ficha');
+      if (fi && !ev.target.closest('[data-accion]')) { ev.stopPropagation(); abierta = !abierta; fi.classList.toggle('thr-abierta', abierta); var ab = fi.querySelector('.thr-abrir'); if (ab) ab.textContent = abierta ? '▾' : '▴'; return; }
       var f = ev.target.closest && ev.target.closest('.thr > .her-fila');
       if (!f) return;
       ev.stopPropagation(); ev.preventDefault();

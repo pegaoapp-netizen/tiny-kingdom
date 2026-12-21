@@ -59,3 +59,30 @@ html body #panel#panel#panel#panel .tkr-f-bot .tkr-acc-p .ico.gema { width: 1.1e
   html body #panel#panel#panel#panel .tkr { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) !important; }
   html body #panel#panel#panel#panel .tkr-ficha { grid-template-columns: 84px 1fr 200px; grid-template-areas: 'ico dat bot'; align-items: center; }
 }
+
+/* v14.77 (dueño): ficha más pequeña; se abre entera tocándola. Cantidad − / + junto al botón */
+html body #panel#panel#panel#panel .tkr-ficha { grid-template-columns: 56px 1fr !important; gap: 6px 10px !important; padding: 8px 10px 10px !important; }
+html body #panel#panel#panel#panel .tkr-f-ico { width: 56px !important; height: 56px !important; font-size: 32px !important; }
+html body #panel#panel#panel#panel .tkr-f-ico img.ico-obj { width: 46px !important; height: 46px !important; }
+html body #panel#panel#panel#panel .tkr-f-dat { position: relative; gap: 1px !important; padding-right: 18px; }
+html body #panel#panel#panel#panel .tkr-f-cab { padding-bottom: 2px !important; }
+html body #panel#panel#panel#panel .tkr-f-cab b { font-size: 15.5px !important; }
+html body #panel#panel#panel#panel .tkr-f-dat p { -webkit-line-clamp: 1 !important; font-size: 13px !important; }
+html body #panel#panel#panel#panel .tkr-f-sub { font-size: 12.5px !important; }
+html body #panel#panel#panel#panel .tkr-abrir { position: absolute; top: 0; right: 0; font-size: 14px; color: #8a6534; cursor: pointer; }
+html body #panel#panel#panel#panel .tkr-ficha.tkr-abierta { grid-template-columns: 76px 1fr !important; }
+html body #panel#panel#panel#panel .tkr-ficha.tkr-abierta .tkr-f-ico { width: 76px !important; height: 76px !important; }
+html body #panel#panel#panel#panel .tkr-ficha.tkr-abierta .tkr-f-ico img.ico-obj { width: 64px !important; height: 64px !important; }
+html body #panel#panel#panel#panel .tkr-ficha.tkr-abierta .tkr-f-dat p { -webkit-line-clamp: 8 !important; }
+html body #panel#panel#panel#panel .tkr-f-bot { gap: 8px; align-items: stretch; }
+html body #panel#panel#panel#panel .tkr-f-bot .tkr-accion { min-height: 42px !important; font-size: 17px !important; }
+html body #panel#panel#panel#panel .tkr-cant { flex: 0 0 auto; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 12px; background: #3b2412; border: 2px solid #8a5a12; }
+html body #panel#panel#panel#panel .tkr-cant button { width: 30px; height: 34px; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border-radius: 9px !important; border: 1.5px solid #8a5a12 !important;
+  background: linear-gradient(#fdf6e6, #e8d3a6) !important; color: #5a3416 !important; -webkit-text-fill-color: #5a3416 !important; font: 700 20px/1 'Fredoka', system-ui, sans-serif !important; box-shadow: none !important; }
+html body #panel#panel#panel#panel .tkr-cant .tkr-max { width: auto; padding: 0 7px !important; font-size: 12px !important; }
+html body #panel#panel#panel#panel .tkr-cant .tkr-n { min-width: 32px; text-align: center; font: 700 17px/1 'Fredoka', system-ui, sans-serif; color: #fff3c4 !important; -webkit-text-fill-color: #fff3c4 !important; }
+@media (min-width: 560px) {
+  html body #panel#panel#panel#panel .tkr-ficha { grid-template-columns: 64px 1fr 320px !important; }
+  html body #panel#panel#panel#panel .tkr-ficha.tkr-abierta { grid-template-columns: 84px 1fr 320px !important; }
+}
+html body #panel#panel#panel#panel .tkr-f-bot .tkr-accion { white-space: nowrap; gap: 6px !important; padding: 6px 10px !important; }

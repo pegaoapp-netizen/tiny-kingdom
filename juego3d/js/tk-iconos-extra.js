@@ -175,6 +175,22 @@
     });
     return true;
   }
+  /* v14.77 (dueño): etiqueta pequeña en los objetos que comparten dibujo, como los relojes, para distinguirlos sin abrir la ficha */
+  var ETIQ = { oro_500k: ['500k', '#b07a10'], comida_500k: ['500k', '#3f8a26'], madera_500k: ['500k', '#8a5424'], piedra_500k: ['500k', '#5a6674'],
+    oro_1m: ['1M', '#b07a10'], comida_2m: ['2M', '#3f8a26'], madera_2m: ['2M', '#8a5424'], piedra_2m: ['2M', '#5a6674'],
+    bono_comida: ['+%', '#3f8a26'], bono_madera: ['+%', '#8a5424'], bono_piedra: ['+%', '#5a6674'], bono_oro: ['+%', '#b07a10'],
+    ficha_x5: ['×5', '#b07a10'], ficha_azar10: ['×10', '#b07a10'], ficha_rul5: ['×5', '#8e2a8a'], carretas_x10: ['×10', '#8a5424'],
+    amatista_100: ['100', '#8e2a8a'], amatista_500: ['500', '#8e2a8a'], llave_bronce: ['bronce', '#a0602a'], llave_plata: ['plata', '#6a7684'],
+    escritura_v2: ['villa 2', '#1f6fb4'], escritura_v3: ['villa 3', '#1f8a80'], escritura_v4: ['villa 4', '#8e2a8a'], escritura_v5: ['villa 5', '#c0392b'],
+    cofre_fichas1: ['fichas', '#b07a10'], cofre_fichas2: ['fichas', '#b07a10'], cofre_fichas3: ['fichas', '#b07a10'], pack_tesoro7: ['×7', '#c0392b'], pack_tesoro15: ['×15', '#c0392b'] };
+  function etiquetas() {
+    if (typeof OBJETOS === 'undefined') return;
+    Object.keys(ETIQ).forEach(function (k) {
+      var o = OBJETOS[k]; if (!o || String(o.icono || '').indexOf('<img') < 0 || String(o.icono).indexOf('ico-acel') >= 0) return;
+      o.icono = '<span class="ico-acel" style="--ac:' + ETIQ[k][1] + '">' + o.icono + '<b class="acel-tag">' + ETIQ[k][0] + '</b></span>';
+    });
+  }
+  var poner0 = poner; poner = function () { var r = poner0(); etiquetas(); return r; };
   poner(); /* los objetos que se crean más tarde también lo reciben */
   var n = 0, t = setInterval(function () { poner(); if (++n > 20) clearInterval(t); }, 1500);
 })();
