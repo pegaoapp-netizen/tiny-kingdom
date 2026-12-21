@@ -5,7 +5,7 @@ html body #panel#panel#panel#panel .tkr { display: grid !important; grid-templat
   background: linear-gradient(180deg, #4a3220, #33220f) !important; box-shadow: inset 0 2px 8px rgba(0,0,0,.55) !important; }
 html body #panel#panel#panel#panel .tkr > .iv-fila, html body #panel#panel#panel#panel .tkr > .fila-tienda {
   display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 2px !important;
-  position: relative; min-height: 0 !important; height: auto !important; aspect-ratio: 1 / 1.08; width: auto !important; margin: 0 !important; padding: 6px 4px 4px !important;
+  position: relative; grid-column: auto !important; min-height: 0 !important; max-width: none !important; height: auto !important; aspect-ratio: 1 / 1.08; width: auto !important; margin: 0 !important; padding: 6px 4px 4px !important;
   border-radius: 10px !important; border: 2px solid #b8925a !important; border-bottom-color: #8a6534 !important; cursor: pointer;
   background: radial-gradient(circle at 50% 38%, #fff8e6 0%, #f1dcae 62%, #dcbd84 100%) !important;
   box-shadow: 0 3px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.8) !important; contain: layout paint; transition: transform .08s; }
