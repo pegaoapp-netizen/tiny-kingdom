@@ -9808,7 +9808,7 @@
   }
   /* v14.82 (dueño, su dibujo): el caballero con su armadura pintada de cuerpo entero. Sale el dibujo del juego del que lleva más piezas (3 o más);
      con las 6 brilla. Si ese juego aún no tiene dibujo, sigue el 3D. Para añadir otro: pon su archivo en iconos/ui y su nombre aquí. */
-  var CAB_SET_IMG = { dragon: 'cab_set_dragon' };
+  var CAB_SET_IMG = { dragon: 'cab_set_dragon', sol: 'cab_set_sol' /* «del Alba» */, leon: 'cab_set_leon' /* «del Rey León» */ };
   function setDibujoCab(id) { if (!(window.TK_SRV && TK_SRV.activo('cabDibujo'))) return null; /* v14.82: primero solo en el servidor de pruebas (en s0 se enciende solo) */ var n = {}; piezasDe(id).forEach(function (p) { if (p.s && CAB_SET_IMG[p.s]) n[p.s] = (n[p.s] || 0) + 1; });
     var mejor = '', m = 0; Object.keys(n).forEach(function (k) { if (n[k] > m) { m = n[k]; mejor = k; } }); return m >= 3 ? { s: mejor, n: m } : null; }
   function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return;
