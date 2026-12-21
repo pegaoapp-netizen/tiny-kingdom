@@ -16,12 +16,12 @@
     if (!d || !d.classList.contains('thr-ficha')) { d = document.createElement('div'); d.className = 'thr-ficha'; lista.parentNode.insertBefore(d, lista.nextSibling); }
     var ico = f.querySelector('.eq-ico'), txt = f.querySelector('.ob-txt'), bot = f.querySelector('.her-bot');
     var nom = txt && txt.querySelector('b'), smalls = txt ? txt.querySelectorAll(':scope > small') : [];
-    var stats = smalls[0] ? smalls[0].innerHTML : '', quien = f.querySelector('.her-quien'), comb = f.querySelector('.eq-comb');
+    var stats = smalls[0] ? smalls[0].innerHTML : '', quien = f.querySelector('.her-quien'), comb = f.querySelector('.eq-comb'); var comp = f.querySelector('.her-comp'); /* v14.78 */
     var c = calidad(f), cal = CAL[c] ? CAL[c][en() ? 1 : 0] : '';
     d.className = 'thr-ficha ' + c + (abierta ? ' thr-abierta' : '');
     d.innerHTML = '<div class="thr-f-cab"><div class="thr-f-ico">' + (ico ? ico.innerHTML : '') + '</div><div class="thr-f-dat"><b>' + (nom ? nom.innerHTML : '') + '</b>' +
       (cal ? '<span class="thr-cal">' + cal + '</span>' : '') + '<small class="thr-stats">' + stats + '</small>' + (quien ? '<small class="thr-quien">' + quien.innerHTML + '</small>' : '') + '</div><span class="thr-abrir">' + (abierta ? '▾' : '▴') + '</span></div>' +
-      (comb ? '<div class="thr-comb">' + comb.innerHTML + '</div>' : '') + (bot ? '<div class="thr-bot">' + bot.innerHTML + '</div>' : '');
+      (comp ? '<div class="thr-comp ' + comp.className.replace('her-comp', '').trim() + '">' + comp.innerHTML + '</div>' : '') + (comb ? '<div class="thr-comb">' + comb.innerHTML + '</div>' : '') + (bot ? '<div class="thr-bot">' + bot.innerHTML + '</div>' : '');
   }
   function elegir(lista, f) {
     lista.querySelectorAll('.thr-sel').forEach(function (x) { x.classList.remove('thr-sel'); });

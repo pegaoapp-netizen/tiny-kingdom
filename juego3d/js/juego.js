@@ -5841,10 +5841,20 @@
     if (!de.length) return h + '<p class="iv-vacio">' + L('No tienes piezas de este tipo. Se ganan en la Campaña, torneos, oleadas y cofres.', 'You have no pieces of this type. Win them in the Campaign, tournaments, waves and chests.') + '</p>';
     /* v14.76 (dueño: «si hay 500 iguales del mismo nivel, una sola con el número 500»): las piezas iguales (mismo tipo, calidad, juego y nivel) que nadie lleva van juntas en una casilla con «×N»; Mejorar sube una de ellas */
     var grupos = {}, cuantas = {}; de = de.filter(function (p) { if (p.h) return true; var k = p.t + '|' + p.r + '|' + (p.s || '') + '|' + p.n; cuantas[k] = (cuantas[k] || 0) + 1; if (grupos[k]) return false; grupos[k] = p; return true; });
+    /* v14.78 (dueño): cada pieza se compara con la mejor del mismo tipo que ya lleva alguno de tus caballeros o héroes */
+    var puestaMejor = todas.filter(function (q) { return q.t === ranHerreria && q.h && (HEROE[q.h] || esCab(q.h)); }).sort(function (a, b) { return puntosPieza(b) - puntosPieza(a); })[0];
+    function htmlComparar(p) {
+      if (p.h) return '';
+      if (!puestaMejor) return '<small class="her-comp mejor">⬆ ' + L('Nadie lleva esta pieza: ¡pónsela a un caballero!', 'Nobody wears this piece type: equip a knight!') + '</small>';
+      var d = Math.round((puntosPieza(p) / puntosPieza(puestaMejor) - 1) * 100), quien = NH(puestaMejor.h) + ' (' + T('nivel_corto') + ' ' + puestaMejor.n + ')';
+      if (d > 0) return '<small class="her-comp mejor">⬆ ' + d + ' % ' + L('mejor que la de ', 'better than ') + quien + '</small>';
+      if (d < 0) return '<small class="her-comp peor">⬇ ' + (-d) + ' % ' + L('peor que la de ', 'weaker than ') + quien + '</small>';
+      return '<small class="her-comp igual">= ' + L('Igual que la de ', 'Same as ') + quien + '</small>';
+    }
     return h + '<div class="her-lista">' + de.map(function (p) {
       var cuantasP = p.h ? 1 : cuantas[p.t + '|' + p.r + '|' + (p.s || '') + '|' + p.n];
       return '<div class="eq-fila her-fila ' + p.r + '"' + (cuantasP > 1 ? ' data-cant="' + cuantasP + '"' : '') + '><span class="eq-ico">' + icoPieza(p) + '</span><div class="ob-txt"><b>' + nombrePieza(p) + ' · ' + T('nivel_corto') + ' ' + p.n + '</b><small>' + textoPieza(p) + '</small><small class="her-quien">' + (p.h && (HEROE[p.h] || esCab(p.h)) ? '👤 ' + L('Lo lleva ', 'Worn by ') + NH(p.h) : L('Sin usar', 'Not worn') + (cuantasP > 1 ? ' · ' + L('Tienes ', 'You have ') + formatoNumero(cuantasP) + ' ' + L('iguales', 'alike') : '')) + '</small>' +
-        '<small class="eq-comb">🎯 ' + L('En batalla: ', 'In battle: ') + txtCombate(combatePieza(p, p.h && esCab(p.h) ? p.h : null)) + (p.n < FORJA_MAX ? ' · ⬆ ' + L('Nv ', 'Lv ') + (p.n + 1) + ': ' + txtCombate(combatePieza(p, p.h && esCab(p.h) ? p.h : null, p.n + 1)) : '') + '</small>' + /* v11.03: atributos de ahora y de la siguiente mejora */
+        htmlComparar(p) + '<small class="eq-comb">🎯 ' + L('En batalla: ', 'In battle: ') + txtCombate(combatePieza(p, p.h && esCab(p.h) ? p.h : null)) + (p.n < FORJA_MAX ? ' · ⬆ ' + L('Nv ', 'Lv ') + (p.n + 1) + ': ' + txtCombate(combatePieza(p, p.h && esCab(p.h) ? p.h : null, p.n + 1)) : '') + '</small>' + /* v11.03: atributos de ahora y de la siguiente mejora */
         '<div class="her-bot">' + htmlMejorarHerreria(p) + '</div></div></div>'; /* v9.56 (dueño): aquí se MEJORAN las piezas (sin Reciclar) */
     }).join('') + '</div>';
   }

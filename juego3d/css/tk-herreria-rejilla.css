@@ -75,3 +75,9 @@ html body #panel#panel#panel#panel .thr-bot .her-mejorar { grid-area: b; min-hei
 html body #panel#panel#panel#panel .thr-bot .her-costo { grid-area: c; justify-content: flex-start !important; font-size: 13px !important; }
 html body #panel#panel#panel#panel .thr-bot .eq-exito { grid-area: e; font-size: 12.5px !important; }
 html body #panel#panel#panel#panel .thr-bot .eq-forja-max { grid-column: 1 / -1; }
+/* v14.78: comparación con la pieza que ya llevas */
+html body #panel#panel#panel#panel .thr-comp { padding: 5px 10px; border-radius: 10px; font-size: 13.5px; font-weight: 800; text-align: center; }
+html body #panel#panel#panel#panel .thr-comp.mejor { background: #e3f3d8; border: 2px solid #4f9a2c; color: #24480f !important; -webkit-text-fill-color: #24480f !important; }
+html body #panel#panel#panel#panel .thr-comp.peor { background: #fde3dc; border: 2px solid #c0392b; color: #7a1a10 !important; -webkit-text-fill-color: #7a1a10 !important; }
+html body #panel#panel#panel#panel .thr-comp.igual { background: #f1e6cc; border: 2px solid #a0703c; color: #5a3416 !important; -webkit-text-fill-color: #5a3416 !important; }
+html body #panel#panel#panel#panel .thr > .her-fila .her-comp { display: none; }
