@@ -3,13 +3,14 @@
    (icono, nombre, categoría, para qué sirve, cuánto tienes y su botón Comprar / Usar / Reciclar).
    Solo cambia cómo se VEN las listas: el botón de la ficha es una copia del botón de siempre
    (mismo data-accion), así que comprar, usar y reciclar siguen haciendo exactamente lo mismo.
-   Detrás del interruptor «tiendaRejilla» (en el servidor de pruebas s0 se enciende solo).
-   Para volver atrás: apagar el interruptor o quitar este <script> y css/tk-rejilla.css. */
+   Desde v14.72 está encendido en todos los servidores.
+   Para volver atrás: quitar este <script> y css/tk-rejilla.css. */
 (function () {
   'use strict';
   var cuerpo = null, elegido = {}; /* lista → clave de la casilla elegida, para que no salte al comprar */
 
-  function encendido() { try { return !!(window.TK_SRV && TK_SRV.activo('tiendaRejilla')); } catch (e) { return false; } }
+  /* v14.72 (dueño: «súbelo en todo»): encendido en todos los servidores, Génesis incluido */
+  function encendido() { return true; }
   function en() { try { return (JSON.parse(localStorage.getItem('tinykingdom_pref') || '{}').idioma || 'es') === 'en'; } catch (e) { return false; } }
   function txt(el) { return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
 
