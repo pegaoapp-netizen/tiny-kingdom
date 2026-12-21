@@ -1,0 +1,31 @@
+/* v14.81 (dueño, su vídeo del Salón: «que se vea mejor»): pantalla del caballero más clara. Solo estilo (y los bonos en chapas, js/tk-caballero-vista.js). */
+/* huecos de las 6 piezas: pergamino con el color de su calidad */
+html body #panel#panel#panel#panel .cabv .cabv-hueco { --cal: #a89a86; position: relative; border-radius: 12px !important; border: 3px solid var(--cal) !important; overflow: visible !important;
+  background: radial-gradient(circle at 50% 38%, #fff8e6 0%, #f1dcae 62%, #dcbd84 100%) !important; box-shadow: 0 3px 0 rgba(0,0,0,.3), inset 0 0 10px color-mix(in srgb, var(--cal) 40%, transparent) !important; }
+html body #panel#panel#panel#panel .cabv .cabv-hueco.comun { --cal: #7fa6d6; }
+html body #panel#panel#panel#panel .cabv .cabv-hueco.raro { --cal: #a77ae0; }
+html body #panel#panel#panel#panel .cabv .cabv-hueco.legendario { --cal: #e8a92a; }
+html body #panel#panel#panel#panel .cabv .cabv-hueco.mitico { --cal: #e0302a; }
+html body #panel#panel#panel#panel .cabv .cabv-hueco .eq-nom { color: #3b1d0a !important; -webkit-text-fill-color: #3b1d0a !important; font-weight: 700 !important; }
+html body #panel#panel#panel#panel .cabv .cabv-hueco .eq-nom.vacio { color: #8a6534 !important; -webkit-text-fill-color: #8a6534 !important; }
+html body #panel#panel#panel#panel .cabv .cabv-hueco img.ico-obj { filter: drop-shadow(0 3px 2px rgba(60,30,5,.45)); }
+html body #panel#panel#panel#panel .cabv .cabv-hueco .eq-nv { min-width: 24px; height: 22px; line-height: 18px; padding: 0 5px; border-radius: 999px !important; font-size: 12.5px !important; font-weight: 800 !important;
+  background: #3b1d0a !important; border: 2px solid #ffd34d !important; color: #fff3c4 !important; -webkit-text-fill-color: #fff3c4 !important; }
+/* Ataque y Salud */
+html body #panel#panel#panel#panel .cabv .eq-numeros > *:not(.eq-guia-btn) { border-radius: 12px !important; border: 2px solid #c8963e !important; background: linear-gradient(180deg, #fffaf0, #f1dcae) !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(90,52,22,.3) !important; }
+html body #panel#panel#panel#panel .cabv .eq-numeros > *:not(.eq-guia-btn), html body #panel#panel#panel#panel .cabv .eq-numeros > *:not(.eq-guia-btn) * { color: #2a1505 !important; -webkit-text-fill-color: #2a1505 !important; }
+html body #panel#panel#panel#panel .cabv .eq-numeros b, html body #panel#panel#panel#panel .cabv .eq-numeros strong { font-size: 22px !important; }
+/* bonos del equipo en chapas */
+html body #panel#panel#panel#panel .cabv .tcv-bonos { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 8px; }
+html body #panel#panel#panel#panel .cabv .tcv-bonos > span { padding: 4px 9px; border-radius: 999px; background: #3b2412; border: 1.5px solid #c8963e; font: 700 13px/1.15 'Fredoka', system-ui, sans-serif; color: #fff3c4 !important; -webkit-text-fill-color: #fff3c4 !important; white-space: nowrap; }
+html body #panel#panel#panel#panel .cabv .tcv-bonos > span.tcv-pz { background: #f1dcae; color: #5a3416 !important; -webkit-text-fill-color: #5a3416 !important; border-color: #a0703c; }
+html body #panel#panel#panel#panel .cabv .tcv-bonos-tit { width: 100%; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6a4e2c !important; -webkit-text-fill-color: #6a4e2c !important; }
+/* juego (set) con letra más grande */
+html body #panel#panel#panel#panel .cabv .dg-caja { padding: 10px 12px !important; border-radius: 14px !important; }
+html body #panel#panel#panel#panel .cabv .dg-caja .dg-b { font-size: 14px !important; line-height: 1.35 !important; padding: 5px 0 !important; border-bottom: 1px dashed rgba(160,112,60,.35); }
+html body #panel#panel#panel#panel .cabv .dg-caja .dg-b:last-child { border-bottom: 0; }
+html body #panel#panel#panel#panel .cabv .dg-caja .dg-b.si { font-weight: 700; }
+html body #panel#panel#panel#panel .cabv .dg-caja .dg-b:not(.si) { opacity: .6; }
+html body #panel#panel#panel#panel .cabv .eq-ayuda { font-size: 12.5px !important; text-align: center; opacity: .8; }
+html body #panel#panel#panel#panel .cabv .tcv-bonos > span.tcv-bonos-tit { background: none !important; border: 0 !important; padding: 0 2px !important; white-space: normal; }
+html body #panel#panel#panel#panel .cabv .tcv-bonos > span.tcv-bonos-tit, html body #panel#panel#panel#panel .cabv .tcv-bonos > span.tcv-bonos-tit * { color: #5a3416 !important; -webkit-text-fill-color: #5a3416 !important; }

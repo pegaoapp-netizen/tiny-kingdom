@@ -9795,7 +9795,18 @@
   var FIG_CAB = { k_1: 'caballeria', k_2: 'caballeria', k_3: 'guardian', k_4: 'espadachin', k_5: 'guardian', k_6: 'espadachin', k_7: 'espadachin' };
   function figuraCab(c) { return FIG_CAB[retratoCab(c)] || 'espadachin'; }
   function tierArmaduraCab(id) { var V0 = { comun: 0, raro: 1, legendario: 2, mitico: 3 }, pz = piezasDe(id); if (!pz.length) return 0; var sum = 0; pz.forEach(function (p) { sum += setTemp(p.s) ? 4 : (V0[p.r] || 0) + Math.min(1, ((p.n || 1) - 1) / 10); }); return Math.max(0, Math.min(4, Math.round(sum / 6 * 4 / 3))); }
-  function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return; var tr = tierArmaduraCab(id), fig = figuraCab(c); visorModelo(cont, 'cab:' + fig + ':' + tr, function () { return M.unidad(fig, 1, tr); }); }
+  /* v14.81 (dueño: «el caballero se ve todo rojo» con el juego Dragón): en el visor del Salón la figura de Dragón lleva un tinte rojo suave
+     (se ven el caballo, la cara y la armadura) y un aro de fuego debajo. Solo en este visor: las batallas no cambian. */
+  function figuraDragonVisor(fig) {
+    var u = M.unidad(fig, 1, 3), g = u && (u.grupo || u); if (!g || !g.traverse || typeof THREE === 'undefined') return u;
+    var cache = {}; g.traverse(function (o) { if (!o.isMesh || !o.material) return;
+      var t = function (m) { if (!cache[m.uuid]) { var c2 = m.clone(); if (c2.color) c2.color.lerp(new THREE.Color(0x9a1c12), 0.22); if (c2.emissive) c2.emissive.setHex(0x1e0400); cache[m.uuid] = c2; } return cache[m.uuid]; };
+      o.material = Array.isArray(o.material) ? o.material.map(t) : t(o.material); });
+    var aro = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.7, 32), new THREE.MeshBasicMaterial({ color: 0xff4a1a, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+    aro.rotation.x = -Math.PI / 2; aro.position.y = 0.045; g.add(aro);
+    return u;
+  }
+  function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return; var tr = tierArmaduraCab(id), fig = figuraCab(c); visorModelo(cont, 'cab:' + fig + ':' + tr + (tr >= 4 ? ':v2' : ''), function () { return tr >= 4 ? figuraDragonVisor(fig) : M.unidad(fig, 1, tr); }); }
   /* v11.10 (dueño: «el salón de caballeros parecido a este, que el caballero se deslice para pasar al siguiente»):
      cada caballero en su propia pantalla: figura grande en el centro, sus 6 piezas alrededor, sus números arriba,
      pestañas Equipo / Información, y se pasa al siguiente deslizando el dedo o con las flechas ‹ ›. */
@@ -10471,7 +10482,7 @@
   function abrirHueco(id, t) {
     var v = $('eq-elegir'); if (v) v.remove();
     var actual = piezasDe(id).filter(function (x) { return x.t === t; })[0];
-    var lista = piezas().filter(function (p) { return p.t === t && p !== actual && puedeLlevar(id, p); }) /* v10.47: solo las de su tipo */.sort(function (a, b) { return (a.h ? 1 : 0) - (b.h ? 1 : 0) || puntosPieza(b) - puntosPieza(a); });
+    var lista = piezas().filter(function (p) { return p.t === t && p !== actual && puedeLlevar(id, p); }) /* v10.47: solo las de su tipo */.sort(function (a, b) { return (a.h ? 1 : 0) - (b.h ? 1 : 0) || ((b.n || 1) > 1 ? 1 : 0) - ((a.n || 1) > 1 ? 1 : 0) || puntosPieza(b) - puntosPieza(a) || b.n - a.n || piezas().indexOf(b) - piezas().indexOf(a); }); /* v14.81 (dueño): como en la Herrería: libres primero; dentro, las subidas de nivel antes que las de Nv 1, de mejor a peor y la más nueva primero */
     function fila(p, esActual) {
       var c = costoMejoraPieza(p);
       return '<div class="eq-fila ' + p.r + '"><span class="eq-ico" data-eq="info" data-i="' + p.i + '">' + icoPieza(p) + '</span><div class="ob-txt"><b>' + nombrePieza(p) + ' · ' + T('nivel_corto') + ' ' + p.n + '</b>' + (nivelHeroe(id) < nivelPide(p) ? '<em class="ei-req no">' + L('Nivel del héroe', 'Hero level') + ' Lv' + nivelHeroe(id) + '/Lv' + nivelPide(p) + '</em>' : '') + '<span>' + textoPieza(p) + (p.h && !esActual ? ' · ' + T('eq_de', { n: NH(p.h) }) : '') + '</span>' +
