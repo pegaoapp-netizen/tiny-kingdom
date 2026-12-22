@@ -1,0 +1,24 @@
+/* v14.93 (dueño): ficha del caballero (servidor de pruebas): datos y % a la izquierda, el amuleto debajo y el caballero grande a la derecha */
+html body #panel .cabv-escena.cabv-ficha { position: relative; display: block !important; height: 500px; }
+html body #panel .cabv-ficha .cabv-visor { position: absolute !important; inset: 0; width: 100% !important; height: 500px !important; border-radius: 16px; }
+html body #panel .cabv-ficha .cabv-visor .cabv-capas img { object-fit: cover !important; object-position: 50% 58% !important; transform: translateX(17%) !important; }
+html body #panel .cabv-ficha .cabv-visor > small { left: auto !important; right: 8px; width: 56%; text-align: center; }
+html body #panel .cabv-ficha .cbf-izq { position: absolute; z-index: 4; left: 8px; top: 10px; bottom: 30px; width: 38%; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
+html body #panel .cabv-ficha .cbf-izq > * { pointer-events: auto; }
+html body #panel .cabv-ficha .cbf-foto { width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 2px solid #e8b84a; box-shadow: 0 2px 6px rgba(0,0,0,.5); margin-bottom: 2px; display: block; }
+html body #panel .cabv-ficha .cbf-foto img { width: 100%; height: 100%; object-fit: cover; }
+html body #panel .cabv-ficha .cbf-st { display: grid; grid-template-columns: 22px 1fr; align-items: center; column-gap: 4px; padding: 2px 8px 2px 4px; border-radius: 8px; background: linear-gradient(90deg, rgba(20,12,5,.78), rgba(20,12,5,.25)); }
+html body #panel .cabv-ficha .cbf-st i { grid-row: span 2; font-style: normal; font-size: 16px; text-align: center; }
+html body #panel .cabv-ficha .cbf-st b { font: 700 14px/1.05 'Fredoka', system-ui, sans-serif; color: #fff3d6 !important; -webkit-text-fill-color: #fff3d6 !important; white-space: nowrap; }
+html body #panel .cabv-ficha .cbf-st small, html body #panel .cabv-ficha .cbf-pc small { font: 600 9.5px/1 system-ui, sans-serif; color: #e8cf98 !important; -webkit-text-fill-color: #e8cf98 !important; }
+html body #panel .cabv-ficha .cbf-bonos { margin-top: 2px; padding: 4px 6px; border-radius: 8px; background: rgba(20,12,5,.7); border: 1px solid rgba(232,184,74,.5); display: flex; flex-direction: column; gap: 2px; }
+html body #panel .cabv-ficha .cbf-bonos > span { font: 700 10px/1.2 system-ui, sans-serif; color: #ffd34d !important; -webkit-text-fill-color: #ffd34d !important; }
+html body #panel .cabv-ficha .cbf-pc { display: flex; align-items: baseline; gap: 4px; }
+html body #panel .cabv-ficha .cbf-pc i { font-style: normal; font-size: 12px; }
+html body #panel .cabv-ficha .cbf-pc b { font: 700 13px/1.1 'Fredoka', system-ui, sans-serif; color: #7ee07a !important; -webkit-text-fill-color: #7ee07a !important; }
+html body #panel .cabv-ficha .cbf-nada { color: #e8cf98 !important; -webkit-text-fill-color: #e8cf98 !important; font-size: 10px; }
+html body #panel .cabv-ficha .cbf-amu { margin-top: auto; }
+html body #panel#panel#panel#panel .cabv-ficha .cabv-hueco { width: 74px !important; height: 74px !important; border-radius: 50% !important; padding: 4px !important;
+  background: radial-gradient(circle at 50% 40%, rgba(255,248,230,.95), rgba(200,160,95,.9)) !important; }
+html body #panel#panel#panel#panel .cabv-ficha .cabv-hueco img.ico-obj { width: 42px !important; height: 42px !important; }
+html body #panel#panel#panel#panel .cabv-ficha .cabv-hueco .eq-nom { font-size: 10px !important; }

@@ -9815,6 +9815,11 @@
     if (!(window.TK_SRV && TK_SRV.activo('cabCapas'))) return null;
     var por = {}, n = {}; piezasDe(id).forEach(function (p) { por[p.t] = p; if (CAB_CAPAS[p.s]) n[p.s] = (n[p.s] || 0) + 1; });
     var base = por.pechera && CAB_CAPAS[por.pechera.s] ? por.pechera.s : Object.keys(n).sort(function (a, b) { return n[b] - n[a]; })[0];
+    /* v14.93 (dueño: «utiliza este», su maniquí del PDF): con el interruptor «cabManiqui», debajo va el maniquí y solo se pintan las piezas que lleva puestas.
+       Un hueco vacío deja ver el maniquí. El maniquí está ajustado a los juegos «B» (Estelar, Alba, Mar Hondo); con el Dragón sigue como antes */
+    if (TK_SRV.activo('cabManiqui') && (!base || CAB_CAPAS[base] === 'B')) {
+      return [{ t: 'maniqui', s: '' }].concat(ORDEN_CAPAS.filter(function (t) { var p = por[t]; return p && CAB_CAPAS[p.s] === 'B'; }).map(function (t) { return { t: t, s: por[t].s }; }));
+    }
     if (!base) return null;
     return ORDEN_CAPAS.map(function (t) { var p = por[t]; return { t: t, s: p && CAB_CAPAS[p.s] && CAB_CAPAS[p.s] === CAB_CAPAS[base] ? p.s : base }; });
   }
@@ -9843,7 +9848,7 @@
     var mejor = '', m = 0; Object.keys(n).forEach(function (k) { if (n[k] > m) { m = n[k]; mejor = k; } }); return m >= 3 ? { s: mejor, n: m } : null; }
   function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return;
     var cc = capasCab(id); if (cc) { var vc = cont.querySelector('.cabv-dibujo'); if (!vc) { vc = document.createElement('div'); cont.insertBefore(vc, cont.firstChild); }
-      vc.className = 'cabv-dibujo cabv-capas'; vc.innerHTML = cc.map(function (x) { return '<img src="iconos/ui/cc_' + x.s + '_' + x.t + '.webp" alt="" draggable="false">'; }).join(''); cont.classList.add('con-dibujo'); return; } /* v14.86 */
+      vc.className = 'cabv-dibujo cabv-capas'; vc.innerHTML = cc.map(function (x) { return '<img src="iconos/ui/' + (x.t === 'maniqui' ? 'cc_maniqui.webp?v=1' : 'cc_' + x.s + '_' + x.t + '.webp') + '" data-t="' + x.t + '" alt="" draggable="false">'; }).join(''); cont.classList.add('con-dibujo'); return; } /* v14.86 */
     var sd = setDibujoCab(id); if (sd) { var vi = cont.querySelector('.cabv-dibujo'); if (!vi) { vi = document.createElement('div'); vi.className = 'cabv-dibujo'; cont.insertBefore(vi, cont.firstChild); }
       vi.className = 'cabv-dibujo' + (sd.n >= 6 ? ' completo' : ''); vi.innerHTML = '<img src="iconos/ui/' + CAB_SET_IMG[sd.s] + '.webp" alt="" draggable="false">'; cont.classList.add('con-dibujo'); return; }
     cont.classList.remove('con-dibujo'); var tr = tierArmaduraCab(id), fig = figuraCab(c); visorModelo(cont, 'cab:' + fig + ':' + tr + (tr >= 4 ? ':v2' : ''), function () { return tr >= 4 ? figuraDragonVisor(fig) : M.unidad(fig, 1, tr); }); }
@@ -9892,6 +9897,23 @@
       fila('🛡️ ' + L('Piezas puestas', 'Pieces worn'), piezasDe(id).length + ' / 6') +
       '</div>' + htmlRolCab(c) + '<div class="hf-fila"><button class="comprar verde" data-accion="salon-exp" data-id="' + id + '">+EXP</button><button class="comprar" data-accion="cab-pest" data-p="equipo">' + L('Ver equipo', 'See gear') + '</button></div>';
   }
+  /* v14.93 (dueño, captura de referencia): pantalla del caballero estilo ficha. A la izquierda su foto, sus datos y sus % (ataque, defensa…) y el amuleto;
+     a la derecha el caballero con el maniquí y las piezas que lleva. Sin los huecos alrededor: las piezas se ponen desde la barra y se quitan tocando dos veces
+     la pieza sobre el caballero (js/tk-caballero-ficha.js). Solo con los interruptores «cabManiqui» y «cabCapas» (servidor de pruebas). */
+  function fichaCabOn() { return !!(window.TK_SRV && TK_SRV.activo('cabManiqui') && TK_SRV.activo('cabCapas')) && !bloqueo('equipoHeroe'); }
+  function htmlFichaCab(id, c, sC, l) {
+    var b = bonosEquipo(id), st = function (ico, v, t) { return '<div class="cbf-st"><i>' + ico + '</i><b>' + v + '</b><small>' + t + '</small></div>'; };
+    var pc = function (ico, v, t) { return '<div class="cbf-pc"><i>' + ico + '</i><b>' + v + '</b><small>' + t + '</small></div>'; };
+    var bon = (b.danoP ? pc('⚔', '+' + Math.round(b.danoP * 100) + '%', L('Ataque', 'Attack')) : '') + (b.def ? pc('🛡', '+' + Math.round(b.def * 100) + '%', L('Defensa', 'Defense')) : '') +
+      (b.vel ? pc('🏃', '+' + Math.round(b.vel * 100) + '%', L('Velocidad', 'Speed')) : '') + (b.recarga ? pc('⏱', '-' + Math.round(b.recarga * 100) + '%', L('Recarga', 'Cooldown')) : '') +
+      (b.dano ? pc('⚔', '+' + formatoNumero(Math.round(b.dano)), L('Ataque', 'Attack')) : '') + (b.vida ? pc('❤', '+' + formatoNumero(Math.round(b.vida)), L('Salud', 'Health')) : '');
+    return '<div class="cabv-escena cabv-ficha" id="cabv-escena"><div class="cbf-izq"><span class="cbf-foto salon-foto">' + fotoCab(c) + '</span>' +
+      st('⭐', txtNivelCab(c), L('Nivel', 'Level')) + st('💪', formatoNumero(poderCab(id)), L('Poder', 'Power')) + st('⚔', formatoNumero(sC.dano), L('Ataque', 'Attack')) + st('❤', formatoNumero(sC.vida), L('Salud', 'Health')) +
+      (sC.defensa ? st('🛡', '+' + Math.round(sC.defensa * 100) + '%', L('Defensa', 'Defense')) : '') +
+      '<div class="cbf-bonos"><span>' + L('Del equipo', 'From gear') + ' · ' + piezasDe(id).length + '/6</span>' + (bon || '<small class="cbf-nada">' + L('Sin piezas puestas', 'No pieces worn') + '</small>') + '</div>' +
+      '<div class="cbf-amu">' + huecoCabHTML(id, 'amuleto') + '</div></div>' +
+      '<div class="visor-cab cabv-visor" id="visor-cab"><div class="cabv-tapa"></div><small>' + L('Toca dos veces una pieza del caballero para quitarla', 'Double-tap a piece on the knight to remove it') + '</small></div></div>';
+  }
   function abrirEquipoCab(id) {
     var c = cab(id); if (!c) { abrirSalonCaballeros(); return; }
     var l = ordenCabs(), k = l.indexOf(id), ant = vecinoCab(id, -1), sig = vecinoCab(id, 1), sC = statsCab(id), entra = cabVista.entra; cabVista.entra = '';
@@ -9901,9 +9923,10 @@
       '<div class="cabv-top"><button class="cabv-fl" data-accion="cab-otro" data-id="' + ant + '" data-lado="izq"' + (ant ? '' : ' disabled') + ' aria-label="' + L('Anterior', 'Previous') + '">‹</button>' +
       '<div class="cabv-cab"><span class="salon-foto">' + fotoCab(c) + '</span><div><b>' + escaparHTML(c.nom) + '</b><small>' + txtNivelCab(c) + ' · 💪 ' + formatoNumero(poderCab(id)) + '</small><small class="cabv-num">⚔ ' + formatoNumero(sC.dano) + ' · ❤ ' + formatoNumero(sC.vida) + '</small></div></div>' +
       '<button class="cabv-fl" data-accion="cab-otro" data-id="' + sig + '" data-lado="der"' + (sig ? '' : ' disabled') + ' aria-label="' + L('Siguiente', 'Next') + '">›</button></div>' +
+      (fichaCabOn() ? htmlFichaCab(id, c, sC, l) :
       '<div class="cabv-escena" id="cabv-escena"><div class="cabv-col">' + izq.map(function (t) { return huecoCabHTML(id, t); }).join('') + '</div>' +
       '<div class="visor-cab cabv-visor" id="visor-cab"><div class="cabv-tapa"></div><small>' + (l.length > 1 ? L('Desliza para ver otro caballero', 'Swipe to see another knight') : L('La armadura cambia con la calidad de sus piezas', 'Armor changes with piece quality')) + '</small></div>' +
-      '<div class="cabv-col">' + der.map(function (t) { return huecoCabHTML(id, t); }).join('') + '</div></div>' +
+      '<div class="cabv-col">' + der.map(function (t) { return huecoCabHTML(id, t); }).join('') + '</div></div>') +
       htmlBarraCab(id) /* v14.86 */ +
       (l.length > 1 ? '<div class="cabv-puntos">' + l.map(function (x, q) { return '<i' + (q === k ? ' class="si"' : '') + '></i>'; }).join('') + '<span>' + (k + 1) + ' / ' + l.length + '</span></div>' : '') +
       '<div class="cabv-pest"><button class="' + (cabVista.pest !== 'info' ? 'activa' : '') + '" data-accion="cab-pest" data-p="equipo">🛡️ ' + L('Equipo', 'Gear') + '</button><button class="' + (cabVista.pest === 'info' ? 'activa' : '') + '" data-accion="cab-pest" data-p="info">📜 ' + L('Información', 'Info') + '</button></div>' +
@@ -15668,6 +15691,7 @@ function abrirCompensar() {
     else if (a === 'ob-canje') canjeFragmentos(b.getAttribute('data-id'));
     else if (a === 'heroe-equipo') cambiarEquipo(b.getAttribute('data-id'));
     else if (a === 'reclutar') reclutar(b.getAttribute('data-n'));
+    else if (a === 'cab-quitar' && fichaCabOn()) quitarHuecoCab(b.getAttribute('data-id'), b.getAttribute('data-t')); /* v14.93: doble toque sobre una pieza del caballero (tk-caballero-ficha.js) */
     else if (a === 'empezar-oleada') { cerrarPanel(); empezarOleada(); }
     else if (a === 'diario') reclamarDiario();
     else if (a === 'usar') usarObjeto(b.getAttribute('data-obj'));
