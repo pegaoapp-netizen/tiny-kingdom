@@ -66,3 +66,12 @@ html body #panel#panel#panel#panel .cb-pz.cb-sel { box-shadow: 0 0 0 2px #ffd34d
 html body #panel#panel#panel#panel .cb-vacio { margin: 8px; color: #fff3d6 !important; -webkit-text-fill-color: #fff3d6 !important; font-size: 13px; }
 .cb-fantasma { position: fixed; z-index: 99; width: 64px; height: 64px; pointer-events: none; transform: translate(-50%, -60%) scale(1.15); filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); }
 .cb-fantasma img { width: 100%; height: 100%; object-fit: contain; }
+/* v14.90 (dueño: «el caballero puede ser más grande»): escena más alta cuando el caballero sale dibujado, y el dibujo ocupa más sitio */
+html body #panel .cabv-escena:has(.con-dibujo) .cabv-visor { height: 400px !important; }
+html body #panel .cabv-escena:has(.con-dibujo) .cabv-hueco { height: 120px !important; }
+html body #panel .cabv-escena:has(.con-dibujo) .cabv-hueco img.ico-obj { width: 52px !important; height: 52px !important; }
+html body #panel .cabv-visor .cabv-capas img { object-fit: cover !important; object-position: 50% 62% !important; transform: scale(1.04); transform-origin: 50% 62%; }
+html body #panel .cabv-visor .cabv-capas::before { bottom: 2% !important; }
+html body #panel .cabv-escena:has(.con-dibujo) .cabv-visor { height: 380px !important; }
+html body #panel .cabv-escena:has(.con-dibujo) .cabv-hueco { height: 114px !important; }
+html body #panel .cabv-visor .cabv-capas img { object-position: 63% 60% !important; transform: none !important; }
