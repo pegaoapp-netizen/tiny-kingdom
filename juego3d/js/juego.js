@@ -10932,7 +10932,21 @@
   function cargarLanzados(luego) { if (!hayCuenta() || !Cuentas.leerConfigJuego) return; Cuentas.leerConfigJuego().then(function (c) { lanzadosOk = true; if (typeof luego === 'function') setTimeout(luego, 0); if (!c) return; if (Array.isArray(c.lanzados) && c.lanzados.length) heroesLanzados = c.lanzados.filter(function (id) { return HEROE[id]; }); if (Array.isArray(c.armaduras)) { var arL = c.armaduras.filter(function (id) { return ARMADURAS_TODAS.indexOf(id) >= 0; }); armadurasLanzadas = arL.length ? arL : ARMADURAS_INICIO.slice(); } /* v11.64/v11.65: si la lista llega vacía, solo las 3 primeras y el Dragón */ if (Array.isArray(c.tropas)) tropasLanzadas = c.tropas.filter(function (k) { return TROPAS[k] && TROPAS[k].lanzable; }); if (Array.isArray(c.villas)) villasLanzadas = c.villas.map(Number).filter(function (n) { return n >= 2 && n <= 5; }); setTimeout(quitarVillasCerradas, 0); /* v12.52 */ if (c.cab && typeof c.cab === 'object') { cabFechas = {}; Object.keys(c.cab).forEach(function (k) { if (OBJETOS[k] && OBJETOS[k].cab && +c.cab[k] > 0) cabFechas[k] = +c.cab[k]; }); } avisarLanzados(); }).catch(function () {}); }
   setTimeout(function () { if (hayCuenta() && estado.alianza && !alCache) { alCache = alCacheLocal(); var tg = estado.alianza; Promise.all([Cuentas.alianza(tg), Cuentas.miembros(tg)]).then(function (r) { if (r[0] && estado.alianza === tg && !(panelActual && panelActual.tipo === 'alianza')) { var v = alCache || {}; alCache = { al: r[0], miembros: r[1] || [], pedidos: v.pedidos || [], recibidos: v.recibidos || [], enviados: v.enviados || [] }; try { localStorage.setItem(alCacheClave(), JSON.stringify({ al: r[0], miembros: (r[1] || []).slice(0, 120), pedidos: [], recibidos: [], enviados: [] })); } catch (e) {} } }).catch(function () {}); } }, 9000); /* v8.41: la alianza se precarga */
   setTimeout(cargarLanzados, 6000); setInterval(cargarLanzados, 600000);
-  function lanzado(id) { return heroesLanzados.indexOf(id) >= 0; }
+  function lanzado(id) { return heroesLanzados.indexOf(id) >= 0 && heroeAbierto(id); }
+  /* v14.92 (dueño: «no queremos que salgan más héroes»): solo los de HEROES_ABIERTOS (datos.js). El dueño los tiene todos para probarlos */
+  function heroeAbierto(id) { return !!estado.dueno || typeof HEROES_ABIERTOS === 'undefined' || HEROES_ABIERTOS.indexOf(id) >= 0; }
+  function guardarHeroesCerrados() {
+    if (estado.dueno || !estado.heroes) return;
+    var gd = estado.heroesGuardados || (estado.heroesGuardados = {}), cambio = false;
+    Object.keys(estado.heroes).forEach(function (id) { if (HEROE[id] && !heroeAbierto(id)) { gd[id] = estado.heroes[id]; delete estado.heroes[id]; cambio = true; } });
+    Object.keys(gd).forEach(function (id) { if (heroeAbierto(id) && !estado.heroes[id]) { estado.heroes[id] = gd[id]; delete gd[id]; cambio = true; } });
+    if (!Object.keys(estado.heroes).length) estado.heroes.sol = { nivel: 1, estrellas: 1, frag: 0 };
+    if (!cambio) return false;
+    estado.equipo = (estado.equipo || []).filter(function (id) { return estado.heroes[id] || esCab(id); });
+    if (estado.heroeDefensor && HEROE[estado.heroeDefensor] && !estado.heroes[estado.heroeDefensor]) estado.heroeDefensor = null;
+    if (Array.isArray(estado.heroesDef)) estado.heroesDef = estado.heroesDef.filter(function (id) { return !HEROE[id] || estado.heroes[id]; });
+    return true;
+  }
   /* v10.52 (dueño): TROPAS NUEVAS y VILLAS 2–5 se sacan poco a poco desde la cuenta del dueño (config/heroes en la nube).
      Lo que no ha salido no se ve en el Cuartel ni se puede fundar. Cuando sale algo, a cada jugador le llega un correo. */
   var TROPAS_LANZABLES = Object.keys(TROPAS).filter(function (k) { return TROPAS[k].lanzable; }), tropasLanzadas = [], villasLanzadas = []; /* v12.51 (dueño: «que nadie tenga la 2.ª ciudad»): antes null = todas abiertas si la config no traía «villas»; ahora cerradas hasta que el dueño las lance */
@@ -10962,6 +10976,7 @@
   function medallasDe(id) { return ((estado.medH || {})[id]) || 0; }
   function darMedallas(id, n) {
     if (!HEROE[id] || !(n > 0)) return null;
+    if (!estado.heroes[id] && !heroeAbierto(id)) return null; /* v14.92 */
     if (estado.heroes[id]) { estado.heroes[id].frag = (estado.heroes[id].frag || 0) + n; return { id: id, n: n, nuevo: false, tenia: true }; }
     var m = estado.medH || (estado.medH = {}); m[id] = (m[id] || 0) + n;
     if (m[id] >= medallasPara(id)) { var sobra = m[id] - medallasPara(id); delete m[id]; estado.heroes[id] = { nivel: 1, estrellas: 1, frag: sobra }; cargarModelosHeroes(); return { id: id, n: n, nuevo: true }; }
@@ -16590,6 +16605,7 @@ function abrirCompensar() {
       if (estado.escudoHasta > topeProt) estado.escudoHasta = topeProt;
       estado.heroes = g.heroes || { sol: { nivel: 1, estrellas: 1, frag: 0 } };
       Object.keys(estado.heroes).forEach(function (hid) { var he = estado.heroes[hid]; if (he && he.maes > MAESTRIA_MAX) he.maes = MAESTRIA_MAX; /* v8.28 */ if (he && HEROE[hid] && he.nivel > topeNivel(hid)) { he.nivel = topeNivel(hid); he.exp = 0; } }); // v8.03: ningún héroe por encima de su tope (Sir Sol salía en Nv 3960)
+      estado.heroesGuardados = g.heroesGuardados || {}; guardarHeroesCerrados(); /* v14.92 */
       estado.equipo = (g.equipo || ['sol']).filter(function (id) { return estado.heroes[id]; }).slice(0, 3);
       estado.reclutaGratis = g.reclutaGratis || '';
       estado.ofertaFrag = g.ofertaFrag || '';
