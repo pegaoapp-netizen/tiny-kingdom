@@ -1,7 +1,7 @@
 /* v14.93 (dueño): ficha del caballero (servidor de pruebas): datos y % a la izquierda, el amuleto debajo y el caballero grande a la derecha */
 html body #panel .cabv-escena.cabv-ficha { position: relative; display: block !important; height: 500px; }
 html body #panel .cabv-ficha .cabv-visor { position: absolute !important; inset: 0; width: 100% !important; height: 500px !important; border-radius: 16px; }
-html body #panel .cabv-ficha .cabv-visor .cabv-capas img { object-fit: cover !important; object-position: 50% 58% !important; transform: translateX(17%) !important; }
+html body #panel .cabv-ficha .cabv-visor .cabv-capas img { left: 25% !important; right: auto !important; width: 76% !important; height: 100% !important; object-fit: contain !important; object-position: 50% 62% !important; transform: none !important; }
 html body #panel .cabv-ficha .cabv-visor > small { left: auto !important; right: 8px; width: 56%; text-align: center; }
 html body #panel .cabv-ficha .cbf-izq { position: absolute; z-index: 4; left: 8px; top: 10px; bottom: 30px; width: 38%; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
 html body #panel .cabv-ficha .cbf-izq > * { pointer-events: auto; }
@@ -22,3 +22,8 @@ html body #panel#panel#panel#panel .cabv-ficha .cabv-hueco { width: 74px !import
   background: radial-gradient(circle at 50% 40%, rgba(255,248,230,.95), rgba(200,160,95,.9)) !important; }
 html body #panel#panel#panel#panel .cabv-ficha .cabv-hueco img.ico-obj { width: 42px !important; height: 42px !important; }
 html body #panel#panel#panel#panel .cabv-ficha .cabv-hueco .eq-nom { font-size: 10px !important; }
+/* v14.94 (dueño): solo se ve el Poder; al tocarlo salen el resto de datos y los % del equipo */
+html body:not(.cbf-ver) #panel .cabv-ficha .cbf-st:not(.cbf-poder), html body:not(.cbf-ver) #panel .cabv-ficha .cbf-bonos { display: none !important; }
+html body #panel .cabv-ficha .cbf-poder { cursor: pointer; border: 1px solid rgba(232,184,74,.6); }
+html body #panel .cabv-ficha .cbf-flecha { text-decoration: none; display: inline-block; font-size: 12px; color: #ffd34d; -webkit-text-fill-color: #ffd34d; transition: transform .2s; }
+html body.cbf-ver #panel .cabv-ficha .cbf-flecha { transform: rotate(180deg); }

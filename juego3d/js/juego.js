@@ -9818,7 +9818,12 @@
     /* v14.93 (dueño: «utiliza este», su maniquí del PDF): con el interruptor «cabManiqui», debajo va el maniquí y solo se pintan las piezas que lleva puestas.
        Un hueco vacío deja ver el maniquí. El maniquí está ajustado a los juegos «B» (Estelar, Alba, Mar Hondo); con el Dragón sigue como antes */
     if (TK_SRV.activo('cabManiqui') && (!base || CAB_CAPAS[base] === 'B')) {
-      return [{ t: 'maniqui', s: '' }].concat(ORDEN_CAPAS.filter(function (t) { var p = por[t]; return p && CAB_CAPAS[p.s] === 'B'; }).map(function (t) { return { t: t, s: por[t].s }; }));
+      /* v14.94 (dueño: «no quiero que se vea parte del maniquí»): el maniquí va en 4 trozos (cabeza, cuerpo, manos, piernas) y solo sale el trozo del hueco vacío.
+         Una pieza puesta sin dibujo propio se pinta con la del juego de la pechera, para que no asome el maniquí */
+      var bB = base && CAB_CAPAS[base] === 'B' ? base : null, l = [];
+      ['pechera', 'botas', 'guantes', 'casco'].forEach(function (t) { var p = por[t]; if (!p || (CAB_CAPAS[p.s] !== 'B' && !bB)) l.push({ t: 'maniqui', z: t }); });
+      ORDEN_CAPAS.forEach(function (t) { var p = por[t]; if (!p) return; if (CAB_CAPAS[p.s] === 'B') l.push({ t: t, s: p.s }); else if (bB) l.push({ t: t, s: bB }); });
+      return l;
     }
     if (!base) return null;
     return ORDEN_CAPAS.map(function (t) { var p = por[t]; return { t: t, s: p && CAB_CAPAS[p.s] && CAB_CAPAS[p.s] === CAB_CAPAS[base] ? p.s : base }; });
@@ -9848,7 +9853,7 @@
     var mejor = '', m = 0; Object.keys(n).forEach(function (k) { if (n[k] > m) { m = n[k]; mejor = k; } }); return m >= 3 ? { s: mejor, n: m } : null; }
   function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return;
     var cc = capasCab(id); if (cc) { var vc = cont.querySelector('.cabv-dibujo'); if (!vc) { vc = document.createElement('div'); cont.insertBefore(vc, cont.firstChild); }
-      vc.className = 'cabv-dibujo cabv-capas'; vc.innerHTML = cc.map(function (x) { return '<img src="iconos/ui/' + (x.t === 'maniqui' ? 'cc_maniqui.webp?v=1' : 'cc_' + x.s + '_' + x.t + '.webp') + '" data-t="' + x.t + '" alt="" draggable="false">'; }).join(''); cont.classList.add('con-dibujo'); return; } /* v14.86 */
+      vc.className = 'cabv-dibujo cabv-capas'; vc.innerHTML = cc.map(function (x) { return '<img src="iconos/ui/' + (x.t === 'maniqui' ? 'cc_maniqui_' + x.z + '.webp?v=2' : 'cc_' + x.s + '_' + x.t + '.webp') + '" data-t="' + x.t + '" alt="" draggable="false">'; }).join(''); cont.classList.add('con-dibujo'); return; } /* v14.86 */
     var sd = setDibujoCab(id); if (sd) { var vi = cont.querySelector('.cabv-dibujo'); if (!vi) { vi = document.createElement('div'); vi.className = 'cabv-dibujo'; cont.insertBefore(vi, cont.firstChild); }
       vi.className = 'cabv-dibujo' + (sd.n >= 6 ? ' completo' : ''); vi.innerHTML = '<img src="iconos/ui/' + CAB_SET_IMG[sd.s] + '.webp" alt="" draggable="false">'; cont.classList.add('con-dibujo'); return; }
     cont.classList.remove('con-dibujo'); var tr = tierArmaduraCab(id), fig = figuraCab(c); visorModelo(cont, 'cab:' + fig + ':' + tr + (tr >= 4 ? ':v2' : ''), function () { return tr >= 4 ? figuraDragonVisor(fig) : M.unidad(fig, 1, tr); }); }
@@ -9908,7 +9913,7 @@
       (b.vel ? pc('🏃', '+' + Math.round(b.vel * 100) + '%', L('Velocidad', 'Speed')) : '') + (b.recarga ? pc('⏱', '-' + Math.round(b.recarga * 100) + '%', L('Recarga', 'Cooldown')) : '') +
       (b.dano ? pc('⚔', '+' + formatoNumero(Math.round(b.dano)), L('Ataque', 'Attack')) : '') + (b.vida ? pc('❤', '+' + formatoNumero(Math.round(b.vida)), L('Salud', 'Health')) : '');
     return '<div class="cabv-escena cabv-ficha" id="cabv-escena"><div class="cbf-izq"><span class="cbf-foto salon-foto">' + fotoCab(c) + '</span>' +
-      st('⭐', txtNivelCab(c), L('Nivel', 'Level')) + st('💪', formatoNumero(poderCab(id)), L('Poder', 'Power')) + st('⚔', formatoNumero(sC.dano), L('Ataque', 'Attack')) + st('❤', formatoNumero(sC.vida), L('Salud', 'Health')) +
+      st('⭐', txtNivelCab(c), L('Nivel', 'Level')) + '<div class="cbf-st cbf-poder" role="button"><i>💪</i><b>' + formatoNumero(poderCab(id)) + ' <u class="cbf-flecha">▾</u></b><small>' + L('Poder · toca para ver más', 'Power · tap for more') + '</small></div>' + st('⚔', formatoNumero(sC.dano), L('Ataque', 'Attack')) + st('❤', formatoNumero(sC.vida), L('Salud', 'Health')) +
       (sC.defensa ? st('🛡', '+' + Math.round(sC.defensa * 100) + '%', L('Defensa', 'Defense')) : '') +
       '<div class="cbf-bonos"><span>' + L('Del equipo', 'From gear') + ' · ' + piezasDe(id).length + '/6</span>' + (bon || '<small class="cbf-nada">' + L('Sin piezas puestas', 'No pieces worn') + '</small>') + '</div>' +
       '<div class="cbf-amu">' + huecoCabHTML(id, 'amuleto') + '</div></div>' +

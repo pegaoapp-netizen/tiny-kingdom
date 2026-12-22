@@ -22,6 +22,11 @@
     }
     return null;
   }
+  /* v14.94 (dueño): los datos y los % salen solo al tocar el Poder; otro toque los esconde. Se recuerda mientras juegas */
+  document.addEventListener('click', function (ev) {
+    var p = ev.target && ev.target.closest && ev.target.closest('.cabv-ficha .cbf-poder'); if (!p) return;
+    ev.preventDefault(); ev.stopPropagation(); document.body.classList.toggle('cbf-ver');
+  }, true);
   document.addEventListener('pointerup', function (ev) {
     var v = ev.target && ev.target.closest && ev.target.closest('.cabv-ficha .cabv-visor'); if (!v) return;
     var ahora = Date.now(), dos = ahora - ultimo.t < 500 && Math.abs(ev.clientX - ultimo.x) < 30 && Math.abs(ev.clientY - ultimo.y) < 30;
