@@ -6,7 +6,7 @@
  */
 var BK_CONTACTO = {
   correo: '',                       /* correo de soporte, p. ej. 'soporte@brotherkingdom.com' */
-  tiendas: { appStore: '', googlePlay: '' },
+  tiendas: { appStore: '', googlePlay: 'https://play.google.com/store/apps/details?id=com.pegao.tinykingdom' },   /* Google Play: dueño, 22-dic-2026 */
   redes: { facebook: '', instagram: 'https://www.instagram.com/brotherkingdomgame/', tiktok: 'https://www.tiktok.com/@brotherkingdomgame', youtube: '', x: '', discord: '', whatsapp: '' }
 };
 (function () {

@@ -52,6 +52,12 @@ img { display: block; max-width: 100%; }
 .boton:hover { transform: translateY(-2px); }
 .boton:active { transform: translateY(1px); }
 .nota { margin-top: 10px; font-size: 13px; color: var(--suave); }
+/* Google Play (dueño, 22-dic-2026): botón negro debajo de «Jugar» */
+.gplay { display: flex; width: max-content; align-items: center; gap: 10px; margin: 12px auto 0; background: #000; color: #fff; text-decoration: none; border: 1px solid #666; border-radius: 10px; padding: 7px 16px 7px 12px; }
+.gplay-ico { font-size: 22px; color: #3ddc84; line-height: 1; }
+.gplay-txt { display: flex; flex-direction: column; text-align: left; font-weight: 700; font-size: 17px; line-height: 1.1; }
+.gplay-txt small { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .5px; }
+.gplay:hover { border-color: #aaa; }
 
 /* secciones */
 section { padding: 56px 0; }
@@ -111,7 +117,7 @@ footer a { color: #cbb58a; }
 </style>
 </head>
 <body>
-<script src="web/sitio.js?v=3"></script>
+<script src="web/sitio.js?v=4"></script>
 
 <main>
   <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Brother Kingdom · Reinos del Caribe</h1>
@@ -120,7 +126,8 @@ footer a { color: #cbb58a; }
       <div class="te-invitaron" id="te-invitaron" hidden>🤝 <span data-es>Un amigo te invitó: hay premio para los dos.</span><span data-en>A friend invited you: there is a prize for you both.</span></div>
       <p><span data-es>Levanta tu castillo, entrena tu ejército y conquista el Caribe.</span><span data-en>Raise your castle, train your army and conquer the Caribbean.</span></p>
       <a class="boton jugar" href="/?jugar=1">⚔️ <span data-es>Jugar gratis</span><span data-en>Play free</span></a>
-      <div class="nota"><span data-es>Sin descargar nada y sin crear cuenta para empezar.</span><span data-en>Nothing to download, no account needed to start.</span></div>
+      <a class="gplay" href="https://play.google.com/store/apps/details?id=com.pegao.tinykingdom" target="_blank" rel="noopener"><span class="gplay-ico">▶</span><span class="gplay-txt"><small><span data-es>Disponible en</span><span data-en>Get it on</span></small>Google Play</span></a>
+      <div class="nota"><span data-es>En la web sin descargar nada, o en tu Android con la app. Sin crear cuenta para empezar.</span><span data-en>On the web with nothing to download, or on Android with the app. No account needed to start.</span></div>
     </div>
   </div>
 
@@ -205,8 +212,9 @@ footer a { color: #cbb58a; }
   <section class="final">
     <div class="envoltura">
       <h2><span data-es>Tu reino te espera</span><span data-en>Your kingdom awaits</span></h2>
-      <p class="intro"><span data-es>Gratis. Sin descargar nada.</span><span data-en>Free. Nothing to download.</span></p>
+      <p class="intro"><span data-es>Gratis. En la web o en la app de Android.</span><span data-en>Free. On the web or in the Android app.</span></p>
       <a class="boton jugar" href="/?jugar=1">⚔️ <span data-es>Jugar ahora</span><span data-en>Play now</span></a>
+      <a class="gplay" href="https://play.google.com/store/apps/details?id=com.pegao.tinykingdom" target="_blank" rel="noopener"><span class="gplay-ico">▶</span><span class="gplay-txt"><small><span data-es>Disponible en</span><span data-en>Get it on</span></small>Google Play</span></a>
     </div>
   </section>
 </main>
