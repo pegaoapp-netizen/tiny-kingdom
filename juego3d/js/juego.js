@@ -9825,13 +9825,16 @@
       .sort(function (a, b) { return ((b.n || 1) > 1 ? 1 : 0) - ((a.n || 1) > 1 ? 1 : 0) || puntosPieza(b) - puntosPieza(a) || b.n - a.n; });
     var grupos = [], ya = {}; libres.forEach(function (p) { var k = p.t + '|' + p.r + '|' + (p.s || '') + '|' + p.n; if (ya[k]) { ya[k].c++; return; } ya[k] = { p: p, c: 1 }; grupos.push(ya[k]); });
     var h = '<div class="cb-barra"><div class="cb-tipos">' + [''].concat(TIPOS_EQ).map(function (t) { return '<button data-accion="cab-barra-t" data-id="' + id + '" data-t="' + t + '" class="' + (t === ft ? 'activo' : '') + '">' + (t ? EQ[t].icono : L('Todas', 'All')) + '</button>'; }).join('') + '</div>' +
-      '<div class="cb-info" id="cb-info">' + L('Toca dos veces una pieza o arrástrala al caballero para ponérsela', 'Double-tap a piece or drag it onto the knight to equip it') + '</div><div class="cb-fila">';
+      '<div class="cb-info" id="cb-info">' + L('Abajo: toca dos veces una pieza o arrástrala al caballero para ponérsela. Arriba: toca dos veces una pieza puesta para quitarla.', 'Below: double-tap a piece or drag it onto the knight to equip it. Above: double-tap a worn piece to remove it.') + '</div><div class="cb-fila">';
     if (!grupos.length) h += '<p class="cb-vacio">' + L('No tienes piezas libres de este tipo.', 'No free pieces of this type.') + '</p>';
     grupos.slice(0, 60).forEach(function (g) { var p = g.p, act = puestas[p.t];
       h += '<button class="cb-pz ' + p.r + '" data-accion="cab-barra" data-id="' + id + '" data-i="' + p.i + '">' + icoPieza(p) + '<b>' + T('nivel_corto') + ' ' + p.n + '</b>' + (g.c > 1 ? '<i>×' + g.c + '</i>' : '') +
         '<span class="cb-txt">' + escaparHTML(nombrePieza(p)) + ' · ' + T('nivel_corto') + ' ' + p.n + (act ? ' — ' + L('vs la puesta: ', 'vs worn: ') + txtDif(combatePieza(p, id), combatePieza(act, id)) : ' — ' + L('hueco vacío', 'empty slot')) + '</span></button>'; });
     return h + '</div></div>';
   }
+  var tapHueco = {};
+  function quitarHuecoCab(id, t) { var p = piezasDe(id).filter(function (x) { return x.t === t; })[0]; if (!p) return abrirHueco(id, t);
+    marcarEqAntes(id); p.h = null; sonar('click'); ponerEquipo(); guardar(true); abrirEquipoCab(id); consejoTemporal('🛡️ ' + nombrePieza(p) + ' — ' + L('quitada', 'removed')); }
   function ponerDeBarra(id, i) { marcarEqAntes(id); if (equiparPieza(id, i) === false) return; ponerEquipo(); guardar(true); abrirEquipoCab(id); }
   /* v14.82 (dueño, su dibujo): el caballero con su armadura pintada de cuerpo entero. Sale el dibujo del juego del que lleva más piezas (3 o más);
      con las 6 brilla. Si ese juego aún no tiene dibujo, sigue el 3D. Para añadir otro: pon su archivo en iconos/ui y su nombre aquí. */
@@ -15617,7 +15620,14 @@ function abrirCompensar() {
     else if (a === 'heroe-vecino') irHeroeVecino(b.getAttribute('data-id'), +b.getAttribute('data-paso'));
     else if (a === 'heroe-tab') { pestanaHeroe = b.getAttribute('data-tab'); sonar('click'); abrirPanelHeroe(b.getAttribute('data-id')); }
     else if (a === 'hab3-subir') subirHab3(b.getAttribute('data-id'), b.getAttribute('data-que')); /* v10.83 */
-    else if (a === 'eq-hueco') abrirHueco(b.getAttribute('data-id'), b.getAttribute('data-t'));
+    else if (a === 'eq-hueco') { /* v14.91 (dueño): en el caballero, dos toques seguidos en una pieza puesta la QUITAN; un toque abre la lista como siempre */
+      var hid = b.getAttribute('data-id'), ht = b.getAttribute('data-t');
+      if (b.classList.contains('cabv-hueco') && window.TK_SRV && TK_SRV.activo('cabCapas')) {
+        var ahora = Date.now(); clearTimeout(tapHueco.to);
+        if (tapHueco.id === hid && tapHueco.t === ht && ahora - tapHueco.ms < 380) { tapHueco = {}; quitarHuecoCab(hid, ht); }
+        else tapHueco = { id: hid, t: ht, ms: ahora, to: setTimeout(function () { tapHueco = {}; abrirHueco(hid, ht); }, 360) };
+      } else abrirHueco(hid, ht);
+    }
     else if (a === 'eq-rapido') { marcarEqAntes(b.getAttribute('data-id')); equiparRapido(b.getAttribute('data-id')); }
     else if (a === 'eq-guia') { sonar('click'); abrirGuiaEquipo(); }
     else if (a === 'sub-salon') { sonar('click'); abrirSalonCaballeros(); }

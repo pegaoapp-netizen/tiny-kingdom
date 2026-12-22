@@ -75,3 +75,15 @@ html body #panel .cabv-visor .cabv-capas::before { bottom: 2% !important; }
 html body #panel .cabv-escena:has(.con-dibujo) .cabv-visor { height: 380px !important; }
 html body #panel .cabv-escena:has(.con-dibujo) .cabv-hueco { height: 114px !important; }
 html body #panel .cabv-visor .cabv-capas img { object-position: 63% 60% !important; transform: none !important; }
+/* v14.91 (dueño, captura de referencia): caballero GRANDE. La escena ocupa todo el ancho y las 6 piezas van encima, a los lados, más pequeñas */
+html body #panel .cabv-escena:has(.con-dibujo) { position: relative; display: block !important; }
+html body #panel .cabv-escena:has(.con-dibujo) .cabv-visor { width: 100% !important; height: 500px !important; border-radius: 16px; }
+html body #panel .cabv-escena:has(.con-dibujo) .cabv-col { position: absolute; top: 10px; bottom: 34px; z-index: 4; width: 58px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+html body #panel .cabv-escena:has(.con-dibujo) .cabv-col:first-child { left: 8px; }
+html body #panel .cabv-escena:has(.con-dibujo) .cabv-col:last-child { right: 8px; }
+html body #panel#panel#panel#panel .cabv-escena:has(.con-dibujo) .cabv-hueco { width: 58px !important; height: 72px !important; padding: 3px 2px !important;
+  background: radial-gradient(circle at 50% 40%, rgba(255,248,230,.92), rgba(220,189,132,.88)) !important; }
+html body #panel#panel#panel#panel .cabv-escena:has(.con-dibujo) .cabv-hueco img.ico-obj { width: 40px !important; height: 40px !important; }
+html body #panel#panel#panel#panel .cabv-escena:has(.con-dibujo) .cabv-hueco .eq-nom { font-size: 10px !important; }
+html body #panel .cabv-visor .cabv-capas img { object-fit: cover !important; object-position: 55% 58% !important; }
+html body #panel .cabv-visor .cabv-dibujo:not(.cabv-capas) img { object-position: 50% 30%; }
