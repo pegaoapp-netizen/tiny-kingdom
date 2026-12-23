@@ -3766,7 +3766,7 @@
     if (k === 'pendientes') return alCache && puedeDiploAl(alCache.al, Cuentas.usuario().uid) ? nSolicitudesAl(alCache.al) : 0;
     if (k === 'cajas') return alLoc().regalos.length;
     if (k === 'incentivo') return incentivoListo() ? 1 : 0;
-    if (k === 'ayuda') { var yoU = Cuentas.usuario().uid; return alCache.pedidos.filter(function (p) { return p.uid !== yoU && (p.recibido || 0) < (p.cantidad || 0); }).length; }
+    if (k === 'ayuda') { var yoU = Cuentas.usuario().uid; return alCache.pedidos.filter(function (p) { return p.uid !== yoU && (p.recibido || 0) < (p.cantidad || 0); }).length + (window.TkAyudaAl ? TkAyudaAl.cuantas() : 0) /* v14.95 */; }
     if (k === 'guerra') return sinLeer('guerras');
     return 0;
   }
@@ -3833,7 +3833,7 @@
         (al.descripcion ? '<p class="al-desc">📢 ' + escaparHTML(al.descripcion) + '</p>' : '') +
         '<div class="al-nivel"><div class="al-nv-ic">🤝<b>' + L('Nv', 'Lv') + nv.n + '</b></div><div class="pr-barra al-nv-barra"><i style="width:' + Math.round(nv.act / nv.need * 100) + '%"></i><span>' + formatoNumero(nv.act) + ' / ' + formatoNumero(nv.need) + '</span></div></div>' +
         '<div class="al-3b"><button data-accion="al-sec" data-sec="poder">' + L('Mi mérito', 'My merit') + '</button><button data-accion="al-sec" data-sec="cajas">' + L('Regalos', 'Gifts') + (alLoc().regalos.length ? ' (' + alLoc().regalos.length + ')' : '') + '</button><button data-accion="al-sec" data-sec="donar">' + L('Donar', 'Donate') + '</button></div>' +
-        '<div class="al-filas">' + [['reclutar', L('Modo reclutamiento: ', 'Recruitment mode: ') + (al.cerrada ? '🔒 ' + L('solo con permiso', 'approval only') : '🔓 ' + L('libre', 'open')), al.cerrada ? L('Los jugadores piden entrar y el Canciller los acepta.', 'Players request to join and the Chancellor accepts them.') : L('Cualquiera puede unirse al momento.', 'Anyone can join right away.')]].concat(puedeDiploAl(al, Cuentas.usuario().uid) ? [['pendientes', nSolicitudesAl(al) + ' ' + L('quieren unirse a tu alianza', 'want to join your alliance'), L('Mostrar pendientes', 'Show pending')]] : []).concat([['tecnologia', L('Ver bonif. de alianza', 'See alliance bonuses'), L('Mejora las bonif. con mérito de alianza (MA).', 'Upgrade bonuses with alliance merit (AM).')], ['tienda', L('Ver tienda de alianza', 'See alliance shop'), L('Compra objetos con tu mérito personal (MP).', 'Buy items with your personal merit (PM).')], ['ayuda', L('Ayuda de la alianza', 'Alliance help'), L('Pedidos de recursos y refuerzos.', 'Resource and reinforcement requests.')],
+        '<div class="al-filas">' + [['reclutar', L('Modo reclutamiento: ', 'Recruitment mode: ') + (al.cerrada ? '🔒 ' + L('solo con permiso', 'approval only') : '🔓 ' + L('libre', 'open')), al.cerrada ? L('Los jugadores piden entrar y el Canciller los acepta.', 'Players request to join and the Chancellor accepts them.') : L('Cualquiera puede unirse al momento.', 'Anyone can join right away.')]].concat(puedeDiploAl(al, Cuentas.usuario().uid) ? [['pendientes', nSolicitudesAl(al) + ' ' + L('quieren unirse a tu alianza', 'want to join your alliance'), L('Mostrar pendientes', 'Show pending')]] : []).concat([['tecnologia', L('Ver bonif. de alianza', 'See alliance bonuses'), L('Mejora las bonif. con mérito de alianza (MA).', 'Upgrade bonuses with alliance merit (AM).')], ['tienda', L('Ver tienda de alianza', 'See alliance shop'), L('Compra objetos con tu mérito personal (MP).', 'Buy items with your personal merit (PM).')], ['ayuda', L('Ayuda de la alianza', 'Alliance help'), (window.TkAyudaAl && TkAyudaAl.activo() ? L('Obras, recursos y refuerzos.', 'Builds, resources and reinforcements.') : L('Pedidos de recursos y refuerzos.', 'Resource and reinforcement requests.'))],
           ['incentivo', L('Incentivo diario', 'Daily incentive'), L('Entra cada día y cobra tu racha.', 'Log in daily and claim your streak.')], ['guerra', L('Guerras de la alianza', 'Alliance wars'), L('Ataques y defensas recientes.', 'Recent attacks and defenses.')],
           ['territorio', L('Territorio', 'Territory'), L('Las casillas de tu alianza en el mundo.', 'Your alliance tiles on the world map.')], ['batalla', L('Batalla de alianza', 'Alliance battle'), L('Compite con otras alianzas.', 'Compete with other alliances.')], ['ajustes', L('Ajustes de la alianza', 'Alliance settings'), L('Idioma, anuncio y salir.', 'Language, notice and leave.')]]).map(function (q) {
           var av = avisoSeccionAl(q[0]); return '<button class="al-fila" data-accion="al-sec" data-sec="' + q[0] + '"><span><b>' + q[1] + (av ? ' <i class="al-new">' + av + '</i>' : '') + '</b><small>' + q[2] + '</small></span><i class="al-chev">›</i></button>';
@@ -4010,7 +4010,7 @@
         '<div class="carta"><p class="nota">' + L('Clasificación de la semana por poder. Los 3 primeros llevan medalla.', 'Weekly ranking by power. The top 3 get a medal.') + '</p></div>';
       return h2 + '<div class="carta" style="margin-top:8px">' + mi.map(function (m, i) { return '<div class="fila-miembro' + (m.uid === yoU ? ' yo' : '') + '"><b>' + (['🥇', '🥈', '🥉'][i] || '#' + (i + 1)) + '</b><b>' + escaparHTML(m.nombre) + '</b><span class="chip">💪 ' + formatoNumero(m.poder) + '</span>' + (k === 'poder' ? '<span class="chip">' + Math.round((m.poder || 0) / Math.max(1, total) * 100) + '%</span>' : '') + '</div>'; }).join('') + '</div>';
     }
-    if (k === 'ayuda') return htmlRefuerzos(alCache.pedidos, alCache.recibidos, alCache.enviados);
+    if (k === 'ayuda') return (window.TkAyudaAl ? TkAyudaAl.html() : '') /* v14.95 */ + htmlRefuerzos(alCache.pedidos, alCache.recibidos, alCache.enviados);
     if (k === 'miembros') return htmlMiembrosAlianza(al, alCache.miembros);
     if (k === 'reclutar') { /* v12.21 (dueño, como su vídeo): On = entra cualquiera; Off = solo con permiso del Canciller */
       var esLid = al.lider === yoU;
@@ -5676,6 +5676,7 @@
       (listo ? '<button class="comprar boton-oleada-grande" id="ac-ok">' + L('Aceptar', 'OK') + '</button>' :
         (gratis ? '<button class="comprar verde boton-oleada-grande ac-gratis" id="ac-gratis">🆓 ' + L('Gratis', 'Free') + ' <small>(' + (vipNivel() ? 'VIP ' + vipNivel() + ' · ' : '') + minGratisObra() + ' min)</small></button>' : '') +
         (!esEnt(que) ? '<button class="comprar verde boton-oleada-grande ac-fin" id="ac-fin"' + (gem >= gFin ? '' : ' disabled') + '>⚡ ' + L('Finalizar ahora', 'Finish now') + ' <span class="ico gema"></span><b id="ac-fin-g">' + gFin + '</b></button>' : '') +
+        (window.TkAyudaAl ? TkAyudaAl.boton(que) : '') + /* v14.95: pedir ayuda a la alianza */
         '<p class="ac-sub">' + L('Aceleradores (de menor a mayor)', 'Speed-ups (shortest first)') + '</p><div class="ac-lista">' + filas + '</div>' +
         '<button class="comprar boton-oleada-grande ac-volver-abajo" id="ac-volver2">◀ ' + (esEnt(que) ? L('Volver a la cola', 'Back to the queue') : L('Volver', 'Back')) + '</button>') + '</div>';
     document.body.appendChild(d);
@@ -7771,6 +7772,10 @@
         var s = u.escala;
         retratos[t] = foto(u.grupo, 2.9 * s, 0.8 * s);
       });
+      /* v14.95 (arranque ligero): estas miniaturas se hacen antes de que haya ningún modelo 3D bajado, así que siempre salen dibujadas. Pedirlos aquí
+         bajaba ~16 MB antes de poder tocar «Jugar». Ahora se piden al ir haciendo falta y, ya dentro, todos juntos (ver pedirFotosEdificios). */
+      var edTripo = M.edificioTripo; M.edificioTripo = function () { return null; };
+      try {
       ['granja', 'cuartel', 'torre'].forEach(function (t) {
         var m = crearModelo(t, 1); m.rotation.y = 0.5;
         retratos[t] = foto(m, t === 'torre' ? 10 : 5.5, t === 'torre' ? 2.8 : 0.9);
@@ -7778,6 +7783,7 @@
       retratos.castillo = foto(M.castillo(), 22, 3);
       ['trasgo', 'bruto', 'ogro'].forEach(function (t) { var u = M.unidad(t); u.grupo.rotation.y = 0.3; retratos[t] = foto(u.grupo, 2.9 * u.escala, 0.8 * u.escala); });
       ['aserradero', 'mina', 'cantera', 'academia', 'almacen', 'mercado', 'herreria', 'establo', 'galeria', 'vigia', 'cabana', 'salon', 'fortaleza'].forEach(function (t) { var m = crearModelo(t, 1); m.rotation.y = 0.5; retratos[t] = t === 'cabana' ? foto(m, 9, 1.6) : foto(m, 5.5, 0.9); });
+      } finally { M.edificioTripo = edTripo; }
       HEROES.forEach(function (h) { var hu = M.heroe(h, 1); hu.grupo.rotation.y = 0.35; retratos['h_' + h.id] = foto(hu.grupo, 1.55 * hu.escala, (hu.cabezaY - 0.12) * hu.escala); });
       [1, 2, 3].forEach(function (n) { var cm = M.castillo(n); cm.rotation.y = 0.6; retratos['mapa_castillo' + n] = foto(cm, 24, 3.2); });
       retratos.mapa_campamento = (function () {
@@ -7901,8 +7907,9 @@
       if (panelActual && /edificio|castillo|construir/.test(panelActual.tipo || '')) reabrirPanel();
     } catch (er) { }
   }
-  var timerFotosEd = null;
-  function pedirFotosEdificios() { clearTimeout(timerFotosEd); timerFotosEd = setTimeout(fotosEdificios, 1800); }
+  var timerFotosEd = null, entroFotosEd = 0;
+  /* v14.95 (arranque ligero): estas fotos piden el modelo de TODOS los edificios (~16 MB). Se hacen cuando ya llevas 8 s dentro del reino, no en la pantalla de entrar */
+  function pedirFotosEdificios() { clearTimeout(timerFotosEd); timerFotosEd = setTimeout(function () { if (enMenu) { entroFotosEd = 0; pedirFotosEdificios(); return; } if (!entroFotosEd) entroFotosEd = Date.now(); if (Date.now() - entroFotosEd < 8000) { pedirFotosEdificios(); return; } fotosEdificios(); }, 1800); }
   window.addEventListener('tripo-glb', pedirFotosEdificios);
   window.addEventListener('castillo-glb', pedirFotosEdificios);
   setTimeout(pedirFotosEdificios, 6000);
@@ -13097,6 +13104,17 @@
     unirse: unirseAlianza, items: function (p) { return premioAItems(p); }, darPremio: function (p) { p = Object.assign({}, p); delete p.gemas; darPremio(p); }, recompensas: function (t, p) { mostrarRecompensas(t, premioAItems(p)); },
     abrirPanel: function (t, h) { abrirPanel(t, h, { tipo: 'bienvenida' }); }, pintar: function (h) { if (panelActual && panelActual.tipo === 'bienvenida') $('panel-cuerpo').innerHTML = h; }
   };
+  /* v14.95: puente de la ayuda de alianza y los avisos (js/tk-ayuda-alianza.js, js/tk-avisos.js) */
+  window.__tkAyu = {
+    L: L, sonar: sonar, consejo: consejoTemporal, esc: escaparHTML, estado: function () { return estado; }, guardar: function () { guardar(true); }, villa: villaActiva,
+    listo: function () { return !enMenu && hayCuenta() && !!(estado && estado.mochila) && !!(Cuentas.nubeLeida && Cuentas.nubeLeida()); }, uid: function () { return Cuentas.usuario().uid; }, alianza: function () { return estado.alianza || ''; },
+    cosas: function () { return cosasConTiempo(false); }, falta: faltaDe, aplicar: aplicarAcelerador,
+    obras: function () { var c = villaActiva(), l = [], oc = estado.obraCastillo, iv = estado.investigando; /* mismas claves que el libro del servidor (seguridad/obras.js) */
+      if (oc) l.push({ que: 'castillo', c: c, k: 'cas', tipo: 'castillo', nv: oc.nivel }); if (obraMuralla) l.push({ que: 'muralla', c: c, k: 'mur', tipo: 'muralla', nv: obraMuralla.nivel });
+      slots.forEach(function (s, i) { if (s.obra) l.push({ que: 'obra:' + s.i, c: c, k: 's' + i, tipo: s.obra.tipo, nv: s.obra.nivel }); }); if (iv) l.push({ que: 'invest', c: c, k: 'i:' + iv.id, tipo: iv.id, nv: iv.nivel }); return l; },
+    nombre: function (k, tipo, x) { if (k === 'cas') return T('castillo'); if (k === 'mur') return L('Muralla', 'Wall'); if (k.indexOf('i:') === 0) return L('Investigación', 'Research'); var s = x && x.c === villaActiva() && slots[+k.slice(1)]; tipo = tipo || (s && s.obra && s.obra.tipo); return tipo && EDIFICIOS[tipo] ? N(tipo) : L('Edificio', 'Building'); },
+    repintar: function () { if (alSeccion === 'ayuda' && panelActual && panelActual.tipo === 'alianza' && !$('panel').classList.contains('oculto') && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) pintarHubAlianza(); }
+  };
   /* v14.15: puente de «Invitar amigos» (js/tk-invitar.js) */
   window.__tkInv = {
     L: L, sonar: sonar, aviso: consejoTemporal, premios: function (p) { return premiosHTML(p); }, cuenta: hayCuenta,
@@ -15364,6 +15382,7 @@ function abrirCompensar() {
     html += ajSec('🎮', L('Juego', 'Game'),
       ajFila(T('idioma'), '', ajSeg('idioma', 'data-valor', [['es', 'Español'], ['en', 'English'], ['de', 'Deutsch']], window.TK_DE ? 'de' : estado.idioma) /* v13.67: alemán */, true) +
       ajFila(T('velocidad'), L('Qué tan rápido pasa el tiempo en las oleadas.', 'How fast time runs in waves.'), ajSeg('velocidad', 'data-valor', (estado.dueno ? [1, 2, 10] : [1, 2]).map(function (v) { return [v, 'x' + v]; }), velocidad), true));
+    if (window.TkAvisos) html += TkAvisos.html(ajSec, ajFila, ajSw); /* v14.95 */
     /* --- Sonido --- */
     html += ajSec('🔊', L('Sonido', 'Sound'),
       ajFila(T('sonido'), L('Efectos de botones y batallas.', 'Button and battle effects.'), ajSw('sonido', estado.sonido)) +
@@ -15407,6 +15426,7 @@ function abrirCompensar() {
         ajBtn('dueno-max', T('todo_max'), 'aj-suave') +
         ajBtn('dueno-obras', '🔨 ' + L('Terminar todas las obras', 'Finish all builds'), 'aj-suave') +
         (esCuentaDueno() ? ajBtn('dueno-jugadores', '👥 ' + L('Cuántos jugadores hay', 'How many players'), 'aj-suave') : '') + /* v13.53 */
+        (esCuentaDueno() && window.TkMedidas && TkMedidas.activo() ? ajBtn('dueno-medidas', '📊 ' + L('Jugadores y fallos', 'Players and errors'), 'aj-suave') : '') + /* v14.95 */
         (esCuentaDueno() ? ajBtn('dueno-ideas', '📋 ' + L('Ideas del chat', 'Chat ideas'), 'aj-suave') : '') + /* v13.70: lo que la IA sacó del chat Global */
         (esCuentaDueno() ? ajBtn('dueno-regalar', '🎁 ' + L('Regalar a un jugador', 'Gift a player'), 'aj-suave') : '') +
         ajBtn('dueno-salir', T('salir_dueno'), 'aj-rojo') + '</div>');
@@ -15430,6 +15450,7 @@ function abrirCompensar() {
     if (a === 'tr-ir-tropas') { sonar('click'); cerrarPanel(); abrirPanelTropas(); return; }
     if (a === 'reiniciar-juego') { sonar('click'); cerrarPanel(); recargarYa(); return; } /* v13.63 (dueño: «un botón de reiniciar para no salirme de esta página») */
     if (a === 'pot-def') { usarPotDef(b.getAttribute('data-k')); return; } /* v13.72 */
+    if (a === 'dueno-medidas') { sonar('click'); if (window.TkMedidas) setTimeout(function () { TkMedidas.abrir(); }, 0); return; } /* v14.95 */
     if (a === 'dueno-ideas') { sonar('click'); if (window.TkIdeasChat) setTimeout(function () { TkIdeasChat.abrir(); }, 0); return; } /* v13.70 */
     if (a === 'dueno-jugadores') { sonar('click'); if (window.TkJugadores) setTimeout(function () { TkJugadores.abrir(); }, 0); return; } /* v13.53 */
     if (a === 'dueno-regalar') { sonar('click'); rgElegido = null; rgLista = []; abrirRegalar(); return; }

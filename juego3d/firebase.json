@@ -56,7 +56,8 @@
       }
     ],
     "predeploy": [
-      "node pruebas/revisar.js"
+      "node pruebas/revisar.js",
+      "node pruebas/aligerar.js"
     ],
     "redirects": [
       {
