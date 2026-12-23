@@ -305,16 +305,16 @@
     return B;
   }
   function pctTxt(v) { return (Math.round(v * 10) / 10).toString().replace('.', esIng() ? '.' : ',') + ' %'; }
-  function cab2(o, A, D, yo) {
+  function cab2(o, A, D, yo, nuevo) {
     var gano = !!o.gano, rs = o.resultado, tit = gano ? '🏆 ' + L('Victoria', 'Victory') : '💔 ' + L('Derrota', 'Defeat');
     if (rs === 'empate') tit = '⚖️ ' + L('Empate', 'Draw'); else if (rs === 'retirada') tit = yo === 'A' ? '↩️ ' + L('Retirada', 'Retreat') : '🛡️ ' + L('Resististe: se retiró', 'You held: they retreated');
     if (o.tercero && rs !== 'empate') tit = (gano ? '🏆 ' + L('Ganó el atacante', 'Attacker won') : '🛡️ ' + L('Ganó el defensor', 'Defender won'));
     var f = new Date(o.fecha || Date.now()), nro = o.numero ? String(o.numero).slice(-6).toUpperCase() : null, R = o.rondas || 0;
     function col(B, tit2, tu) {
-      return '<div class="bk2-col"><div class="bk2-ct">' + tit2 + '</div><div class="bk2-nom">' + esc(B.nombre) + (tu && !/\((Tú|You)\)\s*$/.test(B.nombre) ? ' (' + L('Tú', 'You') + ')' : '') + '</div><dl>' +
-        '<dt>⚔️ ' + L('Lucharon', 'Fought') + '</dt><dd>' + num(B.ini) + '</dd><dt>✅ ' + L('Sobrevivieron', 'Survived') + '</dt><dd class="v">' + num(B.vivos) + '</dd>' +
+      return '<div class="bk2-col"><div class="bk2-ct">' + tit2 + (nuevo ? TkInfArm.cara(o, B === A ? 'A' : 'D') : '') + '</div><div class="bk2-nom">' + esc(B.nombre) + (tu && !/\((Tú|You)\)\s*$/.test(B.nombre) ? ' (' + L('Tú', 'You') + ')' : '') + '</div><dl>' +
+        '<dt>⚔️ ' + L('Lucharon', 'Fought') + '</dt><dd>' + num(B.ini) + '</dd><dt>✅ ' + (nuevo ? L('Vivos', 'Alive') : L('Sobrevivieron', 'Survived')) + '</dt><dd class="v">' + num(B.vivos) + '</dd>' +
         '<dt>☠️ ' + L('Muertos', 'Dead') + '</dt><dd>' + num(B.muertos) + '</dd><dt>🩹 ' + L('Heridos', 'Wounded') + '</dt><dd>' + num(B.heridos) + '</dd>' +
-        '<dt>📉 ' + L('% de pérdida', 'Loss %') + '</dt><dd class="r">' + pctTxt(B.pct) + '</dd></dl></div>';
+        '<dt>📉 ' + (nuevo ? L('Pérdida', 'Loss') : L('% de pérdida', 'Loss %')) + '</dt><dd class="r">' + pctTxt(B.pct) + '</dd></dl></div>';
     }
     return '<div class="bk2-cab ' + (gano === (yo !== 'D') || o.tercero ? 'si' : 'no') + '"><b class="bk2-tit">' + tit + '</b><div class="bk2-meta"><span>📅 ' + f.toLocaleString(esIng() ? 'en-US' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</span>' +
       (nro ? '<span>📜 ' + L('Informe Nº ', 'Report No. ') + nro + '</span>' : '') + '<span>⏱️ ' + R + ' ' + (R === 1 ? L('ronda', 'round') : L('rondas', 'rounds')) + '</span>' + (o.lugar ? '<span>📍 ' + o.lugar.x + ',' + o.lugar.y + '</span>' : '') + '</div>' +
@@ -381,9 +381,21 @@
       '<p class="bk-nota">' + L('Número pequeño = base de la tropa; número grande = con los bonos de esa batalla (héroe, investigación y armaduras). Alcance y velocidad no cambian.', 'Small number = troop base; big number = with that battle\'s bonuses (hero, research and armor). Range and speed do not change.') + '</p></div>';
   }
   var nInf = 0;
+  /* v15.01 (dueño, su vídeo): Detalles (con los % de los dos) · Armadura · Héroes · Tropas · Rondas. Lo dibuja js/tk-informe-armadura.js */
+  function completo5(o, A, D, yo, reg, H) {
+    A.heroe = A.heroe || TkInfArm.nombre(o, 'A'); D.heroe = D.heroe || TkInfArm.nombre(o, 'D');
+    var h2 = window.TkHeroes2 && o.heroes2 ? TkHeroes2.htmlInforme(o) : ''; if (h2) o.h2Puesto = 1;
+    var id = 'bkp' + Date.now().toString(36) + (nInf++), P = [L('Detalles', 'Details'), L('Armadura', 'Armor'), L('Héroes', 'Heroes'), L('Tropas', 'Troops'), L('Rondas', 'Rounds')],
+      C = [TkInfArm.mejoras(o) + pestDetalles(o, A, D, yo, H), TkInfArm.armaduras(o, A, D, H), (h2 ? '<div class="bk-card">' + h2 + '</div>' : '<div class="bk-card"><p class="bk-nota" style="opacity:1">' + L('Nadie llevó héroes estrategas a esta batalla.', 'No strategist heroes took part in this battle.') + '</p></div>') + (reg.length ? bonos(o, A, D) : ''), pestTropa(o, A, D), pestLog(o, A, D, yo, reg)];
+    return '<div class="bk bk2 bk5">' + cab2(o, A, D, yo, true) +
+      P.map(function (p, i) { return '<input type="radio" class="bk2-r bk2-r' + i + '" name="' + id + '" id="' + id + i + '"' + (i ? '' : ' checked') + '>'; }).join('') +
+      '<div class="bk2-pest">' + P.map(function (p, i) { return '<label for="' + id + i + '" class="bk2-l' + i + '">' + p + '</label>'; }).join('') + '</div>' +
+      '<div class="bk2-pans">' + C.map(function (c, i) { return '<div class="bk2-p bk2-p' + i + '">' + c + '</div>'; }).join('') + '</div></div>';
+  }
   function completo(o, H) {
     var yo = o.yoSoy === 'D' ? 'D' : 'A', inf = o.informe || null, A = bandoInf(o.atacante, inf && inf.atacante), D = bandoInf(o.defensor, inf && inf.defensor), reg = (o.registro || []).slice();
     if (reg.length && reg[0].r !== 0) reg.unshift({ r: 0, a: A.ini, d: D.ini, m: reg[0].m != null ? 100 : null, ev: [] }); /* informes de antes de la v10.32 */
+    if (window.TkInfArm && TkInfArm.activa() && H && H.pieza) return completo5(o, A, D, yo, reg, H); /* v15.01: con las dos armaduras */
     var id = 'bkp' + Date.now().toString(36) + (nInf++), P = [['det', L('Detalles', 'Details')], ['log', 'Battle Log'], ['her', L('Info del héroe', 'Hero info')], ['tro', L('Info de tropa', 'Troop info')]];
     return '<div class="bk bk2">' + cab2(o, A, D, yo) +
       P.map(function (p, i) { return '<input type="radio" class="bk2-r bk2-r' + i + '" name="' + id + '" id="' + id + i + '"' + (i ? '' : ' checked') + '>'; }).join('') +

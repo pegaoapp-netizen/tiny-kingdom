@@ -153,8 +153,20 @@ async function leerParaBatalla(t, db, a, ahora) {
   else if (obligatorio) { hd = null; fuenteD = 'sin-registro'; }
   return { fA: fA, fD: fD, mhA: mhA, fuenteA: fuenteA, hd: hd, fuenteD: fuenteD };
 }
+/* v15.01 (dueño: «ver la armadura, los % y los héroes en el informe»): foto de lo que llevaba el caballero de cada bando EN ESTA batalla. Solo para enseñarla: no cambia ningún número.
+   b = lo que aporta el caballero · eq = la parte que pone su armadura · p = sus piezas puestas · x = los que le acompañan */
+function fotoInforme(cb, a, ahora) {
+  function una(f, id, x, modo) {
+    const k = id && f && (f.k || {})[id]; if (!k) return null; const e = estadoDe(f), m = C.crear(e).multiplicadoresHeroe(id, modo), sin = C.crear(Object.assign({}, e, { eqItems: [] })).multiplicadoresHeroe(id, modo);
+    return { nom: String(k.nom || '').slice(0, 30), nv: ent(k.nv + 2 * k.est, 0, 100000), b: { a: r1(m.atk), v: r1(m.vida), fa: r1(m.foeAtk), fv: r1(m.foeVida) }, eq: { a: r1(m.atk - sin.atk), v: r1(m.vida - sin.vida) },
+      p: Object.keys(f.p || {}).filter(function (i) { return f.p[i].h === id; }).slice(0, 6).map(function (i) { const p = f.p[i]; return { t: p.t, r: p.r, s: p.s || null, n: ent(p.n, 1, PIEZA_NV_MAX) }; }),
+      x: (x || []).filter(function (y) { return f.k[y]; }).slice(0, 2).map(function (y) { return { nom: String(f.k[y].nom || '').slice(0, 30), nv: ent(f.k[y].nv + 2 * f.k[y].est, 0, 100000) }; }) };
+  }
+  if (!cb) return null; const m = cb.fA && (cb.fA.marchas || {})[a.id], cd = cb.fD && (cb.fD.def || {}).cd;
+  return { A: m ? una(cb.fA, m.l, m.x) : null, D: cd && !fueraAlDefender(cb.fD, ahora)[cd] ? una(cb.fD, cd, [], 'def') : null };
+}
 /* después de la batalla: la marcha se queda apuntada hasta que vuelven (no pueden salir en otra), pero ya pueden defender */
 function despuesDeBatalla(t, db, cb, a, ahora) { if (cb && cb.fA && cb.fA._nueva === a.id) { t.update(db.collection(COL).doc(String(a.atacante)), { ['marchas.' + a.id]: Object.assign({ peleo: ahora }, cb.fA.marchas[a.id]) }); return; } /* v14.68 */
   if (cb && cb.fA && (cb.fA.marchas || {})[a.id]) t.update(db.collection(COL).doc(String(a.atacante)), { ['marchas.' + a.id + '.peleo']: ahora }); }
 
-module.exports = { accion: accion, leerParaBatalla: leerParaBatalla, despuesDeBatalla: despuesDeBatalla, fusionar: fusionar, estadoDe: estadoDe, bonosMarcha: bonosMarcha, bonosDefensa: bonosDefensa, Fallo: Fallo, COL: COL };
+module.exports = { accion: accion, leerParaBatalla: leerParaBatalla, despuesDeBatalla: despuesDeBatalla, fotoInforme: fotoInforme, fusionar: fusionar, estadoDe: estadoDe, bonosMarcha: bonosMarcha, bonosDefensa: bonosDefensa, Fallo: Fallo, COL: COL };

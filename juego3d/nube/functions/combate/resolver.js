@@ -205,6 +205,7 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     { const eAt = ((daa.exists ? daa.data() : {}).espia || {}).emb; aJ = Object.assign({}, aJ, { embA: Array.isArray(eAt) ? [eAt[4] == null ? null : eAt[4], eAt[3] == null ? null : eAt[3]] : null }); } /* v14.36 */
     const r = decidir(aJ, aldeaJ, dfm.exists ? dfm.data() : null, ddfJ, ahora, h2);
     if (cortes.A.length || cortes.D.length) r.res.segTope = { A: cortes.A.slice(0, 8), D: cortes.D.slice(0, 8), aplicado: segAplica };
+    try { const fo = CAB.fotoInforme(cb, a, ahora); if (fo && r.res.informe) r.res.informe.cab = fo; } catch (e) {} /* v15.01: las armaduras para el informe; si falla, la batalla sigue igual */
     if (cb) r.res.cabJuez = { A: cb.fuenteA, D: cb.fuenteD };
     r.res.resueltoEn = ahora;
     if (h2 && (h2.hA.length || h2.hD.length)) { const expH = H2.despuesDeBatalla(t, h2, a, r.res, ahora, valorEj); r.res.heroes2 = H2.informe(h2, expH); }

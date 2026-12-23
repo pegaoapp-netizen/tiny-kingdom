@@ -71,6 +71,13 @@ function base() { return BaseFalsa({ config: {}, ataques: {}, aldeas: { B: { def
     var db = base(); db.datos.ataques = { d1aaaa: ataque({ atacante: 'N' }) }; await CAB.accion(db, 'B', Object.assign({ accion: 'sync' }, salon()), AHORA);
     await Juez.resolverEnTransaccion(db, 'd1aaaa', AHORA + 70000, null); var r = db.datos.ataques.d1aaaa;
     assert.strictEqual(r.cabJuez.D, 'servidor'); assert.ok(r.bonD && r.bonD.a < 5000, 'antes publicaba +50.000 %: ' + (r.bonD && r.bonD.a)); });
+  await prueba('v15.01: el informe guarda la armadura, los % y los acompañantes de los dos caballeros; sin caballero sale null y sin registro no cambia nada', async function () {
+    var db = base(); db.datos.ataques = { i1aaaa: ataque({ marcha: { l: 'cb_titan', x: ['cb_x1'], v: 0 } }), i2aaaa: ataque({ atacante: 'N' }) }; var s = salon(); s.k[1].nom = 'Sir Bruno'; s.p[2].h = 'cb_x1';
+    await CAB.accion(db, 'A', Object.assign({ accion: 'sync' }, salon()), AHORA); await CAB.accion(db, 'B', Object.assign({ accion: 'sync' }, s), AHORA);
+    await Juez.resolverEnTransaccion(db, 'i1aaaa', AHORA + 70000, null); var c = db.datos.ataques.i1aaaa.informe.cab;
+    assert.strictEqual(c.A.nv, 505); assert.deepStrictEqual(c.A.p.map(function (p) { return p.t + p.n; }).sort(), ['arma12', 'casco5']); assert.strictEqual(c.A.x.length, 1); assert.ok(c.A.eq.a > 0 && c.A.eq.a < c.A.b.a);
+    assert.strictEqual(c.D.nom, 'Sir Bruno'); assert.deepStrictEqual(c.D.p, [{ t: 'botas', r: 'raro', s: null, n: 3 }]); assert.ok(JSON.stringify(c).length < 1500, 'pesa poco');
+    await Juez.resolverEnTransaccion(db, 'i2aaaa', AHORA + 70000, null); var r2 = db.datos.ataques.i2aaaa; assert.ok(r2.resuelto); assert.strictEqual(r2.informe.cab.A, null); });
   await prueba('defensa: de camino el caballero falta; en cuanto pelea vuelve a contar (también si la marcha se aceleró)', async function () {
     var db = base(); db.datos.ataques = { v1aaaa: ataque({ atacante: 'B', defensor: 'C', defensorNombre: 'Ceci', llega: AHORA + 600000 }), e1aaaa: ataque({ atacante: 'N', llega: AHORA + 30000 }), e2aaaa: ataque({ atacante: 'N', llega: AHORA + 100000 }) };
     db.datos.aldeas.C = { defensa: 10, espia: { tropas: { miliciano: 10 } } }; await CAB.accion(db, 'B', Object.assign({ accion: 'sync' }, salon()), AHORA);
