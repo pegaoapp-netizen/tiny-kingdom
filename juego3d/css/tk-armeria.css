@@ -13,3 +13,15 @@ html body #panel#panel#panel#panel .arm-juegos button:disabled { opacity: .5; }
 html body #panel#panel#panel#panel .arm-juegos img { width: 60px !important; height: 60px !important; object-fit: contain; }
 html body #panel#panel#panel#panel .arm-juegos b, html body #panel#panel#panel#panel .arm-juegos small { color: #fff3d6 !important; -webkit-text-fill-color: #fff3d6 !important; font: 700 11.5px/1.2 system-ui, sans-serif; text-align: center; overflow-wrap: anywhere; }
 html body #panel#panel#panel#panel .arm-juegos small { font-weight: 600; color: #e8cf98 !important; -webkit-text-fill-color: #e8cf98 !important; }
+/* v14.99: datos del caballero sin palabras (espada = ataque, escudo = defensa); columna más estrecha para que se vea mejor la capa */
+html body #panel .cabv-ficha .cbf-izq.dib { gap: 4px; width: auto; align-items: flex-start; }
+html body #panel .cabv-ficha .cbf-izq.dib .cbf-st { min-height: 28px; grid-template-columns: 26px auto; padding: 2px 9px 2px 4px; }
+html body #panel .cabv-ficha .cbf-izq.dib .cbf-poder { min-height: 34px; }
+html body #panel .cabv-ficha:has(.cabv-capas.arm) .cbf-izq.dib .cbf-amu { margin-top: 5px; }
+html body:not(.cbf-ver) #panel .cabv-ficha:has(.cabv-capas.arm) .cbf-izq.dib .cbf-amu { margin-top: 12px; }
+html body #panel .cabv-ficha .cbf-izq.dib .cbf-st i { grid-row: auto; }
+html body #panel .cabv-ficha .cbf-izq.dib .cbf-st b { font-size: 15px; }
+html body #panel .cabv-ficha .cbf-izq.dib .cbf-pc { align-items: center; gap: 5px; min-height: 18px; }
+html body #panel .cabv-ficha .cbf-izq.dib .cbf-pc i { width: 20px; text-align: center; }
+html body #panel .cabv-ficha .cbf-izq.dib i img { display: block; width: 24px; height: 24px; object-fit: contain; }
+html body #panel .cabv-ficha .cbf-izq.dib .cbf-pc i img { width: 18px; height: 18px; margin: 0 auto; }

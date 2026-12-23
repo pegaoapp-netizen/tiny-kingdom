@@ -9930,15 +9930,18 @@
      la pieza sobre el caballero (js/tk-caballero-ficha.js). Solo con los interruptores «cabManiqui» y «cabCapas» (servidor de pruebas). */
   function fichaCabOn() { return !!(window.TK_SRV && TK_SRV.activo('cabManiqui') && TK_SRV.activo('cabCapas')) && !bloqueo('equipoHeroe'); }
   function htmlFichaCab(id, c, sC, l) {
-    var b = bonosEquipo(id), st = function (ico, v, t) { return '<div class="cbf-st"><i>' + ico + '</i><b>' + v + '</b><small>' + t + '</small></div>'; };
-    var pc = function (ico, v, t) { return '<div class="cbf-pc"><i>' + ico + '</i><b>' + v + '</b><small>' + t + '</small></div>'; };
+    var b = bonosEquipo(id), dib = armeriaOn(); /* v14.99 (dueño: «quitar las letras»): con la Armería, solo el dibujo y el número; la palabra queda para el lector de pantalla */
+    var ic = function (ico) { var a = dib && { '⚔': 'ui/q_arma.webp', '🛡': 'armeria/i_escudo_raro.webp?v=1498' }[ico]; return '<i aria-hidden="true">' + (a ? '<img src="iconos/' + a + '" alt="" draggable="false">' : ico) + '</i>'; };
+    var fila = function (cl, ico, v, t) { return '<div class="' + cl + '"' + (dib ? ' role="group" aria-label="' + t + '"' : '') + '>' + ic(ico) + '<b>' + v + '</b>' + (dib ? '' : '<small>' + t + '</small>') + '</div>'; };
+    var st = function (ico, v, t) { return fila('cbf-st', ico, v, t); };
+    var pc = function (ico, v, t) { return fila('cbf-pc', ico, v, t); };
     var bon = (b.danoP ? pc('⚔', '+' + Math.round(b.danoP * 100) + '%', L('Ataque', 'Attack')) : '') + (b.def ? pc('🛡', '+' + Math.round(b.def * 100) + '%', L('Defensa', 'Defense')) : '') +
       (b.vel ? pc('🏃', '+' + Math.round(b.vel * 100) + '%', L('Velocidad', 'Speed')) : '') + (b.recarga ? pc('⏱', '-' + Math.round(b.recarga * 100) + '%', L('Recarga', 'Cooldown')) : '') +
       (b.dano ? pc('⚔', '+' + formatoNumero(Math.round(b.dano)), L('Ataque', 'Attack')) : '') + (b.vida ? pc('❤', '+' + formatoNumero(Math.round(b.vida)), L('Salud', 'Health')) : '');
-    return '<div class="cabv-escena cabv-ficha" id="cabv-escena"><div class="cbf-izq"><span class="cbf-foto salon-foto">' + fotoCab(c) + '</span>' +
-      st('⭐', txtNivelCab(c), L('Nivel', 'Level')) + '<div class="cbf-st cbf-poder" role="button"><i>💪</i><b>' + formatoNumero(poderCab(id)) + ' <u class="cbf-flecha">▾</u></b><small>' + L('Poder · toca para ver más', 'Power · tap for more') + '</small></div>' + st('⚔', formatoNumero(sC.dano), L('Ataque', 'Attack')) + st('❤', formatoNumero(sC.vida), L('Salud', 'Health')) +
+    return '<div class="cabv-escena cabv-ficha" id="cabv-escena"><div class="cbf-izq' + (dib ? ' dib' : '') + '"><span class="cbf-foto salon-foto">' + fotoCab(c) + '</span>' +
+      st('⭐', txtNivelCab(c), L('Nivel', 'Level')) + '<div class="cbf-st cbf-poder" role="button"' + (dib ? ' aria-label="' + L('Poder: toca para ver más', 'Power: tap for more') + '"' : '') + '><i>💪</i><b>' + formatoNumero(poderCab(id)) + ' <u class="cbf-flecha">▾</u></b>' + (dib ? '' : '<small>' + L('Poder · toca para ver más', 'Power · tap for more') + '</small>') + '</div>' + st('⚔', formatoNumero(sC.dano), L('Ataque', 'Attack')) + st('❤', formatoNumero(sC.vida), L('Salud', 'Health')) +
       (sC.defensa ? st('🛡', '+' + Math.round(sC.defensa * 100) + '%', L('Defensa', 'Defense')) : '') +
-      '<div class="cbf-bonos"><span>' + L('Del equipo', 'From gear') + ' · ' + piezasDe(id).length + '/6</span>' + (bon || '<small class="cbf-nada">' + L('Sin piezas puestas', 'No pieces worn') + '</small>') + '</div>' +
+      '<div class="cbf-bonos"><span>' + (dib ? L('Equipo', 'Gear') + ' ' : L('Del equipo', 'From gear') + ' · ') + piezasDe(id).length + '/6</span>' + (bon || '<small class="cbf-nada">' + L('Sin piezas puestas', 'No pieces worn') + '</small>') + '</div>' +
       '<div class="cbf-amu">' + huecoCabHTML(id, 'amuleto') + '</div></div>' +
       '<div class="visor-cab cabv-visor" id="visor-cab"><div class="cabv-tapa"></div><small>' + L('Toca dos veces una pieza del caballero para quitarla', 'Double-tap a piece on the knight to remove it') + '</small></div></div>';
   }
