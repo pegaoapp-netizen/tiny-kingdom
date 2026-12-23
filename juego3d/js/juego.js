@@ -7931,7 +7931,9 @@
     if (abrirPanel.volviendo) { panelVolver = null; abrirPanel.volviendo = false; }
     else if (prevP && cual && prevP.tipo !== cual.tipo && VOLVIBLES.indexOf(prevP.tipo) >= 0) panelVolver = { p: prevP, tab: alTab, sub: alSubMi, pag: alPag };
     else if (!prevP || (cual && prevP.tipo !== cual.tipo)) panelVolver = null;
-    $('panel').classList.remove('cafe', 'desde-abajo', 'co-panel'); var gmV = document.querySelector('#panel .cafe-mas'); if (gmV) gmV.remove(); var icV = document.querySelector('#panel .ve-icono'); if (icV) icV.remove();
+    /* v15.00 (dueño, su vídeo: «cuando pones o quitas una pieza te manda a un edificio»): si es la MISMA ventana que se refresca, no se repite la subida desde abajo */
+    if (!(prevP && cual && prevP.tipo === cual.tipo && prevP.id === cual.id)) $('panel').classList.remove('desde-abajo');
+    $('panel').classList.remove('cafe', 'co-panel'); var gmV = document.querySelector('#panel .cafe-mas'); if (gmV) gmV.remove(); var icV = document.querySelector('#panel .ve-icono'); if (icV) icV.remove();
     if (menuEdif.el) cerrarMenuEdif();
     $('panel-titulo').innerHTML = '<span class="pt-txt"></span>'; $('panel-titulo').firstChild.textContent = titulo; /* v11.22 (dueño: el nombre largo tapaba las gemas): el título va en su span y se corta con «…» dentro de la cinta */
     $('panel-cuerpo').innerHTML = html;
@@ -7953,9 +7955,12 @@
   // v6.72: si tocas o deslizas el dedo sobre el mapa (fuera de la ventana), la ventana abierta se cierra sola
   (function () {
     var fuera = null;
+    function subiendo() { var p = $('panel'); return !p.classList.contains('oculto') && !!p.getAnimations && p.getAnimations().some(function (a) { return a.animationName === 'tkHojaSube' && a.playState !== 'finished'; }); }
     function esMapa(t) { return t && t.tagName === 'CANVAS' && !!(t.closest('#juego') || t.closest('#mundo-mapa')); }
     document.addEventListener('pointerdown', function (ev) {
       var abierta = (panelActual && !$('panel').classList.contains('oculto')) || ($('menu-grande') && !$('menu-grande').classList.contains('oculto'));
+      /* v15.00: mientras la ventana está subiendo todavía no tapa el mapa; ese toque no es para la ciudad: ni la cierra ni abre un edificio */
+      if (abierta && esMapa(ev.target) && subiendo()) { fuera = null; ev.stopPropagation(); return; }
       fuera = abierta && esMapa(ev.target) ? { x: ev.clientX, y: ev.clientY } : null;
     }, true);
     function cerrarTodo() { if (panelActual) cerrarPanel(); if (typeof cerrarMenuGrande === 'function') cerrarMenuGrande(); }

@@ -51,7 +51,7 @@ html body #panel#panel#panel#panel .cb-tipos button { flex: 0 0 auto; min-height
   background: linear-gradient(#fdf6e6, #e8d3a6) !important; color: #5a3416 !important; -webkit-text-fill-color: #5a3416 !important; }
 html body #panel#panel#panel#panel .cb-tipos button.activo { background: linear-gradient(#fff3b8, #dca22a) !important; box-shadow: 0 0 0 2px #ffd34d !important; }
 html body #panel#panel#panel#panel .cb-tipos button img.ico-obj { width: 24px !important; height: 24px !important; }
-html body #panel#panel#panel#panel .cb-info { min-height: 34px; margin-bottom: 6px; padding: 4px 8px; border-radius: 8px; background: rgba(255,243,214,.1); font-size: 12.5px; line-height: 1.3; color: #fff3d6 !important; -webkit-text-fill-color: #fff3d6 !important; }
+html body #panel#panel#panel#panel .cb-info { min-height: 58px; box-sizing: border-box; margin-bottom: 6px; padding: 4px 8px; border-radius: 8px; background: rgba(255,243,214,.1); font-size: 12.5px; line-height: 1.3; color: #fff3d6 !important; -webkit-text-fill-color: #fff3d6 !important; }
 html body #panel#panel#panel#panel .cb-info .eq-sube { color: #7ae06a !important; -webkit-text-fill-color: #7ae06a !important; }
 html body #panel#panel#panel#panel .cb-info .eq-baja { color: #ff8a7a !important; -webkit-text-fill-color: #ff8a7a !important; }
 html body #panel#panel#panel#panel .cb-fila { display: flex; gap: 7px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: thin; touch-action: pan-x; }
