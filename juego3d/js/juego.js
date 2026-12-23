@@ -9852,10 +9852,13 @@
     return h + '</div></div>';
   }
   /* v14.96: fila de armaduras completas. Al tocar una, el caballero se pone las mejores piezas LIBRES que tengas de ella (también su amuleto) */
-  function piezasJuegoCab(id, s) { var l = []; TIPOS_EQ.forEach(function (t) { var m = piezas().filter(function (p) { return p.s === s && p.t === t && (!p.h || p.h === id) && puedeLlevar(id, p) && nivelHeroe(id) >= nivelPide(p); }).sort(function (a, b) { return puntosPieza(b) - puntosPieza(a) || (b.h === id ? 1 : 0) - (a.h === id ? 1 : 0); })[0]; if (m) l.push(m); }); return l; }
+  function piezasJuegoCab(id, s) { var l = []; TIPOS_EQ.forEach(function (t) { var m = piezas().filter(function (p) { return TkArmeria.clave(p) === s && (!p.s || p.s === s) && p.t === t && (!p.h || p.h === id) && puedeLlevar(id, p) && nivelHeroe(id) >= nivelPide(p); }).sort(function (a, b) { return puntosPieza(b) - puntosPieza(a) || (b.h === id ? 1 : 0) - (a.h === id ? 1 : 0); })[0]; if (m) l.push(m); }); return l; }
   function htmlJuegosArm(id) {
     if (!armeriaOn() || bloqueo('equipoHeroe')) return '';
-    return '<div class="arm-juegos">' + TkArmeria.juegos.map(function (s) { var l = piezasJuegoCab(id, s), pu = l.filter(function (p) { return p.h === id; }).length, st = setTemp(s), n = st ? L(st.es, st.en).replace(/^Set | Set$/, '') : L(ARMADURA_HEROE[s].es, ARMADURA_HEROE[s].en);
+    var CAL = { mitico: ['Mítica', 'Mythic'], legendario: ['Solar', 'Solar'], raro: ['De plata', 'Silver'], comun: ['De hierro', 'Iron'] };
+    return '<div class="arm-juegos">' + TkArmeria.juegos.map(function (s) { var l = piezasJuegoCab(id, s), pu = l.filter(function (p) { return p.h === id; }).length, st = setTemp(s);
+      if (!l.length && (s === 'noel' || s === 'nieve' || CAL[s])) return ''; /* las especiales no se enseñan hasta que tengas alguna pieza */
+      var n = CAL[s] ? L(CAL[s][0], CAL[s][1]) : st ? L(st.es, st.en).replace(/^(Set|Juego del|Juego de la|King Noel) /, function (x) { return x === 'King Noel ' ? x : ''; }).replace(/ Set$/, '') : L(ARMADURA_HEROE[s].es, ARMADURA_HEROE[s].en);
       return '<button data-accion="cab-juego" data-id="' + id + '" data-s="' + s + '" class="' + (pu === 6 ? 'todo' : '') + '"' + (l.length ? '' : ' disabled') + '><img src="' + TkArmeria.cara(s) + '" alt="" draggable="false"><b>' + escaparHTML(n.charAt(0).toUpperCase() + n.slice(1)) + '</b><small>' + (l.length ? L('Tienes ', 'You have ') + l.length + '/6' : L('No la tienes', 'Not owned')) + '</small></button>'; }).join('') + '</div>';
   }
   function ponerJuegoCab(id, s) {
@@ -10290,7 +10293,7 @@
   };
   // v6.89: armaduras y armas con su dibujo (el emoji queda para las listas desplegables)
   Object.keys(EQ).forEach(function (t) { EQ[t].emoji = EQ[t].icono; EQ[t].icono = '<img class="ico-obj" src="iconos/ui/q_' + t + '.webp" alt="' + EQ[t].emoji + '" draggable="false">'; });
-  if (armeriaOn()) { EQ.guantes.emoji = '🛡️'; EQ.guantes.icono = '<img class="ico-obj" src="iconos/ui/q_escudo_raro.webp" alt="🛡️" draggable="false">'; } /* v14.96: la ranura de guantes es el escudo */
+  if (armeriaOn()) { EQ.guantes.emoji = '🛡️'; EQ.guantes.icono = '<img class="ico-obj" src="iconos/armeria/i_escudo_raro.webp?v=1498" alt="🛡️" draggable="false">'; } /* v14.96: la ranura de guantes es el escudo */
   // v6.90: las armaduras de cada héroe (las de torneo) con su propio dibujo: iconos/ui/q_<pieza>_<héroe>.webp
   var EQ_SET_IMG = { sol: { arma: 1, casco: 1, pechera: 1, guantes: 1, botas: 1, amuleto: 1 }, luna: { arma: 1, casco: 1, pechera: 1, guantes: 1, botas: 1, amuleto: 1 } };
   function icoPieza(p) { if (!p) return ''; var ar = armeriaOn() ? TkArmeria.icono(p) : ''; if (ar) return ar; /* v14.96 */ var st = setTemp(p.s); if (st) return '<img class="ico-obj" src="iconos/ui/q_' + p.t + '_' + st.id + '.webp' + (st.id === 'dragon' ? '?v=791' : '') + '" alt="' + st.emo + '" draggable="false">'; if (p.s && EQ_SET_IMG[p.s] && EQ_SET_IMG[p.s][p.t]) return '<img class="ico-obj" src="iconos/ui/q_' + p.t + '_' + p.s + '.webp" alt="' + EQ[p.t].emoji + '" draggable="false">'; return EQ[p.t] ? EQ[p.t].icono : '🧰'; }
