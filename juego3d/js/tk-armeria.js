@@ -3,6 +3,7 @@
  * - La ranura «guantes» se queda igual por dentro (mismas piezas, nivel, calidad y poder): solo cambia su nombre y su dibujo a escudo.
  * - Dibujos en iconos/armeria/ (560×999, todos con el mismo lienzo): pechera_S, botas_S, escudo_S, cabeza_B (sin casco), casco_S_B, arma_S_B y
  *   puno_S_B (la mano por delante del mango). S = juego de la pieza, B = juego de la pechera que lleva («m» = sin pechera).
+ * - capa_S (685×999, más ancha por la izquierda): la capa de tela que trae cada pechera. Se coloca en css/tk-armeria.css para que cuadre con las demás.
  * - Las piezas sin juego (hierro, plata, solar y mítica) se dibujan por su calidad. Las de un juego que aún no tiene dibujo, también.
  * - Para añadir una armadura nueva: pon sus dibujos y añádela a DIBUJO con el cuerpo al que se parece (luna, sol o dragon). */
 (function () {
@@ -17,6 +18,7 @@
     var por = {}; piezas.forEach(function (p) { por[p.t] = p; });
     var pe = por.pechera ? clave(por.pechera) : 'm', gb = DIBUJO[pe] || 'm', l = [];
     function pon(t, f) { l.push({ t: t, f: R + f + V }); }
+    if (por.pechera) pon('pechera', 'capa_' + pe); /* la capa va detrás de todo y sale con su pechera: no es otra pieza ni da poder */
     if (por.botas) pon('botas', 'botas_' + clave(por.botas)); else pon('maniqui', 'botas_m');
     pon(por.pechera ? 'pechera' : 'maniqui', 'pechera_' + pe);
     if (por.casco) pon('casco', 'casco_' + clave(por.casco) + '_' + gb); else pon('maniqui', 'cabeza_' + gb);
