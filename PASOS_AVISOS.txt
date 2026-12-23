@@ -1,0 +1,16 @@
+AVISOS AL TELÉFONO (v14.95)
+==========================
+Obra terminada y Tropas listas: no necesitan nada más. Salen en la próxima versión de las apps (Android y iPhone).
+
+TE ATACAN, en Android (una sola vez):
+  1. Abre https://console.firebase.google.com/project/tiny-kingdom-pegao/settings/general
+  2. «Añadir app» > Android. Nombre del paquete: com.pegao.tinykingdom
+  3. Descarga google-services.json y dáselo a Claude (va en app/google-services.json).
+  4. Se compila una versión nueva de Android. Sin ese archivo, la app funciona igual y no enseña ese interruptor.
+
+TE ATACAN, en iPhone: pendiente. Necesita una clave APNs de Apple, el permiso «Push Notifications» en la app y el módulo de Firebase para iPhone.
+
+En las fichas de privacidad de Google Play y Apple hay que declarar: identificador del dispositivo (avisos de ataque), registros de fallos e interacción con la app.
+
+Interruptores por servidor (panel del dueño > Ajustes > Servidor > Funciones): ayuda-alianza, medidas, avisos.
+En el servidor de pruebas ya están encendidos. En Génesis se encienden escribiendo ese nombre y tocando +.

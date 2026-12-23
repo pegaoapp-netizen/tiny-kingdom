@@ -97,12 +97,15 @@ workflows:
           cd app
           npm install --no-audit --no-fund
           # v9.71: + traductor del chat en el teléfono (ML Kit), en la misma línea para que npm no quite el otro. Solo Android: en iPhone no funciona con Swift Package Manager
-          npm install --no-save @capacitor/android@^7.6.9 @capacitor-mlkit/translation@7.5.0
+          # v14.95: aviso «Te atacan» (Firebase). Solo si está app/google-services.json: sin ese archivo, el módulo cerraría la app al registrarse
+          PUSH=""; if [ -f google-services.json ]; then PUSH="@capacitor/push-notifications@^7.0.0"; fi
+          npm install --no-save @capacitor/android@^7.6.9 @capacitor-mlkit/translation@7.5.0 $PUSH
       - name: Crear el proyecto Android y copiar el juego
         script: |
           cd app
           node scripts/copiar-web.js
           if [ ! -d android ]; then npx cap add android; fi
+          if [ -f google-services.json ]; then cp google-services.json android/app/google-services.json; fi
           npx cap sync android
           # Google Play (protección automática) exige minSdk 24 o más; Capacitor trae 23
           sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle

@@ -17,6 +17,7 @@ admin.initializeApp();
 
 const Guardian = require('./seguridad/guardian.js');
 const Invitar = require('./seguridad/invitar.js'); /* v14.15 */
+const Ayuda = require('./social/ayuda.js'), Medidas = require('./social/medidas.js'), Avisos = require('./social/avisos.js'); /* v14.95 */
 /* servidores independientes (dic 2026): cada llamada trae «_srv» y se usa la base de datos de ese servidor (servidores/servidores.js) */
 const Servidores = require('./servidores/servidores.js');
 async function dbPara(req) {
@@ -226,6 +227,9 @@ exports.guardarPartida = onCall({ region: 'us-central1', memory: '256MiB', concu
     if (d.accion === 'regalo') return await Guardian.regalo(db, req.auth.uid, d, Date.now());
     if (d.accion === 'compensacion') return await Guardian.compensacion(db, req.auth.uid, d, Date.now());
     if (d.accion === 'invitar') return await Invitar.accion(db, req.auth.uid, correo, d, Date.now()); /* v14.15: premios por invitar amigos */
+    if (d.accion === 'ayuda') return await Ayuda.accion(db, req.auth.uid, correo, d, Date.now()); /* v14.95: ayuda de alianza en obras */
+    if (d.accion === 'medir') return await Medidas.accion(db, req.auth.uid, correo, d, Date.now()); /* v14.95: panel del dueño «Jugadores y fallos» */
+    if (d.accion === 'aviso') return await Avisos.accion(db, req.auth.uid, d, Date.now(), function (m) { return admin.messaging().send(m); }); /* v14.95: «te atacan» al teléfono */
     if (d.accion === 'donar') return await Guardian.donar(db, req.auth.uid, correo, d, Date.now()); /* fase 4: donaciones a la alianza */
     return await Guardian.guardar(db, req.auth.uid, correo, d, Date.now(), { sinAppCheck: !req.app });
   } catch (e) { if (e instanceof Guardian.Fallo) throw new HttpsError(e.codigo, e.message); console.error('guardarPartida', e); throw new HttpsError('internal', 'No se pudo guardar: inténtalo otra vez.'); }
