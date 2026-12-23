@@ -44,7 +44,7 @@
     'Wait until the wave ends.': 'Warte, bis die Welle vorbei ist.', 'Choose at least one troop.': 'Wähle mindestens eine Truppe.', 'Your troops are coming home.': 'Deine Truppen kehren heim.',
     'No reinforcements yet.': 'Noch keine Verstärkung.', 'Enter': 'Betreten', '🏰 Welcome to your city!': '🏰 Willkommen in deiner Stadt!', '🛡️ Armor': '🛡️ Rüstung', 'Max': 'Max',
     'Finish now': 'Jetzt fertigstellen', '💎 Done!': '💎 Fertig!', 'Raise a star to continue': 'Erhöhe einen Stern, um weiterzumachen', 'Weapon': 'Waffe', 'Helmet': 'Helm', 'Chestplate': 'Brustpanzer',
-    'Gloves': 'Handschuhe', 'Boots': 'Stiefel', 'Amulet': 'Amulett', 'of iron': 'aus Eisen', 'of silver': 'aus Silber', 'of the sun': 'der Sonne', 'mythic': 'mythisch',
+    'Gloves': 'Handschuhe', 'Shield': 'Schild', 'Boots': 'Stiefel', 'Amulet': 'Amulett', 'of iron': 'aus Eisen', 'of silver': 'aus Silber', 'of the sun': 'der Sonne', 'mythic': 'mythisch',
     '⚡ Quick equip': '⚡ Schnell ausrüsten', 'Unequip all': 'Alles ablegen', 'Empty': 'Leer', 'Equip': 'Ausrüsten', 'Melt': 'Einschmelzen', 'Cooldown': 'Abklingzeit',
     'No free pieces to equip.': 'Keine freien Teile zum Ausrüsten.', '⚡ Gear equipped': '⚡ Ausrüstung angelegt',
     /* --- chat --- */

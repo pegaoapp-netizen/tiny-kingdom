@@ -9811,7 +9811,9 @@
      La pechera manda el cuerpo; un hueco vacío o de un juego sin capas usa la capa del juego de la pechera. Detrás del interruptor «cabCapas». */
   /* cada letra es una «familia» dibujada en la misma postura: solo se mezclan piezas de la misma familia (las demás usan la capa de la pechera) */
   var CAB_CAPAS = { dragon: 'A', sol: 'B', ancla: 'B', luna: 'B' }, ORDEN_CAPAS = ['pechera', 'botas', 'guantes', 'casco', 'arma'];
+  function armeriaOn() { return !!(window.TkArmeria && TkArmeria.activa()); } /* v14.96 */
   function capasCab(id) {
+    if (armeriaOn()) return TkArmeria.capas(piezasDe(id)); /* v14.96: Armería (js/tk-armeria.js) */
     if (!(window.TK_SRV && TK_SRV.activo('cabCapas'))) return null;
     var por = {}, n = {}; piezasDe(id).forEach(function (p) { por[p.t] = p; if (CAB_CAPAS[p.s]) n[p.s] = (n[p.s] || 0) + 1; });
     var base = por.pechera && CAB_CAPAS[por.pechera.s] ? por.pechera.s : Object.keys(n).sort(function (a, b) { return n[b] - n[a]; })[0];
@@ -9842,6 +9844,17 @@
         '<span class="cb-txt">' + escaparHTML(nombrePieza(p)) + ' · ' + T('nivel_corto') + ' ' + p.n + (act ? ' — ' + L('vs la puesta: ', 'vs worn: ') + txtDif(combatePieza(p, id), combatePieza(act, id)) : ' — ' + L('hueco vacío', 'empty slot')) + '</span></button>'; });
     return h + '</div></div>';
   }
+  /* v14.96: fila de armaduras completas. Al tocar una, el caballero se pone las mejores piezas LIBRES que tengas de ella (también su amuleto) */
+  function piezasJuegoCab(id, s) { var l = []; TIPOS_EQ.forEach(function (t) { var m = piezas().filter(function (p) { return p.s === s && p.t === t && (!p.h || p.h === id) && puedeLlevar(id, p) && nivelHeroe(id) >= nivelPide(p); }).sort(function (a, b) { return puntosPieza(b) - puntosPieza(a) || (b.h === id ? 1 : 0) - (a.h === id ? 1 : 0); })[0]; if (m) l.push(m); }); return l; }
+  function htmlJuegosArm(id) {
+    if (!armeriaOn() || bloqueo('equipoHeroe')) return '';
+    return '<div class="arm-juegos">' + TkArmeria.juegos.map(function (s) { var l = piezasJuegoCab(id, s), pu = l.filter(function (p) { return p.h === id; }).length, st = setTemp(s), n = st ? L(st.es, st.en).replace(/^Set | Set$/, '') : L(ARMADURA_HEROE[s].es, ARMADURA_HEROE[s].en);
+      return '<button data-accion="cab-juego" data-id="' + id + '" data-s="' + s + '" class="' + (pu === 6 ? 'todo' : '') + '"' + (l.length ? '' : ' disabled') + '><img src="' + TkArmeria.cara(s) + '" alt="" draggable="false"><b>' + escaparHTML(n.charAt(0).toUpperCase() + n.slice(1)) + '</b><small>' + (l.length ? L('Tienes ', 'You have ') + l.length + '/6' : L('No la tienes', 'Not owned')) + '</small></button>'; }).join('') + '</div>';
+  }
+  function ponerJuegoCab(id, s) {
+    var l = piezasJuegoCab(id, s).filter(function (p) { return p.h !== id; }); if (!l.length) { consejoTemporal(L('Ya lleva todo lo que tienes de esta armadura.', 'Already wearing everything you have from this armor.')); return; }
+    marcarEqAntes(id); l.forEach(function (p) { equiparPieza(id, p.i); }); ponerEquipo(); guardar(true); abrirEquipoCab(id);
+  }
   var tapHueco = {};
   function quitarHuecoCab(id, t) { var p = piezasDe(id).filter(function (x) { return x.t === t; })[0]; if (!p) return abrirHueco(id, t);
     marcarEqAntes(id); p.h = null; sonar('click'); ponerEquipo(); guardar(true); abrirEquipoCab(id); consejoTemporal('🛡️ ' + nombrePieza(p) + ' — ' + L('quitada', 'removed')); }
@@ -9853,7 +9866,7 @@
     var mejor = '', m = 0; Object.keys(n).forEach(function (k) { if (n[k] > m) { m = n[k]; mejor = k; } }); return m >= 3 ? { s: mejor, n: m } : null; }
   function visorCab(id) { var c = cab(id), cont = $('visor-cab'); if (!c || !cont) return;
     var cc = capasCab(id); if (cc) { var vc = cont.querySelector('.cabv-dibujo'); if (!vc) { vc = document.createElement('div'); cont.insertBefore(vc, cont.firstChild); }
-      vc.className = 'cabv-dibujo cabv-capas'; vc.innerHTML = cc.map(function (x) { return '<img src="iconos/ui/' + (x.t === 'maniqui' ? 'cc_maniqui_' + x.z + '.webp?v=2' : 'cc_' + x.s + '_' + x.t + '.webp') + '" data-t="' + x.t + '" alt="" draggable="false">'; }).join(''); cont.classList.add('con-dibujo'); return; } /* v14.86 */
+      vc.className = 'cabv-dibujo cabv-capas' + (armeriaOn() ? ' arm' : ''); vc.innerHTML = cc.map(function (x) { return '<img src="' + (x.f ? x.f : 'iconos/ui/' + (x.t === 'maniqui' ? 'cc_maniqui_' + x.z + '.webp?v=2' : 'cc_' + x.s + '_' + x.t + '.webp')) + '" data-t="' + x.t + '" alt="" draggable="false">'; }).join(''); cont.classList.add('con-dibujo'); return; } /* v14.86 */
     var sd = setDibujoCab(id); if (sd) { var vi = cont.querySelector('.cabv-dibujo'); if (!vi) { vi = document.createElement('div'); vi.className = 'cabv-dibujo'; cont.insertBefore(vi, cont.firstChild); }
       vi.className = 'cabv-dibujo' + (sd.n >= 6 ? ' completo' : ''); vi.innerHTML = '<img src="iconos/ui/' + CAB_SET_IMG[sd.s] + '.webp" alt="" draggable="false">'; cont.classList.add('con-dibujo'); return; }
     cont.classList.remove('con-dibujo'); var tr = tierArmaduraCab(id), fig = figuraCab(c); visorModelo(cont, 'cab:' + fig + ':' + tr + (tr >= 4 ? ':v2' : ''), function () { return tr >= 4 ? figuraDragonVisor(fig) : M.unidad(fig, 1, tr); }); }
@@ -9932,7 +9945,7 @@
       '<div class="cabv-escena" id="cabv-escena"><div class="cabv-col">' + izq.map(function (t) { return huecoCabHTML(id, t); }).join('') + '</div>' +
       '<div class="visor-cab cabv-visor" id="visor-cab"><div class="cabv-tapa"></div><small>' + (l.length > 1 ? L('Desliza para ver otro caballero', 'Swipe to see another knight') : L('La armadura cambia con la calidad de sus piezas', 'Armor changes with piece quality')) + '</small></div>' +
       '<div class="cabv-col">' + der.map(function (t) { return huecoCabHTML(id, t); }).join('') + '</div></div>') +
-      htmlBarraCab(id) /* v14.86 */ +
+      htmlJuegosArm(id) /* v14.96 */ + htmlBarraCab(id) /* v14.86 */ +
       (l.length > 1 ? '<div class="cabv-puntos">' + l.map(function (x, q) { return '<i' + (q === k ? ' class="si"' : '') + '></i>'; }).join('') + '<span>' + (k + 1) + ' / ' + l.length + '</span></div>' : '') +
       '<div class="cabv-pest"><button class="' + (cabVista.pest !== 'info' ? 'activa' : '') + '" data-accion="cab-pest" data-p="equipo">🛡️ ' + L('Equipo', 'Gear') + '</button><button class="' + (cabVista.pest === 'info' ? 'activa' : '') + '" data-accion="cab-pest" data-p="info">📜 ' + L('Información', 'Info') + '</button></div>' +
       '<div class="cabv-cuerpo">' + (cabVista.pest === 'info' ? htmlInfoCab(c) : htmlEquipo(id)) + '</div></div>';
@@ -10270,9 +10283,10 @@
   };
   // v6.89: armaduras y armas con su dibujo (el emoji queda para las listas desplegables)
   Object.keys(EQ).forEach(function (t) { EQ[t].emoji = EQ[t].icono; EQ[t].icono = '<img class="ico-obj" src="iconos/ui/q_' + t + '.webp" alt="' + EQ[t].emoji + '" draggable="false">'; });
+  if (armeriaOn()) { EQ.guantes.emoji = '🛡️'; EQ.guantes.icono = '<img class="ico-obj" src="iconos/ui/q_escudo_raro.webp" alt="🛡️" draggable="false">'; } /* v14.96: la ranura de guantes es el escudo */
   // v6.90: las armaduras de cada héroe (las de torneo) con su propio dibujo: iconos/ui/q_<pieza>_<héroe>.webp
   var EQ_SET_IMG = { sol: { arma: 1, casco: 1, pechera: 1, guantes: 1, botas: 1, amuleto: 1 }, luna: { arma: 1, casco: 1, pechera: 1, guantes: 1, botas: 1, amuleto: 1 } };
-  function icoPieza(p) { if (!p) return ''; var st = setTemp(p.s); if (st) return '<img class="ico-obj" src="iconos/ui/q_' + p.t + '_' + st.id + '.webp' + (st.id === 'dragon' ? '?v=791' : '') + '" alt="' + st.emo + '" draggable="false">'; if (p.s && EQ_SET_IMG[p.s] && EQ_SET_IMG[p.s][p.t]) return '<img class="ico-obj" src="iconos/ui/q_' + p.t + '_' + p.s + '.webp" alt="' + EQ[p.t].emoji + '" draggable="false">'; return EQ[p.t] ? EQ[p.t].icono : '🧰'; }
+  function icoPieza(p) { if (!p) return ''; var ar = armeriaOn() ? TkArmeria.icono(p) : ''; if (ar) return ar; /* v14.96 */ var st = setTemp(p.s); if (st) return '<img class="ico-obj" src="iconos/ui/q_' + p.t + '_' + st.id + '.webp' + (st.id === 'dragon' ? '?v=791' : '') + '" alt="' + st.emo + '" draggable="false">'; if (p.s && EQ_SET_IMG[p.s] && EQ_SET_IMG[p.s][p.t]) return '<img class="ico-obj" src="iconos/ui/q_' + p.t + '_' + p.s + '.webp" alt="' + EQ[p.t].emoji + '" draggable="false">'; return EQ[p.t] ? EQ[p.t].icono : '🧰'; }
   /* v14.41 (dueño): las piezas míticas dan 300 % de ataque y de vida cada una y dejaban atrás a los tres juegos especiales. El ataque (×4,14) y la vida (×4,71) de sus piezas
      suben para que el Dragón completo sea un 15 % más fuerte que la mítica completa; Noel y Nieve conservan la misma ventaja de antes sobre el anterior. Lo demás no cambia. */
   // ---------- v7.84: SET DE TEMPORADA 1 · DRAGÓN IMPERIAL (calidad Temporada / Mítico) ----------
@@ -10306,6 +10320,10 @@
     amuleto: { id: 'nieve_emblema', es: 'Emblema de la Nieve Eterna', en: 'Eternal Snow Emblem', ran: ['Emblema', 'Emblem'], atk: 621, vida: 707, saqueo: 41, liq: 21 }
   }, bonos: [[2, { vida: 67, marcha: 21 }], [4, { atk: 110, foeAtk: 21 }], [6, { atk: 210, vida: 202, foeVida: 34 }]] };
   var SETS_TEMP = { dragon: SET_DRAGON, noel: SET_NOEL, nieve: SET_NIEVE };
+  if (armeriaOn()) { /* v14.96: los guantes son escudos (mismo id, mismos números) */
+    Object.assign(SET_NOEL.piezas.guantes, { es: 'Escudo de Oro y Nieve', en: 'Gold and Snow Shield', ran: ['Escudo', 'Shield'] });
+    Object.assign(SET_NIEVE.piezas.guantes, { es: 'Escudo de Hielo', en: 'Ice Shield', ran: ['Escudo', 'Shield'] });
+  }
   function setTemp(s) { return s && Object.prototype.hasOwnProperty.call(SETS_TEMP, s) ? SETS_TEMP[s] : null; }
   function setDeCofre(k) { return k === 'cofre_noel' ? 'noel' : k === 'cofre_nieve' ? 'nieve' : 'dragon'; }
   var TXT_DRAGON = { atk: ['Ataque Tropas', 'Troop Attack', '+'], vida: ['Vida Tropas', 'Troop HP', '+'], asedio: ['Ataque Asedio', 'Siege Attack', '+'], muro: ['ignora defensa de muralla', 'ignores wall defense', ''], foeAtk: ['Ataque Enemigo', 'Enemy Attack', '−'], foeVida: ['Vida Enemiga', 'Enemy HP', '−'], marcha: ['Capacidad de Marcha', 'March Size', '+'], velMarcha: ['Velocidad de Marcha', 'March Speed', '+'], heridos: ['heridos en Enfermería', 'wounded to Infirmary', '+'], saqueo: ['Capacidad de Saqueo', 'Loot Capacity', '+'], liq: ['Puntos de Liquidación', 'Kill Points', '+'] };
@@ -10346,7 +10364,7 @@
   /* v10.47 (dueño): cada héroe solo lleva armaduras de su tipo (infantería, magia, arquero, guardián); el Set Dragón y las piezas normales, cualquiera */
   function T_CLASE(c) { var n = { infanteria: ['Infantería', 'Infantry'], magia: ['Magia', 'Magic'], arquero: ['Arqueros', 'Archer'], guardian: ['Guardianes', 'Guardian'] }[c] || [c, c]; return L(n[0], n[1]); }
   function puedeLlevar(id, p) { if (!p || !p.s || setTemp(p.s) || !HEROE[p.s] || !HEROE[id]) return true; return HEROE[p.s].clase === HEROE[id].clase; }
-  function nombrePieza(p) { var st = setTemp(p.s); if (st && st.piezas[p.t]) return L(st.piezas[p.t].es, st.piezas[p.t].en) + ' ' + st.emo; if (p.s && ARMADURA_HEROE[p.s]) return T('eq_' + p.t) + ' ' + ARMADURA_HEROE[p.s][estado.idioma === 'en' ? 'en' : 'es'] + ' ' + (rolSet(p.s) === 'defensa' ? '🛡️' : '⚔️'); if (p.r === 'mitico' && estado.idioma !== 'en') return T('eq_' + p.t) + ' ' + ({ casco: 'mítico', amuleto: 'mítico', guantes: 'míticos', botas: 'míticas' }[p.t] || 'mítica'); /* v9.73 (dueño): «Casco mítico», no «Casco mítica» */ return T('eq_' + p.t) + ' ' + T('eq_r_' + p.r); }
+  function nombrePieza(p) { var st = setTemp(p.s); if (st && st.piezas[p.t]) return L(st.piezas[p.t].es, st.piezas[p.t].en) + ' ' + st.emo; if (p.s && ARMADURA_HEROE[p.s]) return T('eq_' + p.t) + ' ' + ARMADURA_HEROE[p.s][estado.idioma === 'en' ? 'en' : 'es'] + ' ' + (rolSet(p.s) === 'defensa' ? '🛡️' : '⚔️'); if (p.r === 'mitico' && estado.idioma !== 'en') return T('eq_' + p.t) + ' ' + ({ casco: 'mítico', amuleto: 'mítico', guantes: armeriaOn() ? 'mítico' : 'míticos', botas: 'míticas' }[p.t] || 'mítica'); /* v9.73 (dueño): «Casco mítico», no «Casco mítica» */ return T('eq_' + p.t) + ' ' + T('eq_r_' + p.r); }
   function valorPieza(p, stat) { var b = EQ[p.t][stat] || 0; return b * MULT_RAREZA_EQ[p.r] * (1 + 0.12 * (p.n - 1)) * multSalidaArmadura(p.s); } /* v8.45 */
   function textoPieza(p) {
     var st = setTemp(p.s); if (st && st.piezas[p.t]) { var dp = {}, d0 = st.piezas[p.t]; Object.keys(TXT_DRAGON).forEach(function (k) { if (d0[k]) dp[k] = d0[k]; }); return textoBonosDragon(dp); }
@@ -10474,7 +10492,7 @@
   var NIVEL_PIEZA = { comun: 1, raro: 10, legendario: 25, mitico: 40 };
   function nivelPide(p) { return NIVEL_PIEZA[p.r] || 1; }
   function nivelHeroe(id) { if (esCab(id)) { var c = cab(id); return c ? (c.nivel || 1) + 2 * (c.estN || 0) : 0; } var e = estado.heroes[id]; return e ? (e.nivel || 1) : 0; }
-  var DESC_EQ = { arma: ['Un filo hecho para la primera fila.', 'A blade made for the front line.'], casco: ['Protege la cabeza en lo peor del combate.', 'Guards the head in the thick of battle.'], pechera: ['Placas firmes que aguantan golpe tras golpe.', 'Sturdy plates that take blow after blow.'], guantes: ['Agarre fuerte para pegar más duro.', 'A firm grip to hit harder.'], botas: ['Paso firme y rápido por cualquier terreno.', 'Swift, steady steps on any ground.'], amuleto: ['Un colgante con poder del mar.', 'A pendant holding the power of the sea.'] };
+  var DESC_EQ = { arma: ['Un filo hecho para la primera fila.', 'A blade made for the front line.'], casco: ['Protege la cabeza en lo peor del combate.', 'Guards the head in the thick of battle.'], pechera: ['Placas firmes que aguantan golpe tras golpe.', 'Sturdy plates that take blow after blow.'], guantes: armeriaOn() ? ['Un muro en tu brazo que también empuja al enemigo.', 'A wall on your arm that also drives the enemy back.'] : ['Agarre fuerte para pegar más duro.', 'A firm grip to hit harder.'], botas: ['Paso firme y rápido por cualquier terreno.', 'Swift, steady steps on any ground.'], amuleto: ['Un colgante con poder del mar.', 'A pendant holding the power of the sea.'] };
   function abrirInfoPieza(p, id) {
     var v = $('eq-info'); if (v) v.remove();
     var d = document.createElement('div'); d.id = 'eq-info';
@@ -12990,7 +13008,7 @@
     var v = $('eq-guia'); if (v) v.remove();
     var d = document.createElement('div'); d.id = 'eq-guia';
     d.innerHTML = '<div class="ac-caja"><div class="ac-cab"><h3>🛡️ ' + L('El equipo de tus caballeros', 'Your knights gear') + '</h3><button class="cerrar" id="eq-guia-x">✕</button></div>' +
-      '<p>' + L('Cada caballero lleva 6 piezas: arma, casco, pechera, guantes, botas y amuleto. Cada pieza puesta le sube el <b>ataque</b> y la <b>salud</b>, y eso sube el <b>Poder</b> de tu reino.', 'Each knight wears 6 pieces: weapon, helmet, chest, gloves, boots and amulet. Each piece raises their <b>attack</b> and <b>health</b>, which raises your kingdom <b>Power</b>.') + '</p>' +
+      '<p>' + L('Cada caballero lleva 6 piezas: arma, casco, pechera, ' + (armeriaOn() ? 'escudo' : 'guantes') + ', botas y amuleto. Cada pieza puesta le sube el <b>ataque</b> y la <b>salud</b>, y eso sube el <b>Poder</b> de tu reino.', 'Each knight wears 6 pieces: weapon, helmet, chest, ' + (armeriaOn() ? 'shield' : 'gloves') + ', boots and amulet. Each piece raises their <b>attack</b> and <b>health</b>, which raises your kingdom <b>Power</b>.') + '</p>' +
       '<p>' + L('Toca un hueco para poner, cambiar o mejorar una pieza. Con <b>Equipar lo mejor</b> se ponen solas las más fuertes.', 'Tap a slot to equip, swap or upgrade a piece. <b>Equip best</b> puts on the strongest ones for you.') + '</p>' +
       '<p>' + L('Las piezas y los libros de experiencia <b>se ganan jugando</b>: oleadas, campamentos, bestias, torneos y cofres. No se venden en la tienda.', 'Pieces and experience books are <b>earned by playing</b>: waves, camps, beasts, tournaments and chests. They are not sold in the shop.') + '</p></div>';
     document.body.appendChild(d);
@@ -15682,6 +15700,7 @@ function abrirCompensar() {
     else if (a === 'cab-barra') { var ci = b.getAttribute('data-i'), cid = b.getAttribute('data-id'); /* v14.86: primer toque elige, el segundo (o soltarla en el caballero) la pone */
       if (b.classList.contains('cb-sel')) ponerDeBarra(cid, ci);
       else { sonar('click'); document.querySelectorAll('.cb-pz.cb-sel').forEach(function (x) { x.classList.remove('cb-sel'); }); b.classList.add('cb-sel'); var inf = $('cb-info'), tx = b.querySelector('.cb-txt'); if (inf && tx) inf.innerHTML = tx.innerHTML; } }
+    else if (a === 'cab-juego') ponerJuegoCab(b.getAttribute('data-id'), b.getAttribute('data-s')); /* v14.96 */
     else if (a === 'cab-barra-t') { sonar('click'); cabVista.barraT = b.getAttribute('data-t') || ''; abrirEquipoCab(b.getAttribute('data-id')); }
     else if (a === 'cab-otro') { var oCab = b.getAttribute('data-id'); if (oCab) { sonar('click'); cabVista.entra = b.getAttribute('data-lado') || 'der'; abrirEquipoCab(oCab); } } /* v11.10: flechas ‹ › */
     else if (a === 'cab-pest') { cabVista.pest = b.getAttribute('data-p') === 'info' ? 'info' : 'equipo'; var cAct = panelActual && panelActual.id; sonar('click'); if (cAct && esCab(cAct)) abrirEquipoCab(cAct); }

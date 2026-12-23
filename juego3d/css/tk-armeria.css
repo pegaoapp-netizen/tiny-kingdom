@@ -1,0 +1,11 @@
+/* v14.96: Armería (js/tk-armeria.js). Caballero nuevo entero, pedestal y fila de armaduras completas */
+html body #panel .cabv-visor .cabv-capas.arm { background: radial-gradient(ellipse at 60% 38%, #4a3a35 0%, #211a1c 58%, #0f0c0d 100%); }
+html body #panel .cabv-visor .cabv-capas.arm img { left: 27% !important; right: auto !important; top: 6px !important; width: 73% !important; height: calc(100% - 44px) !important; object-fit: contain !important; object-position: 50% 100% !important; transform: none !important; }
+html body #panel .cabv-visor .cabv-capas.arm::before { left: 34% !important; right: 6% !important; bottom: 14px !important; height: 46px !important; border: 2px solid #8a6428; background: radial-gradient(ellipse at 50% 35%, #7d5530 0%, #4a2c14 55%, #26150a 100%) !important; box-shadow: 0 8px 20px #000; }
+html body #panel#panel#panel#panel .arm-juegos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; }
+html body #panel#panel#panel#panel .arm-juegos button { display: flex !important; flex-direction: column; align-items: center; min-width: 0; min-height: 92px; margin: 0 !important; padding: 0 2px 5px !important; border-radius: 10px !important; border: 2px solid #8a6428 !important; background: linear-gradient(#2a2022, #141011) !important; overflow: hidden; }
+html body #panel#panel#panel#panel .arm-juegos button.todo { border-color: #ffd976 !important; box-shadow: 0 0 10px rgba(227,169,58,.7) !important; }
+html body #panel#panel#panel#panel .arm-juegos button:disabled { opacity: .5; }
+html body #panel#panel#panel#panel .arm-juegos img { width: 60px !important; height: 60px !important; object-fit: contain; }
+html body #panel#panel#panel#panel .arm-juegos b, html body #panel#panel#panel#panel .arm-juegos small { color: #fff3d6 !important; -webkit-text-fill-color: #fff3d6 !important; font: 700 11.5px/1.2 system-ui, sans-serif; text-align: center; overflow-wrap: anywhere; }
+html body #panel#panel#panel#panel .arm-juegos small { font-weight: 600; color: #e8cf98 !important; -webkit-text-fill-color: #e8cf98 !important; }
