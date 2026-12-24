@@ -274,7 +274,7 @@
     im.raycast = function () {}; im.renderOrder = 3; im.frustumCulled = false; base.parent.add(im); halos.push(im); return im;
   }
   // ---------- v14.82: renos de luces (esculturas de alambre dorado con foquitos) en el pasto de la villa ----------
-  var focos = [];
+  var focos = [], grande = false, ultC = null; // v15.02: con la Navidad medieval (tk-navidad2.js) los renos de luces salen más grandes
   function renoDeLuz(pasta) {
     var g = new T.Group(), trazos = [], V = function (x, y, z) { return new T.Vector3(x, y, z); };
     [-0.26, 0.26].forEach(function (z) { var pts = []; for (var i = 0; i <= 16; i++) { var a = i / 16 * Math.PI * 2; pts.push(V(Math.cos(a) * 0.85, 1.35 + Math.sin(a) * 0.36, z)); } trazos.push(pts); });
@@ -292,7 +292,7 @@
       lista.forEach(function (pts) {
         var p2 = pts.map(function (p) { return off ? p.clone().sub(off) : p; });
         var cur = new T.CatmullRomCurve3(p2), largo = cur.getLength();
-        padre.add(new T.Mesh(new T.TubeGeometry(cur, Math.max(4, Math.round(largo * 8)), 0.022, 5), mat('alambre', 0xc89a3a, { metalness: 0.6, roughness: 0.4 })));
+        padre.add(new T.Mesh(new T.TubeGeometry(cur, Math.max(4, Math.round(largo * 8)), grande ? 0.05 : 0.022, 5), grande ? mat('alambreG', 0xf0a81c, { metalness: 0.1, roughness: 0.4 }) : mat('alambre', 0xc89a3a, { metalness: 0.6, roughness: 0.4 })));
         var n = Math.max(2, Math.round(largo / 0.1)); for (var i = 0; i <= n; i++) focos.push({ padre: padre, p: cur.getPoint(i / n) });
       });
     };
@@ -300,12 +300,13 @@
     if (pasta) cabeza.rotation.z = -0.75; // este baja la cabeza a comer pasto
     return g;
   }
-  function renosDeLuz(c, puestos, azar) {
+  function renosDeLuz(c) {
+    ultC = c;
     // en la franja de pasto del otro lado del castillo, frente al árbol (lado +b), mirando hacia el castillo
     var giroBase = Math.atan2(-c.ejeU.z, c.ejeU.x), hechos = 0;
     [[-44, 18.5, 0], [-39.5, 20, 1], [-35, 17.5, 0], [-30.5, 19, 1]].forEach(function (q, k) {
       var p = c.aMundo(q[0], q[1]); if (!c.libre(p[0], p[1])) return;
-      var rn = renoDeLuz(q[2] === 1); rn.position.set(p[0], 0.02, p[1]); rn.rotation.y = giroBase + (k % 2 ? 0.35 : -0.25); rn.scale.setScalar(1.0 + (k % 3) * 0.08); G.add(rn); hechos++;
+      var rn = renoDeLuz(q[2] === 1); rn.position.set(p[0], 0.02, p[1]); rn.rotation.y = giroBase + (k % 2 ? 0.35 : -0.25); rn.scale.setScalar((1.0 + (k % 3) * 0.08) * (grande ? 1.75 : 1)); rn.userData.renosLuz = 1; G.add(rn); hechos++;
     });
     if (!focos.length) return;
     G.updateMatrixWorld(true);
@@ -313,9 +314,14 @@
     focosIM = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ color: 0xffe9b0, toneMapped: false }), focos.length);
     var inv = new T.Matrix4().copy(G.matrixWorld).invert();
     focos.forEach(function (f, j) { f.padre.updateMatrixWorld(true); v.copy(f.p).applyMatrix4(f.padre.matrixWorld).applyMatrix4(inv); m4.makeTranslation(v.x, v.y, v.z); focosIM.setMatrixAt(j, m4); });
-    focosIM.raycast = function () {}; G.add(focosIM); halo(focosIM, 0.15, 0xc77a10);
+    focosIM.raycast = function () {}; focosIM.userData.renosLuz = 1; G.add(focosIM); halo(focosIM, 0.15, 0xc77a10).userData.renosLuz = 1;
   }
   var focosIM = null;
+  function renosGrandes(v) { // rehace solo los renos de luces con el otro tamaño
+    if (!G || !ultC || grande === !!v) return; grande = !!v;
+    G.children.filter(function (o) { return o.userData.renosLuz; }).forEach(function (o) { G.remove(o); var i = halos.indexOf(o); if (i >= 0) halos.splice(i, 1); o.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); });
+    focos = []; focosIM = null; renosDeLuz(ultC); G.traverse(function (o) { if (o.isMesh && !o.isInstancedMesh) o.raycast = function () {}; });
+  }
 
   // ---------- v14.82: guirnaldas de pino con lazos rojos y foquitos colgando por dentro de la muralla ----------
   var guirnalda = null, murallaVista = null;
@@ -444,5 +450,5 @@
     var antes = TKExtras.cadaFotograma;
     TKExtras.cadaFotograma = function (dt) { antes(dt); try { cadaFotograma(dt); } catch (e) { if (!enganchar.av) { enganchar.av = 1; console.warn('TKNavidad', e); } } };
   })();
-  window.TKNavidad = { estado: function () { return { temporada: temporada(), montado: !!G, visible: !!(G && G.visible), pinos: pinos, luces: luces.length }; }, grupo: function () { return G; } };
+  window.TKNavidad = { estado: function () { return { temporada: temporada(), montado: !!G, visible: !!(G && G.visible), pinos: pinos, luces: luces.length }; }, renosGrandes: renosGrandes, grupo: function () { return G; } };
 })();
