@@ -319,6 +319,8 @@
     });
   }
   // reflejo del cielo para los modelos 3D (PMREM de un cielo que sigue la hora)
+  var volvio = 0; /* v15.03: cuándo se volvió de otra app */
+  function recuperar3D() { ENV.gen = null; ENV.rt = null; ENV.ult = -1; } /* v15.03: el reflejo del cielo se pintó en la memoria que se perdió: se rehace */
   var ENV = { gen: null, rt: null, esc: null, mat: null, ult: -1 };
   function actualizarEntorno(escena, r) {
     try {
@@ -894,7 +896,7 @@
     if (!nivel) nivel = x.calidad() === 'baja' ? 'baja' : (ES_MOVIL ? 'media' : 'ultra'); /* v13.92: los teléfonos empiezan en Media (antes Alta) */
     if (ES_MOVIL && nivel === 'ultra') nivel = 'alta'; /* v13.92: Ultra solo en computadora */
     nivel = revisarCaida(nivel, x);
-    try { x.render.domElement.addEventListener('webglcontextlost', function () { bajarPorFallo(); }, false); } catch (e) {}
+    try { x.render.domElement.addEventListener('webglcontextlost', function () { if (!document.hidden && Date.now() - volvio > 5000) bajarPorFallo(); /* v15.03: si fue por estar en otra app no es un fallo */ }, false); document.addEventListener('visibilitychange', function () { if (!document.hidden) volvio = Date.now(); }); } catch (e) {}
     latido(); setInterval(latido, 5000);
     window.addEventListener('pagehide', function () { pref.vivo = 0; guardarPref(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { pref.vivo = 0; guardarPref(); } else latido(); });
@@ -930,7 +932,7 @@
 
   window.TKPremium = {
     _muro: function () { return vida.muro; }, _nivelN: function () { return N(); },
-    dibujar: dibujar, evento: evento, enfoque: enfoque, htmlAjustes: htmlAjustes, accionAjustes: accionAjustes,
+    recuperar3D: recuperar3D, dibujar: dibujar, evento: evento, enfoque: enfoque, htmlAjustes: htmlAjustes, accionAjustes: accionAjustes,
     infoAjustes: function () { return { nivel: nivel || 'alta', ciclo: pref.ciclo || 'real', manual: !!pref.manual }; }, /* v11.11: para los Ajustes nuevos */
     zoomMinK: function () { return N().zoom; }, nivel: function () { return nivel; }, ponerNivel: function (n) { elegir(n); },
     cine: function (on) { if (on === false) salirCine(); else entrarCine(); },

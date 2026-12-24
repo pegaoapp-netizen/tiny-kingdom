@@ -131,9 +131,25 @@
   if (render && render.domElement) {
     render.domElement.addEventListener('webglcontextlost', function (ev) {
       ev.preventDefault();
-      try { guardar(true); } catch (e) {}
-      var ult = 0; try { ult = +sessionStorage.getItem('tk_recarga3d') || 0; } catch (e) {}
-      if (Date.now() - ult > 60000) { try { sessionStorage.setItem('tk_recarga3d', String(Date.now())); } catch (e) {} setTimeout(function () { location.reload(); }, 600); }
+      try { if (!enMenu) guardar(true); } catch (e) {}
+      rescatar3D();
+    }, false);
+    /* v15.03 (dueño: «cuando salgo se cierra»): al ir a otra app el teléfono suelta la memoria del 3D. Antes se recargaba el juego entero;
+       ahora se espera a que vuelvas y el dibujo se rehace solo, sin recargar. Solo si en 5 s no vuelve, se recarga (como mucho una vez por minuto). */
+    var reloj3D = null;
+    var rescatar3D = function () {
+      clearTimeout(reloj3D); reloj3D = null; if (document.hidden || !render.getContext().isContextLost()) return;
+      reloj3D = setTimeout(function () {
+        if (document.hidden || !render.getContext().isContextLost()) return;
+        var ult = 0; try { ult = +sessionStorage.getItem('tk_recarga3d') || 0; } catch (e) {}
+        if (Date.now() - ult <= 60000) { reloj3D = setTimeout(rescatar3D, 15000); return; }
+        try { sessionStorage.setItem('tk_recarga3d', String(Date.now())); } catch (e) {} location.reload();
+      }, 5000);
+    };
+    document.addEventListener('visibilitychange', rescatar3D);
+    render.domElement.addEventListener('webglcontextrestored', function () {
+      clearTimeout(reloj3D); reloj3D = null;
+      try { if (window.TKPremium && TKPremium.recuperar3D) TKPremium.recuperar3D(); render.shadowMap.needsUpdate = true; } catch (e) { console.warn('recuperar 3D', e); }
     }, false);
   }
   // v7.25: en iPhone/iPad el 3D gasta mucha memoria y Safari reinicia la página: tope de nitidez 1,5
@@ -17804,7 +17820,7 @@ function abrirCompensar() {
      en un momento tranquilo: al volver a la app, o tras 20 s sin tocar nada, sin ventana abierta, sin batalla y sin escribir. Nunca a mitad de algo. */
   function momentoTranquilo() {
     var foco = document.activeElement, escribiendo = foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName);
-    return !escribiendo && !oleadaActiva && !enBatallaVista() && !panelActual && !document.getElementById('marcha') && !document.getElementById('confirmar-juego') && !document.getElementById('recompensas') /* v12.69: nunca con una ventana de premios abierta (se perdía el premio) */ && !['tkc', 'tkm', 'tkf', 'tk-formaciones', 'tk-informe-batalla', 'tk-informe-completo', 'tk-historia'].some(function (id) { return document.getElementById(id); }) /* v12.83 (dueño: «estaba atacando en la campaña y se reinició»): nunca en la Campaña, su mapa, favoritos, formaciones, informes ni la historia */ && Date.now() - ultimoToque > 20000;
+    return !escribiendo && Date.now() - volvioEn > 120000 /* v15.03: recién vuelto de otra app no se recarga */ && !oleadaActiva && !enBatallaVista() && !panelActual && !document.getElementById('marcha') && !document.getElementById('confirmar-juego') && !document.getElementById('recompensas') /* v12.69: nunca con una ventana de premios abierta (se perdía el premio) */ && !['tkc', 'tkm', 'tkf', 'tk-formaciones', 'tk-informe-batalla', 'tk-informe-completo', 'tk-historia'].some(function (id) { return document.getElementById(id); }) /* v12.83 (dueño: «estaba atacando en la campaña y se reinició»): nunca en la Campaña, su mapa, favoritos, formaciones, informes ni la historia */ && Date.now() - ultimoToque > 20000;
   }
   function recargarYa() {
     if (actualizando) return; actualizando = true;
@@ -17825,7 +17841,15 @@ function abrirCompensar() {
   function puedeAuto() { var u = 0; try { u = +localStorage.getItem('tk_auto_recarga') || 0; } catch (e) {} return Date.now() - Math.max(u, inicioSesion) >= AUTO_CADA; }
   setInterval(function () { if (versionPendiente && !actualizando && momentoTranquilo() && puedeAuto()) { try { localStorage.setItem('tk_auto_recarga', String(Date.now())); } catch (e) {} recargarYa(); } }, 5000);
   /* v12.04 (dueño): ya NO se recarga al salir a otra app (parecía que el juego se cerraba). Al volver se cuenta como un toque: la versión nueva espera a un momento tranquilo */
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) ultimoToque = Date.now(); });
+  /* v15.03 (dueño): si sales y vuelves pronto, el juego sigue donde estaba; si estuviste fuera 10 minutos o más, al volver empieza de nuevo (como recién abierto).
+     La partida ya se guardó al salir: aquí no se vuelve a guardar, para no pisar lo que hayas jugado en otro aparato mientras tanto. */
+  var FUERA_MAX = 10 * 60 * 1000, salioEn = 0, volvioEn = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { salioEn = Date.now(); return; }
+    var fuera = salioEn ? Date.now() - salioEn : 0; salioEn = 0; ultimoToque = volvioEn = Date.now();
+    if (fuera < FUERA_MAX || enMenu || actualizando) return;
+    actualizando = true; cambiandoVilla = true; mostrarPantalla('🏰', NOMBRE_JUEGO, T('cargando'), []); location.reload();
+  });
   setTimeout(revisarVersion, 4000);
   setInterval(revisarVersion, 3 * 60 * 1000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) revisarVersion(); });
