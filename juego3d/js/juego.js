@@ -1177,7 +1177,7 @@
   }
   // ---------- TRABAJOS: además de pagar, para subir de nivel hay que haber jugado ----------
   function logro(k) { return (estado.logros && estado.logros[k]) || 0; }
-  function sumarLogro(k, n, pw) { estado.logros = estado.logros || {}; estado.logros[k] = (estado.logros[k] || 0) + (n || 1); var pt = PUNTOS_TORNEO[k]; if (pt) { sumarTorneo(pt * (n || 1)); sumarFinde(k, pt * (n || 1)); } if (k === 'tropas') sumarTX('e', pw != null ? pw : (n || 1)); /* v8.48 · v13.49 (dueño): el Torneo de Entrenamiento suma el PODER de las tropas, no cuántas son */ }
+  function sumarLogro(k, n, pw) { estado.logros = estado.logros || {}; estado.logros[k] = (estado.logros[k] || 0) + (n || 1); var pt = PUNTOS_TORNEO[k]; if (pt) { sumarTorneo(pt * (n || 1), k === 'tropas' ? (pw != null ? pw : (n || 1)) : null); sumarFinde(k, pt * (n || 1)); } if (k === 'tropas') sumarTX('e', pw != null ? pw : (n || 1)); /* v8.48 · v13.49 (dueño): el Torneo de Entrenamiento suma el PODER de las tropas, no cuántas son */ }
   function trabajosPara(que, L) {
     var tabla = que === 'castillo' ? TRABAJOS_CASTILLO : TRABAJOS_EDIFICIO, lista = [];
     for (var k in tabla) {
@@ -8028,9 +8028,9 @@
     return estado.torneo;
   }
   var timerTorneo = null;
-  function sumarTorneo(n) {
+  function sumarTorneo(n, poder) { /* v15.04: poder = lo que valen las tropas entrenadas para el Torneo de Alianza */
     if (!n) return;
-    if (window.TkEventos) TkEventos.sumar('ali', n); /* v12.72: Torneo de Alianza que saca el dueño */
+    if (window.TkEventos) TkEventos.sumar('ali', n, poder); /* v12.72: Torneo de Alianza que saca el dueño */
     var t = torneo();
     if (t.semana !== semanaActual()) { if (t.puntos > 0 && t.cobrada !== t.semana) return revisarTorneo(); t.semana = semanaActual(); t.puntos = 0; }
     t.puntos += n;

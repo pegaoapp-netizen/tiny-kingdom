@@ -301,7 +301,7 @@ function ptsDe(cat, d, dPoder) { /* puntos que el servidor ve (los mismos pesos 
   if (cat === 'E') return d.trP || 0; /* v13.49 (dueño): el Torneo de Entrenamiento va por poder, no por tropas */
   if (cat === 'P') return Math.max(0, dPoder);
   if (cat === 'Camp') return 0;
-  return 2 * (d.tro || 0) + 5 * (d.acel || 0) + 25 * (d.obra || 0) + 120 * (d.atk || 0) + (d.gemas || 0) + (d.compra || 0);
+  return (cat === 'AliP' ? (d.trP || 0) : 2 * (d.tro || 0)) /* v15.04: Alianza por poder entrenado */ + 5 * (d.acel || 0) + 25 * (d.obra || 0) + 120 * (d.atk || 0) + (d.gemas || 0) + (d.compra || 0);
 }
 function resta(a, b) { const o = {}; Object.keys(a || {}).forEach(function (k) { o[k] = Math.max(0, (a[k] || 0) - ((b || {})[k] || 0)); }); return o; }
 async function puntos(db, uid, correo, datos, ahora) {
@@ -313,7 +313,7 @@ async function puntos(db, uid, correo, datos, ahora) {
   const pe = esEv ? await Eventos.periodo(db, id, ahora) : periodo(col, id, ahora); if (!pe || (pe.fin < ahora - (esEv ? 600000 : DIA_MS))) no('failed-precondition', 'Esa clasificación ya terminó.');
   if (esEv && pe.ini > ahora) no('failed-precondition', 'Ese torneo todavía no empieza.');
   if (esEv && (pe.cat === 'Liq' || (pe.cat === 'Ali' && pe.ev && pe.ev.modo === 'liq'))) no('failed-precondition', 'Los puntos de Liquidación los suma el servidor.');
-  const catP = pe.cat === 'Ali' ? (pe.ev && pe.ev.modo === 'ent' ? 'E' : 'Main') : pe.cat; /* v13.80: la Alianza de Entrenamiento cuenta como el Entrenamiento */
+  const catP = pe.cat === 'Ali' ? (pe.ev && pe.ev.modo === 'ent' ? 'E' : pe.ini >= Eventos.ALI_PODER_DESDE ? 'AliP' : 'Main') : pe.cat; /* v13.80: la Alianza de Entrenamiento cuenta como el Entrenamiento */
   const pide = Math.max(0, Math.min(1e15, Math.floor(+x.puntos || 0)));
   const refL = db.collection('seguridad').doc(uid), refP = db.collection(col).doc(id).collection('puntos').doc(uid);
   return db.runTransaction(async function (t) {
@@ -323,7 +323,7 @@ async function puntos(db, uid, correo, datos, ahora) {
     /* la primera vez en este periodo: lo que ya tenía publicado vale hasta lo que da el ritmo desde que empezó */
     const ini = pe.ini != null ? Math.min(ahora, pe.ini) : (L.creado || ahora - 7 * DIA_MS);
     let pt = L.pt[k]; if (!pt) pt = { p: 0, ev: Object.assign({}, L.ev), pm: L.poderMax || 0, t: Math.max(ini, ahora - 14 * DIA_MS) };
-    const ritmo = A['pts' + catP] || 0, permitido = pt.p + ptsDe(catP, resta(L.ev, pt.ev), (L.poderMax || 0) - (pt.pm || 0)) + ritmo * Math.max(0, ahora - pt.t) / 3600000;
+    const ritmo = A['pts' + (catP === 'AliP' ? 'Main' : catP)] || 0, permitido = pt.p + ptsDe(catP, resta(L.ev, pt.ev), (L.poderMax || 0) - (pt.pm || 0)) + ritmo * Math.max(0, ahora - pt.t) / 3600000;
     let vale = pide;
     if (!dueno && pide > permitido + 1) { incidencia(t, db, L, uid, x.nombre, ahora, 'puntos', col + ' ' + id + ': pidió ' + pide + ' puntos (lo posible: ' + Math.floor(permitido) + ')', pide > permitido * 2 + 1000);
       if (aplicar || pt.fijo) vale = Math.floor(permitido); } /* v13.28: «fijo» = el dueño le corrigió los puntos; se recorta aunque esté en Observar */

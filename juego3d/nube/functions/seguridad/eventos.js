@@ -4,6 +4,7 @@
    - liq (Liquidación): los puntos los suma SOLO el juez de batallas (combate/resolver.js), como el ranking de Liquidación.
    - ent (Entrenamiento): como el Torneo de Entrenamiento semanal (tropas nuevas que el guardián vio entrar).
    - ali (Alianza): los mismos puntos que el Torneo semanal; gana la alianza que más suma entre todos sus miembros.
+     v15.04 (dueño): entrenar suma el PODER de las tropas, no 2 por tropa (torneos que empiezan desde ALI_PODER_DESDE).
      v13.80: modo 'ent' = puntos como Entrenamiento (poder entrenado); modo 'liq' = los suma el juez de batallas, como Liquidación.
    Premios sin gemas (regla del dueño: las gemas solo en el torneo semanal). */
 const ID = /^ev(liq|ent|ali)[0-9]{8}$/;
@@ -15,6 +16,7 @@ async function lista(db, ahora) {
   const l = d.exists && Array.isArray(d.data().lista) ? d.data().lista.filter(valido).map(function (e) { return { id: String(e.id), tipo: e.tipo, ini: +e.ini, fin: +e.fin, mult: [1, 2, 3, 5].indexOf(+e.mult) >= 0 ? +e.mult : 1, extra: String(e.extra || ''), gemas: [0, 100, 300, 500, 1000, 2000].indexOf(+e.gemas) >= 0 ? +e.gemas : 0, modo: e.tipo === 'ali' && ['ent', 'liq'].indexOf(e.modo) >= 0 ? e.modo : '' /* v13.80: qué suma la Alianza */ }; /* v12.73: premios que elige el dueño */ }) : [];
   caches.set(db, { t: ahora, l: l }); return l;
 }
+const ALI_PODER_DESDE = 1798135200000; /* la misma fecha que js/tk-eventos.js */
 const CAT = { liq: 'Liq', ent: 'E', ali: 'Ali' };
 /* lo mismo que periodo() de guardian.js, para un torneo del dueño (null si no existe) */
 async function periodo(db, id, ahora) {
@@ -23,4 +25,4 @@ async function periodo(db, id, ahora) {
   return { cat: CAT[e.tipo], ini: e.ini, fin: e.fin, ev: e };
 }
 async function activos(db, ahora, tipo) { return (await lista(db, ahora)).filter(function (e) { return e.tipo === tipo && e.ini <= ahora && ahora < e.fin; }); }
-module.exports = { ID: ID, periodo: periodo, activos: activos, _limpiar: function () { caches = new WeakMap(); } };
+module.exports = { ALI_PODER_DESDE: ALI_PODER_DESDE, ID: ID, periodo: periodo, activos: activos, _limpiar: function () { caches = new WeakMap(); } };

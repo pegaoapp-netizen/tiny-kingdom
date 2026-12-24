@@ -269,6 +269,11 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
   await prueba('fase 4 · torneo de entrenamiento: no más puntos que el PODER de las tropas entrenadas (v13.49)', async function () {
     var db = base(); await guardar(db, {}); await pts(db, 'torneos', 'e' + SEM, 0, T0); await guardar(db, { tropas: { espadachin: 50 + 300 } }, T0 + 60000);
     var r = await pts(db, 'torneos', 'e' + SEM, 1e6, T0 + 61000); assert.strictEqual(r.puntos, 300 * require('../nube/functions/seguridad/tablas.json').poder.espadachin); });
+  await prueba('v15.04 · Torneo de Alianza «De todo»: entrenar vale el PODER de las tropas; los que ya habían empezado siguen con 2 por tropa', async function () {
+    var Ev = require('../nube/functions/seguridad/eventos.js'), PW = require('../nube/functions/seguridad/tablas.json').poder.espadachin, D = Ev.ALI_PODER_DESDE;
+    async function caso(ini) { Ev._limpiar(); G._olvidarAjustes(); var db = conAlianza(base()), id = 'evali20000001'; db.datos.config.seguridad.ptsMain = 1; db.datos.config.eventos = { lista: [{ id: id, tipo: 'ali', ini: ini, fin: ini + 5 * DIA }] };
+      var t = D + 3600000; await guardar(db, {}, t); await pts(db, 'torneos', id, 0, t); await guardar(db, { tropas: { espadachin: 50 + 300 } }, t + 60000); return (await pts(db, 'torneos', id, 1e6, t + 61000)).puntos; }
+    assert.strictEqual(await caso(D), 300 * PW); assert.strictEqual(await caso(D - 60000), 600); Ev._limpiar(); });
   await prueba('fase 4 · pedir puntos muchas veces no suma el ritmo dos veces', async function () {
     var db = base(); G._olvidarAjustes(); db.datos.config.seguridad.ptsMain = 3600; await guardar(db, {}); await pts(db, 'torneos', SEM, 0, T0);
     var a = await pts(db, 'torneos', SEM, 1e6, T0 + 10000), b = await pts(db, 'torneos', SEM, 1e6, T0 + 20000); assert.ok(a.puntos <= 10 && b.puntos <= 20, a.puntos + ' ' + b.puntos); });

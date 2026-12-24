@@ -27,14 +27,19 @@
     aza: { ico: '🎲', es: 'Azar Premium', en: 'Premium Lucky', c1: '#5a2a7a', c2: '#220e33', sinTabla: true, juego: 'premium',
       des: ['¡El Azar Premium está abierto! Abre cofres con tus fichas de Azar y gana premios mejores.', 'Premium Lucky is open! Open chests with your Lucky tokens and win better prizes.'], unidad: ['cofres', 'chests'] },
     ali: { ico: '🤝', es: 'Torneo de Alianza', en: 'Alliance Tournament', c1: '#2a5a7a', c2: '#0e2a3a',
-      des: ['Gana la alianza que más puntos sume entre todos sus miembros: entrenar (2 por tropa), acelerar (5 cada vez), construir (25 por obra) y atacar (120 por ataque).', 'The alliance whose members score the most wins: train (2 per troop), speed up (5 each time), build (25 per build) and attack (120 per attack).'], unidad: ['puntos', 'points'] }
+      des: ['Gana la alianza que más puntos sume entre todos sus miembros: entrenar (el poder de cada tropa: las más fuertes suman más), acelerar (5 cada vez), construir (25 por obra) y atacar (120 por ataque).', 'The alliance whose members score the most wins: train (each troop adds its power: stronger troops add more), speed up (5 each time), build (25 per build) and attack (120 per attack).'], unidad: ['puntos', 'points'] }
   };
   /* v13.80 (dueño: «en alianza que me deje escoger si es de entrenamiento, de liquidación o de lo que sea»): qué suma en el Torneo de Alianza */
   var MODOS_AL = { '': ['📋', 'De todo', 'Everything'], ent: ['🛡️', 'Entrenamiento', 'Training'], liq: ['⚔️', 'Liquidación', 'Liquidation'] };
   var DES_AL = { ent: ['Gana la alianza que más poder entrene entre todos sus miembros (como el Torneo de Entrenamiento).', 'The alliance whose members train the most power wins (like the Training Tournament).'],
     liq: ['Gana la alianza que más tropas enemigas mate entre todos sus miembros atacando (como la Liquidación).', 'The alliance whose members kill the most enemy troops in attacks wins (like Liquidation).'] };
   function modoDe(e) { return e && e.tipo === 'ali' && MODOS_AL[e.modo] && e.modo ? e.modo : ''; }
-  function desDe(e) { var d = DES_AL[modoDe(e)] || TIPOS[e.tipo].des; return L(d[0], d[1]); }
+  /* v15.04 (dueño: «quiero que sea por poder entrenado, no por tropa»): en Alianza «De todo», entrenar suma el PODER de las tropas.
+     Los torneos que ya habían empezado antes terminan con su regla (2 por tropa) para no mezclar puntos. La misma fecha está en nube/functions/seguridad/eventos.js */
+  var ALI_PODER_DESDE = 1798135200000;
+  var DES_AL_VIEJA = ['Gana la alianza que más puntos sume entre todos sus miembros: entrenar (2 por tropa), acelerar (5 cada vez), construir (25 por obra) y atacar (120 por ataque).', 'The alliance whose members score the most wins: train (2 per troop), speed up (5 each time), build (25 per build) and attack (120 per attack).'];
+  function aliPorPoder(e) { return !(+e.ini < ALI_PODER_DESDE); }
+  function desDe(e) { var d = DES_AL[modoDe(e)] || (e.tipo === 'ali' && !aliPorPoder(e) ? DES_AL_VIEJA : TIPOS[e.tipo].des); return L(d[0], d[1]); }
   /* ¿estos puntos (de tipo ali = todo, ent = entrenamiento) van a este torneo? */
   function cuentaEn(e, tipo) { var m = modoDe(e); if (e.tipo === 'ali') return m === '' ? tipo === 'ali' : m === tipo; return e.tipo === tipo; }
   /* premios por el puesto de tu ALIANZA (cada miembro que sumó). El oro y los relojes son los mismos que PREMIO_ORO.Ali de nube/functions/seguridad/guardian.js */
@@ -212,16 +217,17 @@
   // ---------- puntos (Entrenamiento y Alianza; Liquidación la suma el servidor) ----------
   var tPub = null, listaLeida = false, pendientes = [];
   function aplicarPendientes() { var l = pendientes; pendientes = []; var hay = false;
-    l.forEach(function (x) { evs.forEach(function (e) { if (cuentaEn(e, x[0]) && e.ini <= x[2] && x[2] < e.fin) { mio(e.id).p = (mio(e.id).p || 0) + x[1]; hay = true; } }); });
+    l.forEach(function (x) { evs.forEach(function (e) { if (cuentaEn(e, x[0]) && e.ini <= x[2] && x[2] < e.fin) { mio(e.id).p = (mio(e.id).p || 0) + valeEn(e, x[1], x[3]); hay = true; } }); });
     if (hay && J()) { J().guardar(); if (!tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 5000); } }
-  function sumar(tipo, n) {
+  function valeEn(e, n, poder) { return e.tipo === 'ali' && poder != null && !modoDe(e) && aliPorPoder(e) ? poder : n; } /* v15.04 */
+  function sumar(tipo, n, poder) {
     if (!(n > 0) || !J() || J().dueno()) return; var ahora = Date.now(), hay = false; /* v13.82 (dueño: «quítale los puntos a Brother Kingdom»): el dueño no compite en sus propios torneos */
     /* solo cuenta desde que el servidor te apuntó (así sus cuentas y las tuyas son las mismas y nadie sale como tramposo) */
     /* v13.01 (dueño: «la alianza que va en segundo puesto no le cuenta el entrenamiento»): antes solo contaba después de que el servidor
        te apuntara (el primer envío, hasta 1 min después de abrir) y lo hecho antes de leer la lista de torneos se perdía. Ahora todo cuenta:
        lo de antes de leer la lista espera aquí y el servidor sigue poniendo el tope (su ritmo desde que empezó el torneo). */
-    if (!listaLeida) { pendientes.push([tipo, n, ahora]); if (pendientes.length > 500) pendientes.shift(); return; }
-    evs.forEach(function (e) { if (cuentaEn(e, tipo) && estadoDe(e, ahora) === 'ya') { mio(e.id).p = (mio(e.id).p || 0) + n; hay = true; } });
+    if (!listaLeida) { pendientes.push([tipo, n, ahora, poder]); if (pendientes.length > 500) pendientes.shift(); return; }
+    evs.forEach(function (e) { if (cuentaEn(e, tipo) && estadoDe(e, ahora) === 'ya') { mio(e.id).p = (mio(e.id).p || 0) + valeEn(e, n, poder); hay = true; } });
     if (hay && !tPub) tPub = setTimeout(function () { tPub = null; publicar(); }, 20000);
   }
   function publicar() {
