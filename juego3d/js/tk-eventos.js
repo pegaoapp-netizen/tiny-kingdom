@@ -12,12 +12,15 @@
   function L(es, en) { return J() ? J().L(es, en) : es; }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n) { return J() ? J().num(Math.round(n || 0)) : String(Math.round(n || 0)); }
-  var DIA = 86400000, ID = /^ev(liq|ent|ali|cof|rul|aza)[0-9]{8}$/;
+  var DIA = 86400000, ID = /^ev(liq|ent|ali|for|cof|rul|aza)[0-9]{8}$/;
   var TIPOS = {
     liq: { ico: '⚔️', es: 'Torneo de Liquidación', en: 'Kill Tournament', c1: '#7a2a2a', c2: '#3a0e0e',
       des: ['Gana quien más tropas enemigas derrote, atacando o defendiendo. Lo cuenta el juez de batallas.', 'Whoever defeats the most enemy troops, attacking or defending, wins. The battle judge counts it.'], unidad: ['de liquidación', 'kill points'] },
     ent: { ico: '🛡️', es: 'Torneo de Entrenamiento', en: 'Training Tournament', c1: '#2f7a3a', c2: '#123d1a',
       des: ['Gana quien más poder de tropas entrene mientras dure. Cada tropa suma su poder (las más fuertes suman más). Acelerar no suma aquí.', 'Whoever trains the most troop power while it lasts wins. Each troop adds its power (stronger troops add more). Speed-ups do not score here.'], unidad: ['de poder', 'power'] },
+    /* v15.11 (dueño: «esa fortaleza que sirva para sacar un torneo individual y que ganen premios»): solo cuenta lo que mates en la Fortaleza; lo suma el servidor */
+    for: { ico: '🏰', es: 'Torneo de la Fortaleza', en: 'Fortress Tournament', c1: '#8a3a1a', c2: '#3a1206',
+      des: ['Gana quien más tropas derrote en la Fortaleza del Torneo. Cada uno por su cuenta. Búscala en el Mundo y atácala las veces que quieras.', 'Whoever defeats the most troops at the Tournament Fortress wins. Everyone for themselves. Find it on the World map and attack as often as you like.'], unidad: ['puntos', 'points'] },
     /* v12.75 (dueño: «un torneo de si compras … tres cofres … se les da uno … mientras más compren más ganarán»): oferta 3 + 1 del Cofre de fichas grande */
     cof: { ico: '🧰', es: 'Oferta 3 + 1 de cofres', en: '3 + 1 chest deal', c1: '#6a3a8a', c2: '#2c1240', sinTabla: true,
       des: ['Por cada 3 Cofres de fichas grandes que compres, te regalamos 1 al terminar la oferta (cada uno trae de 40 a 500 fichas de Azar y 15 de Ruleta). ¡Cuantos más compres, más ganas!', 'For every 3 Large token chests you buy, you get 1 free when the deal ends (each has 40 to 500 Lucky tokens and 15 Wheel tokens). The more you buy, the more you win!'], unidad: ['cofres', 'chests'] },
@@ -233,7 +236,7 @@
   function publicar() {
     if (!uid() || !window.TkSeguridad || !TkSeguridad.puntos) return; var ahora = Date.now(), s = J().estado();
     evs.forEach(function (e) {
-      if (e.tipo === 'liq' || modoDe(e) === 'liq' || TIPOS[e.tipo].sinTabla || estadoDe(e, ahora) !== 'ya') return; /* v13.80: Alianza de Liquidación la suma el servidor */ var m = mio(e.id);
+      if (e.tipo === 'liq' || e.tipo === 'for' || modoDe(e) === 'liq' || TIPOS[e.tipo].sinTabla || estadoDe(e, ahora) !== 'ya') return; /* v13.80: Alianza de Liquidación la suma el servidor */ var m = mio(e.id);
       if (J().dueno()) m.p = 0; /* v13.82: la cuenta del dueño publica 0 (borra lo que sumó antes) */
       if (m.reg && m.pub === Math.round(m.p || 0)) return;
       var p = Math.round(m.p || 0);
@@ -249,7 +252,7 @@
     evs.forEach(function (e) {
       var m = mio(e.id); if (m.cob || estadoDe(e, ahora) !== 'fin' || revisando[e.id] || ahora - e.fin > 10 * DIA) return;
       if (e.tipo === 'cof') { pagarCof(e, m); return; } /* v13.08: los cofres de regalo de la oferta 3 + 1 se dan al terminar */
-      if (TIPOS[e.tipo].sinTabla || (e.tipo !== 'liq' && !(m.p > 0))) { m.cob = 1; return; } /* no jugó: nada que cobrar */
+      if (TIPOS[e.tipo].sinTabla || (e.tipo !== 'liq' && e.tipo !== 'for' && !(m.p > 0))) { m.cob = 1; return; } /* no jugó: nada que cobrar */
       if (J().ocupado()) return;
       revisando[e.id] = 1;
       TkSeguridad.puesto('torneos', e.id).then(function (r) {
@@ -310,14 +313,15 @@
     }).catch(function () { vista.cargado = true; if (abierto(id)) pintar(e); });
   }
   function abierto(id) { return J().panelAbierto() && vista.id === id && document.getElementById('tkev-vista'); }
-  function misPuntos(e) { var m = mio(e.id); return Math.max(e.tipo === 'liq' || modoDe(e) === 'liq' ? 0 : Math.round(m.p || 0), vista.mios ? vista.mios.puntos : 0); }
+  function misPuntos(e) { var m = mio(e.id); return Math.max(e.tipo === 'liq' || e.tipo === 'for' || modoDe(e) === 'liq' ? 0 : Math.round(m.p || 0), vista.mios ? vista.mios.puntos : 0); }
   function pintar(e) {
     var c = TIPOS[e.tipo], st = estadoDe(e), ahora = Date.now(), s = J().estado(), yoTag = s.alianza || '';
     var reloj = st === 'prox' ? [L('Empieza en', 'Starts in'), J().fmtLargo((e.ini - ahora) / 1000)] : st === 'ya' ? [L('Termina en', 'Ends in'), J().fmtLargo((e.fin - ahora) / 1000)] : [L('Terminado', 'Finished'), fecha(e.fin)];
     var l = vista.lista, POR = 8, pags = Math.max(1, Math.ceil(l.length / POR)); if (vista.pag >= pags) vista.pag = pags - 1;
     var yoKey = e.tipo === 'ali' ? yoTag : uid(), i = l.map(function (x) { return x.uid; }).indexOf(yoKey), misP = misPuntos(e);
     var miPr = (st !== 'prox' && misP > 0) ? premio(e.tipo, i >= 0 ? i + 1 : 101, e) : null;
-    var nota = e.tipo === 'liq' ? L('Ataca a otros jugadores en el Mundo: cada tropa enemiga que derrotas suma. Lo cuenta el servidor, así que tarda un poquito en salir.', 'Attack other players on the World map: every enemy troop you defeat scores. The server counts it, so it takes a moment to show.')
+    var nota = e.tipo === 'for' ? L('Ataca la Fortaleza en el Mundo (botón rojo de arriba): cada tropa que derrotas suma. Lo cuenta el servidor, así que tarda un poquito en salir.', 'Attack the Fortress on the World map (red button at the top): every troop you defeat scores. The server counts it, so it takes a moment to show.')
+      : e.tipo === 'liq' ? L('Ataca a otros jugadores en el Mundo: cada tropa enemiga que derrotas suma. Lo cuenta el servidor, así que tarda un poquito en salir.', 'Attack other players on the World map: every enemy troop you defeat scores. The server counts it, so it takes a moment to show.')
       : e.tipo === 'ent' ? L('Entrena tropas en el Cuartel: cada una suma su poder.', 'Train troops in the Barracks: each one adds its power.')
       : (yoTag ? L('Todo lo que hagas suma para tu alianza [', 'Everything you do scores for your alliance [') + esc(yoTag) + ']. ' + L('Cada miembro que sume se lleva el premio del puesto de la alianza.', 'Every member who scores gets the prize of the alliance place.')
         : L('Únete a una alianza para que tus puntos cuenten.', 'Join an alliance so your points count.'));
@@ -353,8 +357,8 @@
       '<div class="tkev-tipos tkev-dias">' + [['1', L('🥇 Solo el 1.º', '🥇 1st only')], ['3', L('🥇🥈🥉 1.º, 2.º y 3.º', '🥇🥈🥉 1st, 2nd and 3rd')]].map(function (o) { return '<button data-tkev="extra-para" data-h="' + o[0] + '" class="' + (String(extrasDe(form).hasta) === o[0] ? 'activo' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       seccionRecursos() + seccionMateriales() + '<small class="nota">🎁 ' + L('Premios especiales: toca los que quieras (puedes marcar varios, hasta 8)', 'Special prizes: tap the ones you want (several allowed, up to 8)') + (form.tipo === 'ali' ? L(' · cada miembro de la alianza', ' · every member of the alliance') : '') + '</small>' +
       '<div class="tkev-tipos tkev-extras">' + Object.keys(EXTRAS).filter(function (k) { return !EXTRAS[k][4]; }).map(function (k) { var exS = extrasDe(form).l.filter(function (q) { return !aparte(q); }); return '<button data-tkev="extra" data-x="' + k + '" class="' + ((k ? exS.indexOf(k) >= 0 : !exS.length) ? 'activo' : '') + '"><i>' + (EXTRAS[k][3] || EXTRAS[k][2]) + '</i><span>' + esc(L(EXTRAS[k][0], EXTRAS[k][1])) + '</span></button>'; }).join('') + '</div>' +
-      '<p class="nota">' + L('El 1.º gana: ', '1st place wins: ') + esc(resumen(premio(form.tipo, 1, form))) + '</p>' +
-      (extrasDe(form).hasta === 3 ? '<p class="nota">' + L('El 2.º gana: ', '2nd place wins: ') + esc(resumen(premio(form.tipo, 2, form))) + '</p><p class="nota">' + L('El 3.º gana: ', '3rd place wins: ') + esc(resumen(premio(form.tipo, 3, form))) + '</p>' : '');
+      '<p class="nota">' + L('El 1.º gana: ', '1st place wins: ') + esc(String(resumen(premio(form.tipo, 1, form))).replace(/<img[^>]*alt="([^"]*)"[^>]*>/g, '$1')) /* v15.11: salía el dibujo como código */ + '</p>' +
+      (extrasDe(form).hasta === 3 ? '<p class="nota">' + L('El 2.º gana: ', '2nd place wins: ') + esc(String(resumen(premio(form.tipo, 2, form))).replace(/<img[^>]*alt="([^"]*)"[^>]*>/g, '$1')) + '</p><p class="nota">' + L('El 3.º gana: ', '3rd place wins: ') + esc(String(resumen(premio(form.tipo, 3, form))).replace(/<img[^>]*alt="([^"]*)"[^>]*>/g, '$1')) + '</p>' : '');
   }
   /* v13.07: ventana de la Ruleta / Azar Premium cuando todavía no empieza o ya terminó */
   function pintarJuego(e) {
@@ -440,14 +444,16 @@
     var h = '<div id="tkev-dueno"><p class="nota">' + L('Elige el torneo, el día y la hora en que empieza y cuánto dura (de 2 horas a 7 días). Les llega un correo a todos y sale en Clasificación › Torneos. Los premios son sin gemas.', 'Pick the tournament, the day and time it starts and how long it lasts (2 hours to 7 days). Everyone gets a mail and it shows in Ranking › Tournaments. Prizes have no gems.') +
       (srv ? ' <b>' + L('Servidor: ', 'Server: ') + esc(srv) + '</b>' : '') + '</p>' +
       '<div class="carta"><b>' + L('1. Tipo de torneo', '1. Tournament type') + '</b><div class="tkev-tipos">' + Object.keys(TIPOS).map(function (k) { var c = TIPOS[k];
-        return '<button data-tkev="tipo" data-t="' + k + '" class="' + (form.tipo === k ? 'activo' : '') + '"><i>' + c.ico + '</i><span>' + esc(L(c.es, c.en).replace(/^Torneo de /, '')) + '</span></button>'; }).join('') + '</div>' +
+        return '<button data-tkev="tipo" data-t="' + k + '" class="' + (form.tipo === k ? 'activo' : '') + '"><i>' + c.ico + '</i><span>' + esc(L(c.es, c.en).replace(/^Torneo de (la )?/, '')) + '</span></button>'; }).join('') + '</div>' +
       (form.tipo === 'ali' ? '<small class="nota">' + L('¿Qué suma puntos?', 'What scores points?') + '</small><div class="tkev-tipos">' + Object.keys(MODOS_AL).map(function (k) { var o = MODOS_AL[k]; return '<button data-tkev="modo" data-m="' + k + '" class="' + ((form.modo || '') === k ? 'activo' : '') + '"><i>' + o[0] + '</i><span>' + L(o[1], o[2]) + '</span></button>'; }).join('') + '</div>' : '') +
       '<small class="nota">' + esc(desDe({ tipo: form.tipo, modo: form.modo })) + '</small>' +
+      (form.tipo === 'for' ? '<p class="nota">🏰 ' + L('Este torneo no abre la Fortaleza: ábrela tú más abajo, en «Fortaleza del Torneo». Con ella cerrada nadie suma.', 'This tournament does not open the Fortress: open it yourself below, in «Tournament Fortress». While it is closed nobody scores.') + '</p>' : '') +
       '<b>' + L('2. Empieza', '2. Starts') + '</b><div class="tkev-fila"><input type="datetime-local" id="tkev-ini" value="' + aLocal(ini) + '"><button data-tkev="ahora">' + L('Ahora', 'Now') + '</button></div>' +
       '<b>' + L('3. Dura', '3. Lasts') + '</b><div class="tkev-tipos tkev-dias">' + DURAS.map(function (h) { return '<button data-tkev="horas" data-h="' + h + '" class="' + (form.horas === h ? 'activo' : '') + '">' + txtDura(h) + '</button>'; }).join('') + '</div>' +
       seccionPremios() + seccionRepetir() +
       '<button class="comprar naranja tkev-sacar" data-tkev="sacar">🏆 ' + L('Sacar torneo', 'Release tournament') + '</button>' +
       '<button class="tkev-sacar tkev-pj" data-tkev="premiosjuegos">🎁 ' + L('Premios de Ruleta y Azar', 'Wheel & Lucky prizes') + '</button></div>' + /* v13.09 */
+      (window.TkFortaleza ? TkFortaleza.cartaDueno() : '') + /* v15.11 */
       cartaRepetir() + '<div class="carta"><b>' + L('Torneos sacados', 'Released tournaments') + '</b>' + (evs.length ? visibles(evs, ahora).sort(function (a, b) { return b.ini - a.ini; }).map(function (e) { var st = estadoDe(e, ahora);
         return '<div class="tkev-item"><span>' + TIPOS[e.tipo].ico + ' <b>' + esc(nombre(e)) + '</b><small>' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small><small>' + esc(txtPremios(e)) + '</small><small>' + (st === 'prox' ? '⏳ ' + L('Próximo', 'Upcoming') + (e.auto ? ' · 🔁' : '') : st === 'ya' ? '🟢 ' + L('En marcha', 'Running') : '✔️ ' + L('Terminado', 'Finished')) + '</small></span>' +
           (st !== 'fin' && e.tipo !== 'cof' ? '<button class="tkev-ed" data-tkev="editar" data-id="' + esc(e.id) + '">✏️ ' + L('Cambiar premios', 'Change prizes') + '</button>' : '') +
@@ -461,7 +467,7 @@
     guardarLista(function (l) { return TkRepetir.completar(l, Date.now()); }).then(function (l) { programando = false; if (l && !form.edit && document.getElementById('tkev-dueno')) { guardarIni(); repintarDueno(); } }, function () { programando = false; });
   }
   function repintarDueno() { var c = document.getElementById('tkev-dueno'), q = c; while (q && !(q.scrollTop > 0)) q = q.parentElement; var y = q ? q.scrollTop : 0, id = q && q.id; pintarDueno(); q = id && document.getElementById(id); if (q) q.scrollTop = y; }
-  function repActivo() { return form.rep === undefined ? !TIPOS[form.tipo].sinTabla : !!form.rep; } /* los torneos se repiten si no dices que no; las ofertas, solo si lo marcas */
+  function repActivo() { return form.rep === undefined ? !TIPOS[form.tipo].sinTabla && form.tipo !== 'for' /* la Fortaleza la abre el dueño a mano */ : !!form.rep; } /* los torneos se repiten si no dices que no; las ofertas, solo si lo marcas */
   function seccionRepetir() {
     var si = repActivo();
     return '<b>' + L('5. ¿Se repite?', '5. Repeat?') + '</b><small class="nota">' + L('Si se repite, cuando termine sale otro igual al otro día, a la misma hora y con los mismos premios (sin gemas).', 'If it repeats, when it ends another one just like it comes out the next day, at the same time and with the same prizes (no gems).') + '</small><div class="tkev-tipos tkev-dias">' +

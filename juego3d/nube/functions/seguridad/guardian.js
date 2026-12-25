@@ -312,7 +312,7 @@ async function puntos(db, uid, correo, datos, ahora) {
   if (!esEv && (col === 'temporadas' ? !/^[0-9]{3,6}$/.test(id) : !/^[ep]?[0-9]{4,6}$/.test(id))) no('invalid-argument', 'Clasificación no válida.');
   const pe = esEv ? await Eventos.periodo(db, id, ahora) : periodo(col, id, ahora); if (!pe || (pe.fin < ahora - (esEv ? 600000 : DIA_MS))) no('failed-precondition', 'Esa clasificación ya terminó.');
   if (esEv && pe.ini > ahora) no('failed-precondition', 'Ese torneo todavía no empieza.');
-  if (esEv && (pe.cat === 'Liq' || (pe.cat === 'Ali' && pe.ev && pe.ev.modo === 'liq'))) no('failed-precondition', 'Los puntos de Liquidación los suma el servidor.');
+  if (esEv && (pe.cat === 'Liq' || pe.cat === 'For' || (pe.cat === 'Ali' && pe.ev && pe.ev.modo === 'liq'))) no('failed-precondition', 'Los puntos de Liquidación los suma el servidor.');
   const catP = pe.cat === 'Ali' ? (pe.ev && pe.ev.modo === 'ent' ? 'E' : pe.ini >= Eventos.ALI_PODER_DESDE ? 'AliP' : 'Main') : pe.cat; /* v13.80: la Alianza de Entrenamiento cuenta como el Entrenamiento */
   const pide = Math.max(0, Math.min(1e15, Math.floor(+x.puntos || 0)));
   const refL = db.collection('seguridad').doc(uid), refP = db.collection(col).doc(id).collection('puntos').doc(uid);
@@ -373,7 +373,7 @@ const PREMIO_ORO = {
 PREMIO_ORO.P = PREMIO_ORO.E;
 /* v12.71: podio de la Campaña semanal (el mismo oro que PREMIOS_CAMP del juego; sin gemas) */
 PREMIO_ORO.Camp = [[1, 150000, { acel_24h: 1 }], [2, 100000, { acel_8h: 2 }], [3, 70000, { acel_8h: 1 }], [1e9, 0, {}]];
-PREMIO_ORO.Liq = PREMIO_ORO.E; /* v12.72: torneos del dueño, sin gemas. Ali: por el puesto de tu ALIANZA (cada miembro que sumó) */
+PREMIO_ORO.Liq = PREMIO_ORO.E; PREMIO_ORO.For = PREMIO_ORO.E; /* v15.11: Torneo de la Fortaleza, individual */ /* v12.72: torneos del dueño, sin gemas. Ali: por el puesto de tu ALIANZA (cada miembro que sumó) */
 PREMIO_ORO.Ali = [[1, 150000, { acel_1h: 10, acel_8h: 2 }], [2, 100000, { acel_1h: 8, acel_8h: 1 }], [3, 80000, { acel_1h: 6, acel_8h: 1 }], [5, 50000, { acel_1h: 4 }], [10, 30000, { acel_1h: 3 }], [1e9, 3000, { acel_15m: 2 }]];
 const GEMAS_PODIO = [2000, 1200, 800], MIN_GEMAS_TORNEO = 30000;
 async function puesto(db, uid, correo, datos, ahora) {

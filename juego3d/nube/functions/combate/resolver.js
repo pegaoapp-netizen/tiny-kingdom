@@ -8,6 +8,7 @@ const EQ = require('../seguridad/equipo.js'); /* v12.34 */
 const M = require('./motor.js');
 const H2 = require('../heroes/servidor.js'), HD = require('../heroes/datos.js'); /* heroes-v2 */
 const CAB = require('../caballeros/servidor.js');
+const FORT = require('./fortaleza.js'); /* v15.11: Fortaleza del Torneo */
 const SEG = require('../seguridad/guardian.js'); const EVS = require('../seguridad/eventos.js'); /* v12.72: torneos de Liquidación del dueño */
 let FVR = null; try { FVR = require('firebase-admin').firestore.FieldValue; } catch (e) { FVR = null; } /* mejora-seguridad fase 2: las tropas de cada lado no pueden pasar de su libro de confianza */ /* v11.06: los bonos de los caballeros los calcula el servidor con su registro */
 
@@ -157,7 +158,8 @@ function armarInforme(sim, ataque, esp, multA, multD, igual) {
 
 /* Lo hace UNA vez: en una transacción, si nadie lo resolvió ya. Devuelve el ataque resuelto (o el que ya estaba). */
 async function resolverEnTransaccion(db, id, ahora, uid) {
-  const evLiq = (await EVS.activos(db, ahora, 'liq').catch(function () { return []; })) /* v12.72 */
+  const evFor = await EVS.activos(db, ahora, 'for').catch(function () { return []; }); /* v15.11 */
+  let evLiq = (await EVS.activos(db, ahora, 'liq').catch(function () { return []; })) /* v12.72 */
     .concat((await EVS.activos(db, ahora, 'ali').catch(function () { return []; })).filter(function (e) { return e.modo === 'liq'; })); /* v13.80: Alianza de Liquidación */
   const ref = db.collection('ataques').doc(id);
   return db.runTransaction(async function (t) {
@@ -175,6 +177,12 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
       const can = { cancelado: true, resuelto: true, gano: false, bajas: 0, defensa: 0, botin: { oro: 0, comida: 0, madera: 0, piedra: 0 }, motivoCancel: 'equipo', resueltoEn: ahora };
       t.update(ref, can); return { estado: 'cancelado', ataque: Object.assign(a, can) };
     }
+    /* v15.11: la Fortaleza del Torneo ya cerró: la marcha se cancela y las tropas vuelven enteras */
+    const fort = FORT.es(a.defensor);
+    if (fort && !FORT.abierta(aldea, a, ahora)) {
+      const cf = { cancelado: true, resuelto: true, gano: false, bajas: 0, defensa: 0, botin: { oro: 0, comida: 0, madera: 0, piedra: 0 }, motivoCancel: 'fortaleza', resueltoEn: ahora };
+      t.update(ref, cf); return { estado: 'cancelado', ataque: Object.assign(a, cf) };
+    }
     const refL = db.collection('liquidacion').doc(String(a.atacante)), refV = db.collection('vigilancia').doc(String(a.atacante)), refAA = db.collection('aldeas').doc(String(a.atacante));
     const refLD = db.collection('liquidacion').doc(String(a.defensor)), dlD = await t.get(refLD), daD = dd; /* v14: puntos del defensor */
     const dl = await t.get(refL), dv = await t.get(refV), daa = await t.get(refAA), dfm = await t.get(db.collection('formaciones').doc(String(a.defensor)));
@@ -187,7 +195,7 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     const refSA = db.collection('seguridad').doc(String(a.atacante)), refSD = db.collection('seguridad').doc(String(a.defensor));
     let LA = null, LD = null, segAplica = false, socios = [];
     try { const sx = await Promise.all([t.get(refSA), t.get(refSD)]); LA = sx[0].exists ? Object.assign(SEG.libroNuevo(), sx[0].data()) : null; LD = sx[1].exists ? Object.assign(SEG.libroNuevo(), sx[1].data()) : null; const ajS = await SEG.leerAjustes(db, ahora); segAplica = ajS.modo === 'aplicar'; socios = ajS.socios || []; } catch (e) { LA = LD = null; }
-    let aJ = a, aldeaJ = aldea, ddfJ = ddf.exists ? ddf.data() : null;
+    let aJ = a, aldeaJ = fort ? FORT.preparar(aldea) : aldea, ddfJ = ddf.exists ? ddf.data() : null;
     const cortes = { A: [], D: [] };
     const mH = SEG.margenHeroes(h2 && h2.hA ? h2.hA.length : 0); /* v14.61: las tropas que llevan los héroes unidos no son trampa */
     const cA = SEG.topeTropas(LA, a.tropasA, mH); if (cA && cA.cort.length) { cortes.A = cA.cort; if (segAplica) aJ = Object.assign({}, a, { tropasA: cA.t }); }
@@ -204,6 +212,7 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     if (cb && cb.fuenteD !== 'telefono' && aldea && aldea.espia) { aldeaJ = Object.assign({}, aldeaJ, { espia: Object.assign({}, aldeaJ.espia) }); if (cb.hd) aldeaJ.espia.hd = Object.assign({ h: (aldea.espia.hd && aldea.espia.hd.h) || '' }, cb.hd); else delete aldeaJ.espia.hd; }
     { const eAt = ((daa.exists ? daa.data() : {}).espia || {}).emb; aJ = Object.assign({}, aJ, { embA: Array.isArray(eAt) ? [eAt[4] == null ? null : eAt[4], eAt[3] == null ? null : eAt[3]] : null }); } /* v14.36 */
     const r = decidir(aJ, aldeaJ, dfm.exists ? dfm.data() : null, ddfJ, ahora, h2);
+    if (fort) FORT.soloTorneo(r.res);
     if (cortes.A.length || cortes.D.length) r.res.segTope = { A: cortes.A.slice(0, 8), D: cortes.D.slice(0, 8), aplicado: segAplica };
     try { const fo = CAB.fotoInforme(cb, a, ahora); if (fo && r.res.informe) r.res.informe.cab = fo; } catch (e) {} /* v15.01: las armaduras para el informe; si falla, la batalla sigue igual */
     if (cb) r.res.cabJuez = { A: cb.fuenteA, D: cb.fuenteD };
@@ -218,18 +227,19 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
     bajas(LA, propias(r.res.perdA)); bajas(LD, r.res.perdD);
     const bo = r.res.botin || {};
     if (LD && SEG.tieneLibro2(LD)) Object.keys(bo).forEach(function (k) { const c = SEG.REC_PARTIDA[k]; if (c) { LD.rec[c] = Math.max(0, (LD.rec[c] || 0) - Math.floor(+bo[k] || 0)); if (LD.recAnt) LD.recAnt[c] = Math.max(0, (LD.recAnt[c] || 0) - Math.floor(+bo[k] || 0)); } });
-    if (LA) { SEG.sumarCredito(LA, { rec: bo }, 'botín ' + id, ahora); LA.ev = LA.ev || {}; LA.ev.atk = (LA.ev.atk || 0) + 1; } /* fase 4: el ataque cuenta para el torneo */
+    if (LA) { SEG.sumarCredito(LA, { rec: bo }, 'botín ' + id, ahora); LA.ev = LA.ev || {}; if (!fort) LA.ev.atk = (LA.ev.atk || 0) + 1; } /* fase 4: el ataque cuenta para el torneo */
     if (LA && cortes.A.length) SEG.incidencia(t, db, LA, String(a.atacante), a.atacanteNombre, ahora, 'tropas', 'Atacó con más tropas de las que tiene: ' + cortes.A.slice(0, 5).join(', '), true);
     if (LA && pasada) SEG.incidencia(t, db, LA, String(a.atacante), a.atacanteNombre, ahora, 'marcha', 'Marcha de ' + pasada[0] + ' tropas (máximo: ' + pasada[1] + '). Puede ser un juego sin actualizar', false);
     if (LD && cortes.D.length) SEG.incidencia(t, db, LD, String(a.defensor), a.defensorNombre, ahora, 'tropas', 'Defendió con más tropas de las que tiene: ' + cortes.D.slice(0, 5).join(', '), true);
     if (LA) t.set(refSA, LA); if (LD) t.set(refSD, LD);
     if (cDef && ddf.exists) t.update(refDF, cDef);
-    if (aldea && Object.keys(r.cambiosAldea).length) t.update(refD, r.cambiosAldea);
+    if (aldea && !fort && Object.keys(r.cambiosAldea).length) t.update(refD, r.cambiosAldea);
     /* PUNTOS DE LIQUIDACIÓN VERIFICADOS: solo el servidor los suma (liquidacion/{uid}); el ranking lee de aquí */
     const L0 = dl.exists ? dl.data() : {}, sem = semana(ahora), aA = daa.exists ? daa.data() : {};
     t.set(refL, { kp: (+L0.kp || 0) + r.res.liq, kpt: (L0.sem === sem ? (+L0.kpt || 0) : 0) + r.res.liq, sem: sem, nombre: String(a.atacanteNombre || aA.nombre || '?').slice(0, 30), alianza: aA.alianza || null, actualizado: ahora });
     /* v12.72: si el dueño sacó un Torneo de Liquidación, los mismos puntos verificados suman allí */
-    if (FVR && r.res.liq > 0) evLiq.forEach(function (e) { t.set(db.collection('torneos').doc(e.id).collection('puntos').doc(String(a.atacante)), { nombre: String(a.atacanteNombre || aA.nombre || '?').slice(0, 30), puntos: FVR.increment(Math.round(r.res.liq)), alianza: aA.alianza || null, actualizado: ahora }, { merge: true }); });
+    const liqT = fort ? r.res.liqEv : r.res.liq; if (fort) evLiq = evLiq.concat(evFor); /* el Torneo de la Fortaleza cuenta solo lo de aquí */
+    if (FVR && liqT > 0) evLiq.forEach(function (e) { t.set(db.collection('torneos').doc(e.id).collection('puntos').doc(String(a.atacante)), { nombre: String(a.atacanteNombre || aA.nombre || '?').slice(0, 30), puntos: FVR.increment(Math.round(liqT)), alianza: aA.alianza || null, actualizado: ahora }, { merge: true }); });
     /* v14 (dueño): el que DEFIENDE también suma Liquidación por las tropas del atacante que caen (mismo cálculo, verificado por el servidor) */
     if (r.res.liqD > 0) {
       const LD0 = dlD.exists ? dlD.data() : {}, aD = daD ? (daD.data() || {}) : {}, nomD = String(a.defensorNombre || aD.nombre || '?').slice(0, 30);
@@ -263,7 +273,7 @@ async function unaPasada(db, ahora, op) {
     docs = (await db.collection('ataques').where('resuelto', '==', false).limit(5000).get()).docs.filter(function (d) { return (+d.data().llega || 0) <= ahora; }).sort(function (a, b) { return (+a.data().llega || 0) - (+b.data().llega || 0); }); }
   const q = { docs: docs };
   const porDef = new Map();
-  q.docs.forEach(function (d) { const a = d.data(); if (a.cancelado) return; const k = String(a.defensor || ''); if (!porDef.has(k)) porDef.set(k, []); porDef.get(k).push(d.id); });
+  q.docs.forEach(function (d) { const a = d.data(); if (a.cancelado) return; const k = FORT.es(a.defensor) ? 'fortaleza ' + a.atacante : String(a.defensor || ''); /* la Fortaleza no se gasta: cada atacante va por su cuenta */ if (!porDef.has(k)) porDef.set(k, []); porDef.get(k).push(d.id); });
   const colas = Array.from(porDef.values()); let hechos = 0, fallos = 0;
   async function trabajador() { for (;;) { const cola = colas.shift(); if (!cola) return; for (const id of cola) { try { const r = await resolverEnTransaccion(db, id, ahora, null); if (r.estado === 'resuelto') hechos++; } catch (e) { fallos++; if (op.log) op.log(id, e); } } } }
   const n = Math.max(1, Math.min(op.paralelo || PARALELO, colas.length)), ts = []; for (let i = 0; i < n; i++) ts.push(trabajador());

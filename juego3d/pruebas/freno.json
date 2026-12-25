@@ -1,7 +1,7 @@
 {
  "ataque": {
   "realizarAtaque": "58a293b9775c7278",
-  "llegarMarcha": "2e7317450733bc79",
+  "llegarMarcha": "b6d1bf55d787dcea",
   "decidirAtaque": "a6bc97fda7eae02a",
   "resolverBatalla": "b08896cf60565118",
   "aplicarPerdidasRondas": "c6fa822f3eaea7c4",
@@ -58,6 +58,6 @@
   "abrirPanelChat": "a9e7f0732c8864b7"
  },
  "reglas": {
-  "nube/firestore.rules": "3616ff2d367a798a"
+  "nube/firestore.rules": "2f00eadf6494ceb7"
  }
 }

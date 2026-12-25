@@ -297,6 +297,12 @@ function prueba(nom, fn) { return Promise.resolve().then(fn).then(function () { 
     var db = baseDon(); db.datos.jugadores.A.partida = partida({ monedas: 250000 }); await guardar(db, { monedas: 250000 });
     var rs = await Promise.all(Array.from({ length: 15 }, function () { return don(db); })); assert.strictEqual(rs.filter(function (r) { return r.ok; }).length, 2); assert.strictEqual(db.datos.alianzas.ROJO.xp, 200);
     try { await G.donar(db, 'A', JUG, { tag: 'AZUL', r: 'oro' }, T0); assert.fail(); } catch (e) { assert.ok(/alianza/.test(e.message)); } });
+  await prueba('v15.11 · Torneo de la Fortaleza: el jugador no puede ponerse puntos y cobra los premios que escogió el dueño', async function () {
+    var Ev = require('../nube/functions/seguridad/eventos.js'), id = 'evfor20000001'; function con(db) { Ev._limpiar(); G._olvidarAjustes(); db.datos.config.eventos = { lista: [{ id: id, tipo: 'for', ini: T0 - DIA, fin: T0 + DIA, mult: 3, extra: '', gemas: 500 }] }; return db; }
+    var db = con(base()); await guardar(db, {}); try { await pts(db, 'torneos', id, 1e6, T0); assert.fail('dejó'); } catch (e) { assert.ok(/los suma el servidor/.test(e.message), e.message); }
+    db = con(conRanking(base(), id, [['A', 90000], ['X', 50]])); await guardar(db, {}); var r = await G.puesto(db, 'A', JUG, { col: 'torneos', id: id }, T0 + DIA + 1000); assert.strictEqual(r.pos, 1); var S = db.datos.seguridad.A;
+    assert.strictEqual(S.cred, 500); assert.ok(S.cr.rec.monedas > 0 && S.cr.rec.monedas % 3 === 0, JSON.stringify(S.cr));
+    assert.ok((await G.puesto(db, 'A', JUG, { col: 'torneos', id: id }, T0 + DIA + 2000)).repetida, 'una sola vez'); Ev._limpiar(); });
   await prueba('regalo del dueño: el servidor lo cobra UNA vez (dos aparatos a la vez) y lo apunta en el libro', async function () {
     var db = base(); await guardar(db, {}); db.datos.regalos = { rg123456: { de: 'D', para: 'A', gemas: 5000, recursos: { oro: 1e7 }, tropas: { espadachin: 1e6 }, piezas: [] } };
     var rs = await Promise.all([G.regalo(db, 'A', { id: 'rg123456' }, T0), G.regalo(db, 'A', { id: 'rg123456' }, T0)]); assert.strictEqual(rs.filter(function (r) { return r.ok; }).length, 1);

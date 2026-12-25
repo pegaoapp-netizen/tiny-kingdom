@@ -2719,6 +2719,7 @@
       if (dk !== 'neutral') g.add(banderaReino(dk === 'yo' ? 'yo' : dk === 'aliada' ? 'aliado' : dk === 'amiga' ? 'amiga' : dk === 'hostil' ? 'hostil' : 'enemigo'));
       if (esYo) { var brillo = new THREE.Mesh(new THREE.CircleGeometry(1.25, 28), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.38, depthWrite: false })); brillo.rotation.x = -Math.PI / 2; brillo.position.y = 0.03; g.add(brillo); M3.brilloYo = brillo; }
       if (prot) { var cup = new THREE.Mesh(new THREE.SphereGeometry(1.35, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8fd6ff, transparent: true, opacity: 0.3, depthWrite: false })); g.add(cup); }
+      if (window.TkFortaleza && TkFortaleza.es(a)) TkFortaleza.adornar(g, et); /* v15.11 */
       g.position.copy(p); M3.cosas.add(g);
       ocupadasMundo[c.x + '_' + c.y] = { aldea: i };
       if (esYo) M3.miCelda = c;
@@ -11482,6 +11483,7 @@
   function cerrarFicha() { var f = $('ficha-ciudad'); if (f) f.remove(); if (M3 && M3.verde) M3.verde.visible = false; }
   function abrirFichaCiudad(a, esMio) {
     cerrarFicha();
+    if (window.TkFortaleza && TkFortaleza.es(a)) { TkFortaleza.ficha(a); return; } /* v15.11 */
     if (!esMio && expulsadoDeMiAlianza(a)) { a = JSON.parse(JSON.stringify(a)); a.alianza = null; } /* v8.76 */
     var c = celdaDe(a.x, a.y); if (M3 && M3.verde) { var pv = posCelda(c.x, c.y); M3.verde.position.set(pv.x, 0.09, pv.z); M3.verde.visible = true; }
     var dp = diplomacia(a), nv = (a.espia && a.espia.nivelJ) || a.nivel || 1, mio = Math.round(calcularPoder()), prot = (a.escudo || 0) > Date.now();
@@ -12097,7 +12099,7 @@
     paso.then(function (r) {
       if (!r || !r.resuelto) { if (juezServidor()) setTimeout(function () { resolviendo[m.id] = false; }, 15000); else resolviendo[m.id] = false; return; } /* v10.25: sin martillear al servidor */
       marchas = marchas.filter(function (x) { return x.id !== m.id; });
-      if (r.cancelado) { Cuentas.cobrarAtaque(r.id).catch(function () {}); consejoTemporal(r.motivoCancel === 'equipo' ? '🛡️ ' + L('Ese reino es del equipo del juego: no se puede atacar. Tus tropas regresan sin pelear.', 'That kingdom belongs to the game team: it cannot be attacked. Your troops go back without fighting.') : T('mar_cancelada', { n: r.defensorNombre })); sonar('magia'); guardar(true); actualizarAlertas(); return; } /* v12.34 */
+      if (r.cancelado) { Cuentas.cobrarAtaque(r.id).catch(function () {}); consejoTemporal(r.motivoCancel === 'fortaleza' ? '🏰 ' + L('La Fortaleza ya cerró: tus tropas regresan enteras.', 'The Fortress has closed: your troops return unharmed.') : r.motivoCancel === 'equipo' ? '🛡️ ' + L('Ese reino es del equipo del juego: no se puede atacar. Tus tropas regresan sin pelear.', 'That kingdom belongs to the game team: it cannot be attacked. Your troops go back without fighting.') : T('mar_cancelada', { n: r.defensorNombre })); sonar('magia'); guardar(true); actualizarAlertas(); return; } /* v12.34 */
       /* v10.24 (auditoría): una sola verdad. Si mi simulación es la que quedó guardada, se usan sus bajas tipo por tipo;
          si no (la resolvió el defensor), se quitan de las tropas que fueron a la marcha las bajas que dice la nube. */
       var ubM = ultimaBatalla && !ultimaBatalla.defensa && ultimaBatalla.deAtaque === r.id && !ultimaBatalla.aplicada ? ultimaBatalla : null, ladoNube = null, caidas;
@@ -12111,7 +12113,8 @@
       var salioV = Math.min(Date.now(), r.llega || Date.now()); // v8.28: el regreso cuenta desde que llegaron (aunque el juego estuviera cerrado), no desde que lo abriste
       if (destM) estado.regresos.push({ id: r.id, de: destM, a: miLugar(), sale: salioV, llega: salioV + viajeV, botin: r.gano ? r.botin : null, nombre: r.defensorNombre, lleva: (function (q) { return { heroe: q.heroe || null, extra: q.extra || [], heroeH: q.heroeH || null, h2: q.h2 || [] }; })((estado.marchaTropas || {})[r.id] || {}) /* v14.58: quiénes vuelven */ });
       else if (r.gano) ['oro', 'comida', 'madera', 'piedra'].forEach(function (k) { if (r.botin[k]) sumarRecurso(k, r.botin[k]); });
-      if (r.gano) sumarTorneo(PUNTOS_TORNEO.ataque);
+      var esFort = r.defensor === 'fortaleza'; /* v15.11: solo da puntos de torneo */
+      if (r.gano && !esFort) sumarTorneo(PUNTOS_TORNEO.ataque);
       /* v10.24 (auditoría): puntos por las tropas enemigas que cayeron de verdad (ver liqDeBajas), gane o pierda */
       var liqM = r.juez === 'servidor' ? Math.max(0, Math.floor(+r.liq || 0)) : ubM ? liqDeBajas(ubM.sim.defReal && Object.keys(ubM.sim.defReal).length ? ubM.sim.defReal : ubM.sim.def) : Math.round(Math.max(0, +r.muertosD || 0) * puntosLiqTropa('espadachin'));
       sumarLiquidacion(liqM); sumarTemporada('liquidacion', liqM); // v7.08
@@ -12128,10 +12131,10 @@
         var hJ = (((estado.marchaTropas || {})[r.id] || estado.ultimaMarcha || {}).heroe); if (r.juez === 'servidor' && r.gano && hJ && estado.heroes && estado.heroes[hJ]) darExp(hJ, Math.min(1500, Math.round(20 + 4 * (r.rondas || 0) + (r.muertosD || 0) / 20))); }
       if (ub) { if (ub.perdidas) herid = ub.perdidas.heridos; tropasAt = ub.sim.atk; tropasDe = ub.sim.def; envi = 0; defD = { ini: 0, perd: 0 }; for (var kA in ub.sim.atk) envi += ub.sim.atk[kA].ini; for (var kD in ub.sim.def) { if (kD === 'defensas') continue; defD.ini += ub.sim.def[kD].ini; defD.perd += ub.sim.def[kD].perdidos; } ub.enCorreo = true; }
       nuevoCorreo('guerras', L('Ataque a ' + r.defensorNombre + ': ', 'Attack on ' + r.defensorNombre + ': ') + (r.gano ? L('victoria', 'victory') : r.resultado === 'retirada' ? L('retirada', 'retreat') : r.resultado === 'empate' ? L('empate', 'draw') : L('derrota', 'defeat')), Cuentas.nombrePublico(), htmlInformeBatalla({ gano: r.gano, fecha: r.llega, lugar: destM, informe: r.informe || null, numero: r.id || null, heroeInfo: { A: infoCabInforme(um) || infoHeroeInforme(r.heroeA) } /* v10.38 · v14.64: el caballero que dirigió la marcha */, botin: r.gano ? r.botin : null,
-        rondas: ub ? ub.sim.rondas : (r.rondas || 0), liq: liqM, heroes2: r.heroes2 || null, registro: r.registro || null, matasA: r.matasA, matasD: r.matasD, brecha: r.brecha, crits: r.crits, formA: r.formA, formD: r.formD, habA: r.habA, habD: r.habD, habsA: r.habsA, habsD: r.habsD, yoSoy: 'A', vuelta: r.gano && destM && r.botin && ['oro', 'comida', 'madera', 'piedra'].some(function (k) { return r.botin[k] > 0; }) ? viajeV : 0, /* v10.32: sin botín no se anuncia que llega */
+        rondas: ub ? ub.sim.rondas : (r.rondas || 0), liq: r.liqEv || liqM, heroes2: r.heroes2 || null, registro: r.registro || null, matasA: r.matasA, matasD: r.matasD, brecha: r.brecha, crits: r.crits, formA: r.formA, formD: r.formD, habA: r.habA, habD: r.habD, habsA: r.habsA, habsD: r.habsD, yoSoy: 'A', vuelta: r.gano && destM && r.botin && ['oro', 'comida', 'madera', 'piedra'].some(function (k) { return r.botin[k] > 0; }) ? viajeV : 0, /* v10.32: sin botín no se anuncia que llega */
         hecho: r.hecho, recibido: r.recibido, usadas: r.usadas, factores: r.factores, mhA: r.bonA || null, mhD: r.bonD || null, heroesA: r.heroesA || null, torresRotas: r.torresRotas || 0, resultado: r.resultado || null, motivo: r.motivo || null, topes: r.topes || null, defInfo: r.defInfo || null, /* v10.37 */ /* rama combate-v2 */
         atacante: { nombre: Cuentas.nombrePublico() + ' (' + L('Tú', 'You') + ')', heroe: um.heroe, heroeNombre: cab(um.heroe) ? NC(um.heroe) : null, comandantes: (um.extra || []).filter(cab).map(NC), poder: r.fuerza, lucharon: envi, muertos: caidas - herid, heridos: herid, revivir: herid, sobreviven: Math.max(0, envi - caidas), tropas: tropasAt },
-        defensor: { nombre: r.defensorNombre, heroeNombre: r.heroeD || null, poder: r.defensa || 0, lucharon: defD ? defD.ini : null, sobreviven: defD ? defD.ini - defD.perd : null, muertos: defD ? defD.perd : null, heridos: null, revivir: null, tropas: tropasDe }, mejoras: { at: misMejoras() } }), r.gano ? { objeto: 'libro_peq' } : null /* v10.25: sin gemas (las gemas no se regalan, salvo en el torneo semanal) */, { informe: true, inf: r.informe && r.id ? r.id : null });
+        defensor: { nombre: r.defensorNombre, heroeNombre: r.heroeD || null, poder: r.defensa || 0, lucharon: defD ? defD.ini : null, sobreviven: defD ? defD.ini - defD.perd : null, muertos: defD ? defD.perd : null, heridos: null, revivir: null, tropas: tropasDe }, mejoras: { at: misMejoras() } }), r.gano && !esFort ? { objeto: 'libro_peq' } : null /* v10.25: sin gemas (las gemas no se regalan, salvo en el torneo semanal) */, { informe: true, inf: r.informe && r.id ? r.id : null });
       var _infViejo = (htmlInforme([[L('Resultado', 'Result'), r.gano ? '🏆 ' + L('Victoria', 'Victory') : '💔 ' + L('Derrota', 'Defeat')], [L('Tu fuerza', 'Your strength'), formatoNumero(r.fuerza)], [L('Su defensa', 'Their defense'), formatoNumero(r.defensa || 0)], [L('Bajas', 'Losses'), caidas]], r.gano ? r.botin : null));
       Cuentas.cobrarAtaque(r.id).catch(function () {});
       guardar(true); actualizarHUD(); actualizarAlertas();
@@ -13197,6 +13200,11 @@
     abrirJuegoEv: function (k) { if (k === 'ruleta') abrirRuleta(); else abrirAzar('premium'); }, /* v13.07 */
     panelAbierto: function () { return !!(panelActual && panelActual.tipo === 'ranking'); },
     volver: function (nom) { return window.TkTorneos ? TkTorneos.volver(nom, L('Torneos', 'Tournaments')) : ''; }
+  };
+  /* v15.11: puente de la FORTALEZA DEL TORNEO (js/tk-fortaleza.js) */
+  window.__tkFort = {
+    enMundo: function () { return !!enMundo; }, abrirMundo: abrirMundo, ir: irACoordenadas, libre: celdaLibre, miLugar: miLugar, cerrarFicha: cerrarFicha, puedeAtacar: puedeAtacar, marchar: abrirMarcha,
+    poner: function (a) { var l = aldeasCache.filter(function (q) { return q.uid !== 'fortaleza'; }); if (a) { aldeasExtra[a.uid] = a; l.push(a); } else delete aldeasExtra.fortaleza; aldeasCache = l; if (enMundo && M3) pintarAldeas(aldeasCache); }
   };
   // v9.12: puente del CALENDARIO DE PREMIOS del mes (js/tk-calendario.js). Solo da objetos al Inventario (nunca gemas)
   window.__tkCal = {

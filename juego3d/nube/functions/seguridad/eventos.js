@@ -7,7 +7,7 @@
      v15.04 (dueño): entrenar suma el PODER de las tropas, no 2 por tropa (torneos que empiezan desde ALI_PODER_DESDE).
      v13.80: modo 'ent' = puntos como Entrenamiento (poder entrenado); modo 'liq' = los suma el juez de batallas, como Liquidación.
    Premios sin gemas (regla del dueño: las gemas solo en el torneo semanal). */
-const ID = /^ev(liq|ent|ali)[0-9]{8}$/;
+const ID = /^ev(liq|ent|ali|for)[0-9]{8}$/;
 let caches = new WeakMap(); /* una por base de datos (cada servidor/reino tiene sus torneos) */
 function valido(e) { return !!e && ID.test(String(e.id)) && String(e.id).slice(2, 5) === e.tipo && +e.ini > 0 && +e.fin > +e.ini && +e.fin - +e.ini <= 15 * 86400000; }
 async function lista(db, ahora) {
@@ -17,7 +17,7 @@ async function lista(db, ahora) {
   caches.set(db, { t: ahora, l: l }); return l;
 }
 const ALI_PODER_DESDE = 1798135200000; /* la misma fecha que js/tk-eventos.js */
-const CAT = { liq: 'Liq', ent: 'E', ali: 'Ali' };
+const CAT = { liq: 'Liq', ent: 'E', ali: 'Ali', for: 'For' /* v15.11: Torneo de la Fortaleza: los puntos los suma el juez, como en Liquidación */ };
 /* lo mismo que periodo() de guardian.js, para un torneo del dueño (null si no existe) */
 async function periodo(db, id, ahora) {
   if (!ID.test(id)) return null;

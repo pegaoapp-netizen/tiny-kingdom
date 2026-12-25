@@ -111,6 +111,18 @@ service cloud.firestore {
         );
       allow delete: if acceso() && (request.auth != null && request.auth.uid == uid
         );
+      /* v15.11: FORTALEZA DEL TORNEO (aldeas/fortaleza): solo el dueño la abre y la cierra */
+      allow create, update: if acceso() && (esDueno() && uid == 'fortaleza'
+        && request.resource.data.keys().hasOnly(['nombre', 'nivel', 'poder', 'x', 'y', 'alianza', 'actualizado', 'escudo', 'defensa', 'espia', 'mapa', 'fuerza', 'desde', 'hasta'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 30
+        && request.resource.data.poder == 0 && request.resource.data.alianza == null && request.resource.data.mapa == 800
+        && request.resource.data.x is int && request.resource.data.x >= 0 && request.resource.data.x < 800
+        && request.resource.data.y is int && request.resource.data.y >= 0 && request.resource.data.y < 800
+        && request.resource.data.fuerza in [1, 2, 3]
+        && request.resource.data.hasta is int && request.resource.data.hasta <= request.time.toMillis() + 691200000
+        );
+      allow delete: if acceso() && (esDueno() && uid == 'fortaleza'
+        );
     }
 
     // Alianzas: el id es la etiqueta (2 a 4 letras o números, en mayúsculas).
