@@ -202,6 +202,10 @@
   function mio(id) { var d = datos(); return d[id] || (d[id] = { p: 0 }); }
   function fecha(ms) { var d = new Date(ms); return d.toLocaleDateString(L('es', 'en'), { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 
+  /* v15.12: coordenadas de la Fortaleza que el dueño puso al sacar el torneo (fx, fy) */
+  function usaFort(e) { return e.tipo === 'for' || e.tipo === 'liq' || modoDe(e) === 'liq'; }
+  function sitioDe(e) { var ab = estadoDe(e) === 'ya' && window.TkFortaleza && TkFortaleza.donde(), x = Math.floor(ab ? ab.x : +e.fx), y = Math.floor(ab ? ab.y : +e.fy); /* si está abierta, manda donde está de verdad (y sale en los torneos sacados antes) */ return usaFort(e) && x > 0 && x < 800 && y > 0 && y < 800 ? 'X ' + x + ' · Y ' + y : ''; }
+
   // ---------- aviso en el Buzón (una vez por torneo) ----------
   function avisar() {
     if (!J() || !J().listo()) return;
@@ -210,7 +214,7 @@
       if (estadoDe(e, ahora) === 'fin' || (e.auto && estadoDe(e, ahora) === 'prox') || mio(e.id).visto) return; /* v14.12: las repeticiones avisan cuando empiezan */
       mio(e.id).visto = 1; cambio = true; var c = TIPOS[e.tipo];
       J().correo('correo', c.ico + ' ' + L('¡Nuevo torneo! ', 'New tournament! ') + nombre(e), L('Torneos', 'Tournaments'),
-        '<p><b>' + esc(nombre(e)) + '</b></p><p>' + esc(desDe(e)) + '</p>' + J().informe([[L('Empieza', 'Starts'), esc(fecha(e.ini))], [L('Termina', 'Ends'), esc(fecha(e.fin))]]) +
+        '<p><b>' + esc(nombre(e)) + '</b></p><p>' + esc(desDe(e)) + '</p>' + J().informe([[L('Empieza', 'Starts'), esc(fecha(e.ini))], [L('Termina', 'Ends'), esc(fecha(e.fin))]].concat(sitioDe(e) ? [['🏰 ' + L('Fortaleza', 'Fortress'), '<b>' + sitioDe(e) + '</b>']] : [])) +
         '<p>' + (c.juego ? L('Ábrelo desde Clasificación › Torneos o desde su botón en la pantalla.', 'Open it from Ranking › Tournaments or from its button on screen.') + (multDe(e) > 1 ? ' ' + L('¡Premios ×', 'Prizes ×') + multDe(e) + '!' : '') : L('Míralo en Clasificación › Torneos. ¡Premios para todos los que sumen!', 'See it in Ranking › Tournaments. Prizes for everyone who scores!')) + '</p>');
     });
     Object.keys(d).forEach(function (k) { if (!evs.some(function (e) { return e.id === k; }) && d[k].cob) delete d[k]; }); /* lo viejo se olvida */
@@ -325,6 +329,7 @@
       : e.tipo === 'ent' ? L('Entrena tropas en el Cuartel: cada una suma su poder.', 'Train troops in the Barracks: each one adds its power.')
       : (yoTag ? L('Todo lo que hagas suma para tu alianza [', 'Everything you do scores for your alliance [') + esc(yoTag) + ']. ' + L('Cada miembro que sume se lleva el premio del puesto de la alianza.', 'Every member who scores gets the prize of the alliance place.')
         : L('Únete a una alianza para que tus puntos cuenten.', 'Join an alliance so your points count.'));
+    if (sitioDe(e)) nota = '🏰 ' + L('Fortaleza: ', 'Fortress: ') + '<b>' + sitioDe(e) + '</b><br>' + nota; /* v15.12 */
     var h = J().volver(c.ico + ' ' + nombre(e)) + '<div id="tkev-vista">' +
       '<div class="ev-cab"><div class="ev-ico">' + c.ico + '</div><div class="ev-dat"><b>' + esc(nombre(e)) + '</b><small>' + esc(desDe(e)) + '</small><div class="ev-reloj"><span>' + reloj[0] + '</span><b>⏳ ' + esc(reloj[1]) + '</b></div></div></div>' +
       '<button class="ev-ver" data-tkev="premios">🎁 ' + (vista.premios ? L('Ocultar premios', 'Hide prizes') : L('Ver premios', 'See prizes')) + '</button>' +
@@ -447,7 +452,7 @@
         return '<button data-tkev="tipo" data-t="' + k + '" class="' + (form.tipo === k ? 'activo' : '') + '"><i>' + c.ico + '</i><span>' + esc(L(c.es, c.en).replace(/^Torneo de (la )?/, '')) + '</span></button>'; }).join('') + '</div>' +
       (form.tipo === 'ali' ? '<small class="nota">' + L('¿Qué suma puntos?', 'What scores points?') + '</small><div class="tkev-tipos">' + Object.keys(MODOS_AL).map(function (k) { var o = MODOS_AL[k]; return '<button data-tkev="modo" data-m="' + k + '" class="' + ((form.modo || '') === k ? 'activo' : '') + '"><i>' + o[0] + '</i><span>' + L(o[1], o[2]) + '</span></button>'; }).join('') + '</div>' : '') +
       '<small class="nota">' + esc(desDe({ tipo: form.tipo, modo: form.modo })) + '</small>' +
-      (form.tipo === 'for' ? '<p class="nota">🏰 ' + L('Este torneo no abre la Fortaleza: ábrela tú más abajo, en «Fortaleza del Torneo». Con ella cerrada nadie suma.', 'This tournament does not open the Fortress: open it yourself below, in «Tournament Fortress». While it is closed nobody scores.') + '</p>' : '') +
+      (form.tipo === 'for' ? '<p class="nota">🏰 ' + L('Este torneo no abre la Fortaleza: ábrela tú más abajo, en «Fortaleza del Torneo». Con ella cerrada nadie suma. Las coordenadas que pongas ahí salen en el correo de todos.', 'This tournament does not open the Fortress: open it yourself below, in «Tournament Fortress». While it is closed nobody scores. The coordinates you set there go in everyone\'s mail.') + '</p>' : '') +
       '<b>' + L('2. Empieza', '2. Starts') + '</b><div class="tkev-fila"><input type="datetime-local" id="tkev-ini" value="' + aLocal(ini) + '"><button data-tkev="ahora">' + L('Ahora', 'Now') + '</button></div>' +
       '<b>' + L('3. Dura', '3. Lasts') + '</b><div class="tkev-tipos tkev-dias">' + DURAS.map(function (h) { return '<button data-tkev="horas" data-h="' + h + '" class="' + (form.horas === h ? 'activo' : '') + '">' + txtDura(h) + '</button>'; }).join('') + '</div>' +
       seccionPremios() + seccionRepetir() +
@@ -455,7 +460,7 @@
       '<button class="tkev-sacar tkev-pj" data-tkev="premiosjuegos">🎁 ' + L('Premios de Ruleta y Azar', 'Wheel & Lucky prizes') + '</button></div>' + /* v13.09 */
       (window.TkFortaleza ? TkFortaleza.cartaDueno() : '') + /* v15.11 */
       cartaRepetir() + '<div class="carta"><b>' + L('Torneos sacados', 'Released tournaments') + '</b>' + (evs.length ? visibles(evs, ahora).sort(function (a, b) { return b.ini - a.ini; }).map(function (e) { var st = estadoDe(e, ahora);
-        return '<div class="tkev-item"><span>' + TIPOS[e.tipo].ico + ' <b>' + esc(nombre(e)) + '</b><small>' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small><small>' + esc(txtPremios(e)) + '</small><small>' + (st === 'prox' ? '⏳ ' + L('Próximo', 'Upcoming') + (e.auto ? ' · 🔁' : '') : st === 'ya' ? '🟢 ' + L('En marcha', 'Running') : '✔️ ' + L('Terminado', 'Finished')) + '</small></span>' +
+        return '<div class="tkev-item"><span>' + TIPOS[e.tipo].ico + ' <b>' + esc(nombre(e)) + '</b><small>' + esc(fecha(e.ini)) + ' → ' + esc(fecha(e.fin)) + '</small>' + (sitioDe(e) ? '<small>🏰 ' + sitioDe(e) + '</small>' : '') + '<small>' + esc(txtPremios(e)) + '</small><small>' + (st === 'prox' ? '⏳ ' + L('Próximo', 'Upcoming') + (e.auto ? ' · 🔁' : '') : st === 'ya' ? '🟢 ' + L('En marcha', 'Running') : '✔️ ' + L('Terminado', 'Finished')) + '</small></span>' +
           (st !== 'fin' && e.tipo !== 'cof' ? '<button class="tkev-ed" data-tkev="editar" data-id="' + esc(e.id) + '">✏️ ' + L('Cambiar premios', 'Change prizes') + '</button>' : '') +
           (st !== 'fin' ? '<button data-tkev="cancelar" data-id="' + esc(e.id) + '">✖ ' + (st === 'ya' ? L('Quitar', 'Remove') : L('Cancelar', 'Cancel')) + '</button>' : '') /* v12.92: también los que están en marcha */ + '</div>'; }).join('') : '<p class="nota">' + L('Todavía no has sacado ninguno.', 'None released yet.') + '</p>') + '</div></div>';
     J().abrirPanelDueno('🏆 ' + L('Sacar torneo', 'Release tournament'), h);
@@ -504,7 +509,11 @@
     if (ini < Date.now() - 300000) { J().consejo(L('Esa hora ya pasó. Toca «Ahora» o elige otra.', 'That time has passed. Tap «Now» or pick another.')); return; }
     ini = Math.max(ini, Date.now()); var e = { id: 'ev' + form.tipo + Math.floor(ini / 60000), tipo: form.tipo, ini: ini, fin: ini + form.horas * 3600000, mult: form.mult, extra: TIPOS[form.tipo].sinTabla || !extrasDe(form).l.length ? '' : (extrasDe(form).hasta === 3 ? '3|' : '') + extrasDe(form).l.join(','), gemas: TIPOS[form.tipo].sinTabla ? 0 : form.gemas };
     if (form.tipo === 'ali' && MODOS_AL[form.modo] && form.modo) e.modo = form.modo; /* v13.80 */ e.rep = repActivo() ? 1 : 0; /* v14.12 */
-    var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n' + txtPremios(e) + '\n' + (e.rep ? '🔁 ' + L('Se repite: al terminar sale otro al otro día (sin gemas).', 'Repeats: when it ends another comes out the next day (no gems).') : L('Solo una vez: no se repite.', 'Just once: does not repeat.')) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
+    if (usaFort(e) && window.TkFortaleza) { var si = TkFortaleza.sitio(); /* v15.12 */
+      if (si.mal) { J().consejo('🏰 ' + L('Esas coordenadas de la Fortaleza no sirven (ocupadas, agua o montaña). Prueba otras.', 'Those Fortress coordinates cannot be used (taken, water or mountain). Try others.')); return; }
+      if (si.falta && e.tipo === 'for') { J().consejo('🏰 ' + L('Pon primero las coordenadas, más abajo, en «Fortaleza del Torneo»: salen en el correo.', 'First set the coordinates below, in «Tournament Fortress»: they go in the mail.')); return; }
+      if (si.x) { e.fx = si.x; e.fy = si.y; } }
+    var txt = nombre(e) + '\n' + L('Empieza: ', 'Starts: ') + fecha(e.ini) + '\n' + L('Termina: ', 'Ends: ') + fecha(e.fin) + '\n' + (sitioDe(e) ? '🏰 ' + L('Fortaleza: ', 'Fortress: ') + sitioDe(e) + '\n' : '') + txtPremios(e) + '\n' + (e.rep ? '🔁 ' + L('Se repite: al terminar sale otro al otro día (sin gemas).', 'Repeats: when it ends another comes out the next day (no gems).') : L('Solo una vez: no se repite.', 'Just once: does not repeat.')) + '\n\n' + L('¿Sacarlo? Les llega un correo a todos.', 'Release it? Everyone gets a mail.');
     if (!window.confirm(txt)) return;
     sacando = true; J().consejo('⏳ ' + L('Sacando el torneo… espera un momento.', 'Releasing the tournament… please wait.')); /* v12.93 (dueño: «se tardó y no reaccionó y le volví a dar»): se ve que está trabajando */
     guardarLista(function (l) { l = TkRepetir.quitarCopias(l, e.tipo, Date.now()); /* v14.12: el nuevo toma el sitio de las repeticiones */ if (l.some(function (x) { return x.id === e.id; })) { J().consejo(L('Ya hay uno igual a esa hora.', 'There is already one at that time.')); return null; }

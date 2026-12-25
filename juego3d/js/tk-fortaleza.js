@@ -94,7 +94,7 @@
 
   // ---------- panel del dueño (dentro de «Sacar torneo») ----------
   function cartaDueno() {
-    if (!dueno()) return '';
+    if (!dueno()) return ''; guardarForm(); /* v15.12: tocar otra opción del panel no borra las coordenadas escritas */
     var h = '<div class="carta" id="tkfor-dueno"><b>🏰 ' + nombre() + '</b>';
     if (F && abierta(F)) return h + '<p class="nota">🟢 ' + L('Abierta en', 'Open at') + ' <b>X ' + F.x + ' · Y ' + F.y + '</b> · ' + L(fuerza(F).es, fuerza(F).en) + ' · ' + L('se cierra en ', 'closes in ') + falta(F) + '</p>' +
       '<button class="tkev-sacar tkev-pj" data-tkfor="cerrar">✖ ' + L('Cerrar fortaleza', 'Close fortress') + '</button></div>';
@@ -109,8 +109,15 @@
   /* un sitio libre cerca del castillo del dueño (de 4 a 12 casillas) */
   function buscar() {
     var m = P().miLugar();
-    for (var i = 0; i < 600; i++) { var x = Math.round(m.x + (Math.random() - 0.5) * 24), y = Math.round(m.y + (Math.random() - 0.5) * 24); if (Math.max(Math.abs(x - m.x), Math.abs(y - m.y)) >= 4 && P().libre(x, y)) { form.x = String(x); form.y = String(y); repintar(); return; } }
+    for (var i = 0; i < 600; i++) { var x = Math.round(m.x + (Math.random() - 0.5) * 24), y = Math.round(m.y + (Math.random() - 0.5) * 24); if (Math.max(Math.abs(x - m.x), Math.abs(y - m.y)) >= 4 && P().libre(x, y)) { form.x = String(x); form.y = String(y); ['x', 'y'].forEach(function (k) { var i = el('tkfor-' + k); if (i) i.value = form[k]; }); repintar(); return; } }
     E().consejo(L('No encontré un sitio libre cerca. Escribe las coordenadas.', 'No free spot found nearby. Type the coordinates.'));
+  }
+  /* v15.12 (dueño: «que en el correo que les llega a todos salgan las coordenadas que yo ponga»): el sitio que lleva el torneo.
+     Abierta: el suyo. Cerrada: el que está escrito. { falta } = no ha puesto ninguno; { mal } = esa casilla no sirve */
+  function sitio() {
+    if (F && abierta(F)) return { x: F.x, y: F.y };
+    guardarForm(); if (form.x === '' && form.y === '') return { falta: true }; var x = parseInt(form.x, 10), y = parseInt(form.y, 10);
+    return x >= 1 && x <= TAM - 2 && y >= 1 && y <= TAM - 2 && P().libre(x, y) ? { x: x, y: y } : { mal: true };
   }
   function abrir() {
     if (ocupado) return; guardarForm(); var x = parseInt(form.x, 10), y = parseInt(form.y, 10);
@@ -163,5 +170,5 @@
     if (Date.now() - leido > (P().enMundo() ? 60000 : 120000)) cargar(true); else avisar();
   }, 1000);
 
-  window.TkFortaleza = { es: es, ficha: ficha, adornar: adornar, cartaDueno: cartaDueno, cargar: cargar, _usar: function (d) { usar(d ? vestir(d) : null); }, FUERZAS: FUERZAS };
+  window.TkFortaleza = { sitio: sitio, donde: function () { return F && abierta(F) ? { x: F.x, y: F.y } : null; }, es: es, ficha: ficha, adornar: adornar, cartaDueno: cartaDueno, cargar: cargar, _usar: function (d) { usar(d ? vestir(d) : null); }, FUERZAS: FUERZAS };
 })();
