@@ -332,11 +332,15 @@
     mu.updateMatrixWorld(true);
     var ms = []; mu.traverse(function (o3) { if (o3.isMesh) ms.push(o3); }); // solo mallas: los sprites piden cámara
     var anclas = [], tramos = [], N = 120;
+    // v15.14: las 2.520 alturas del muro de una sola pasada (antes, un rayo por cada una: paraba el juego varios segundos al entrar)
+    var MS = [], PT = [], AL = null; for (var m0 = 0.94; m0 <= 1.18; m0 += 0.012) MS.push(m0);
+    if (window.TKArranque) { for (var i0 = 0; i0 < N; i0++) { var t0 = i0 / N * Math.PI * 2; MS.forEach(function (q) { PT.push(f.cx + formaX(t0) * f.rx * q, f.cz + formaZ(t0) * f.rz * q); }); } AL = TKArranque.alturas(ms, PT, 60); }
     for (var i = 0; i < N; i++) {
       var t = i / N * Math.PI * 2;
       if ((f.puertas || []).some(function (pt) { var d = Math.atan2(Math.sin(t - pt), Math.cos(t - pt)); return Math.abs(d) < 0.16; })) { if (anclas.length) { tramos.push(anclas); anclas = []; } continue; }
       var alto = -1, mIn = 0, hits = [];
-      for (var m = 0.94; m <= 1.18; m += 0.012) {
+      if (AL) for (var j0 = 0; j0 < MS.length; j0++) { var y0 = AL[i * MS.length + j0]; hits.push([MS[j0], y0 > -Infinity ? y0 : -1]); if (y0 > alto) alto = y0; }
+      else for (var m = 0.94; m <= 1.18; m += 0.012) {
         o.set(f.cx + formaX(t) * f.rx * m, 60, f.cz + formaZ(t) * f.rz * m); rc.set(o, abajo);
         var h = rc.intersectObjects(ms, false)[0]; hits.push([m, h ? h.point.y : -1]); if (h && h.point.y > alto) alto = h.point.y;
       }

@@ -86,8 +86,8 @@ var PORTADA = {
   var prueba = new Image(); prueba.onerror = function () { var av = document.getElementById('pt-avance'), w = av ? av.style.width : ''; d.className = ''; armarDibujada(); var av2 = document.getElementById('pt-avance'); if (av2) av2.style.width = w; }; prueba.src = FOTO;
   (document.body || document.documentElement).appendChild(d);
 
-  // barra: avanza sola hasta 90 % y se completa cuando el juego está listo (se ve al menos 2,5 s)
-  var t0 = Date.now(), MIN = 2500, av = 3, fin = false;
+  // barra: avanza sola hasta 90 % y se completa cuando el juego está listo (se ve al menos medio segundo)
+  var t0 = Date.now(), MIN = 500 /* v15.14: antes 2500 */, av = 3, fin = false;
   var FRASES = en ? ['Loading the kingdom…', 'Raising the walls…', 'Calling the heroes…', 'Opening the gates…'] : ['Cargando el reino…', 'Levantando las murallas…', 'Llamando a los héroes…', 'Abriendo las puertas…'];
   var reloj = setInterval(function () {
     var listo = !!window.__juegoListo, pasado = Date.now() - t0;
@@ -101,6 +101,7 @@ var PORTADA = {
     var dentro = !pa || pa.classList.contains('oculto');
     listo = listo && (dentro || pide) && (pide || window.__castilloListo !== false); /* v9.40 (dueño): no se abre la villa con la plataforma vacía: espera a que el castillo esté puesto (como mucho 10 s; luego sale el de antes) */
     var vv = document.getElementById('pt-version'); if (vv && typeof VERSION_JUEGO !== 'undefined' && !vv.textContent) vv.textContent = 'v' + VERSION_JUEGO;
+    if (listo && dentro && !pide && window.TKArranque && TKArranque.falta()) listo = false; /* v15.14: un instante más, hasta que tus edificios estén puestos y dibujados */
     if (listo && av < 90) av = 90;
     if (listo && av >= 100 && pasado >= MIN && !fin) { fin = true; clearInterval(reloj); d.classList.add('fuera'); setTimeout(function () { d.remove(); }, 700); }
     // si algo falla y nunca termina, a los 40 s se quita para dejar ver el botón de reintentar

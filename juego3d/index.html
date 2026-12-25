@@ -50,9 +50,9 @@ window.addEventListener("error", function (e) {
 <!-- v7.15: la portada sale desde el primer segundo (antes había pantalla blanca y negra mientras cargaba) -->
 <style>html, body { background: #120a05; margin: 0; }</style>
 <link rel="preload" as="image" href="iconos/ui/portada.jpg?v=893">
-<script src="js/tk-portada.js?v=1108"></script>
+<script src="js/tk-portada.js?v=1514"></script>
 <link rel="stylesheet" href="css/estilo.css?v=1469">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Fredoka:wght@500;600;700&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/tema-oscuro.css?v=1486">
 <link rel="stylesheet" href="css/oscuro.css?v=1495">
@@ -303,20 +303,22 @@ window.addEventListener("error", function (e) {
 <script src="js/tk-guardian.js?v=1181"></script>
 <script src="js/tk-hora.js?v=1131"></script>
 <script src="js/three.min.js?v=1508"></script>
-<script src="js/GLTFLoader.js"></script>
+<script src="js/GLTFLoader.js?v=1514"></script>
 <script src="js/tk-texturas-ios.js?v=1299"></script>
-<script src="js/SkeletonUtils.js"></script>
-<script src="js/datos.js?v=1513"></script>
+<script src="js/tk-arranque.js?v=1514"></script>
+<script src="js/SkeletonUtils.js?v=1514"></script>
+<script src="js/datos.js?v=1514"></script>
 <script src="js/tk-aleman.js?v=1496"></script>
 <script src="js/tk-aleman-2.js?v=1368"></script>
 <script src="js/tk-aleman-3.js?v=1415"></script>
 <script src="js/tk-retratos-web.js?v=1146"></script>
 <script src="js/modelos.js?v=1388"></script>
-<script src="js/noche.js"></script>
+<script>if (window.TKArranque) TKArranque.adelantarCastillo();</script>
+<script src="js/noche.js?v=1514"></script>
 <script src="js/mapa2d.js?v=1391"></script>
-<script src="js/firebase-app-compat.js"></script>
-<script src="js/firebase-auth-compat.js"></script>
-<script src="js/firebase-firestore-compat.js"></script>
+<script src="js/firebase-app-compat.js?v=1514"></script>
+<script src="js/firebase-auth-compat.js?v=1514"></script>
+<script src="js/firebase-firestore-compat.js?v=1514"></script>
 <script src="js/tk-servidores.js?v=1507"></script>
 <script src="js/tk-armeria.js?v=1498"></script>
 <script src="js/tk-ritmo-obras.js?v=1358"></script>
@@ -349,7 +351,7 @@ window.addEventListener("error", function (e) {
 <script src="js/tk-formaciones.js?v=1448"></script>
 <script src="js/tk-recordar.js?v=1420"></script>
 <script src="js/tk-regalos.js?v=1446"></script>
-<script src="js/juego.js?v=1513"></script>
+<script src="js/juego.js?v=1514"></script>
 <script src="js/tk-heroes2.js?v=1466"></script>
 <script src="js/tk-caballeros2.js?v=1468"></script>
 <script src="js/tk-informe-batalla.js?v=1501"></script>
@@ -377,7 +379,7 @@ window.addEventListener("error", function (e) {
 <script src="js/tk-luciernagas.js?v=928"></script>
 <script src="js/tk-auto-calidad.js?v=928"></script>
 <script src="js/tk-clima.js?v=919"></script>
-<script src="js/tk-premium.js?v=1503"></script>
+<script src="js/tk-premium.js?v=1514"></script>
 <script src="js/tk-dia-noche.js?v=993"></script>
 <script src="js/tk-corsarios.js?v=1009"></script>
 <script src="js/tk-corsarios-demo.js?v=1009"></script>
@@ -400,7 +402,7 @@ window.addEventListener("error", function (e) {
 <script src="js/tk-ayuda-alianza.js?v=1495"></script>
 <script src="js/tk-avisos.js?v=1495"></script>
 <script src="js/tk-medidas.js?v=1495"></script>
-<script src="js/tk-navidad.js?v=1502"></script>
+<script src="js/tk-navidad.js?v=1514"></script>
 <script src="js/tk-navidad2.js?v=1508"></script>
 <script src="js/tk-arquero-torre.js?v=1487"></script>
 <div id="sin-red" class="oculto" role="alertdialog" aria-live="assertive"><div class="sr-caja"><div class="sr-ico">📡</div><h2 id="sr-tit">Sin conexión</h2><p id="sr-txt">Brother Kingdom se juega con internet. Revisa tu wifi o tus datos y vuelve a intentarlo.</p><button id="sr-reintentar">Reintentar</button></div></div>

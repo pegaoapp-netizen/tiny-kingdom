@@ -7767,7 +7767,7 @@
   //  RETRATOS 3D PARA LOS PANELES
   // ------------------------------------------------------------------
   var retratos = {};
-  (function crearRetratos() {
+  function crearRetratos() {
     try {
       var r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
       r.setSize(128, 128);
@@ -7818,7 +7818,8 @@
       r.dispose();
       if (r.forceContextLoss) r.forceContextLoss();
     } catch (err) { /* si falla, se usan emojis */ }
-  })();
+  }
+  if (window.TKArranque) TKArranque.conFotos(retratos, crearRetratos); else crearRetratos(); /* v15.14: ya dibujadas una vez, se leen del teléfono */
   function retratoHeroe(id) {
     try {
       var r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -17716,7 +17717,8 @@ function abrirCompensar() {
     /* v12.29 (dueño: «cada vez que toco la ruleta o el soporte me saca del juego»): en iPhone, con una ventana abierta la ciudad 3D no se vuelve a dibujar
        (queda la última imagen detrás) para que Safari no se quede sin memoria y recargue la página. El juego sigue corriendo igual. */
     var pausa3D = ES_IOS && panelActual && !$('panel').classList.contains('oculto');
-    if (!enMundo && !pausa3D && !(window.TKPremium && TKPremium.dibujar(escena, camara))) render.render(escena, camara); /* v9.91: gráficos premium (js/tk-premium.js) dibujan con post-proceso si está activo · v9.42: con el Mundo abierto la ciudad está tapada: no se dibuja (la mitad de trabajo para el teléfono) */
+    var tapada = window.TKArranque && TKArranque.tapado(); /* v15.14: detrás de la portada no se dibuja la ciudad: el teléfono se dedica a cargar */
+    if (!enMundo && !pausa3D && !tapada && !(window.TKPremium && TKPremium.dibujar(escena, camara))) render.render(escena, camara); /* v9.91: gráficos premium (js/tk-premium.js) dibujan con post-proceso si está activo · v9.42: con el Mundo abierto la ciudad está tapada: no se dibuja (la mitad de trabajo para el teléfono) */
   }
 
   window.addEventListener('resize', function () {

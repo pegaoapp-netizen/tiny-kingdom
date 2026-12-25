@@ -446,14 +446,17 @@
     if (vida.rutas[clave]) { vida.muro = { obj: mu, p: vida.rutas[clave] }; vida.patrullas.forEach(function (s) { s.grupo.parent && s.grupo.parent.remove(s.grupo); }); vida.patrullas = []; return vida.muro; }
     mu.updateMatrixWorld(true);
     var f = c.forma, puntos = [], ray = rayo3(), abajo = new T3.Vector3(0, -1, 0), o = new T3.Vector3();
+    var PT = [], AL = null, mm = []; mu.traverse(function (q) { if (q.isMesh && !q.isInstancedMesh && q.visible) mm.push(q); }); /* v15.14: todas las alturas de una pasada */
     for (var i = 0; i < 360; i++) {
       var a = i / 360 * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), lo = 0.3, hi = 2;
       for (var k = 0; k < 22; k++) { var mid = (lo + hi) / 2; if (c.formaD2(dx * mid, dz * mid) < 1) lo = mid; else hi = mid; }
       var x = f.cx + dx * lo * f.rx * 0.993, z = f.cz + dz * lo * f.rz * 0.993;
+      if (window.TKArranque) { PT.push(x, z); continue; }
       o.set(x, 40, z); ray.set(o, abajo); ray.far = 60;
       var hit = ray.intersectObject(mu, true)[0];
       puntos.push(hit && hit.point.y > 0.8 ? new T3.Vector3(x, hit.point.y, z) : null);
     }
+    if (PT.length) { AL = TKArranque.alturas(mm, PT, 40, 60); for (i = 0; i < 360; i++) puntos.push(AL[i] > 0.8 ? new T3.Vector3(PT[2 * i], AL[i], PT[2 * i + 1]) : null); }
     // alto de paseo: el valor más común (las almenas quedan por encima)
     var alturas = puntos.filter(Boolean).map(function (p) { return p.y; }).sort(function (a, b) { return a - b; });
     var med = alturas.length ? alturas[Math.floor(alturas.length * 0.35)] : 0;
