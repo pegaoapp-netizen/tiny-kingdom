@@ -4,7 +4,7 @@
    Va APARTE: objetos sueltos en el grupo «navidad2». No toca edificios, parcelas, cámara ni la partida. Al apagarla todo vuelve a verse igual que antes
    (la nieve es un tinte con fuerza 0 y los adornos de tk-navidad.js reaparecen).
    Encender / apagar / fechas: dueño › Ajustes › «Decoración de Navidad» (usa los interruptores que ya existen, TK_SRV «funciones»: navidad2 y navidad2_MMDD_MMDD).
-   En el servidor de pruebas sale encendida; en los demás, apagada. Pruebas: ?navidad2=1 / ?navidad2=0 · TKNavidad2.estado() */
+   v15.07 (dueño): sale encendida en todos los servidores, salvo donde se apague. Pruebas: ?navidad2=1 / ?navidad2=0 · TKNavidad2.estado() */
 (function () {
   var T = window.THREE; if (!T) return;
   var forzar = (location.search.match(/[?&]navidad2=([01])(?:&|$)/) || [])[1];
