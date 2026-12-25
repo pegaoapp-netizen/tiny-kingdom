@@ -144,7 +144,7 @@
   }
   function extrasDe(e) { var t = String((e && e.extra) || ''), h = /^3\|/.test(t) ? 3 : 1, sp = 0; return { hasta: h, l: t.replace(/^3\|/, '').split(',').filter(function (k, i, a) { return k && (EXTRAS[k] || aparte(k)) && a.indexOf(k) === i && !(k === 'mitico' && !(e.fin <= SIN_HEROE)); }).filter(function (k) { return aparte(k) || ++sp <= 8; }) }; }
   function extraDe(e) { return extrasDe(e).l.join(','); }
-  function txtExtras(e) { var x = extrasDe(e); return x.l.map(function (k) { return infoEx(k)[2]; }).join('') + ' ' + x.l.map(function (k) { var i = infoEx(k); return L(i[0], i[1]); }).join(' + ') + (x.hasta === 3 ? L(' al 1.º, 2.º y 3.º', ' for 1st, 2nd and 3rd') : L(' al 1.º', ' for 1st')); }
+  function txtExtras(e) { var x = extrasDe(e); return x.l.map(function (k) { return String(infoEx(k)[2]).replace(/<img[^>]*alt="([^"]*)"[^>]*>/g, '$1'); /* v15.10: este texto va escapado, el dibujo salía como código */ }).join('') + ' ' + x.l.map(function (k) { var i = infoEx(k); return L(i[0], i[1]); }).join(' + ') + (x.hasta === 3 ? L(' al 1.º, 2.º y 3.º', ' for 1st, 2nd and 3rd') : L(' al 1.º', ' for 1st')); }
   function ajustar(p, e, primero) {
     var m = multDe(e), x = extraDe(e), q = JSON.parse(JSON.stringify(p)); delete q.gemas;
     var g = gemasDe(e); if (g && p.hasta <= 3) q.gemas = Math.round(g * GEMAS_PARTE[p.hasta - 1]); /* v12.75 (dueño: «si quiero sacar algún día gemas … yo tener la opción»): solo el podio */
@@ -286,7 +286,7 @@
       var c = TIPOS[e.tipo], st = estadoDe(e, ahora);
       return { id: e.id, nom: nombre(e), ico: c.ico, c1: c.c1, c2: c.c2, punto: st === 'ya', viejo: st === 'fin',
         fin: st === 'ya' ? e.fin : 0, cerrado: st === 'prox' ? L('Empieza ', 'Starts ') + fecha(e.ini) : st === 'fin' ? L('Terminado', 'Finished') : '',
-        sub: (multDe(e) > 1 || extraDe(e) ? txtPremios(e) + ' · ' : '') + desDe(e) };
+        sub: c.sinTabla ? desDe(e) : '' }; /* v15.10 (dueño: «que solo diga el torneo, los premios ya los dice adentro») */
     }) };
   }
 
