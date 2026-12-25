@@ -331,13 +331,16 @@
     cargar();
   }
 
+  /* v15.06 (dueño: «que ya se puedan ver en todos los servidores»): funciones ya lanzadas. Sin interruptor puesto están encendidas en todos;
+     si en el panel se apaga una en un servidor, manda el panel. */
+  var LANZADAS = { armeria: 1, cabCapas: 1, cabManiqui: 1, cabDibujo: 1, 'informe-armadura': 1 };
   window.TK_SRV = {
     actual: function () { return srv; },
     nombre: function () { return info.nombre || srv; },
     info: function () { return info; },
     esPrivado: function () { return srv === 's0'; },
     /* ¿está encendida esta función en este servidor? En el servidor de pruebas, lo que no tenga interruptor está encendido. */
-    activo: function (clave) { var f = (info && info.funciones) || {}; return clave in f ? !!f[clave] : srv === 's0'; },
+    activo: function (clave) { var f = (info && info.funciones) || {}; return clave in f ? !!f[clave] : srv === 's0' || LANZADAS[clave] === 1; },
     evento: function (clave) { var e = (info && info.eventos) || {}; return !!e[clave]; },
     elegir: function () { elegir(false); },
     dominio: dominio,
