@@ -8069,7 +8069,7 @@
       if (p.botellas) items.push({ ico: '🧪', n: p.botellas, nom: N('botella') });
       nuevoCorreo('sistema', '🏆 ' + L('Torneo de la semana: puesto ', 'Weekly tournament: place ') + (pos > 100 ? '100+' : pos), L('Torneo', 'Tournament'), htmlInforme([[L('Tus puntos', 'Your points'), formatoNumero(hechos)], [L('Puesto', 'Place'), pos > 100 ? '100+' : '#' + pos], [L('Ganador', 'Winner'), lista[0] ? '🥇 ' + escaparHTML(lista[0].nombre || '?') + ' · ' + formatoNumero(Math.round(lista[0].puntos || 0)) : '—'], [L('Premio', 'Prize'), (p.gemas ? p.gemas + ' 💎 · ' : '') + formatoNumero(p.oro) + ' 🪙' + (p.objeto && OBJETOS[p.objeto] ? ' · ' + N(p.objeto) : '') + (p.piezas ? ' · ' + p.piezas + ' 🛡️' : '')]])); // v8.07
       for (var ip = 0; ip < (p.piezas || 0); ip++) items.push({ ico: '🛡️', n: 1, nom: L('Pieza de armadura de héroe', 'Hero armor piece') });
-      if (p.mitico) items.push({ ico: '🦸', n: 1, nom: L('Héroe mítico', 'Mythic hero') });
+      if (p.mitico) items.push({ ico: '🧩', n: 30, nom: L('Fragmentos de héroe', 'Hero fragments') });
       items = items.concat(itemsEspecial(p)); /* v10.52 */
       premioAlCorreo(items, 'torneo', { p: p }); /* v12.67: el premio se cobra en el mismo correo */
     }).catch(function () { revisarTorneo.andando = false; });
@@ -8113,7 +8113,7 @@
     if (p.caballero) h += caja(IMG('k_1'), '×' + p.caballero, L('Caballero listo', 'Ready knight')); /* v13.93 */
     (p.cabsR || []).forEach(function (r) { if (RETRATOS_CAB.indexOf(r) >= 0) h += caja(IMG(r), '×1', L('Caballero ', 'Knight ') + (RETRATOS_CAB.indexOf(r) + 1)); }); /* v13.95 */
     if (p.villa) h += caja(IMG('v_villa2'), '×1', L('Escritura de villa', 'Village deed'));
-    if (p.mitico) h += '<span class="tq-pr tq-mit">' + (grande ? '<span class="tq-heroes">' + ['leon', 'fenix', 'titan', 'aguila'].map(function (k) { return IMG('h_' + k, 'tq-h'); }).join('') + '</span>' : IMG('h_leon')) + '<b>×1</b><small>' + L('Héroe mítico', 'Mythic hero') + '</small></span>';
+    if (p.mitico) h += '<span class="tq-pr tq-mit"><span class="tq-heroes">' + heroesDelPremio().map(function (k) { return IMG(RETRATOS_IMG['h_' + k] || 'h_' + k, 'tq-h'); }).join('') + '</span><b>🧩 ×30</b><small>' + L('Fragmentos de héroe', 'Hero fragments') + '</small></span>'; /* v15.13: antes salían héroes que no han salido, como si se ganara el héroe entero */
     return h;
   }
   function premioTX(pos) { for (var i = 0; i < PREMIOS_TX.length; i++) if (pos <= PREMIOS_TX[i].hasta) return PREMIOS_TX[i]; return PREMIOS_TX[PREMIOS_TX.length - 1]; }
@@ -10457,6 +10457,12 @@
     return p;
   }
   // héroe mítico de premio: si no lo tienes, es tuyo; si ya lo tienes, ganas fragmentos
+  /* v15.13 (dueño: «esos héroes todavía no han salido»): los héroes de los que pueden tocar esos 30 fragmentos (los mismos que elige darHeroeMitico para un jugador) */
+  function heroesDelPremio() {
+    var l = HEROES.filter(function (h) { return heroesLanzados.indexOf(h.id) >= 0 && (typeof HEROES_ABIERTOS === 'undefined' || HEROES_ABIERTOS.indexOf(h.id) >= 0); });
+    var de = function (z) { return l.filter(function (h) { return h.rareza === z; }); }, m = de('mitico'), g = de('legendario'), q = m.length ? m : g.length ? g : l;
+    return q.length ? q.slice(0, 4).map(function (h) { return h.id; }) : ['sol'];
+  }
   function darHeroeMitico() {
     // v8.40: ya no da el héroe entero: 30 medallas de un mítico lanzado (o del mejor lanzado que haya)
     var id = heroeParaMedallas('mitico') || heroeParaMedallas('legendario') || heroeParaMedallas(null) || 'sol';
