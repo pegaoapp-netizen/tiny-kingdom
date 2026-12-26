@@ -12961,7 +12961,7 @@
     return l.map(function (x, i) {
       if (i === 0) return '<p class="sp-cuerpo">' + escaparHTML(x.t) + '</p>';
       if (x.d === 'j') return '<div class="sp-yo"><b>' + (dueno ? '👤 ' + escaparHTML(m.nombre || '?') : '👤 ' + L('Tú', 'You')) + '</b> <small>' + fechaCorta(x.f) + '</small><p>' + escaparHTML(x.t) + '</p></div>';
-      if (x.d === 'ia') return '<div class="sp-resp sp-auto"><b>🤖 ' + (dueno ? L('Respondió la IA', 'Answered by AI') : L('Respuesta', 'Answer')) + '</b><p>' + escaparHTML(x.t) + '</p></div>';
+      if (x.d === 'ia') return '<div class="sp-resp sp-auto"><b>🤖 ' + (dueno ? L('Respuesta automática', 'Automatic answer') : L('Respuesta', 'Answer')) + '</b><p>' + escaparHTML(x.t) + '</p></div>';
       return '<div class="sp-resp"><b>🛟 ' + (dueno ? L('Tu respuesta', 'Your answer') : L('Respuesta de Soporte', 'Support answer')) + '</b> <small>' + fechaCorta(x.f) + '</small><p>' + escaparHTML(x.t) + '</p></div>';
     }).join('');
   }
@@ -12992,7 +12992,7 @@
     var m = soporteCache.filter(function (x) { return x.id === id; })[0]; if (!m) return;
     if (txt.length < 2) { sonar('error'); consejoTemporal(L('Escribe un poco más.', 'Write a bit more.')); return; }
     if (Date.now() - spUltSeguir < 5000) { sonar('error'); consejoTemporal(L('Espera un momento.', 'Wait a moment.')); return; }
-    spUltSeguir = Date.now(); b.disabled = true; var btxt = b.innerHTML; b.innerHTML = '🤖 ' + L('Pensando…', 'Thinking…'); t.disabled = true;
+    spUltSeguir = Date.now(); b.disabled = true; var btxt = b.innerHTML; b.innerHTML = '📨 ' + L('Enviando…', 'Sending…'); t.disabled = true;
     var historial = hiloSoporte(m).slice(-16).map(function (x) { return { d: x.d, t: String(x.t).slice(0, 600) }; });
     var pIA = window.TKSoporteIA ? TKSoporteIA.preguntar(txt, m.tipo, Cuentas.nombrePublico(), historial) : Promise.resolve(null);
     pIA.then(function (ia) {
@@ -13021,8 +13021,8 @@
           (v.sospechosos || []).slice(0, i ? 3 : 8).map(function (x) { var c = nv[x.nivel] || nv.bajo;
             return '<div class="vg-sos"><b>' + c[0] + ' ' + escaparHTML(x.nombre || '?') + '</b> <span class="vg-niv">' + c[1] + '</span><span>' + escaparHTML(x.motivo || '') + '</span><code>' + escaparHTML(x.uid || '') + '</code></div>'; }).join('') + '</div>';
       }).join('');
-    return '<details class="carta vg-caja"' + (VIGIA.l[0] && VIGIA.l[0].graves ? ' open' : '') + '><summary>🤖 ' + L('Vigía de trampas (IA)', 'Cheat watch (AI)') + (VIGIA.l[0] && VIGIA.l[0].graves ? ' <span class="vg-alerta">' + VIGIA.l[0].graves + ' ' + L('graves', 'serious') + '</span>' : '') + '</summary>' +
-      '<p class="nota">' + L('El servidor apunta las subidas imposibles (recursos, tropas, gemas, obras) y la IA las resume cada hora. Solo avisa: no castiga a nadie.', 'The server logs impossible jumps (resources, troops, gems, builds) and the AI sums them up every hour. It only warns: it never punishes.') + '</p>' + cuerpo + '</details>';
+    return '<details class="carta vg-caja"' + (VIGIA.l[0] && VIGIA.l[0].graves ? ' open' : '') + '><summary>🤖 ' + L('Vigía de trampas', 'Cheat watch') + (VIGIA.l[0] && VIGIA.l[0].graves ? ' <span class="vg-alerta">' + VIGIA.l[0].graves + ' ' + L('graves', 'serious') + '</span>' : '') + '</summary>' +
+      '<p class="nota">' + L('El servidor apunta las subidas imposibles (recursos, tropas, gemas, obras) y las junta cada hora. Solo avisa: no castiga a nadie.', 'The server logs impossible jumps (resources, troops, gems, builds) and lists them every hour. It only warns: it never punishes.') + '</p>' + cuerpo + '</details>';
   }
   function pintarSoporteBandeja() {
     var e = $('sp-lista'); if (!e) return;
@@ -13035,7 +13035,7 @@
         (m.de ? '<div class="sp-id"><span>🆔 ' + L('ID del jugador', 'Player ID') + ': <code>' + escaparHTML(m.de) + '</code></span><button class="comprar mini verde" data-accion="comp-elegir" data-uid="' + escaparHTML(m.de) + '" data-n="' + escaparHTML(m.nombre || '') + '">🎁 ' + L('Compensar a este jugador', 'Compensate this player') + '</button></div>' : '') + /* v11.88: la compensación va al ID del que escribió, nunca a un nombre */
         (m.equipo ? '<p class="sp-equipo">📱 ' + escaparHTML(m.equipo) + '</p>' : '') + htmlHiloSoporte(m, true) /* v11.40: la conversación entera */ +
         (m.respuesta || m.iaResp ? '' : (m.iaError ? '<p class="nota aviso-rojo">' + L('La IA no pudo contestar este: respóndelo tú.', 'The AI could not answer this one: answer it yourself.') + '</p>' : '')) +
-        ((m.premioPendiente || m.iaPremio) ? '<div class="sp-premio' + (m.premioListo ? ' listo' : '') + '"><b>🎁 ' + (m.premioListo ? L('Premio dado', 'Prize given') : L('La IA dice que hay que dar premio', 'The AI says a prize is needed')) + '</b><p>' + escaparHTML(m.premioPendiente || m.iaPremio) + '</p>' + (m.premioListo || !soyDueno ? '' : '<div class="sp-bts"><button class="comprar verde" data-accion="comp-elegir" data-uid="' + escaparHTML(m.de || '') + '" data-n="' + escaparHTML(m.nombre || '') + '">🎁 ' + L('Compensar', 'Compensate') + '</button><button class="comprar azul" data-accion="sp-premio-listo" data-id="' + escaparHTML(m.id) + '">✅ ' + L('Ya di el premio', 'Prize given') + '</button></div>') + '</div>' : '') + // v8.23
+        ((m.premioPendiente || m.iaPremio) ? '<div class="sp-premio' + (m.premioListo ? ' listo' : '') + '"><b>🎁 ' + (m.premioListo ? L('Premio dado', 'Prize given') : L('Hay que revisar una compra o un premio', 'A purchase or prize needs checking')) + '</b><p>' + escaparHTML(m.premioPendiente || m.iaPremio) + '</p>' + (m.premioListo || !soyDueno ? '' : '<div class="sp-bts"><button class="comprar verde" data-accion="comp-elegir" data-uid="' + escaparHTML(m.de || '') + '" data-n="' + escaparHTML(m.nombre || '') + '">🎁 ' + L('Compensar', 'Compensate') + '</button><button class="comprar azul" data-accion="sp-premio-listo" data-id="' + escaparHTML(m.id) + '">✅ ' + L('Ya di el premio', 'Prize given') + '</button></div>') + '</div>' : '') + // v8.23
 
         '<textarea class="sp-resp-txt" id="spr-' + escaparHTML(m.id) + '" maxlength="600" rows="3" placeholder="' + L('Escribe la respuesta…', 'Write the answer…') + '"></textarea>' +
         '<div class="sp-bts"><button class="comprar azul" data-accion="sp-responder" data-id="' + escaparHTML(m.id) + '">' + (m.respuesta ? L('Responder otra vez', 'Answer again') : L('Responder', 'Answer')) + '</button>' + (soyDueno ? '<button class="comprar rojo" data-accion="sp-borrar" data-id="' + escaparHTML(m.id) + '">' + L('Borrar', 'Delete') + '</button>' : '') + '</div></div>';
@@ -13049,11 +13049,11 @@
     if (falta > 0) { $('sp-error').textContent = L('Espera ', 'Wait ') + fmtTiempo(falta / 1000) + L(' para mandar otro mensaje.', ' to send another message.'); sonar('error'); return; }
     b.disabled = true;
     var eq = (navigator.userAgent || '').replace(/\(KHTML[^)]*\)/, '').slice(0, 80);
-    var btxt = b.innerHTML; b.innerHTML = '🤖 ' + L('Pensando…', 'Thinking…'); // v8.24: Gemini contesta al momento (gratis, por Firebase AI Logic)
+    var btxt = b.innerHTML; b.innerHTML = '📨 ' + L('Enviando…', 'Sending…'); // v15.20: sin IA, el mensaje va al equipo
     var pIA = window.TKSoporteIA ? TKSoporteIA.preguntar(txt, soporteTipo, Cuentas.nombrePublico()) : Promise.resolve(null);
     pIA.then(function (ia) {
     var doc = { de: Cuentas.usuario().uid, nombre: String(Cuentas.nombrePublico()).slice(0, 30), tipo: soporteTipo, texto: txt.slice(0, 600), version: String(VERSION_JUEGO).slice(0, 10), fecha: Date.now(), equipo: eq };
-    if (ia) { doc.iaResp = ia.respuesta; if (ia.necesitaPremio) doc.iaPremio = ia.motivoPremio || L('Revisar', 'Review'); }
+    if (ia) { if (ia.respuesta) doc.iaResp = ia.respuesta; if (ia.necesitaPremio) doc.iaPremio = ia.motivoPremio || L('Revisar', 'Review'); }
     return Cuentas.enviarSoporte(doc)
       .then(function () { estado.ultSoporte = Date.now(); guardar(true); sonar('moneda'); consejoTemporal('📨 ' + L('¡Mensaje enviado a Soporte! Te llegará la respuesta al Correo.', 'Message sent to Support! The answer will arrive in your Mail.')); abrirSoporte('mios'); })
       .catch(function (er) { b.disabled = false; b.innerHTML = btxt; $('sp-error').textContent = L('No se pudo enviar', 'Could not send') + ' (' + ((er && er.code) || '?') + ').'; sonar('error'); });

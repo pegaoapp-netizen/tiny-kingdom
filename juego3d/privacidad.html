@@ -11,84 +11,151 @@
   body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.6 "Segoe UI", system-ui, sans-serif; }
   main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { font-size: 28px; margin: 0 0 4px; }
-  h2 { font-size: 19px; margin: 28px 0 6px; }
+  h2 { font-size: 19px; margin: 28px 0 6px; scroll-margin-top: 84px; }
   p, li { color: var(--texto); }
   .fecha { color: var(--suave); margin: 0 0 18px; }
   .tarjeta { background: var(--tarjeta); border: 2px solid var(--borde); border-radius: 14px; padding: 4px 18px 14px; margin-top: 18px; }
   nav a { color: inherit; font-weight: 700; margin-right: 14px; }
 </style>
 <link rel="stylesheet" href="/web/sitio.css?v=988">
-<style>.bk-cab, .bk-pie { text-align: left; } .bk-pie { text-align: center; }</style>
+<style>.bk-cab, .bk-pie { text-align: left; } .bk-pie { text-align: center; } .permiso { display: block; margin: 6px 0; padding: 8px 14px; border: 2px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font: 700 14px "Segoe UI", system-ui, sans-serif; cursor: pointer; }</style>
+<script src="web/permiso.js?v=1520"></script>
 </head>
 <body>
-<script src="/web/sitio.js?v=5"></script>
+<script src="/web/sitio.js?v=6"></script>
 <main>
   <nav><a href="#es">Español</a><a href="#en">English</a></nav>
 
   <section class="tarjeta" id="es">
     <h1>Política de privacidad — Brother Kingdom</h1>
-    <p class="fecha">Última actualización: 12 de diciembre de 2026 · Pegao App LLC</p>
+    <p class="fecha">Última actualización: 26 de diciembre de 2026 · Pegao App LLC</p>
 
     <h2>Qué datos guardamos</h2>
     <ul>
-      <li><b>Cuenta:</b> tu nombre de usuario o correo y tu contraseña. La contraseña la guarda Google Firebase de forma cifrada; nosotros nunca la vemos.</li>
-      <li><b>Partida:</b> el progreso del juego (edificios, tropas, oleadas, monedas y gemas) para que puedas seguir en otro teléfono.</li>
-      <li><b>Mapa del mundo y alianzas (solo con cuenta):</b> los demás jugadores ven el nombre de tu reino (tu usuario; si usas correo, solo la parte antes de la @), tu nivel, tu poder, la posición de tu aldea en el mapa y tu alianza. Nunca se muestra tu correo completo.</li>
-      <li><b>En tu teléfono:</b> una copia de la partida y tus preferencias (idioma y sonido).</li>
+      <li><b>Cuenta:</b> tu nombre de usuario o tu correo, y tu contraseña. La contraseña la guarda Google Firebase de forma cifrada; nosotros nunca la vemos.</li>
+      <li><b>Partida:</b> tu progreso (edificios, tropas, héroes, ataques, recursos y gemas), para que puedas seguir en otro teléfono.</li>
+      <li><b>Mapa y alianzas:</b> los demás jugadores ven el nombre de tu reino, tu nivel, tu poder, tu posición en el mapa y tu alianza. Si usas correo, solo se ve la parte antes de la @.</li>
+      <li><b>Chat:</b> guardamos los mensajes que escribes en el chat Global, en el de tu alianza y en privado, y los mensajes que otros jugadores reportan.</li>
+      <li><b>Plaza del Reino:</b> las publicaciones, comentarios, votos y fotos que subes. Al subir una foto quitamos los datos ocultos que pueda llevar, como el lugar donde se hizo.</li>
+      <li><b>Soporte:</b> lo que nos escribes, la respuesta, la versión del juego y el tipo de teléfono o navegador.</li>
+      <li><b>Compras:</b> qué compraste y cuándo. Cobran Google Play, Apple o, en la web, Stripe. Nunca vemos los datos de tu tarjeta.</li>
+      <li><b>Uso y fallos:</b> qué días entras, en qué paso del tutorial vas y los errores del juego. Los errores se guardan sin tu nombre ni tu cuenta.</li>
+      <li><b>Seguridad:</b> señales de posibles trampas y, si usas una invitación, un código al azar de tu teléfono para que no se use dos veces.</li>
+      <li><b>Avisos al teléfono:</b> si activas un aviso como «Te atacan», guardamos el identificador que hace falta para enviártelo.</li>
+      <li><b>En tu teléfono:</b> una copia de la partida, tus preferencias y los mensajes que has traducido.</li>
     </ul>
-    <p>Si juegas <b>sin cuenta</b>, no se envía nada a internet: todo se queda en tu teléfono.</p>
+
+    <h2>Si juegas sin cuenta</h2>
+    <p>Tu partida se queda en tu teléfono y no la guardamos en la nube. El juego sí se conecta a internet para cargar contenido, y los servicios de Google que usa pueden recibir datos técnicos, como el modelo del teléfono o la dirección de internet.</p>
+
+    <h2>Quién nos ayuda a que el juego funcione</h2>
+    <ul>
+      <li><b>Google Firebase:</b> cuentas, partidas, chat y Plaza.</li>
+      <li><b>RevenueCat:</b> comprueba las compras dentro de la app. Recibe el identificador de tu cuenta y tus compras, y puede saber tu país por la conexión.</li>
+      <li><b>Google Play, Apple y Stripe:</b> cobran las compras.</li>
+      <li><b>Google ML Kit (app de Android):</b> traduce el chat en tu propio teléfono. Google recibe datos técnicos, como el modelo del teléfono, los idiomas elegidos, errores y un identificador de la instalación.</li>
+      <li><b>Google reCAPTCHA (solo en la web):</b> protege el juego de robots y trampas. Google recibe datos técnicos del navegador, como la dirección de internet y cómo se usa la página, y puede usar cookies.</li>
+      <li><b>Google Fonts:</b> trae las letras del juego. Google recibe la dirección de internet.</li>
+      <li><b>Google Tag Manager (solo en la web, y solo si aceptas):</b> mide las visitas y usa cookies. Si no aceptas, no se carga. No se usa dentro de la app. <button type="button" class="permiso" onclick="BKPermiso.cambiar()">Cambiar mi elección</button></li>
+    </ul>
+
+    <h2>Inteligencia artificial</h2>
+    <p>El juego no envía tus mensajes ni tus datos a ninguna inteligencia artificial generativa. En Soporte te contesta el equipo; la ayuda automática que ves son textos fijos. <b>No escribas datos personales en el chat ni en Soporte.</b></p>
 
     <h2>Qué NO hacemos</h2>
     <ul>
-      <li>No mostramos publicidad ni usamos rastreadores.</li>
-      <li>No vendemos ni compartimos tus datos con nadie.</li>
-      <li>No pedimos tu ubicación, contactos, fotos ni micrófono.</li>
+      <li>No mostramos publicidad.</li>
+      <li>No vendemos tus datos.</li>
+      <li>No pedimos permiso para ver tu ubicación, tus contactos ni tu micrófono. Las fotos solo se usan si tú eliges subir una a la Plaza.</li>
     </ul>
 
-    <h2>Dónde se guardan</h2>
-    <p>En Google Firebase (Authentication y Cloud Firestore), en servidores de Estados Unidos. Solo tú puedes leer y cambiar tu partida.</p>
+    <h2>Dónde se guardan y quién los ve</h2>
+    <p>En Google Firebase, en servidores de Estados Unidos, y se envían cifrados. Otros jugadores no pueden abrir tu partida. El equipo del juego puede consultar datos para darte soporte, cuidar el chat y evitar trampas. También puede guardar una copia de seguridad protegida fuera de Firebase, sin correos. Si borras tu cuenta, te quitamos de esa copia en un máximo de 30 días.</p>
 
-    <h2>Borrar tu cuenta</h2>
-    <p>Dentro del juego: <b>Ajustes → Cuenta → Borrar mi cuenta</b>. Se borran tu cuenta, tu partida de la nube y tu aldea del mapa para siempre.</p>
+    <h2 id="borrar">Borrar tu cuenta y tus datos</h2>
+    <ol>
+      <li>Dentro del juego: <b>Ajustes → Cuenta → Borrar mi cuenta</b>.</li>
+      <li>Si no puedes entrar, escríbenos a <b><a href="mailto:soporte@brotherkingdom.com">soporte@brotherkingdom.com</a></b> con tu usuario del juego.</li>
+    </ol>
+    <ul>
+      <li><b>Se borra solo, normalmente en unos minutos y en todos los servidores del juego:</b> tu cuenta, tus partidas y sus copias, tu reino del mapa, tus mensajes del chat y privados, tus mensajes a Soporte, tus puntos de torneos, lo que publicaste en la Plaza y los demás datos ligados a tu cuenta.</li>
+      <li><b>En un máximo de 30 días:</b> lo que nos pidas borrar por correo y lo que quede en copias de seguridad.</li>
+      <li><b>Se queda sin tu nombre:</b> lo que también es de otros jugadores, como un informe de guerra.</li>
+      <li><b>Se conserva:</b> el registro de tus compras, para devoluciones, fraudes y obligaciones legales, y un código de teléfono sin tu cuenta, para que una invitación no se use dos veces. Solo el tiempo necesario.</li>
+    </ul>
+    <p>También puedes pedirnos que borremos una parte de tus datos sin borrar la cuenta.</p>
 
-    <h2>Niños</h2>
-    <p>El juego no pide datos personales más allá de un nombre de usuario. Recomendamos usar un usuario que no sea tu nombre real.</p>
+    <h2>Menores</h2>
+    <p>El juego no está dirigido a menores de 13 años. Recomendamos usar un nombre que no sea el tuyo real. Si eres madre, padre o tutor y crees que un menor nos dio datos, escríbenos y los borramos.</p>
 
-    <h2>Contacto</h2>
-    <p>Puedes escribirnos desde la página de <a href="soporte.html">Soporte</a>, o dentro del juego en ▲ Más › 🛟 Soporte.</p>
+    <h2>Cambios y contacto</h2>
+    <p>Si cambiamos esta política, actualizaremos la fecha de arriba. Puedes escribirnos a <b><a href="mailto:soporte@brotherkingdom.com">soporte@brotherkingdom.com</a></b>, desde la página de <a href="soporte.html">Soporte</a> o dentro del juego en ▲ Más › 🛟 Soporte.</p>
   </section>
 
   <section class="tarjeta" id="en" lang="en">
     <h1>Privacy Policy — Brother Kingdom</h1>
-    <p class="fecha">Last updated: December 12, 2026 · Pegao App LLC</p>
+    <p class="fecha">Last updated: December 26, 2026 · Pegao App LLC</p>
 
     <h2>What we store</h2>
     <ul>
-      <li><b>Account:</b> your username or email and your password. Google Firebase stores the password encrypted; we never see it.</li>
-      <li><b>Game save:</b> your progress (buildings, troops, waves, coins and gems) so you can continue on another phone.</li>
-      <li><b>World map and alliances (account only):</b> other players see your kingdom name (your username; if you use an email, only the part before the @), your level, your power, your village position on the map and your alliance. Your full email is never shown.</li>
-      <li><b>On your phone:</b> a copy of your save and your preferences (language and sound).</li>
+      <li><b>Account:</b> your username or email, and your password. Google Firebase stores the password encrypted; we never see it.</li>
+      <li><b>Game save:</b> your progress (buildings, troops, heroes, attacks, resources and gems), so you can continue on another phone.</li>
+      <li><b>Map and alliances:</b> other players see your kingdom name, level, power, map position and alliance. If you use an email, only the part before the @ is shown.</li>
+      <li><b>Chat:</b> we store the messages you write in Global, alliance and private chat, and messages that other players report.</li>
+      <li><b>Kingdom Square:</b> the posts, comments, votes and photos you upload. When you upload a photo we remove hidden data it may carry, such as where it was taken.</li>
+      <li><b>Support:</b> what you write to us, the answer, the game version and your type of phone or browser.</li>
+      <li><b>Purchases:</b> what you bought and when. Google Play, Apple or, on the web, Stripe take the payment. We never see your card details.</li>
+      <li><b>Usage and errors:</b> which days you play, your tutorial step and game errors. Errors are stored without your name or account.</li>
+      <li><b>Security:</b> signs of possible cheating and, if you use an invitation, a random code for your phone so it is not used twice.</li>
+      <li><b>Phone alerts:</b> if you turn on an alert such as “You are under attack”, we store the identifier needed to send it.</li>
+      <li><b>On your phone:</b> a copy of your save, your preferences and the messages you have translated.</li>
     </ul>
-    <p>If you play <b>without an account</b>, nothing is sent to the internet: everything stays on your phone.</p>
+
+    <h2>If you play without an account</h2>
+    <p>Your save stays on your phone and we do not store it in the cloud. The game still connects to the internet to load content, and the Google services it uses may receive technical data, such as your phone model or internet address.</p>
+
+    <h2>Who helps us run the game</h2>
+    <ul>
+      <li><b>Google Firebase:</b> accounts, saves, chat and Kingdom Square.</li>
+      <li><b>RevenueCat:</b> checks purchases made in the app. It receives your account identifier and purchases, and may know your country from your connection.</li>
+      <li><b>Google Play, Apple and Stripe:</b> take payments.</li>
+      <li><b>Google ML Kit (Android app):</b> translates chat on your own phone. Google receives technical data, such as phone model, chosen languages, errors and an installation identifier.</li>
+      <li><b>Google reCAPTCHA (web only):</b> protects the game from bots and cheating. Google receives technical browser data, such as internet address and how the page is used, and may use cookies.</li>
+      <li><b>Google Fonts:</b> provides the game’s lettering. Google receives the internet address.</li>
+      <li><b>Google Tag Manager (web only, and only if you accept):</b> measures visits and uses cookies. If you do not accept, it does not load. It is not used inside the app. <button type="button" class="permiso" onclick="BKPermiso.cambiar()">Change my choice</button></li>
+    </ul>
+
+    <h2>Artificial intelligence</h2>
+    <p>The game does not send your messages or your data to any generative artificial intelligence. In Support, our team answers you; the automatic help you see is fixed text. <b>Do not write personal information in chat or Support.</b></p>
 
     <h2>What we do NOT do</h2>
     <ul>
-      <li>No ads and no trackers.</li>
-      <li>We do not sell or share your data with anyone.</li>
-      <li>We do not ask for your location, contacts, photos or microphone.</li>
+      <li>We do not show ads.</li>
+      <li>We do not sell your data.</li>
+      <li>We do not ask for permission to access your location, contacts or microphone. Photos are only used if you choose to upload one to the Kingdom Square.</li>
     </ul>
 
-    <h2>Where it is stored</h2>
-    <p>In Google Firebase (Authentication and Cloud Firestore), on servers in the United States. Only you can read and change your save.</p>
+    <h2>Where data is stored and who sees it</h2>
+    <p>In Google Firebase, on servers in the United States, and it is sent encrypted. Other players cannot open your save. The game team can access data to give you support, look after the chat and prevent cheating. It may also keep a protected backup outside Firebase, without email addresses. If you delete your account, we remove you from that backup within 30 days at most.</p>
 
-    <h2>Delete your account</h2>
-    <p>In the game: <b>Settings → Account → Delete my account</b>. Your account, cloud save and map village are deleted forever.</p>
+    <h2 id="delete">Delete your account and data</h2>
+    <ol>
+      <li>In the game: <b>Settings → Account → Delete my account</b>.</li>
+      <li>If you cannot get in, write to <b><a href="mailto:soporte@brotherkingdom.com">soporte@brotherkingdom.com</a></b> with your game username.</li>
+    </ol>
+    <ul>
+      <li><b>Deleted automatically, usually within minutes and on every game server:</b> your account, your saves and their copies, your kingdom on the map, your chat and private messages, your Support messages, your tournament points, what you posted in the Kingdom Square and other data linked to your account.</li>
+      <li><b>Within 30 days at most:</b> anything you ask us to delete by email and anything left in backups.</li>
+      <li><b>Kept without your name:</b> things that also belong to other players, such as a battle report.</li>
+      <li><b>Kept:</b> your purchase records, for refunds, fraud and legal duties, and a phone code without your account, so an invitation is not used twice. Only for as long as necessary.</li>
+    </ul>
+    <p>You can also ask us to delete part of your data without deleting your account.</p>
 
     <h2>Children</h2>
-    <p>The game does not ask for personal data beyond a username. We recommend a username that is not your real name.</p>
+    <p>The game is not directed to children under 13. We recommend a name that is not your real one. If you are a parent or guardian and believe a child gave us data, write to us and we will delete it.</p>
 
-    <h2>Contact</h2>
-    <p>You can reach us from the <a href="soporte.html">Support</a> page, or inside the game under ▲ More › 🛟 Support.</p>
+    <h2>Changes and contact</h2>
+    <p>If we change this policy, we will update the date above. You can write to <b><a href="mailto:soporte@brotherkingdom.com">soporte@brotherkingdom.com</a></b>, use the <a href="soporte.html">Support</a> page, or go to ▲ More › 🛟 Support inside the game.</p>
   </section>
 </main>
 </body>

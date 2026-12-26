@@ -34,13 +34,13 @@
   }
   function abrir() {
     var j = J(); if (!j || !j.dueno()) return;
-    j.abrirPanel('📋 ' + L('Ideas del chat', 'Chat ideas'), '<p class="tic-nota">' + L('Cada 6 horas la IA lee el chat Global y saca lo que sirve para mejorar el juego. Los jugadores no ven esto. No lee alianzas ni privados.', 'Every 6 hours the AI reads the Global chat and picks what helps improve the game. Players do not see this. It does not read alliances or private chats.') + '</p><div id="tic-caja"><p class="tic-nota">⏳ ' + L('Cargando…', 'Loading…') + '</p></div>');
+    j.abrirPanel('📋 ' + L('Ideas del chat', 'Chat ideas'), '<p class="tic-nota">' + L('Apagado desde la 15.20: ya no se usa IA para leer el chat. Aquí solo quedan los informes viejos.', 'Off since 15.20: AI no longer reads the chat. Only old reports remain here.') + '</p><div id="tic-caja"><p class="tic-nota">⏳ ' + L('Cargando…', 'Loading…') + '</p></div>');
     var caja = function () { return document.getElementById('tic-caja'); };
     if (!window.firebase || !firebase.firestore) { if (caja()) caja().innerHTML = '<p class="tic-nota">' + L('Sin conexión.', 'Offline.') + '</p>'; return; }
     firebase.firestore().collection('ideasChat').orderBy('fecha', 'desc').limit(8).get().then(function (q) {
       var l = q.docs.map(function (d) { return d.data(); }).filter(function (x) { return x && x.fecha; });
       var c = caja(); if (!c) return;
-      c.innerHTML = l.length ? l.map(informe).join('') : '<p class="tic-nota">' + L('Todavía no hay informes. El primero sale en las próximas 6 horas (si en el chat hubo al menos 3 mensajes).', 'No reports yet. The first one comes within 6 hours (if there were at least 3 chat messages).') + '</p>';
+      c.innerHTML = l.length ? l.map(informe).join('') : '<p class="tic-nota">' + L('No hay informes.', 'No reports.') + '</p>';
       c.insertAdjacentHTML('beforeend', '<button type="button" class="tic-bt" id="tic-otra">🔄 ' + L('Actualizar', 'Refresh') + '</button>');
       var b = document.getElementById('tic-otra'); if (b) b.addEventListener('click', function (ev) { ev.stopPropagation(); abrir(); });
     }).catch(function (e) { var c = caja(); if (c) c.innerHTML = '<p class="tic-nota">⚠️ ' + L('No se pudo leer: ', 'Could not read: ') + esc((e && e.message) || e) + '</p>'; });

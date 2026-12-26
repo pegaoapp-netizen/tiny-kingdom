@@ -2,15 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<!-- Google Tag Manager (dueño, 9-dic-2026). Solo en la web: dentro de la app de Android/iPhone (localhost) no se carga -->
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  if (location.hostname !== 'localhost' && location.protocol !== 'file:') {
-    gtag('js', new Date());
-    (function () { var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-TMQT8QGX'; document.head.appendChild(s); })();
-  }
-</script>
+<!-- Google Tag Manager (dueño, 9-dic-2026). v15.20: solo se carga si la persona acepta (web/permiso.js); dentro de la app nunca -->
+<script src="web/permiso.js?v=1520"></script>
 <script>/* v14.15: el código de quien te invitó (?inv=CODIGO) se guarda antes de ir a la bienvenida */ try { var mInv = /[?&]inv=([A-Za-z0-9]{7})(?:&|$)/.exec(location.search); if (mInv) localStorage.setItem('bk_inv', mInv[1].toUpperCase()); } catch (e) {}</script>
 <script>/* v8.94 · v9.88 (dueño): brotherkingdom.com abre SIEMPRE la página web (bienvenida.html); el botón Jugar entra al juego con ?jugar=1 */ try { if (/(^|\.)brotherkingdom\.com$/.test(location.hostname) && location.pathname === "/" && !/[?&](jugar|pago)\b/.test(location.search) && !(window.matchMedia && matchMedia("(display-mode: standalone)").matches) && !navigator.standalone) location.replace("/bienvenida.html"); } catch (e) {}</script>
 <script>/* Brother Kingdom se juega solo con internet: si se abre desde el disco, va a la página del juego */ if (location.protocol === "file:") location.replace("https://tinykingdom-pegao.web.app/");</script>
@@ -63,7 +56,7 @@ window.addEventListener("error", function (e) {
 <link rel="stylesheet" href="css/tk-claro.css?v=1339">
 <link rel="stylesheet" href="css/tk-vista.css?v=1197">
 <link rel="stylesheet" href="css/tk-inventario.css?v=1346">
-<link rel="stylesheet" href="css/tk-rejilla.css?v=1477">
+<link rel="stylesheet" href="css/tk-rejilla.css?v=1520">
 <link rel="stylesheet" href="css/tk-herreria-rejilla.css?v=1479">
 <link rel="stylesheet" href="css/tk-elegir-rejilla.css?v=1481">
 <link rel="stylesheet" href="css/tk-caballero-vista.css?v=1500">
@@ -307,9 +300,9 @@ window.addEventListener("error", function (e) {
 <script src="js/GLTFLoader.js?v=1514"></script>
 <script src="js/tk-texturas-ios.js?v=1299"></script>
 <script src="js/tk-arranque.js?v=1516"></script>
-<script src="js/tk-dibujos.js?v=1516"></script>
+<script src="js/tk-dibujos.js?v=1520"></script>
 <script src="js/SkeletonUtils.js?v=1514"></script>
-<script src="js/datos.js?v=1519"></script>
+<script src="js/datos.js?v=1520"></script>
 <script src="js/tk-aleman.js?v=1496"></script>
 <script src="js/tk-aleman-2.js?v=1368"></script>
 <script src="js/tk-aleman-3.js?v=1415"></script>
@@ -333,8 +326,8 @@ window.addEventListener("error", function (e) {
 <script src="js/tk-nombres.js?v=1189"></script>
 <script src="js/tk-alianza-uid.js?v=1191"></script>
 <script src="js/tk-alianza-recl.js?v=1224"></script>
-<script src="js/tk-soporte-ia.js?v=1511"></script>
-<script src="js/tk-ia-chat.js?v=1223"></script>
+<script src="js/tk-soporte-ia.js?v=1520"></script>
+<script src="js/tk-ia-chat.js?v=1520"></script>
 <script src="js/tk-memoria-ios.js?v=1229"></script>
 <script src="js/tk-barra-xp.js?v=1369"></script>
 <script src="js/tk-campana-sprites.js?v=1291"></script>
@@ -354,7 +347,7 @@ window.addEventListener("error", function (e) {
 <script src="js/tk-recordar.js?v=1420"></script>
 <script src="js/tk-regalos.js?v=1446"></script>
 <script src="js/tk-empezar.js?v=1418"></script>
-<script src="js/juego.js?v=1519"></script>
+<script src="js/juego.js?v=1520"></script>
 <script src="js/tk-heroes2.js?v=1466"></script>
 <script src="js/tk-caballeros2.js?v=1468"></script>
 <script src="js/tk-informe-batalla.js?v=1501"></script>
@@ -374,7 +367,7 @@ window.addEventListener("error", function (e) {
 <script src="js/tk-muralla.js?v=1405"></script>
 <script src="js/tk-bruma.js?v=1341"></script>
 <script src="js/tk-jugadores.js?v=1363"></script>
-<script src="js/tk-ideas-chat.js?v=1370"></script>
+<script src="js/tk-ideas-chat.js?v=1520"></script>
 <script src="js/tk-claro.js?v=1114"></script>
 <script src="js/tk-tienda.js?v=1120"></script>
 <script src="js/tk-musica-guerra.js?v=1291"></script>
@@ -388,7 +381,7 @@ window.addEventListener("error", function (e) {
 <script src="js/tk-villas.js?v=1008"></script>
 <script src="js/tk-favoritos.js?v=1178"></script>
 <script src="js/tk-calendario.js?v=1355"></script>
-<script src="js/tk-traductor.js?v=983"></script>
+<script src="js/tk-traductor.js?v=1520"></script>
 <script src="js/tk-azar-revelar.js?v=990"></script>
 <script src="js/tema-oscuro.js?v=1381"></script>
 <script src="js/tk-reloj.js?v=1140"></script>
@@ -396,7 +389,7 @@ window.addEventListener("error", function (e) {
 <script src="js/tk-tutorial.js?v=1469"></script>
 <script src="js/tk-comunidad.js?v=1"></script>
 <script src="js/tk-meta.js?v=1469"></script>
-<script src="js/tk-rejilla.js?v=1477"></script>
+<script src="js/tk-rejilla.js?v=1520"></script>
 <script src="js/tk-iconos-extra.js?v=1480"></script>
 <script src="js/tk-herreria-rejilla.js?v=1479"></script>
 <script src="js/tk-elegir-rejilla.js?v=1481"></script>

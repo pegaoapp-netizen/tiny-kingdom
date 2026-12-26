@@ -4,6 +4,7 @@
  * (Cloud Storage del propio Firebase, nunca a GitHub: el repositorio es público).
  * Uso (en GitHub Actions, con la clave de servicio): node pruebas/copia-completa.js <etiqueta>
  * Escribe un resumen (solo recuentos, sin datos de nadie) en $RESUMEN.
+ * CADUCA: la función limpiarCopias (nube/functions/seguridad/copias.js) la borra sola a los 25 días.
  * Restaurar: cada línea es {"ruta":"coleccion/doc/sub/doc","datos":{…}} (las fechas de Firestore van como {"__ts":ms}).
  */
 'use strict';
