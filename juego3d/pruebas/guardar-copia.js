@@ -25,6 +25,10 @@ function limpio(v) {
 async function volcar(col, l) { for (const r of await col.listDocuments()) { const d = await r.get(); if (d.exists) l.push({ ruta: r.path, datos: limpio(d.data()) }); for (const s of await r.listCollections()) await volcar(s, l); } }
 const orden = function (v) { return v && typeof v === 'object' ? Array.isArray(v) ? v.map(orden) : Object.keys(v).sort().reduce(function (o, k) { o[k] = orden(v[k]); return o; }, {}) : v; }, igual = function (a, b) { return JSON.stringify(orden(a)) === JSON.stringify(orden(b)); };
 
+/* quita cualquier dirección de correo, también dentro de la partida (que va guardada como texto) */
+const CORREO = /[\w.+-]+@[\w-]+(?:\.[a-z]{2,})+/gi;
+function sinCorreos(v) { if (typeof v === 'string') return v.replace(CORREO, ''); if (!v || typeof v !== 'object') return v; if (Array.isArray(v)) return v.map(sinCorreos); const o = {}; Object.keys(v).forEach(function (k) { o[k] = sinCorreos(v[k]); }); return o; }
+
 (async function () {
   if (!ent || !fv || !sal) throw new Error('Faltan la entrada, la lista de cuentas vivas o la salida.');
   if ((path.resolve(sal) + path.sep).indexOf(RAIZ + path.sep) === 0) throw new Error('La salida está dentro del repositorio, que es público.');
@@ -44,7 +48,7 @@ const orden = function (v) { return v && typeof v === 'object' ? Array.isArray(v
   if (antes.size !== docs.length || docs.some(function (x) { return !igual(x.datos, antes.get(x.ruta)); })) throw new Error('Al cargarla algo cambió: no guardo nada.');
   console.log('Se puede restaurar: los ' + docs.length + ' documentos vuelven idénticos');
   for (const u of muertas) await B.borrarEnServidor(db, u, Date.now());
-  const fin = await leer(), out = fin.concat(ctas.filter(function (x) { return !muertas.has(x.cuenta.uid); }).map(function (x) { return { cuenta: Object.assign({}, x.cuenta, { email: '' }) }; }));
+  const fin = await leer(); fin.forEach(function (x) { x.datos = sinCorreos(x.datos); }); const out = fin.concat(ctas.filter(function (x) { return !muertas.has(x.cuenta.uid); }).map(function (x) { return { cuenta: Object.assign({}, x.cuenta, { email: '' }) }; }));
   fs.mkdirSync(path.dirname(sal), { recursive: true, mode: 0o700 }); fs.writeFileSync(sal, zlib.gzipSync(out.map(function (x) { return JSON.stringify(x); }).join('\n') + '\n'), { mode: 0o600, flag: 'wx' });
   const otra = zlib.gunzipSync(fs.readFileSync(sal)).toString('utf8').split('\n').filter(Boolean).length; if (otra !== out.length) throw new Error('El archivo guardado no se lee bien.');
   console.log('Cuentas ya borradas que se quitaron: ' + muertas.size + ' · documentos guardados: ' + fin.length + ' · cuentas guardadas: ' + (out.length - fin.length) + ' (sin correo)');
