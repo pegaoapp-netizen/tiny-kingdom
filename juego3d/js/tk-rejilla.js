@@ -53,8 +53,8 @@
   function datosCant(p, k) {
     var o = k && window.OBJETOS ? OBJETOS[k] : null;
     if (p.bot && p.bot.querySelector('.ico.gema')) return { modo: 'comprar', precio: +(p.bot.getAttribute('data-gemas') || 0) || +((txt(p.bot).match(/(\d[\d.]*)\s*$/) || [0, 0])[1].replace(/\./g, '')) };
-    var tengo = +((/:\s*([\d.]+)/.exec(p.sub) || [0, '0'])[1].replace(/\./g, '')) || 0;
-    if (o && tengo > 1 && (o.cofre || o.paquete || o.mejora || o.tropaInv) && p.bot && p.bot.getAttribute('data-accion') === 'usar') return { modo: 'usar', max: tengo };
+    var tengo = +((/:\s*([\d.,]+)/.exec(p.sub) || [0, '0'])[1].replace(/[.,]/g, '')) || 0; /* v15.20: en inglés los miles van con coma */
+    if (o && tengo > 1 && (o.cofre || o.paquete || o.mejora || o.tropaInv) && p.bot && p.bot.getAttribute('data-accion') === 'usar') return { modo: 'usar', max: tengo, tropas: !!o.tropaInv };
     return null;
   }
   function ficha(lista, f) {
@@ -66,10 +66,10 @@
     if (p.bot) {
       var b = p.bot.cloneNode(true); b.classList.add('tkr-accion'); b.removeAttribute('style');
       if (dc && dc.modo === 'comprar') b.innerHTML = '<span class="tkr-acc-t">' + (en() ? 'Buy' : 'Comprar') + '</span><span class="tkr-acc-p"><span class="ico gema"></span><b class="tkr-total">' + dc.precio + '</b></span>';
-      else if (dc) b.innerHTML = '<span class="tkr-acc-t">' + txt(p.bot) + ' <b class="tkr-total">1</b></span>';
+      else if (dc) b.innerHTML = '<span class="tkr-acc-t">' + txt(p.bot) + (dc.tropas ? '' : ' <b class="tkr-total">1</b>') + '</span>'; /* tropas: el número ya está al lado y con millones no cabía */
       boton = b.outerHTML;
     }
-    var qty = dc ? '<div class="tkr-cant"><button type="button" class="tkr-menos">−</button><b class="tkr-n">1</b><button type="button" class="tkr-mas">+</button><button type="button" class="tkr-max">' + (dc.modo === 'comprar' ? (en() ? 'Max' : 'Máx') : (en() ? 'All' : 'Todos')) + '</button></div>' : '';
+    var qty = dc ? '<div class="tkr-cant"><button type="button" class="tkr-menos">−</button>' + (dc.tropas ? '<input class="tkr-n tkr-escribe" type="number" inputmode="numeric" min="1" max="' + dc.max + '" value="1" style="width:' + Math.max(40, 22 + String(dc.max).length * 10) + 'px">' : '<b class="tkr-n">1</b>') + '<button type="button" class="tkr-mas">+</button><button type="button" class="tkr-max">' + (dc.modo === 'comprar' ? (en() ? 'Max' : 'Máx') : (en() ? 'All' : 'Todos')) + '</button></div>' : '';
     d.className = 'tkr-ficha' + (abierta ? ' tkr-abierta' : '');
     d._dc = dc;
     d.innerHTML = '<div class="tkr-f-ico"' + (k ? ' data-accion="obj-info" data-k="' + k + '"' : '') + '>' + iconoLimpio(p.ico) + (k ? '<i class="tkr-f-i">i</i>' : '') + '</div>' +
@@ -79,16 +79,17 @@
   }
   function maxCant(d) {
     var dc = d._dc; if (!dc) return 1;
+    if (dc.tropas) return dc.max; /* v15.20 (Félix): las tropas se sacan todas de una vez, sin tope de 999 */
     if (dc.modo === 'usar') return Math.min(999, dc.max);
     var g = document.querySelector('#panel .tienda-saldo b, #panel-gemas'), t = g ? txt(g) : '';
     if (/∞/.test(t)) return 999;
     var m = /([\d.,]+)\s*([kKMB])?/.exec(t) || [0, '0', ''], n = +(m[1].replace(/[.,]/g, '')) || 0; if (m[2]) return 999; /* saldo abreviado (2.9B): el juego limita al comprar */
     return Math.max(1, Math.min(999, dc.precio ? Math.floor(n / dc.precio) : 999));
   }
-  function ponerCant(d, n) {
+  function ponerCant(d, n, escribiendo) {
     var dc = d._dc; if (!dc) return;
     cant = Math.max(1, Math.min(maxCant(d), Math.floor(n) || 1));
-    var e = d.querySelector('.tkr-n'); if (e) e.textContent = cant;
+    var e = d.querySelector('.tkr-n'); if (e && e.tagName === 'INPUT') { if (!escribiendo) e.value = cant; } else if (e) e.textContent = cant;
     var t = d.querySelector('.tkr-total'); if (t) t.textContent = dc.modo === 'comprar' ? (dc.precio * cant).toLocaleString('es-ES') : cant;
   }
   /* al pulsar Comprar/Usar con cantidad, el juego abre su ventana de «cuántos»: se rellena sola y se confirma */
@@ -136,7 +137,8 @@
       if (fi) {
         if (ev.target.closest('.tkr-menos')) { ev.stopPropagation(); ponerCant(fi, cant - 1); return; }
         if (ev.target.closest('.tkr-mas')) { ev.stopPropagation(); ponerCant(fi, cant + 1); return; }
-        if (ev.target.closest('.tkr-max')) { ev.stopPropagation(); ponerCant(fi, 999); return; }
+        if (ev.target.closest('.tkr-max')) { ev.stopPropagation(); ponerCant(fi, maxCant(fi)); return; }
+        if (ev.target.closest('.tkr-escribe')) { ev.stopPropagation(); ev.target.select(); return; }
         if (ev.target.closest('.tkr-accion')) { if (fi._dc) { var n = cant; setTimeout(function () { confirmarCant(n); }, 0); } return; }
         if (!ev.target.closest('[data-accion]')) { ev.stopPropagation(); abierta = !abierta; fi.classList.toggle('tkr-abierta', abierta); var ab = fi.querySelector('.tkr-abrir'); if (ab) ab.textContent = abierta ? '▾' : '▴'; return; }
         return;
@@ -148,6 +150,9 @@
       try { if (typeof window.sonar === 'function') sonar('click'); } catch (e) {}
       elegir(f.parentNode, f);
     }, true);
+    /* v15.20: la cantidad de tropas también se puede escribir */
+    cuerpo.addEventListener('input', function (ev) { if (ev.target.classList.contains('tkr-escribe')) ponerCant(ev.target.closest('.tkr-ficha'), +ev.target.value, true); });
+    cuerpo.addEventListener('focusout', function (ev) { if (ev.target.classList.contains('tkr-escribe')) ponerCant(ev.target.closest('.tkr-ficha'), +ev.target.value); });
     var pend = false;
     new MutationObserver(function () { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; montar(); }); })
       .observe(cuerpo, { childList: true, subtree: true });

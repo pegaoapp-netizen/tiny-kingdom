@@ -81,6 +81,9 @@ html body #panel#panel#panel#panel .tkr-cant button { width: 30px; height: 34px;
   background: linear-gradient(#fdf6e6, #e8d3a6) !important; color: #5a3416 !important; -webkit-text-fill-color: #5a3416 !important; font: 700 20px/1 'Fredoka', system-ui, sans-serif !important; box-shadow: none !important; }
 html body #panel#panel#panel#panel .tkr-cant .tkr-max { width: auto; padding: 0 7px !important; font-size: 12px !important; }
 html body #panel#panel#panel#panel .tkr-cant .tkr-n { min-width: 32px; text-align: center; font: 700 17px/1 'Fredoka', system-ui, sans-serif; color: #fff3c4 !important; -webkit-text-fill-color: #fff3c4 !important; }
+/* v15.20: cantidad de tropas que se puede escribir */
+html body #panel#panel#panel#panel .tkr-cant .tkr-escribe { height: 34px; margin: 0; padding: 0 2px; border: 0; border-radius: 7px; background: #24140a !important; box-sizing: border-box; appearance: textfield; -moz-appearance: textfield; }
+html body #panel .tkr-escribe::-webkit-inner-spin-button { display: none; }
 @media (min-width: 560px) {
   html body #panel#panel#panel#panel .tkr-ficha { grid-template-columns: 64px 1fr 320px !important; }
   html body #panel#panel#panel#panel .tkr-ficha.tkr-abierta { grid-template-columns: 84px 1fr 320px !important; }
