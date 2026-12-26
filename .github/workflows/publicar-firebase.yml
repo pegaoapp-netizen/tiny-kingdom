@@ -117,6 +117,8 @@ jobs:
           npx --yes firebase-tools@13 deploy --only functions:pagoWebV2 --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ Stripe (pagoWebV2) no se publicó: falta poner la clave STRIPE_SECRET."
           # v13.70: Ideas del chat con IA (cada 6 horas; solo el dueño y soporte las leen)
           npx --yes firebase-tools@13 deploy --only functions:ideasChatIA --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de Ideas del chat no se publicó."
+          # BORRADO COMPLETO (dic 2026): al borrar una cuenta, se borra lo suyo en todos los servidores
+          npx --yes firebase-tools@13 deploy --only functions:cuentaBorrada --project tiny-kingdom-pegao --non-interactive --force || echo "::error::El borrado completo de cuentas no se publicó."
           # v11.90: Vigía de trampas con IA (cada hora). Va la última y sin «|| echo» para que, si falla, se vea en rojo.
           npx --yes firebase-tools@13 deploy --only functions:vigilanciaIA --project tiny-kingdom-pegao --non-interactive --force
   # Plaza del Reino (dic 2026): la comunidad tiene su propia base de datos («comunidad») y sus propias funciones. No toca las bases ni las funciones del juego.

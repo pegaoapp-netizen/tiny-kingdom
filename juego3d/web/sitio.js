@@ -5,7 +5,7 @@
  *   Lo que se deja vacío ('') no sale en la página (así nunca hay un botón que no lleva a ningún sitio).
  */
 var BK_CONTACTO = {
-  correo: '',                       /* correo de soporte, p. ej. 'soporte@brotherkingdom.com' */
+  correo: 'soporte@brotherkingdom.com',                       /* correo de soporte, p. ej. 'soporte@brotherkingdom.com' */
   tiendas: { appStore: '', googlePlay: 'https://play.google.com/store/apps/details?id=com.pegao.tinykingdom' },   /* Google Play: dueño, 22-dic-2026 */
   redes: { facebook: 'https://www.facebook.com/share/1H7PMBKbiT/?mibextid=wwXIfr', instagram: 'https://www.instagram.com/brotherkingdomgame/', tiktok: 'https://www.tiktok.com/@brotherkingdomgame', youtube: '', x: '', discord: '', whatsapp: '' }
 };
