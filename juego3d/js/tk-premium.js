@@ -204,6 +204,17 @@
   function pasada(m, destino) { PP.quad.material = m; PP.r.setRenderTarget(destino); PP.r.render(PP.esc, PP.cam); }
   var vTam = null, TONO = { modo: null };
   function devolverTono() { var x = X(); if (x && x.render && TONO.modo !== null) { x.render.toneMapping = TONO.modo; TONO.modo = null; } }
+  /* arranque rápido: pide todos los programas de luz tal como se van a usar (con el tono y el destino del post-proceso), sin dibujar */
+  function preparar(escena, camara, objeto, conPost) {
+    var r = X().render;
+    if (listo && !falloPost && N().post) {
+      if (!PP) crearPost(r); vTam = vTam || new T3.Vector2(); r.getDrawingBufferSize(vTam); prepararPost(vTam.x | 0, vTam.y | 0);
+      if (r.toneMapping !== T3.NoToneMapping) { TONO.modo = r.toneMapping; r.toneMapping = T3.NoToneMapping; }
+      r.setRenderTarget(PP.rt);
+    }
+    try { if (objeto) escena.traverse = function (f) { f(objeto); }; r.compile(escena, camara); } finally { if (objeto) delete escena.traverse; r.setRenderTarget(null); }
+    if (conPost && PP) [PP.mAO, PP.mBr, PP.mBlur, PP.mCopia, PP.mVol, PP.mFin].forEach(function (m) { if (!m) return; PP.quad.material = m; r.compile(PP.esc, PP.cam); });
+  }
   function dibujar(escena, camara) {
     if (!listo || falloPost || !N().post) return false;
     var r = X() && X().render; if (!r) return false;
@@ -934,8 +945,9 @@
   })();
 
   window.TKPremium = {
+    _vestir: function (escena) { if (listo) revisarMateriales(escena); }, /* arranque rápido */
     _muro: function () { return vida.muro; }, _nivelN: function () { return N(); },
-    recuperar3D: recuperar3D, dibujar: dibujar, evento: evento, enfoque: enfoque, htmlAjustes: htmlAjustes, accionAjustes: accionAjustes,
+    recuperar3D: recuperar3D, dibujar: dibujar, preparar: preparar, evento: evento, enfoque: enfoque, htmlAjustes: htmlAjustes, accionAjustes: accionAjustes,
     infoAjustes: function () { return { nivel: nivel || 'alta', ciclo: pref.ciclo || 'real', manual: !!pref.manual }; }, /* v11.11: para los Ajustes nuevos */
     zoomMinK: function () { return N().zoom; }, nivel: function () { return nivel; }, ponerNivel: function (n) { elegir(n); },
     cine: function (on) { if (on === false) salirCine(); else entrarCine(); },

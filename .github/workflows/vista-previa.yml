@@ -17,6 +17,6 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: pegao-5ac07
           entryPoint: juego3d
-          channelId: vista-previa
+          channelId: carga-1515
           expires: 7d
       - run: echo "VISTA PREVIA => ${{ steps.previa.outputs.details_url }}"
