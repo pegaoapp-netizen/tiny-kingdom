@@ -18,7 +18,8 @@
   nav a { color: inherit; font-weight: 700; margin-right: 14px; }
 </style>
 <link rel="stylesheet" href="/web/sitio.css?v=988">
-<style>.bk-cab, .bk-pie { text-align: left; } .bk-pie { text-align: center; }</style>
+<style>.bk-cab, .bk-pie { text-align: left; } .bk-pie { text-align: center; } .permiso { display: block; margin: 6px 0; padding: 8px 14px; border: 2px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); font: 700 14px "Segoe UI", system-ui, sans-serif; cursor: pointer; }</style>
+<script src="web/permiso.js?v=1520"></script>
 </head>
 <body>
 <script src="/web/sitio.js?v=6"></script>
@@ -53,7 +54,9 @@
       <li><b>RevenueCat:</b> comprueba las compras dentro de la app. Recibe el identificador de tu cuenta y tus compras, y puede saber tu país por la conexión.</li>
       <li><b>Google Play, Apple y Stripe:</b> cobran las compras.</li>
       <li><b>Google ML Kit (app de Android):</b> traduce el chat en tu propio teléfono. Google recibe datos técnicos, como el modelo del teléfono, los idiomas elegidos, errores y un identificador de la instalación.</li>
-      <li><b>Google Tag Manager (solo en la web):</b> nos ayuda a medir las visitas y puede usar cookies. No se carga dentro de la app.</li>
+      <li><b>Google reCAPTCHA (solo en la web):</b> protege el juego de robots y trampas. Google recibe datos técnicos del navegador, como la dirección de internet y cómo se usa la página, y puede usar cookies.</li>
+      <li><b>Google Fonts:</b> trae las letras del juego. Google recibe la dirección de internet.</li>
+      <li><b>Google Tag Manager (solo en la web, y solo si aceptas):</b> mide las visitas y usa cookies. Si no aceptas, no se carga. No se usa dentro de la app. <button type="button" class="permiso" onclick="BKPermiso.cambiar()">Cambiar mi elección</button></li>
     </ul>
 
     <h2>Inteligencia artificial</h2>
@@ -67,7 +70,7 @@
     </ul>
 
     <h2>Dónde se guardan y quién los ve</h2>
-    <p>En Google Firebase, en servidores de Estados Unidos, y se envían cifrados. Otros jugadores no pueden abrir tu partida. El equipo del juego puede consultar datos para darte soporte, cuidar el chat y evitar trampas.</p>
+    <p>En Google Firebase, en servidores de Estados Unidos, y se envían cifrados. Otros jugadores no pueden abrir tu partida. El equipo del juego puede consultar datos para darte soporte, cuidar el chat y evitar trampas. También puede guardar una copia de seguridad protegida fuera de Firebase, sin correos. Si borras tu cuenta, te quitamos de esa copia en un máximo de 30 días.</p>
 
     <h2 id="borrar">Borrar tu cuenta y tus datos</h2>
     <ol>
@@ -117,7 +120,9 @@
       <li><b>RevenueCat:</b> checks purchases made in the app. It receives your account identifier and purchases, and may know your country from your connection.</li>
       <li><b>Google Play, Apple and Stripe:</b> take payments.</li>
       <li><b>Google ML Kit (Android app):</b> translates chat on your own phone. Google receives technical data, such as phone model, chosen languages, errors and an installation identifier.</li>
-      <li><b>Google Tag Manager (web only):</b> helps us measure visits and may use cookies. It does not load inside the app.</li>
+      <li><b>Google reCAPTCHA (web only):</b> protects the game from bots and cheating. Google receives technical browser data, such as internet address and how the page is used, and may use cookies.</li>
+      <li><b>Google Fonts:</b> provides the game’s lettering. Google receives the internet address.</li>
+      <li><b>Google Tag Manager (web only, and only if you accept):</b> measures visits and uses cookies. If you do not accept, it does not load. It is not used inside the app. <button type="button" class="permiso" onclick="BKPermiso.cambiar()">Change my choice</button></li>
     </ul>
 
     <h2>Artificial intelligence</h2>
@@ -131,7 +136,7 @@
     </ul>
 
     <h2>Where data is stored and who sees it</h2>
-    <p>In Google Firebase, on servers in the United States, and it is sent encrypted. Other players cannot open your save. The game team can access data to give you support, look after the chat and prevent cheating.</p>
+    <p>In Google Firebase, on servers in the United States, and it is sent encrypted. Other players cannot open your save. The game team can access data to give you support, look after the chat and prevent cheating. It may also keep a protected backup outside Firebase, without email addresses. If you delete your account, we remove you from that backup within 30 days at most.</p>
 
     <h2 id="delete">Delete your account and data</h2>
     <ol>

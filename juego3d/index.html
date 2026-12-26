@@ -2,15 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<!-- Google Tag Manager (dueño, 9-dic-2026). Solo en la web: dentro de la app de Android/iPhone (localhost) no se carga -->
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  if (location.hostname !== 'localhost' && location.protocol !== 'file:') {
-    gtag('js', new Date());
-    (function () { var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-TMQT8QGX'; document.head.appendChild(s); })();
-  }
-</script>
+<!-- Google Tag Manager (dueño, 9-dic-2026). v15.20: solo se carga si la persona acepta (web/permiso.js); dentro de la app nunca -->
+<script src="web/permiso.js?v=1520"></script>
 <script>/* v14.15: el código de quien te invitó (?inv=CODIGO) se guarda antes de ir a la bienvenida */ try { var mInv = /[?&]inv=([A-Za-z0-9]{7})(?:&|$)/.exec(location.search); if (mInv) localStorage.setItem('bk_inv', mInv[1].toUpperCase()); } catch (e) {}</script>
 <script>/* v8.94 · v9.88 (dueño): brotherkingdom.com abre SIEMPRE la página web (bienvenida.html); el botón Jugar entra al juego con ?jugar=1 */ try { if (/(^|\.)brotherkingdom\.com$/.test(location.hostname) && location.pathname === "/" && !/[?&](jugar|pago)\b/.test(location.search) && !(window.matchMedia && matchMedia("(display-mode: standalone)").matches) && !navigator.standalone) location.replace("/bienvenida.html"); } catch (e) {}</script>
 <script>/* Brother Kingdom se juega solo con internet: si se abre desde el disco, va a la página del juego */ if (location.protocol === "file:") location.replace("https://tinykingdom-pegao.web.app/");</script>
