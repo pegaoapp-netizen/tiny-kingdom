@@ -34,8 +34,8 @@ const CAS = { que: 'pedir', c: 0, k: 'cas', tipo: 'castillo', nv: 10 };
   await prueba('medidas: nuevos, vuelven al día 1, tutorial, y el equipo no cuenta', async () => {
     const db = mundo(), nace = async () => T0 - H, e = (u, paso, t, c) => M.accion(db, u, c || J, { que: 'entrar', paso }, t, nace);
     await e('a', 'hola', T0); await e('a', 'casa', T0 + H); await e('b', 'fin', T0); await M.accion(db, 'viejo', J, { que: 'entrar' }, T0, async () => T0 - 90 * DIA); await e('due', 'hola', T0, DUENO);
-    const d = db.datos.medidas['d_2026-12-23']; assert.strictEqual(d.act, 3); assert.strictEqual(d.nuevos, 2); assert.deepStrictEqual(d.tut, { hola: 0, casa: 1, fin: 1 });
-    await e('a', 'casa', T0 + DIA); await e('a', 'casa', T0 + DIA + H); assert.strictEqual(db.datos.medidas['d_2026-12-23'].d1, 1); assert.strictEqual(db.datos.medidas['d_2026-12-24'].act, 1);
+    const dd = x => M._delDia(db, x), d = await dd('2026-12-23'); assert.strictEqual(d.act, 3); assert.strictEqual(d.nuevos, 2); assert.deepStrictEqual(d.tut, { hola: 0, casa: 1, fin: 1 });
+    await e('a', 'casa', T0 + DIA); await e('a', 'casa', T0 + DIA + H); assert.strictEqual((await dd('2026-12-23')).d1, 1); assert.strictEqual((await dd('2026-12-24')).act, 1); db.datos.medidas['d_2026-12-23'] = { act: 5, tut: { mundo: 1 } }; const j = await dd('2026-12-23'); assert.strictEqual(j.act, 8, 'suma también el contador de antes'); assert.strictEqual(j.tut.mundo, 1);
     await assert.rejects(M.accion(db, 'a', J, { que: 'ver' }, T0)); });
   await prueba('errores: se agrupan y no guardan datos de nadie', async () => {
     const db = mundo(); for (const u of ['a', 'b']) await M.accion(db, u, J, { que: 'errores', lista: ['x is null — juego.js:12'], ver: '14.95', ap: 'iphone' }, T0);

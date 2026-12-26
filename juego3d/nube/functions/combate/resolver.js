@@ -184,17 +184,18 @@ async function resolverEnTransaccion(db, id, ahora, uid) {
       t.update(ref, cf); return { estado: 'cancelado', ataque: Object.assign(a, cf) };
     }
     const refL = db.collection('liquidacion').doc(String(a.atacante)), refV = db.collection('vigilancia').doc(String(a.atacante)), refAA = db.collection('aldeas').doc(String(a.atacante));
-    const refLD = db.collection('liquidacion').doc(String(a.defensor)), dlD = await t.get(refLD), daD = dd; /* v14: puntos del defensor */
-    const dl = await t.get(refL), dv = await t.get(refV), daa = await t.get(refAA), dfm = await t.get(db.collection('formaciones').doc(String(a.defensor)));
-    const refDF = db.collection('defensas').doc(String(a.defensor)), ddf = await t.get(refDF);
+    const refLD = db.collection('liquidacion').doc(String(a.defensor)), daD = dd; /* v14: puntos del defensor */
+    const refDF = db.collection('defensas').doc(String(a.defensor)), refSA = db.collection('seguridad').doc(String(a.atacante)), refSD = db.collection('seguridad').doc(String(a.defensor));
+    /* v15.21: las mismas lecturas de siempre, pero todas A LA VEZ (antes una detrás de otra). Con cientos de ataques a una misma ciudad en un minuto,
+       el juez no daba abasto. Lo que puede fallar sin parar la batalla (héroes, caballeros, libro) sigue teniendo su propio «si falla, null» */
+    const nulo = function () { return null; };
+    const [dlD, dl, dv, daa, dfm, ddf, h2, cb, sx] = await Promise.all([t.get(refLD), t.get(refL), t.get(refV), t.get(refAA), t.get(db.collection('formaciones').doc(String(a.defensor))), t.get(refDF),
+      H2.leerParaBatalla(t, db, a, ahora).catch(nulo), CAB.leerParaBatalla(t, db, a, ahora).catch(nulo), Promise.all([t.get(refSA), t.get(refSD), SEG.leerAjustes(db, ahora)]).catch(nulo)]);
     /* heroes-v2: si algo falla al leer los héroes, la batalla se decide igual, sin ellos (nunca se queda un ataque sin resolver) */
-    let h2 = null; try { h2 = await H2.leerParaBatalla(t, db, a, ahora); } catch (e) { h2 = null; }
     /* v11.06: CABALLEROS DEL SERVIDOR. Con registro, el juez usa sus propios bonos (no los que manda el teléfono). Si algo falla, como antes. */
-    let cb = null; try { cb = await CAB.leerParaBatalla(t, db, a, ahora); } catch (e) { cb = null; }
     /* mejora-seguridad fase 2: libro de confianza de los dos (ejército y recursos que el servidor da por buenos) */
-    const refSA = db.collection('seguridad').doc(String(a.atacante)), refSD = db.collection('seguridad').doc(String(a.defensor));
     let LA = null, LD = null, segAplica = false, socios = [];
-    try { const sx = await Promise.all([t.get(refSA), t.get(refSD)]); LA = sx[0].exists ? Object.assign(SEG.libroNuevo(), sx[0].data()) : null; LD = sx[1].exists ? Object.assign(SEG.libroNuevo(), sx[1].data()) : null; const ajS = await SEG.leerAjustes(db, ahora); segAplica = ajS.modo === 'aplicar'; socios = ajS.socios || []; } catch (e) { LA = LD = null; }
+    if (sx) { LA = sx[0].exists ? Object.assign(SEG.libroNuevo(), sx[0].data()) : null; LD = sx[1].exists ? Object.assign(SEG.libroNuevo(), sx[1].data()) : null; segAplica = sx[2].modo === 'aplicar'; socios = sx[2].socios || []; }
     let aJ = a, aldeaJ = fort ? FORT.preparar(aldea) : aldea, ddfJ = ddf.exists ? ddf.data() : null;
     const cortes = { A: [], D: [] };
     const mH = SEG.margenHeroes(h2 && h2.hA ? h2.hA.length : 0); /* v14.61: las tropas que llevan los héroes unidos no son trampa */

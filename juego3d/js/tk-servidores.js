@@ -333,7 +333,7 @@
 
   /* v15.06 (dueño: «que ya se puedan ver en todos los servidores»): funciones ya lanzadas. Sin interruptor puesto están encendidas en todos;
      si en el panel se apaga una en un servidor, manda el panel. */
-  var LANZADAS = { armeria: 1, cabCapas: 1, cabManiqui: 1, cabDibujo: 1, 'informe-armadura': 1, navidad2: 1, 'ayuda-alianza': 1, avisos: 1 /* v15.07 (dueño) */ };
+  var LANZADAS = { armeria: 1, cabCapas: 1, cabManiqui: 1, cabDibujo: 1, 'informe-armadura': 1, navidad2: 1, 'ayuda-alianza': 1, avisos: 1 /* v15.07 (dueño) */, 'mapa-zonas': 1 /* v15.21 (dueño: «súbelo en todos los servidores») */ };
   window.TK_SRV = {
     actual: function () { return srv; },
     nombre: function () { return info.nombre || srv; },

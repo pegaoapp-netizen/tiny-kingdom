@@ -7,6 +7,14 @@
         { "fieldPath": "resuelto", "order": "ASCENDING" },
         { "fieldPath": "llega", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "aldeas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "x", "order": "ASCENDING" },
+        { "fieldPath": "y", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
