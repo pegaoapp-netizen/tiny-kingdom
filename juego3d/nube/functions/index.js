@@ -248,3 +248,9 @@ const Borrar = require('./seguridad/borrar.js');
 exports.cuentaBorrada = require('firebase-functions/v1').runWith({ timeoutSeconds: 540, memory: '512MB', failurePolicy: true }).region('us-central1').auth.user().onDelete(async (u) => {
   const ahora = Date.now(); await Borrar.borrarEnTodos(await Servidores.todos(ahora), u.uid, ahora);
 });
+/* v15.20: las copias de seguridad enteras se borran solas a los 25 días (seguridad/copias.js) */
+exports.limpiarCopias = onSchedule({ schedule: 'every 24 hours', region: 'us-central1', timeoutSeconds: 300 }, async () => {
+  const C = require('./seguridad/copias.js'), r = await C.borrarCopiasViejas(admin.firestore(), Date.now());
+  console.log('Copias: ' + r.borradas + ' borradas, ' + r.quedan + ' recientes'); if (r.sinFecha) console.error('Copias sin fecha: ' + r.sinFecha + ' (mirarlas a mano)');
+  for (const b of ['tiny-kingdom-pegao.firebasestorage.app', 'tiny-kingdom-pegao.appspot.com']) console.log(b + ': ' + await C.borrarArchivosViejos(admin.storage().bucket(b), Date.now()) + ' archivos borrados');
+});

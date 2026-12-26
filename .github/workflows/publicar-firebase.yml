@@ -74,7 +74,6 @@ jobs:
         env:
           CLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TK || secrets.IREBASE_SERVICE_ACCOUNT_TK }}
           RC: ${{ secrets.REVENUECAT_SECRET }}
-          GK: ${{ secrets.GEMINI_KEY }}
         run: |
           if [ -z "$CLAVE" ]; then echo "Falta el secreto FIREBASE_SERVICE_ACCOUNT_TK."; exit 1; fi
           echo "Clave de RevenueCat recibida de GitHub: ${#RC} caracteres (empieza por sk_: $([ "${RC:0:3}" = "sk_" ] && echo si || echo no))"
@@ -89,13 +88,7 @@ jobs:
             gcloud secrets describe REVENUECAT_SECRET --project tiny-kingdom-pegao >/dev/null 2>&1 || gcloud secrets create REVENUECAT_SECRET --replication-policy=automatic --project tiny-kingdom-pegao --quiet
             printf '%s' "$RC" | gcloud secrets versions add REVENUECAT_SECRET --data-file=- --project tiny-kingdom-pegao --quiet
           fi
-          # v10.40: la clave de Gemini del Soporte con IA (solo se dice si llegó y su largo, nunca el valor)
-          echo "Clave de Gemini recibida de GitHub: ${#GK} caracteres"
-          if [ -n "$GK" ]; then
-            gcloud secrets describe GEMINI_KEY --project tiny-kingdom-pegao >/dev/null 2>&1 || gcloud secrets create GEMINI_KEY --replication-policy=automatic --project tiny-kingdom-pegao --quiet
-            printf '%s' "$GK" | gcloud secrets versions add GEMINI_KEY --data-file=- --project tiny-kingdom-pegao --quiet
-          fi
-          for S in REVENUECAT_SECRET STRIPE_SECRET STRIPE_WEBHOOK_SECRET GEMINI_KEY; do
+          for S in REVENUECAT_SECRET STRIPE_SECRET STRIPE_WEBHOOK_SECRET; do
             gcloud secrets describe $S --project tiny-kingdom-pegao >/dev/null 2>&1 || printf 'pendiente' | gcloud secrets create $S --replication-policy=automatic --data-file=- --project tiny-kingdom-pegao --quiet
           done
           cd juego3d/nube
@@ -115,10 +108,12 @@ jobs:
           npx --yes firebase-tools@13 deploy --only functions:servidoresV2 --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de los servidores no se publicó."
           # v11.96: cobro en la web con Stripe. Necesita el secreto STRIPE_SECRET; mientras no exista, no se publica y la tienda dice «todavía no».
           npx --yes firebase-tools@13 deploy --only functions:pagoWebV2 --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ Stripe (pagoWebV2) no se publicó: falta poner la clave STRIPE_SECRET."
-          # v13.70: Ideas del chat con IA (cada 6 horas; solo el dueño y soporte las leen)
+          # v15.20: Ideas del chat, apagada (sin IA): se publica vacía para que la de la nube deje de leer el chat
           npx --yes firebase-tools@13 deploy --only functions:ideasChatIA --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de Ideas del chat no se publicó."
           # BORRADO COMPLETO (dic 2026): al borrar una cuenta, se borra lo suyo en todos los servidores
           npx --yes firebase-tools@13 deploy --only functions:cuentaBorrada --project tiny-kingdom-pegao --non-interactive --force || echo "::error::El borrado completo de cuentas no se publicó."
+          # v15.20: las copias de seguridad se borran solas a los 25 días
+          npx --yes firebase-tools@13 deploy --only functions:limpiarCopias --project tiny-kingdom-pegao --non-interactive --force || echo "::error::El borrado de copias viejas no se publicó."
           # v11.90: Vigía de trampas con IA (cada hora). Va la última y sin «|| echo» para que, si falla, se vea en rojo.
           npx --yes firebase-tools@13 deploy --only functions:vigilanciaIA --project tiny-kingdom-pegao --non-interactive --force
   # Plaza del Reino (dic 2026): la comunidad tiene su propia base de datos («comunidad») y sus propias funciones. No toca las bases ni las funciones del juego.
