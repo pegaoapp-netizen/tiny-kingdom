@@ -19,4 +19,4 @@ jobs:
           entryPoint: juego3d
           channelId: carga-1515
           expires: 7d
-      - run: echo "VISTA PREVIA => ${{ steps.previa.outputs.details_url }}"
+      - run: echo "::notice title=VISTA PREVIA::${{ steps.previa.outputs.details_url }}"
