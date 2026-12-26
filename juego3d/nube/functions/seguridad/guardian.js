@@ -359,7 +359,11 @@ async function donar(db, uid, correo, datos, ahora) {
 
 /* fase 5: cuántos jugadores guardan cada día con y sin App Check (uno por jugador y día, para saber cuándo se puede exigir) */
 let FV = null; try { FV = require('firebase-admin').firestore.FieldValue; } catch (e) { FV = null; }
-function contar(t, db, ahora, k) { if (!FV) return; t.set(db.collection('config').doc('seguridadDia_' + dia(ahora)), { [k]: FV.increment(1) }, { merge: true }); }
+function contar(t, db, ahora, k) { if (!FV) return; t.set(db.collection('medidas').doc('ac_' + dia(ahora) + '_' + Math.floor(Math.random() * TROZOS_AC)), { [k]: FV.increment(1) }, { merge: true }); }
+/* v15.21: repartido en trozos. Va dentro del guardado: si 1000 jugadores entran a la vez, un solo documento frenaría su primer guardado */
+const TROZOS_AC = 20;
+async function appCheckDia(db, x) { const l = [db.collection('config').doc('seguridadDia_' + x).get()]; for (let i = 0; i < TROZOS_AC; i++) l.push(db.collection('medidas').doc('ac_' + x + '_' + i).get());
+  const o = {}; (await Promise.all(l)).forEach(function (d) { const y = d.exists ? d.data() : {}; ['con', 'sin'].forEach(function (k) { if (+y[k] > 0) o[k] = (o[k] || 0) + (+y[k]); }); }); return o; }
 
 /* ===== FASE 5: PREMIOS DE LOS TORNEOS =====
    El puesto lo dice el servidor (con los puntos que él mismo escribió), una sola vez por torneo, y lo que da en gemas, oro y relojes
@@ -450,8 +454,8 @@ async function dueno(db, correo, datos, ahora) {
   if (q === 'ajustes') { _olvidarAjustes(); const a = aj(Object.assign({}, await leerAjustes(db, 0), datos.ajustes || {})); a.fecha = ahora; await db.collection('config').doc('seguridad').set(a); _olvidarAjustes(); return { ok: true, ajustes: a }; }
   if (q === 'visto') { const id = String(datos.id || ''); if (/^[A-Za-z0-9]{10,40}$/.test(id)) await db.collection('incidencias').doc(id).update({ visto: true }); return { ok: true }; }
   const l = await db.collection('incidencias').orderBy('t', 'desc').limit(100).get();
-  let ac = null; try { const [h, a] = await Promise.all([db.collection('config').doc('seguridadDia_' + dia(ahora)).get(), db.collection('config').doc('seguridadDia_' + dia(ahora - DIA_MS)).get()]);
-    ac = { hoy: h.exists ? h.data() : {}, ayer: a.exists ? a.data() : {} }; } catch (e) { ac = null; }
+  let ac = null; try { const [h, a] = await Promise.all([appCheckDia(db, dia(ahora)), appCheckDia(db, dia(ahora - DIA_MS))]);
+    ac = { hoy: h, ayer: a }; } catch (e) { ac = null; }
   return { ok: true, appcheck: ac, ajustes: await leerAjustes(db, ahora), lista: l.docs.map(function (d) { const x = d.data(); x.id = d.id; return x; }) };
 }
 
