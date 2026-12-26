@@ -1872,6 +1872,7 @@
     if (!hayCuenta()) { $('mundo-estado').textContent = T('mundo_cuenta'); return; }
     $('mundo-estado').textContent = T('mundo_cargando');
     publicarAldea(true);
+    if (window.TkZonas && TkZonas.activo()) { abrirMundoZonas(); return; } /* v15.21: solo lo que hay donde miras (js/tk-mapa-zonas.js) */
     setTimeout(function () {
       Cuentas.casillas().then(function (cs) {
         casillasNube = {};
@@ -1889,6 +1890,19 @@
       }).catch(function () { $('mundo-estado').textContent = T('mundo_error'); });
     }, 400);
   }
+  /* v15.21: MAPA POR ZONAS. Reinos y terrenos de alrededor de donde miras; al arrastrar se piden los siguientes */
+  function zonaMundo() { if (!enMundo || !M3 || !window.TkZonas || !TkZonas.activo()) return Promise.resolve(); return TkZonas.cargar(Math.floor(M3.obj.x / CELDA_M + TAM_MUNDO / 2), Math.floor(M3.obj.z / CELDA_M + TAM_MUNDO / 2)); }
+  function abrirMundoZonas() {
+    var yo = Cuentas.usuario().uid, mias = misCasillas();
+    setTimeout(function () {
+      if (aldeasCache.length) pintarAldeas(aldeasCache);
+      zonaMundo().then(function () { $('mundo-estado').textContent = ''; }, function () { $('mundo-estado').textContent = T('mundo_error'); });
+      TkZonas.lista().then(function (l) { if (!l) return; aldeasCache = unirExtra(l); if (enMundo) pintarAldeas(aldeasCache); }).catch(function () {});
+      // si otro jugador me quitó una casilla, ya no es mía
+      if (mias.length) TkZonas.porIds(mias).then(function (l) { var fuera = 0; l.forEach(function (q) { casillasNube[q.id] = q; if (q.dueno !== yo && estado.casillas && estado.casillas[q.id]) { delete estado.casillas[q.id]; fuera++; } }); if (fuera && enMundo) pintarAldeas(aldeasCache); }).catch(function () {});
+    }, 400);
+  }
+  window.__tkMapaZ = { enMundo: function () { return !!(enMundo && M3); }, aldeas: function () { return aldeasCache; }, extra: function () { return aldeasExtra; }, terrenos: function () { return casillasNube; }, fresca: ponerFresca, pintar: function () { if (enMundo && M3) pintarAldeas(aldeasCache); } };
   // ------------------------------------------------------------------
   //  MAPA DEL MUNDO EN CUADRÍCULA (3D): casillas de llanura, bosque, colina, lago y montaña
   // ------------------------------------------------------------------
@@ -2562,7 +2576,7 @@
     if (M3.zoom) { var kz = Math.min(1, (performance.now() - M3.zoom.t0) / (M3.zoom.dur || 750)), ez = 1 - Math.pow(1 - kz, 3); M3.dist = M3.zoom.de + (M3.zoom.a - M3.zoom.de) * ez; if (kz >= 1) M3.zoom = null; }
     var d = M3.dist;
     if (M3.vel && M3.vel.suelto) { var limV = TAM_MUNDO * CELDA_M / 2; M3.obj.x = Math.max(-limV, Math.min(limV, M3.obj.x + M3.vel.x)); M3.obj.z = Math.max(-limV, Math.min(limV, M3.obj.z + M3.vel.z)); M3.vel.x *= 0.9; M3.vel.z *= 0.9; if (Math.abs(M3.vel.x) + Math.abs(M3.vel.z) < 0.01) M3.vel = null; }
-    if (M3.centroCosas && M3.ultimaLista) { var cxr = Math.floor(M3.obj.x / CELDA_M + TAM_MUNDO / 2), cyr = Math.floor(M3.obj.z / CELDA_M + TAM_MUNDO / 2); if (Math.abs(cxr - M3.centroCosas.x) > CERCA_COSAS / 2 || Math.abs(cyr - M3.centroCosas.y) > CERCA_COSAS / 2) ponerCosasMundo(M3.ultimaLista, M3.ultimoYo); }
+    if (M3.centroCosas && M3.ultimaLista) { var cxr = Math.floor(M3.obj.x / CELDA_M + TAM_MUNDO / 2), cyr = Math.floor(M3.obj.z / CELDA_M + TAM_MUNDO / 2); if (Math.abs(cxr - M3.centroCosas.x) > CERCA_COSAS / 2 || Math.abs(cyr - M3.centroCosas.y) > CERCA_COSAS / 2) { ponerCosasMundo(M3.ultimaLista, M3.ultimoYo); zonaMundo().catch(function () {}); } }
     if (M3.seguir && M3.columnas && M3.columnas[M3.seguir]) { var gsg = M3.columnas[M3.seguir].position; M3.obj.x += (gsg.x - M3.obj.x) * 0.2; M3.obj.z += (gsg.z - M3.obj.z) * 0.2; }
     if (M3.plano2d) { var dcm = MAPA2D.dirCamara; d = Math.min(d, 60); M3.cam.position.set(M3.obj.x + dcm.x * d, dcm.y * d, M3.obj.z + dcm.z * d); M3.plano2d.actualizar(M3.obj); }
     else M3.cam.position.set(M3.obj.x + d * 0.438, d * 0.85, M3.obj.z + d * 0.438);
@@ -2700,7 +2714,7 @@
     });
     lista.forEach(function (a, i) {
       var c = celdaDe(a.x, a.y), p = posCelda(c.x, c.y), g = new THREE.Group();
-      if (a.bot && !cerca(c.x, c.y)) { ocupadasMundo[c.x + '_' + c.y] = { aldea: i }; return; }
+      if (a.uid !== yo && !cerca(c.x, c.y)) { /* v15.21: también los reinos: con cientos en la lista, dibujar los de lejos daba tirones */ ocupadasMundo[c.x + '_' + c.y] = { aldea: i }; return; }
       // v6.97: el castillo de cada reino se dibuja con SU nivel de castillo y el mismo dibujo para todos (el tuyo y el de los demás)
       var nvC = a.uid === yo ? (estado.castillo || 1) : ((a.espia && a.espia.castillo) || (a.nivel <= 4 ? 1 : a.nivel <= 8 ? 5 : 9));
       var tam = nivelVisual(nvC);
@@ -2797,7 +2811,7 @@
     for (var k in casillasNube) todas[k] = casillasNube[k];
     misCasillas().forEach(function (k) { todas[k] = { dueno: yo, nombre: '' }; });
     Object.keys(todas).forEach(function (k) {
-      var xy = k.split('_'), p = posCelda(+xy[0], +xy[1]), dq = todas[k];
+      var xy = k.split('_'); if (!cerca(+xy[0], +xy[1])) return; /* v15.21 */ var p = posCelda(+xy[0], +xy[1]), dq = todas[k];
       var color = dq.dueno === yo ? 0xffc93a : (estado.alianza && dq.alianza === estado.alianza ? 0x4aa3ff : 0xd2463a);
       var f = new THREE.Group();
       f.add(M.cil(0.03, 0.03, 0.9, 5, 0x5e3d24, 0.6, 0.45, 0.6));
@@ -3278,7 +3292,7 @@
     if (mm) { mm.queda = true; estado.casillas[c.id].g = { tropas: quedanTrasBatalla(mm.sel), heroe: mm.heroe || null, extra: mm.extra || [], a: mm.a, seg: mm.seg, desde: Date.now() }; } // v8.13: se quedan acampadas
     sonar('victoria');
     if (hayCuenta()) Cuentas.tomarCasilla(c.id, { dueno: Cuentas.usuario().uid, nombre: Cuentas.nombrePublico(), alianza: estado.alianza || '', fecha: Date.now() })
-      .then(function () { casillasNube[c.id] = { dueno: Cuentas.usuario().uid, nombre: Cuentas.nombrePublico(), alianza: estado.alianza || '' }; fin(); })
+      .then(function () { casillasNube[c.id] = { dueno: Cuentas.usuario().uid, nombre: Cuentas.nombrePublico(), alianza: estado.alianza || '' }; if (window.TkZonas) TkZonas.olvidar(+c.id.split('_')[0]); fin(); })
       .catch(function () { fin(); });
     else fin();
   }
@@ -3298,7 +3312,7 @@
       llamarGuarnicion(c.id, true); // v8.13: si había tropas acampadas, vuelven a casa
       delete estado.casillas[c.id];
       if (hayCuenta()) Cuentas.soltarCasilla(c.id).catch(function () {});
-      delete casillasNube[c.id];
+      delete casillasNube[c.id]; if (window.TkZonas) TkZonas.olvidar(+c.id.split('_')[0]);
       sonar('click'); guardar(true);
       pintarAldeas(aldeasCache); // v8.10
     });
@@ -15640,7 +15654,7 @@ function abrirCompensar() {
     }
     else if (a === 'tm-hito') { sonar('gemas'); cobrarHitoTemporada(+b.getAttribute('data-i')); }
     else if (a === 'al-salir') salirAlianza(b);
-    else if (a === 'al-sec') { alSeccion = b.getAttribute('data-sec') || ''; sonar('click'); pintarHubAlianza(); var pc = $('panel-cuerpo'); if (pc) pc.scrollTop = 0; if (alSeccion === 'territorio') Cuentas.casillas().then(function (cs) { cs.forEach(function (q) { casillasNube[q.id] = q; }); if (alSeccion === 'territorio') pintarHubAlianza(); }).catch(function () {}); }
+    else if (a === 'al-sec') { alSeccion = b.getAttribute('data-sec') || ''; sonar('click'); pintarHubAlianza(); var pc = $('panel-cuerpo'); if (pc) pc.scrollTop = 0; if (alSeccion === 'territorio') (window.TkZonas && TkZonas.activo() && estado.alianza ? TkZonas.deAlianza(estado.alianza) : Cuentas.casillas()).then(function (cs) { cs.forEach(function (q) { casillasNube[q.id] = q; }); if (alSeccion === 'territorio') pintarHubAlianza(); }).catch(function () {}); }
     else if (a === 'al-reclamar') reclamarRegalos(b.getAttribute('data-id'));
     else if (a === 'al-reclamar-todo') reclamarRegalos(null);
     else if (a === 'al-tienda') comprarTiendaAl(+b.getAttribute('data-i'));
@@ -16695,7 +16709,7 @@ function abrirCompensar() {
   function pasarCasillasNube() {
     var mias = misCasillas().filter(function (k) { return estado.casillas[k] && !estado.casillas[k].n8; }); if (!mias.length || !hayCuenta()) return;
     var yo = Cuentas.usuario().uid;
-    Cuentas.casillas().then(function (l) {
+    (window.TkZonas && TkZonas.activo() ? TkZonas.porIds(mias) : Cuentas.casillas()).then(function (l) {
       var nube = {}; l.forEach(function (q) { nube[q.id] = q; });
       mias.forEach(function (k) {
         var q = nube[k], c = estado.casillas[k]; if (!c) return;

@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '15.20';
+var VERSION_JUEGO = '15.21';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["15.20","2026-12-26","🔒 «Borrar mi cuenta» ahora borra también tu chat, tus mensajes a Soporte y tus reinos de los demás servidores. Nueva política de privacidad. En Soporte ahora te contesta el equipo, y el 🧙 Sabio del chat descansa. Las tropas del Inventario se sacan todas de una vez y el chat traduce al idioma de tu juego.","🔒 “Delete my account” now also deletes your chat, your Support messages and your kingdoms on the other servers. New privacy policy. Support is now answered by the team, and the 🧙 Sage in chat is resting. Inventory troops can be used all at once, and chat translates into your game language."],
+var NOVEDADES_VER = [["15.21","2026-12-26","🗺️ Mundo: ahora salen todos los reinos y terrenos conquistados de la zona que miras, aunque haya muchísimos jugadores.","🗺️ World: every kingdom and conquered tile in the area you are viewing now shows up, even with a huge number of players."],
+["15.20","2026-12-26","🔒 «Borrar mi cuenta» ahora borra también tu chat, tus mensajes a Soporte y tus reinos de los demás servidores. Nueva política de privacidad. En Soporte ahora te contesta el equipo, y el 🧙 Sabio del chat descansa. Las tropas del Inventario se sacan todas de una vez y el chat traduce al idioma de tu juego.","🔒 “Delete my account” now also deletes your chat, your Support messages and your kingdoms on the other servers. New privacy policy. Support is now answered by the team, and the 🧙 Sage in chat is resting. Inventory troops can be used all at once, and chat translates into your game language."],
 ["15.19","2026-12-26","⏱️ Las obras y el entrenamiento ya no se paran: siguen contando aunque bloquees la pantalla, uses otra app o cierres el juego.","⏱️ Buildings and training no longer stop: they keep counting when you lock the screen, use another app or close the game."],
 ["15.18","2026-12-25","⚡ Entrar a tu ciudad es más rápido y con menos parones, sobre todo la primera vez.","⚡ Entering your city is faster and with fewer freezes, especially the first time."],
 ["15.17","2026-12-25","🏰 Abrió la Plaza del Reino: comparte ideas y fotos de tu reino, vota y busca alianza. Toca Comunidad en el menú ▲ Más o en la web.","🏰 The Kingdom Square is open: share ideas and photos of your kingdom, vote and find an alliance. Tap Community in the ▲ More menu or on the website."],
