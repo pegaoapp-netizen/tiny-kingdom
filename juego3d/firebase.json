@@ -184,6 +184,22 @@
         "source": "/privacidad",
         "destination": "/privacidad.html",
         "type": 301
+      },
+      {
+        "source": "/community",
+        "destination": "/comunidad",
+        "type": 301
+      },
+      {
+        "source": "/plaza",
+        "destination": "/comunidad",
+        "type": 301
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/comunidad",
+        "destination": "/comunidad.html"
       }
     ]
   }

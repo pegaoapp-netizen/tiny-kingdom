@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plaza del Reino · Comunidad de Brother Kingdom</title>
+<meta name="description" content="La comunidad de Brother Kingdom: comparte ideas, fotos de tu reino, busca alianza y pide ayuda.">
+<meta name="theme-color" content="#120a05">
+<link rel="icon" href="/iconos/icono-192.png">
+<link rel="apple-touch-icon" href="/iconos/apple-touch-icon.png">
+<link rel="stylesheet" href="/web/sitio.css?v=988">
+<link rel="stylesheet" href="/web/comunidad.css?v=1">
+</head>
+<body class="bk-pagina">
+<script src="/web/sitio.js?v=5"></script>
+<div class="pz-volver"><a class="pz-juego jugar" href="/?jugar=1">⚔️ <span data-es>Volver al juego</span><span data-en>Back to the game</span></a><span id="pz-yo"></span></div>
+<main class="pz">
+  <header class="pz-tit"><h1><span data-es>Plaza del Reino</span><span data-en>Kingdom Square</span></h1>
+  <p><span data-es>Ideas, fotos, alianzas y ayuda entre jugadores.</span><span data-en>Ideas, photos, alliances and help between players.</span></p></header>
+  <nav class="pz-secs" id="pz-secs" aria-label="Secciones"></nav>
+  <div class="pz-barra">
+    <input id="pz-buscar" type="search" maxlength="60" autocomplete="off">
+    <div class="pz-orden" id="pz-orden" role="group"></div>
+    <button class="pz-b oro" id="pz-nueva" type="button"></button>
+  </div>
+  <section id="pz-lista" aria-live="polite"></section>
+  <details class="pz-reglas" id="pz-reglas"></details>
+</main>
+<dialog id="pz-d"></dialog>
+<div id="pz-aviso" role="status"></div>
+<script src="/web/comunidad.js?v=1" defer></script>
+</body>
+</html>
