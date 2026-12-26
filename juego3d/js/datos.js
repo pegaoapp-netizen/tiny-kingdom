@@ -4,14 +4,15 @@
 //  Para cambiar el nombre del juego, cambia NOMBRE_JUEGO.
 // =====================================================================
 
-var VERSION_JUEGO = '15.18';
+var VERSION_JUEGO = '15.19';
 /* v12.91 (dueño: «la página tarda mucho en abrir y se reinicia»): versión de los MODELOS 3D, dibujos y música.
    Antes llevaban VERSION_JUEGO y en cada versión del juego el teléfono volvía a bajar ~33 MB de modelos.
    CÁMBIALA SOLO cuando cambies o subas un archivo de modelos/ (glb, png de modelos/2d) o una música. */
 var VERSION_MODELOS = '12.91';
 /* v8.70: NOTAS DE CADA VERSIÓN. Cada versión nueva manda UN correo solo con su nota (las más nuevas arriba).
    Al publicar una versión, agrega aquí su línea: [versión, fecha, texto en español, texto en inglés]. */
-var NOVEDADES_VER = [["15.18","2026-12-25","⚡ Entrar a tu ciudad es más rápido y con menos parones, sobre todo la primera vez.","⚡ Entering your city is faster and with fewer freezes, especially the first time."],
+var NOVEDADES_VER = [["15.19","2026-12-26","⏱️ Las obras y el entrenamiento ya no se paran: siguen contando aunque bloquees la pantalla, uses otra app o cierres el juego.","⏱️ Buildings and training no longer stop: they keep counting when you lock the screen, use another app or close the game."],
+["15.18","2026-12-25","⚡ Entrar a tu ciudad es más rápido y con menos parones, sobre todo la primera vez.","⚡ Entering your city is faster and with fewer freezes, especially the first time."],
 ["15.17","2026-12-25","🏰 Abrió la Plaza del Reino: comparte ideas y fotos de tu reino, vota y busca alianza. Toca Comunidad en el menú ▲ Más o en la web.","🏰 The Kingdom Square is open: share ideas and photos of your kingdom, vote and find an alliance. Tap Community in the ▲ More menu or on the website."],
 ["15.15","2026-12-25","⚔️ Los jugadores nuevos siempre ven el botón «Empezar ahora» al abrir el juego, aunque su internet vaya lento.","⚔️ New players always see the “Start now” button when opening the game, even on a slow connection."],
 ["15.14","2026-12-25","⚡ El juego entra mucho más rápido: la ciudad ya no se queda parada al abrir y carga primero tu castillo.","⚡ The game opens much faster: the city no longer freezes on start and your castle loads first."],

@@ -36,6 +36,7 @@
   function guardar(ya) {
     if (cambiandoVilla) return; // v7.82
     if (!partidaMia()) return; /* v14.39 */
+    ponerAlDia(); /* v15.19: antes de sellar la hora, los contadores se ponen al día (si no, lo que pasó en segundo plano se perdía) */
     if (partidaDe) estado.uidP = partidaDe; else delete estado.uidP; /* v14.39: la partida lleva escrito de quién es */
     try {
       // lo que se está construyendo se guarda con su nivel de antes y su obra aparte (con el tiempo que lleva)
@@ -6925,6 +6926,33 @@
     setTimeout(function () { throw err; }, 0); // el guardián de errores se lo muestra al dueño
   }
   function sinCaerse(fn) { return function (x) { try { fn(x); } catch (err) { avisarFallo(err); } }; }
+  /* v15.19 (un jugador: «si cierras el juego o se bloquea la pantalla, el contador se para»): obras y entrenamiento avanzaban con los
+     cuadros dibujados, que se paran al bloquear el teléfono, en otra app o en la Campaña. Aquí se compara con la HORA REAL y se suma lo que falte.
+     alDia.t = última hora puesta al día; alDia.sim = segundos reales que ya avanzó actualizar() desde entonces. */
+  var alDia = { t: 0, sim: 0, srv: false };
+  function empezarAlDia() { alDia.t = Date.now(); alDia.sim = 0; alDia.srv = !!(window.TkHora && TkHora.sincronizado()); }
+  function ponerAlDia() {
+    if (alDia.dentro) return;
+    var srv = !!(window.TkHora && TkHora.sincronizado());
+    /* sin partida abierta, o el reloj pasó de la hora del teléfono a la del servidor: se empieza a contar desde aquí (así no se gana tiempo tocando el reloj) */
+    if (enMenu || cambiandoVilla || !alDia.t || srv !== alDia.srv) { empezarAlDia(); return; }
+    var seg = (Date.now() - alDia.t) / 1000 - alDia.sim;
+    if (seg < -5) { empezarAlDia(); return; }
+    if (seg < 1) return;
+    seg = Math.min(seg, 14 * 86400); empezarAlDia(); alDia.dentro = true;
+    try {
+      /* las obras que llegan al final las termina actualizar() en el siguiente cuadro, como con un acelerador */
+      slots.forEach(function (s) { if (s.obra) s.obra.t = Math.min(s.obra.total, s.obra.t + seg * velObras()); else if (s.edificio && EDIFICIOS[s.edificio.tipo].recurso) llenarCampo(s, seg); });
+      if (estado.obraCastillo) estado.obraCastillo.t = Math.min(estado.obraCastillo.total, estado.obraCastillo.t + seg * velObras());
+      if (obraMuralla) obraMuralla.t = Math.min(obraMuralla.total, obraMuralla.t + seg * velObras());
+      if (cuartelesListos().length) avanzarCola(seg * rapidezEntreno() * velReal(), puertaCuartel);
+      recuperarPoblacion(seg);
+    } catch (e) { avisarFallo(e); }
+    alDia.dentro = false;
+  }
+  setInterval(ponerAlDia, 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !(salioEn && Date.now() - salioEn >= FUERA_MAX)) ponerAlDia(); }); /* con 10 min o más fuera el juego se recarga y la carga ya suma el tiempo */
+
   function actualizar(dt) {
     tiempo += dt;
 
@@ -16833,7 +16861,7 @@ function abrirCompensar() {
       eds.forEach(function (e, i) { if (e && slots[i] && EDIFICIOS[e.tipo]) ponerEdificio(slots[i], e.tipo, e.nivel); });
       // tiempo que pasó con el juego cerrado (máximo 14 días)
       var desdeC = g.villaDesde || g.actualizado; estado.villaDesde = 0; // v7.82: la villa a la que llegas avanzó todo el tiempo que no la viste
-      var cerrado = desdeC ? Math.max(0, Math.min(14 * 86400, (Date.now() - desdeC) / 1000)) : 0;
+      var cerrado = desdeC ? Math.max(0, Math.min(14 * 86400, (Date.now() - desdeC) / 1000)) : 0; empezarAlDia(); /* v15.19 */
       (g.guardados || []).forEach(function (n, i) { if (slots[i] && slots[i].edificio && esCampo(slots[i].edificio.tipo) && g.mapa2) slots[i].guardado = Math.min(TOPE_CAMPO, n || 0); });
       // lo que produjeron los campos con el juego cerrado (hasta llenarse)
       slots.forEach(function (s) { if (s.edificio && esCampo(s.edificio.tipo)) llenarCampo(s, cerrado); });
@@ -17673,6 +17701,7 @@ function abrirCompensar() {
     AGUA_T.value = (AGUA_T.value + dtReal) % 1000; // v7.66: el agua se mueve
     if (!enMenu && !pausado) {
       var dt = dtReal * velocidad;
+      alDia.sim += dtReal; /* v15.19 */
       try { actualizar(dt); } catch (errA) { avisarFallo(errA); try { revisarFinOleada(dt); } catch (x) {} }
       moverAldeanos(dt, tiempo);
       tiempoJuego += dtReal;
