@@ -233,6 +233,7 @@
     TKExtras.cadaFotograma = function (dt) { antes(dt); try { cadaFotograma(dt); } catch (e) { if (!enganchar.av) { enganchar.av = 1; console.warn('TKDiaNoche', e); } } };
   })();
   window.TKDiaNoche = {
+    _vestir: function () { var c = C(); if (c) revisarVentanas(c); }, /* arranque rápido */
     fase: function () { return faseDeMinuto(minutoCiclo()); },
     minuto: minutoCiclo, faseDeMinuto: faseDeMinuto,
     _revisar: function () { var c = C(), esc = X().escena; hacerAntorchas(c, esc); prepararLuces(esc); revisarVentanas(c); return [LUZ.nivel, LUZ.lista.length, listo, revisa]; },

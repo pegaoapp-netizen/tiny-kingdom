@@ -61,7 +61,7 @@
     if (Date.now() - dentroDesde > TOPE) return false;
     return Date.now() - dentroDesde < 60 || edif > 0 || Date.now() - ultEdif < 380; /* 380: la ciudad los coloca 300 ms después de llegar */
   }
-  function falta() { return !!dentroDesde && dibujos < 1 && Date.now() - dentroDesde < TOPE + 4000 || !dentroDesde && Date.now() - t0 < 30000; }
+  function falta() { return !!dentroDesde && !!window.TKPrepara && !TKPrepara.fin /* la luz de la ciudad aún se prepara (tk-prepara.js, 8 s como mucho) */ || !!dentroDesde && dibujos < 1 && Date.now() - dentroDesde < TOPE + 4000 || !dentroDesde && Date.now() - t0 < 30000; }
 
   // ---------- 4) alturas ----------
   // puntos: [x, z, x, z, …]. Devuelve la altura del primer choque de un rayo hacia abajo desde y0 en cada punto (o -Infinity)
@@ -129,10 +129,13 @@
       }).catch(function () { try { localStorage.removeItem(MARCA); } catch (e) {} var ya = Object.assign({}, fotos); crear(); Object.assign(fotos, ya); });
       return;
     }
-    crear();
-    var copia = Object.assign({}, fotos), n = Object.keys(copia).length;
-    if (n < 20 || !version()) return; /* si falló alguna, no se guarda */
-    setTimeout(function () { try { base(function (s) { return s.put({ v: version(), f: copia }, 'todas'); }).then(function () { localStorage.setItem(MARCA, version()); }).catch(function () {}); } catch (e) {} }, 6000);
+    function guardar() {
+      var copia = Object.assign({}, fotos), n = Object.keys(copia).length;
+      if (n < 20 || !version()) return; /* si falló alguna, no se guarda */
+      setTimeout(function () { try { base(function (s) { return s.put({ v: version(), f: copia }, 'todas'); }).then(function () { localStorage.setItem(MARCA, version()); }).catch(function () {}); } catch (e) {} }, 6000);
+    }
+    if (crear.despues) { crear(guardar); return; } /* tk-prepara.js: se dibujan de una en una después de entrar y se guardan al acabar */
+    crear(); guardar();
   }
 
   window.TKArranque = { tapado: tapado, falta: falta, alturas: alturas, conFotos: conFotos, adelantarCastillo: adelantarCastillo, cola: function () { return { espera: cola.length, curso: enCurso, castillos: castillos }; } };
