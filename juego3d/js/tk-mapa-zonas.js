@@ -4,7 +4,7 @@
  *   - reinos: cuadros de 25 × 25 casillas. Usa el índice (x, y) de nube/firestore.indexes.json; mientras no exista, pide la franja entera (igual de completo).
  *   - terrenos: franjas de 10 columnas, por su nombre en la nube («m800_X_Y»): no hacen falta campos nuevos ni reglas nuevas.
  * Lo leído vale un rato (reinos 90 s, terrenos 2 min). La lista de los más fuertes se lee una vez cada 10 min (la usan la lupa y los buscadores).
- * Interruptor: TK_SRV.activo('mapa-zonas'): encendido en el servidor de pruebas; en los demás, desde el panel del dueño. Apagado = como antes.
+ * Interruptor: TK_SRV.activo('mapa-zonas'): encendido en todos los servidores (dueño, 26-dic-2026); se puede apagar en uno desde el panel. Apagado = como antes.
  * El puente __tkMapaZ (js/juego.js) da la lista de reinos, los terrenos y el dibujo del mapa. */
 (function () {
   'use strict';

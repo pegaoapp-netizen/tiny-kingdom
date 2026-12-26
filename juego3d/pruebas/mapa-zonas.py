@@ -29,7 +29,7 @@ async def main():
         await pg.goto('http://127.0.0.1:%d/index.html' % s.server_address[1]); await pg.wait_for_function('() => !!window.__mapa && !!window.__cambiar', timeout=90000); await pg.wait_for_timeout(2000)
         try: await pg.evaluate("() => window.__entrar('Yo')")
         except Exception: pass
-        await pg.wait_for_timeout(7000); await pg.evaluate("() => { firebase.firestore = __fsN; var v = TK_SRV.activo; TK_SRV.activo = function (k) { return k === 'mapa-zonas' ? true : v.call(TK_SRV, k); }; __mapa.abrir(); }"); await pg.wait_for_timeout(5000)
+        await pg.wait_for_timeout(7000); await pg.evaluate("() => { firebase.firestore = __fsN; __mapa.abrir(); }"); await pg.wait_for_timeout(5000)
         for x, y in ((None, None), (400, 400), (415, 400), (480, 330)):
             if x: await pg.evaluate('p => __mapa.ir(p[0], p[1])', [x, y]); await pg.wait_for_timeout(3500)
             r = await pg.evaluate(FALTAN); print('  ', r); ok(r['faltan'] == 0 and r['faltanT'] == 0, 'Mirando X %s Y %s: %s vecinos y %s terrenos, no falta ninguno' % (r['centro']['x'], r['centro']['y'], r['vecinos'], r['terrenos']))
