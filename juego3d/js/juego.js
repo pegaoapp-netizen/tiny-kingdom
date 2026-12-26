@@ -118,7 +118,7 @@
   //  ESCENA
   // ------------------------------------------------------------------
   var render;
-  try { render = new THREE.WebGLRenderer({ antialias: true }); }
+  try { render = new THREE.WebGLRenderer({ antialias: true }); if (window.TKPrepara) render.debug.checkShaderErrors = false; /* sin parar a revisar cada programa de luz */ }
   catch (e) {
     // Sin 3D: explicamos cómo arreglarlo
     window.__juegoListo = true;
@@ -1510,6 +1510,8 @@
       torresPuerta.push({ grupo: g, modelo: mo, pos: new V3(x, 0, z), cd: Math.random() });
     });
   }
+  /* arranque rápido: si las torres de la puerta se pusieron antes de llegar su modelo, se cambian cuando llega */
+  if (window.TKPrepara) window.addEventListener('tripo-glb', function () { if (!torresPuerta.length || torresPuerta[0].modelo.userData.tripo) return; var p = crearModeloBase('torre', 1); if (p && p.userData.tripo) ponerTorresPuerta(estado.muralla); });
   function ponerMuralla(nivel) {
     if (murallaModelo) { escena.remove(murallaModelo); murallaModelo = null; }
     ponerTorresPuerta(nivel);
@@ -7767,10 +7769,22 @@
   //  RETRATOS 3D PARA LOS PANELES
   // ------------------------------------------------------------------
   var retratos = {};
-  function crearRetratos() {
+  if (window.TKPrepara) try { crearModeloBase('torre', 1); } catch (eTo) {} /* arranque rápido: el modelo de la torre se pide al abrir, como siempre (antes lo pedía su miniatura) */
+  function crearRetratos(alAcabar) {
     try {
-      var r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-      r.setSize(128, 128);
+      /* arranque rápido (prueba): cada miniatura se hace cuando un panel la pide, o de una en una ya dentro del juego. Antes se hacían ~45 seguidas antes de abrir. */
+      var r = null, faltan = [], reposo = null;
+      function lienzoFotos() { if (!r) { r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(128, 128); } clearTimeout(reposo); reposo = setTimeout(soltar, 4000); return r; }
+      function soltar() { if (!r) return; r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); r = null; }
+      function luego(k, hacer) {
+        if (!window.TKPrepara) { retratos[k] = hacer(); return; }
+        faltan.push(k);
+        Object.defineProperty(retratos, k, { configurable: true, enumerable: true,
+          get: function () { var u; try { u = hacer(); } catch (e) {} Object.defineProperty(retratos, k, { configurable: true, enumerable: true, writable: true, value: u }); return u; },
+          set: function (u) { Object.defineProperty(retratos, k, { configurable: true, enumerable: true, writable: true, value: u }); } });
+      }
+      function seguir() { if (!TKPrepara.fin || enMenu) { setTimeout(seguir, 1500); return; } if (!TKPrepara.completa) { setTimeout(seguir, 3000); return; } /* que no estorben al entrar */ var k = faltan.shift(); if (!k) { soltar(); if (alAcabar) alAcabar(); return; } void retratos[k]; setTimeout(seguir, 150); }
+      function sinTripo(hacer) { return function () { var ed = M.edificioTripo; M.edificioTripo = function () { return null; }; try { return hacer(); } finally { M.edificioTripo = ed; } }; }
       var e = new THREE.Scene();
       e.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7a, 0.6));
       var l = new THREE.DirectionalLight(0xffffff, 0.55); l.position.set(3, 5, 4); e.add(l);
@@ -7779,31 +7793,25 @@
         e.add(obj);
         c.position.set(dist * 0.55, alto + dist * 0.35, dist);
         c.lookAt(0, alto, 0);
-        r.render(e, c);
+        lienzoFotos().render(e, c);
         var url = r.domElement.toDataURL();
         e.remove(obj);
         return url;
       }
       ['espadachin', 'arquero', 'guardian', 'heroe', 'caballeria', 'explorador', 'miliciano', 'jinete', 'caballeria_pesada', 'balista', 'ariete', 'catapulta', 'torre_asedio'].forEach(function (t) {
-        var u = M.unidad(t); u.grupo.rotation.y = 0.3;
-        var s = u.escala;
-        retratos[t] = foto(u.grupo, 2.9 * s, 0.8 * s);
+        luego(t, function () { var u = M.unidad(t); u.grupo.rotation.y = 0.3; var s = u.escala; return foto(u.grupo, 2.9 * s, 0.8 * s); });
       });
       /* v14.95 (arranque ligero): estas miniaturas se hacen antes de que haya ningún modelo 3D bajado, así que siempre salen dibujadas. Pedirlos aquí
          bajaba ~16 MB antes de poder tocar «Jugar». Ahora se piden al ir haciendo falta y, ya dentro, todos juntos (ver pedirFotosEdificios). */
-      var edTripo = M.edificioTripo; M.edificioTripo = function () { return null; };
-      try {
       ['granja', 'cuartel', 'torre'].forEach(function (t) {
-        var m = crearModelo(t, 1); m.rotation.y = 0.5;
-        retratos[t] = foto(m, t === 'torre' ? 10 : 5.5, t === 'torre' ? 2.8 : 0.9);
+        luego(t, sinTripo(function () { var m = crearModelo(t, 1); m.rotation.y = 0.5; return foto(m, t === 'torre' ? 10 : 5.5, t === 'torre' ? 2.8 : 0.9); }));
       });
-      retratos.castillo = foto(M.castillo(), 22, 3);
-      ['trasgo', 'bruto', 'ogro'].forEach(function (t) { var u = M.unidad(t); u.grupo.rotation.y = 0.3; retratos[t] = foto(u.grupo, 2.9 * u.escala, 0.8 * u.escala); });
-      ['aserradero', 'mina', 'cantera', 'academia', 'almacen', 'mercado', 'herreria', 'establo', 'galeria', 'vigia', 'cabana', 'salon', 'fortaleza'].forEach(function (t) { var m = crearModelo(t, 1); m.rotation.y = 0.5; retratos[t] = t === 'cabana' ? foto(m, 9, 1.6) : foto(m, 5.5, 0.9); });
-      } finally { M.edificioTripo = edTripo; }
-      HEROES.forEach(function (h) { var hu = M.heroe(h, 1); hu.grupo.rotation.y = 0.35; retratos['h_' + h.id] = foto(hu.grupo, 1.55 * hu.escala, (hu.cabezaY - 0.12) * hu.escala); });
-      [1, 2, 3].forEach(function (n) { var cm = M.castillo(n); cm.rotation.y = 0.6; retratos['mapa_castillo' + n] = foto(cm, 24, 3.2); });
-      retratos.mapa_campamento = (function () {
+      luego('castillo', sinTripo(function () { return foto(M.castillo(), 22, 3); }));
+      ['trasgo', 'bruto', 'ogro'].forEach(function (t) { luego(t, function () { var u = M.unidad(t); u.grupo.rotation.y = 0.3; return foto(u.grupo, 2.9 * u.escala, 0.8 * u.escala); }); });
+      ['aserradero', 'mina', 'cantera', 'academia', 'almacen', 'mercado', 'herreria', 'establo', 'galeria', 'vigia', 'cabana', 'salon', 'fortaleza'].forEach(function (t) { luego(t, sinTripo(function () { var m = crearModelo(t, 1); m.rotation.y = 0.5; return t === 'cabana' ? foto(m, 9, 1.6) : foto(m, 5.5, 0.9); })); });
+      HEROES.forEach(function (h) { luego('h_' + h.id, function () { var hu = M.heroe(h, 1); hu.grupo.rotation.y = 0.35; return foto(hu.grupo, 1.55 * hu.escala, (hu.cabezaY - 0.12) * hu.escala); }); });
+      [1, 2, 3].forEach(function (n) { luego('mapa_castillo' + n, function () { var cm = M.castillo(n); cm.rotation.y = 0.6; return foto(cm, 24, 3.2); }); });
+      luego('mapa_campamento', function () {
         var gc = new THREE.Group();
         var tela = new THREE.MeshToonMaterial({ color: 0x8a5a33 }), tela2 = new THREE.MeshToonMaterial({ color: 0x6b8a2a });
         var t1 = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.9, 6), tela); t1.position.set(-0.6, 0.95, 0); gc.add(t1);
@@ -7811,15 +7819,14 @@
         var fuego = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 5), new THREE.MeshBasicMaterial({ color: 0xff9a2a })); fuego.position.set(0.4, 0.25, 1.0); gc.add(fuego);
         var tg = M.unidad('trasgo'); tg.grupo.position.set(1.2, 0, 0.9); tg.grupo.rotation.y = 0.4; gc.add(tg.grupo);
         return foto(gc, 7, 0.9);
-      })();
-      retratos.barricada = (function () { var m = M.barricada(1); m.rotation.y = 0.6; return foto(m, 6, 0.6); })();
-      retratos.enfermeria = (function () { var m = M.enfermeria(1); m.rotation.y = 0.5; return foto(m, 5.5, 1.0); })();
-      retratos.muralla = (function () { var m = M.muralla(3); return foto(m, 20, 1.5); })();
-      r.dispose();
-      if (r.forceContextLoss) r.forceContextLoss();
+      });
+      luego('barricada', function () { var m = M.barricada(1); m.rotation.y = 0.6; return foto(m, 6, 0.6); });
+      luego('enfermeria', function () { var m = M.enfermeria(1); m.rotation.y = 0.5; return foto(m, 5.5, 1.0); });
+      luego('muralla', function () { var m = M.muralla(3); return foto(m, 20, 1.5); });
+      if (window.TKPrepara) seguir(); else soltar();
     } catch (err) { /* si falla, se usan emojis */ }
   }
-  if (window.TKArranque) TKArranque.conFotos(retratos, crearRetratos); else crearRetratos(); /* v15.14: ya dibujadas una vez, se leen del teléfono */
+  if (window.TKArranque) { crearRetratos.despues = !!window.TKPrepara; TKArranque.conFotos(retratos, crearRetratos); } else crearRetratos(); /* v15.14: ya dibujadas una vez, se leen del teléfono */
   function retratoHeroe(id) {
     try {
       var r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -7838,6 +7845,7 @@
       r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
     } catch (err) {}
   }
+  function sinPrisa(k, f) { if (window.TKPrepara) TKPrepara.despues(k, f); else f(); } /* arranque rápido: las fotos de los menús esperan a que la ciudad esté puesta */
   function cargarModelosHeroes() { M.cargarHeroesGLB(Object.keys(estado.heroes || {}), alLlegarModelo); M.cargarFiguras(alLlegarFigura); }
   // cuando llega una figura de archivo, las tropas de ese tipo se cambian por la nueva
   function alLlegarFigura(id) {
@@ -7852,15 +7860,15 @@
       });
     });
     if (id === 'caballo' || id === 'gallina') animales.forEach(function (o) { if (o.a.tipo === id) M.ponerFiguraAnimal(o.a); });
-    if (id === 'carreta' || id === 'caballo') fotoCarreta();
+    if (id === 'carreta' || id === 'caballo') sinPrisa('carreta', fotoCarreta);
     // los aldeanos que caminan por el pueblo cambian a la figura nueva
     if (id === 'aldeano' || id === 'aldeana' || id === 'anciano' || id === 'nino') aldeanos.forEach(function (al2) { if ((al2.tipo || 'aldeano') !== id) return; var vie = al2.m, nue = M.unidad(al2.tipo || 'aldeano'); nue.grupo.position.copy(vie.grupo.position); nue.grupo.rotation.copy(vie.grupo.rotation); escena.remove(vie.grupo); escena.add(nue.grupo); al2.m = nue; });
     var FAM_FIG = { espadachin: ['espadachin', 'miliciano'], arquero: ['arquero', 'explorador', 'ballestero', 'arquero_largo', 'tirador_elite'], guardian: ['guardian', 'centinela_real'], caballero: ['caballeria', 'jinete', 'caballeria_pesada'] };
-    if (FAM_FIG[id]) fotosTropas(FAM_FIG[id]);
+    if (FAM_FIG[id]) FAM_FIG[id].forEach(function (t) { sinPrisa('t_' + t, function () { fotosTropas([t]); }); });
     if ((id === 'carreta' || id === 'caballo') && M3 && M3.carros) { Object.keys(M3.carros).forEach(function (k) { M3.e.remove(M3.carros[k]); }); M3.carros = {}; }
   }
   function alLlegarModelo(id) {
-    retratoHeroe(id);
+    sinPrisa('h_' + id, function () { retratoHeroe(id); });
     if (!oleadaActiva && estado.heroes && estado.equipo) ponerEquipo();
     if (panelActual && /heroe|tropas|invocar|reclutado/.test(panelActual.tipo)) reabrirPanel();
   }
@@ -7927,7 +7935,7 @@
   }
   var timerFotosEd = null, entroFotosEd = 0;
   /* v14.95 (arranque ligero): estas fotos piden el modelo de TODOS los edificios (~16 MB). Se hacen cuando ya llevas 8 s dentro del reino, no en la pantalla de entrar */
-  function pedirFotosEdificios() { clearTimeout(timerFotosEd); timerFotosEd = setTimeout(function () { if (enMenu) { entroFotosEd = 0; pedirFotosEdificios(); return; } if (!entroFotosEd) entroFotosEd = Date.now(); if (Date.now() - entroFotosEd < 8000) { pedirFotosEdificios(); return; } fotosEdificios(); }, 1800); }
+  function pedirFotosEdificios() { clearTimeout(timerFotosEd); timerFotosEd = setTimeout(function () { if (enMenu) { entroFotosEd = 0; pedirFotosEdificios(); return; } if (!entroFotosEd) entroFotosEd = Date.now(); if (Date.now() - entroFotosEd < 8000) { pedirFotosEdificios(); return; } sinPrisa('edificios', fotosEdificios); }, 1800); }
   window.addEventListener('tripo-glb', pedirFotosEdificios);
   window.addEventListener('castillo-glb', pedirFotosEdificios);
   setTimeout(pedirFotosEdificios, 6000);
@@ -17680,7 +17688,7 @@ function abrirCompensar() {
     actualizarCamara(dtReal);
     actualizarCielo(performance.now() / 1000);
     if (window.NOCHE) NOCHE.moverBruma(brumaCiudad, dtReal);
-    if (window.TKExtras) try { TKExtras.cadaFotograma(dtReal); } catch (eX) {} // v9.19: clima y calidad automática (js/tk-clima.js, js/tk-auto-calidad.js)
+    if (window.TKExtras) try { if (window.TKPrepara) TKPrepara.cuadro(dtReal); else TKExtras.cadaFotograma(dtReal); } catch (eX) {} // v9.19: clima y calidad automática (js/tk-clima.js, js/tk-auto-calidad.js)
     // nubes
     nubes.forEach(function (n) { var a = Math.atan2(n.position.z, n.position.x) + n.userData.v * dtReal / n.userData.r, r = n.userData.r; n.position.x = Math.cos(a) * r; n.position.z = Math.sin(a) * r; });
     // brillo de terrenos libres
@@ -17717,7 +17725,8 @@ function abrirCompensar() {
     /* v12.29 (dueño: «cada vez que toco la ruleta o el soporte me saca del juego»): en iPhone, con una ventana abierta la ciudad 3D no se vuelve a dibujar
        (queda la última imagen detrás) para que Safari no se quede sin memoria y recargue la página. El juego sigue corriendo igual. */
     var pausa3D = ES_IOS && panelActual && !$('panel').classList.contains('oculto');
-    var tapada = window.TKArranque && TKArranque.tapado(); /* v15.14: detrás de la portada no se dibuja la ciudad: el teléfono se dedica a cargar */
+    var lista = !!enMundo || pausa3D || !window.TKPrepara || TKPrepara.puede(render, escena, camara); /* prepara la luz por partes, también detrás de la portada */
+    var tapada = !lista || (window.TKArranque && TKArranque.tapado()); /* v15.14: detrás de la portada no se dibuja la ciudad: el teléfono se dedica a cargar */
     if (!enMundo && !pausa3D && !tapada && !(window.TKPremium && TKPremium.dibujar(escena, camara))) render.render(escena, camara); /* v9.91: gráficos premium (js/tk-premium.js) dibujan con post-proceso si está activo · v9.42: con el Mundo abierto la ciudad está tapada: no se dibuja (la mitad de trabajo para el teléfono) */
   }
 
@@ -17737,7 +17746,8 @@ function abrirCompensar() {
   window.__tkExtras = {
     escena: escena, camara: camara, render: render,
     objetivo: function () { return cam.objetivo; }, distancia: function () { return cam.dist; },
-    activo: function () { return !enMenu && !enMundo && !pausado && !document.hidden; },
+    menuDeVerdad: function () { return enMenu; },
+    activo: function () { return (!enMenu || !!(window.TKPrepara && TKPrepara.ensayo)) && !enMundo && !pausado && !document.hidden; },
     calidad: function () { return calidad; },
     ponerCalidad: function (q) { if (q !== 'alta' && q !== 'baja') return; calidad = q; aplicarCalidad(); guardarPreferencias(); },
     pref: function () { return leerPref(); }, guardarPref: function (k, v) { try { var p = leerPref(); p[k] = v; localStorage.setItem(CLAVE_PREF, JSON.stringify(p)); } catch (e) {} },
@@ -17758,7 +17768,7 @@ function abrirCompensar() {
       esquinas: function () { return ESQUINAS; }, slots: slots, castillo: function () { return castillo; }, muralla: function () { return murallaModelo; },
       torres: function () { return torresPuerta; }, villa: function () { return villaActiva(); }, campos: CAMPOS_RECT, ejeU: EJE_U, ejeV: EJE_V, // v9.93: para js/tk-corsarios.js (la 2.ª ciudad)
       sol: sol, hemi: hemi, dirSol: DIR_SOL, cam: cam, camv: CAMV, zoomBase: function () { return zoomBase(); }, vista: function () { return vistaActual; },
-      enMenu: function () { return enMenu; }, enMundo: function () { return enMundo; }, oleada: function () { return oleadaActiva; }, noche: function () { return nocheActual; },
+      enMenu: function () { return enMenu && !(window.TKPrepara && TKPrepara.ensayo); }, enMundo: function () { return enMundo; }, oleada: function () { return oleadaActiva; }, noche: function () { return nocheActual; },
       fase: function () { return faseDia(); }, horaForzada: function () { return horaForzada; }, ponerHora: function (f) { horaForzada = f; }, dorada: function () { return doradaDe(faseDia()); },
       libre: function (x, z) {
         var mx = (x - MURALLA_FORMA.cx) / MURALLA_FORMA.rx, mz = (z - MURALLA_FORMA.cz) / MURALLA_FORMA.rz; if (formaD2(mx, mz) > 0.86) return false;

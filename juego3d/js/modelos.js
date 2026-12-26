@@ -619,7 +619,7 @@ var M = (function () {
       if (o) { p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; }
     }
     x.putImageData(d, 0, 0);
-    var t = new THREE.CanvasTexture(c); t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.encoding = tex.encoding; t.anisotropy = tex.anisotropy; t.userData.recolor = true;
+    var t = new THREE.CanvasTexture(c); t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.encoding = tex.encoding; t.anisotropy = tex.anisotropy; t.userData.recolor = true; if (window.TKDibujos && tex.isTexture) TKDibujos.pintado(t, tex, function (o) { return recolorTejado(o, tipo); }); /* v15.16 */
     return t;
   }
   /* v13.88 (dueño: «el techo de los cuarteles no se ve»): estos modelos traen el tejado y parte de las paredes con las caras al revés; se dibujan por los dos lados */
@@ -1140,7 +1140,7 @@ var M = (function () {
       p[i] = (rr + m) * 255; p[i + 1] = (gg + m) * 255; p[i + 2] = (bb + m) * 255;
     }
     x.putImageData(d, 0, 0);
-    var t = new THREE.CanvasTexture(c); t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.encoding = tex.encoding; t.anisotropy = tex.anisotropy; t.userData.recolor = true;
+    var t = new THREE.CanvasTexture(c); t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.encoding = tex.encoding; t.anisotropy = tex.anisotropy; t.userData.recolor = true; if (window.TKDibujos && tex.isTexture) TKDibujos.pintado(t, tex, recolorCastillo); /* v15.16 */
     return t;
   }
   // v7.38: aspecto del castillo según el nivel (modelos de Tripo): 1-10 el de siempre, 11 Fortaleza Real, 16 Ciudadela Dorada, 21 Castillo Imperial, 26 Fortaleza Legendaria

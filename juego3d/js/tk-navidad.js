@@ -412,7 +412,8 @@
     [[-2.8, 3.0], [3.2, 3.3], [13.8, 3.0], [16.5, 0.4]].forEach(function (q, i) { var b = baston(); b.position.set(q[0], 0, q[1]); b.rotation.y = i * 1.3; rincon.add(b); });
     nieve(c, rincon);
     // luz cálida del árbol de noche
-    luzNoche = new T.PointLight(0xffc070, 0, 22, 1.6); luzNoche.position.set(0, 5, 0); rincon.add(luzNoche);
+    if (luzNoche) { luzNoche.position.set(rincon.position.x, rincon.position.y + 5, rincon.position.z); } /* arranque rápido: la luz ya existe desde el menú (ver prepararLuz) */
+    else { luzNoche = new T.PointLight(0xffc070, 0, 22, 1.6); luzNoche.position.set(0, 5, 0); rincon.add(luzNoche); }
 
     // pinitos con luces y bastones por la villa (en pasto libre, sin tapar nada)
     var sem = 1225, azar = function () { sem = (Math.imul(1664525, sem) + 1013904223) >>> 0; return sem / 4294967296; }, w2 = c.aMundo(-37, -18), puestos = [[w[0], w[1], 9], [w2[0], w2[1], 9]];
@@ -432,8 +433,12 @@
     return true;
   }
 
+  /* arranque rápido: la luz del árbol existe desde el menú (apagada). Si aparecía al entrar, había que preparar otra vez todos los programas de luz */
+  function prepararLuz(x) { luzNoche = new T.PointLight(0xffc070, 0, 22, 1.6); luzNoche.position.set(0, 5, 0); x.escena.add(luzNoche); }
   function cadaFotograma(dt) {
     var x = window.__tkExtras, c = x && x.ciudad; if (!c || !T) return;
+    if (window.TKPrepara && !luzNoche && !G && temporada()) prepararLuz(x);
+    if (luzNoche && G && !G.visible) luzNoche.intensity = 0;
     var quiere = temporada() && !c.enMenu() && !c.enMundo() && (c.villa() || 0) === 0;
     if (!G) { if (!quiere) return; if (intentos++ > 600) return; try { montar(c, x.escena); } catch (e) { intentos = 9999; console.warn('TKNavidad', e); return; } }
     G.visible = quiere; if (!quiere) return;
