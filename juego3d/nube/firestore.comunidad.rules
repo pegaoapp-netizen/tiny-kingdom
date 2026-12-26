@@ -1,0 +1,35 @@
+rules_version = '2';
+// Brother Kingdom · PLAZA DEL REINO. Reglas de la base «comunidad» (aparte de los reinos).
+// Desde el teléfono SOLO se lee. Publicar, comentar, votar, reportar y moderar pasa por la función comunidadV1 (nube/comunidad/index.js).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function dentro() { return request.auth != null; }
+    function esDueno() { // las mismas huellas que nube/firestore.rules
+      return dentro() && request.auth.token.email is string
+        && hashing.sha256(request.auth.token.email.lower()).toHexString().lower() in ['bc81ce5c754b6d193233a82763f34d3c63953a8f9f05d9060e46d2a9111790e2', 'fd78fd09b2cd76c82a80675a4c758b65306b2309aaff68e598a4e344e7024bad', '04ffb008e35525eb03d5dea75e79bb0d8217c5aab3a3a8953ed15953563508c4', 'fd78fd09b2cd76c82a80675a4c758b65306b2309aaff68e598a4e344e7024bad', 'bc81ce5c754b6d193233a82763f34d3c63953a8f9f05d9060e46d2a9111790e2'];
+    }
+    function esMod() { return dentro() && (esDueno() || exists(/databases/$(database)/documents/mods/$(request.auth.uid))); }
+    function mio() { return dentro() && resource.data.uid == request.auth.uid; }
+
+    // Todos leen lo aprobado (también sin cuenta); lo que está en revisión u oculto, solo su autor y los moderadores
+    match /posts/{id} {
+      allow read: if resource.data.estado == 'visible' || mio() || esMod();
+      allow write: if false;
+      match /comentarios/{com} {
+        allow read: if (resource.data.estado == 'visible' && get(/databases/$(database)/documents/posts/$(id)).data.estado == 'visible') || mio() || esMod();
+        allow write: if false;
+      }
+    }
+    match /fotos/{id} {
+      allow get: if resource.data.estado == 'visible' || mio() || esMod();
+      allow list, write: if false;
+    }
+    match /votos/{id} { allow read: if mio(); allow write: if false; }
+    match /usuarios/{uid} { allow get: if (dentro() && request.auth.uid == uid) || esMod(); allow list: if esMod(); allow write: if false; }
+    match /cola/{id} { allow read: if esMod(); allow write: if false; }
+    match /reportes/{id} { allow read: if esMod(); allow write: if false; }
+    match /registro/{id} { allow read: if esMod(); allow write: if false; }
+    match /mods/{uid} { allow read: if esDueno(); allow write: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "firestore": [
+    {
+      "database": "comunidad",
+      "rules": "firestore.comunidad.rules",
+      "indexes": "firestore.comunidad.indexes.json"
+    }
+  ],
+  "functions": [
+    {
+      "source": "comunidad",
+      "codebase": "comunidad",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.log"
+      ]
+    }
+  ],
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "functions": {
+      "port": 5001
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
+}

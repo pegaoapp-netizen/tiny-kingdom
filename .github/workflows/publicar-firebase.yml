@@ -119,3 +119,34 @@ jobs:
           npx --yes firebase-tools@13 deploy --only functions:ideasChatIA --project tiny-kingdom-pegao --non-interactive --force || echo "⚠ La función de Ideas del chat no se publicó."
           # v11.90: Vigía de trampas con IA (cada hora). Va la última y sin «|| echo» para que, si falla, se vea en rojo.
           npx --yes firebase-tools@13 deploy --only functions:vigilanciaIA --project tiny-kingdom-pegao --non-interactive --force
+  # Plaza del Reino (dic 2026): la comunidad tiene su propia base de datos («comunidad») y sus propias funciones. No toca las bases ni las funciones del juego.
+  comunidad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Ver si cambió la comunidad
+        id: cambio
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD~1 HEAD | grep -qE '^juego3d/nube/(comunidad/|firebase\.comunidad\.json$|firestore\.comunidad\.)'; then echo "si=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.cambio.outputs.si == '1'
+        with:
+          node-version: 22
+      - name: Publicar la comunidad
+        if: steps.cambio.outputs.si == '1'
+        env:
+          CLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TK || secrets.IREBASE_SERVICE_ACCOUNT_TK }}
+        run: |
+          if [ -z "$CLAVE" ]; then echo "Falta el secreto FIREBASE_SERVICE_ACCOUNT_TK."; exit 1; fi
+          printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json"
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/clave.json" --quiet
+          LOC=$(gcloud firestore databases describe --database='(default)' --project tiny-kingdom-pegao --format='value(locationId)')
+          gcloud firestore databases describe --database=comunidad --project tiny-kingdom-pegao >/dev/null 2>&1 || gcloud firestore databases create --database=comunidad --location="$LOC" --type=firestore-native --project tiny-kingdom-pegao --quiet
+          cd juego3d/nube
+          (cd comunidad && npm ci --omit=dev --no-audit --no-fund)
+          npx --yes firebase-tools@13 deploy --config firebase.comunidad.json --only firestore --project tiny-kingdom-pegao --non-interactive
+          npx --yes firebase-tools@13 deploy --config firebase.comunidad.json --only functions:comunidad:comunidadV1 --project tiny-kingdom-pegao --non-interactive --force
+          npx --yes firebase-tools@13 deploy --config firebase.comunidad.json --only functions:comunidad:comunidadCuentaBorrada --project tiny-kingdom-pegao --non-interactive --force

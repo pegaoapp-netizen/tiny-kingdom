@@ -1,0 +1,224 @@
+{
+ "indexes": [
+  {
+   "collectionGroup": "posts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "estado",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "creado",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "posts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "palabras",
+     "arrayConfig": "CONTAINS"
+    },
+    {
+     "fieldPath": "estado",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "creado",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "posts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "estado",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "seccion",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "creado",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "posts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "palabras",
+     "arrayConfig": "CONTAINS"
+    },
+    {
+     "fieldPath": "estado",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "seccion",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "creado",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "posts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "estado",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "votos",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "posts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "palabras",
+     "arrayConfig": "CONTAINS"
+    },
+    {
+     "fieldPath": "estado",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "votos",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "posts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "estado",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "seccion",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "votos",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "posts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "palabras",
+     "arrayConfig": "CONTAINS"
+    },
+    {
+     "fieldPath": "estado",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "seccion",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "votos",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "posts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "estado",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "fijada",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "fijadaEn",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "posts",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "uid",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "creado",
+     "order": "DESCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "comentarios",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "estado",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "creado",
+     "order": "ASCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "cola",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "abierta",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "creado",
+     "order": "DESCENDING"
+    }
+   ]
+  }
+ ],
+ "fieldOverrides": [
+  {
+   "collectionGroup": "comentarios",
+   "fieldPath": "uid",
+   "indexes": [
+    {
+     "order": "ASCENDING",
+     "queryScope": "COLLECTION"
+    },
+    {
+     "order": "ASCENDING",
+     "queryScope": "COLLECTION_GROUP"
+    }
+   ]
+  }
+ ]
+}

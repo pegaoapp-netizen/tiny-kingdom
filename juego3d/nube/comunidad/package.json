@@ -1,0 +1,8 @@
+{
+  "name": "brother-kingdom-comunidad",
+  "private": true,
+  "description": "Plaza del Reino: la comunidad de Brother Kingdom (publicar, comentar, votar, reportar y moderar)",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "dependencies": { "firebase-admin": "^12.6.0", "firebase-functions": "^6.1.0" }
+}
